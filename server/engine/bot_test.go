@@ -102,3 +102,27 @@ func TestBotRespondsToOffers( t *testing.T ) {
 	apply( t , state , rng , seat , action )
 	if _ , _ , ok = BotNext( state , []bool{ false , true , true } ); ok { t.Fatalf( "no bot should act while a person has the turn" ) }
 }
+
+// A road never leads on through a rival's building, even along our own road:
+// the bot must not aim at (or play road building for) an edge beyond it.
+func TestBotRoadTargetStopsAtRivals( t *testing.T ) {
+	state , _ := mainGame( 3 )
+	board := &state.Board
+	for a := range board.Vertices {
+		for _ , ab := range board.Vertices[ a ].Edges {
+			b := board.Edges[ ab ].other( a )
+			settle( state , 0 , a , false )
+			road( state , 0 , ab )
+			settle( state , 1 , b , false )
+			// Close every other way out of a, so the only roads left lie past b.
+			for _ , e := range board.Vertices[ a ].Edges {
+				if e != ab { board.Edges[ e ].Owner = 2 }
+			}
+			_ , edge , _ := state.roadTarget( &DefaultBot , 0 , -1 )
+			if edge >= 0 && !state.roadSpot( 0 , edge , -1 ) {
+				t.Fatalf( "vertex %d: road target %d lies past a rival's settlement" , a , edge )
+			}
+			return
+		}
+	}
+}

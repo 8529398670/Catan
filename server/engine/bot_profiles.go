@@ -15,8 +15,14 @@ type BotProfile struct {
 	// ResourceWeight is how much a dot of each resource is worth before the
 	// board's own scarcity, in tenths (ResourceNames order).
 	ResourceWeight Res
-	// Scarcity weights a resource up when this board makes little of it.
-	Scarcity bool
+	// Scarcity weights a resource up when this board makes little of it:
+	// the weight is average share ÷ this resource's share of the board's
+	// dots, moved ScarcityStrength percent of the way from 1, then clamped
+	// to ScarcityLow..ScarcityHigh (tenths).
+	Scarcity         bool
+	ScarcityStrength int
+	ScarcityLow      int
+	ScarcityHigh     int
 	// DiversityBonus is added per resource a spot adds that the seat lacks,
 	// in dots.
 	DiversityBonus int
@@ -53,7 +59,7 @@ type BotProfile struct {
 // DefaultBot is how the game's bots play.
 var DefaultBot = BotProfile{
 	Name: "default" , About: "the bots the game uses" ,
-	ResourceWeight: Res{ 10 , 10 , 7 , 10 , 9 } , Scarcity: true , DiversityBonus: 3 ,
+	ResourceWeight: Res{ 10 , 10 , 7 , 10 , 9 } , Scarcity: true , ScarcityStrength: 100 , ScarcityLow: 10 , ScarcityHigh: 13 , DiversityBonus: 3 ,
 	HarborGeneric: 15 , HarborSpecific: 6 , RoadSearchDepth: 4 , RoadDistancePenalty: 4 ,
 	SettleFirstUntil: 4 , BankTradesPerTurn: 4 , SpendOverLimit: true , KnightAlways: true ,
 	LeaderPower: 2 , MonopolyPerRival: 3 , AcceptOffers: true , LeaderMargin: 2 ,
@@ -81,6 +87,11 @@ func init() {
 		variant( "flat_weights" , "every resource's dots worth the same" , func( p *BotProfile ) { p.ResourceWeight = Res{ 10 , 10 , 10 , 10 , 10 } } ),
 		variant( "ore_grain" , "dots of ore and grain worth more, wood and brick less" , func( p *BotProfile ) { p.ResourceWeight = Res{ 8 , 8 , 7 , 12 , 12 } } ),
 		variant( "no_scarcity" , "ignores how much of each resource the board makes" , func( p *BotProfile ) { p.Scarcity = false } ),
+		variant( "scarcity_half" , "old clamp 0.6-1.8 at half strength" , func( p *BotProfile ) { p.ScarcityStrength , p.ScarcityLow , p.ScarcityHigh = 50 , 6 , 18 } ),
+		variant( "scarcity_quarter" , "old clamp 0.6-1.8 at quarter strength" , func( p *BotProfile ) { p.ScarcityStrength , p.ScarcityLow , p.ScarcityHigh = 25 , 6 , 18 } ),
+		variant( "scarcity_mild" , "clamped 0.8-1.3: common resources weighted down a little too" , func( p *BotProfile ) { p.ScarcityLow , p.ScarcityHigh = 8 , 13 } ),
+		variant( "scarcity_soft" , "clamped 0.9-1.1" , func( p *BotProfile ) { p.ScarcityLow , p.ScarcityHigh = 9 , 11 } ),
+		variant( "old_scarcity" , "the first default: scarcity clamped 0.6-1.8, common resources weighted down" , func( p *BotProfile ) { p.ScarcityLow , p.ScarcityHigh = 6 , 18 } ),
 		variant( "no_diversity" , "no bonus for a resource it lacks" , func( p *BotProfile ) { p.DiversityBonus = 0 } ),
 		variant( "big_diversity" , "triple the bonus for a resource it lacks" , func( p *BotProfile ) { p.DiversityBonus = 9 } ),
 		variant( "no_harbors" , "harbors worth nothing when placing" , func( p *BotProfile ) { p.HarborGeneric , p.HarborSpecific = 0 , 0 } ),

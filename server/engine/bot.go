@@ -108,7 +108,7 @@ func first( list []int ) ( value int ) {
 // ---- reading the board ------------------------------------------------------
 
 // scarcity is a weight per resource: resources the board makes little of
-// count for more. 1.0 is average, in tenths (10 = average).
+// count for more, in tenths (10 = average).
 func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 	if !p.Scarcity {
 		weight = Res{ 10 , 10 , 10 , 10 , 10 }
@@ -125,11 +125,13 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 	for r := range weight {
 		weight[ r ] = 10
 		if total[ r ] > 0 && all > 0 {
-			// average share / this share, clamped to 0.6..1.8
+			// average share / this share, toned by ScarcityStrength and
+			// clamped to ScarcityLow..ScarcityHigh
 			ratio := all * 10 / ( NumResources * total[ r ] )
-			weight[ r ] = max( 6 , min( 18 , ratio ) )
+			ratio = 10 + ( ratio - 10 ) * p.ScarcityStrength / 100
+			weight[ r ] = max( p.ScarcityLow , min( p.ScarcityHigh , ratio ) )
 		} else {
-			weight[ r ] = 18
+			weight[ r ] = p.ScarcityHigh
 		}
 	}
 	return
@@ -229,8 +231,8 @@ func ( state *State ) roadTarget( p *BotProfile , seat int , from_vertex int ) (
 			}
 		}
 		if current.depth >= p.RoadSearchDepth { continue }
-		// A rival's building blocks the way on.
-		if owner := board.Vertices[ current.vertex ].Owner; current.depth > 0 && owner >= 0 && owner != seat { continue }
+		// A rival's building blocks the way on, along our own roads too.
+		if owner := board.Vertices[ current.vertex ].Owner; owner >= 0 && owner != seat { continue }
 		for _ , e := range board.Vertices[ current.vertex ].Edges {
 			if board.Edges[ e ].Owner >= 0 && board.Edges[ e ].Owner != seat { continue }
 			next := board.Edges[ e ].other( current.vertex )
@@ -557,7 +559,7 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 		}
 	}
 	if contains( playable , RoadBuilding ) && player.Roads >= 1 {
-		if _ , edge , _ := state.roadTarget( p , seat , -1 ); edge >= 0 {
+		if _ , edge , _ := state.roadTarget( p , seat , -1 ); edge >= 0 && state.roadSpot( seat , edge , -1 ) {
 			action , ok = Action{ Type: ActPlayCard , Card: RoadBuilding } , true
 			return
 		}

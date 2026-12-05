@@ -48,15 +48,19 @@ What strong players and the published bots agree on:
 
 | Term | Value |
 |---|---|
-| each resource's dots | dots × `botResourceWeight[r]` × board scarcity of r |
-| new resource for this seat | +3 dots (`botDiversityBonus`) |
-| 3:1 harbor | +1.5 dots (`botHarborGeneric`) |
-| 2:1 harbor | +0.6 dots per dot of that resource the seat makes or would make (`botHarborSpecific`) |
+| each resource's dots | dots × `ResourceWeight[r]` × board scarcity of r |
+| new resource for this seat | +3 dots (`DiversityBonus`) |
+| 3:1 harbor | +1.5 dots (`HarborGeneric`) |
+| 2:1 harbor | +0.6 dots per dot of that resource the seat makes or would make (`HarborSpecific`) |
 
-- `botResourceWeight` is wood 10, brick 10, wool 7, grain 10, ore 9 (tenths):
+All of these are fields of `DefaultBot` in `server/engine/bot_profiles.go`.
+
+- `ResourceWeight` is wood 10, brick 10, wool 7, grain 10, ore 9 (tenths):
   wool is in only one build besides the card, so it counts for less.
 - Scarcity is read from the actual board: average share of dots ÷ this
-  resource's share, clamped to 0.6–1.8.
+  resource's share, clamped to 1.0–1.3. Rare resources count up to 30% more;
+  common ones are never counted down. (The first version clamped to 0.6–1.8
+  and lost to this one; see section 10.)
 - The second settlement is scored with the first one's production already
   counted, so the diversity bonus naturally pushes it toward what is missing.
 - The setup road heads for the best free corner within 4 roads, discounted by
@@ -204,10 +208,135 @@ In a real game the host adds bots from the table's lobby ("Add bot"); the
 server plays their moves 0.8 s apart (`routes/bots.go`, `BotPause`) so
 people can follow along.
 
-## 10. Next steps
+## 10. The arena: which ideas actually win
 
-1. **A/B harness**: give `BotNext` a profile of weights so two bot versions
-   can play each other for a few thousand games and report win rates.
+`scripts/arena.sh` plays bot profiles against each other. Every tunable
+number and switch of a bot is a field of `BotProfile`
+(`server/engine/bot_profiles.go`); `default` is what the game's bots play,
+and each other profile changes one idea from this document.
+
+How a comparison is counted (`server/engine/arena.go`):
+
+- A in one seat, B in all the others, then B alone against A, on the **same
+  boards** (game *i* uses seed *i* both ways round).
+- The lone seat moves round the table game by game, so neither side gets the
+  first move more often.
+- With N seats, a profile no better than the rest wins 1/N of its games
+  alone (25% at 4 seats). Each rate comes with a 95% Wilson interval.
+- "Clearly better" needs both directions to agree outside their intervals;
+  "likely better" needs one. 1,000 games each way take a few seconds.
+
+```bash
+scripts/arena.sh -list                    # the profiles
+scripts/arena.sh -b cities_first          # default vs one profile
+scripts/arena.sh -all -games 2000         # every profile vs default
+scripts/arena.sh -all -seats 3 -seed 100000
+```
+
+To test a new idea: add a field to `BotProfile` if the idea needs one, use
+it in `bot.go`, add a `variant(...)` in `bot_profiles.go`, run the arena,
+and record the result below.
+
+### Results, 2026-12-04
+
+2,000 games each way per row, base rules, every profile against `default`.
+"Edge" is the profile's win rate alone minus default's win rate alone, in
+percentage points. A naive bot gives the scale: default wins 81% alone
+against three of them, and they win 2% alone against default.
+
+| Profile | What it changes | Edge, 4 seats | Edge, 3 seats | Verdict |
+|---|---|---|---|---|
+| simple | raw dots, no bank trades, holds knights, ignores the leader | -78.8 | -78.3 | default far better |
+| no_bank | never trades with the bank | -51.8 | -52.3 | default far better |
+| harbor_lover | harbors worth 3× | -28.6 | -35.9 | default far better |
+| no_diversity | no bonus for a missing resource | -17.9 | -24.7 | default far better |
+| blind_robber | bandit ignores who leads | -4.6 | -4.3 | default better |
+| big_diversity | missing-resource bonus 3× | -2.2 | -3.3 | default slightly better |
+| no_spend | does not spend down before a 7 | -1.6 | -2.6 | default slightly better |
+| hold_knights | keeps knights for its own hex or the army | -1.7 | +0.8 | no difference |
+| long_roads / short_roads | looks 6 or 2 roads ahead | -2.5 / +0.1 | -0.6 / -1.2 | no difference |
+| cities_first / settle_first | city before settlement, or the reverse | +1.2 / -0.2 | -1.1 / -0.2 | no difference |
+| ore_grain | ore and grain dots worth more | +1.7 | -1.2 | no difference |
+| no_harbors | harbors worth nothing | +0.8 | +0.7 | no difference |
+| flat_weights | every resource's dots equal | +3.1 | +1.2 | not confirmed (see below) |
+| **no_scarcity** | ignores how much of each resource the board makes | +1.5 | +3.3 | **slightly better than default** |
+
+Rerun on fresh boards (seed 100000, 4,000 games each way):
+
+| Profile | 4 seats | 3 seats |
+|---|---|---|
+| no_scarcity | +3.0, clearly better | +1.6, no clear difference |
+| flat_weights | +1.0, no clear difference | +2.0, no clear difference |
+
+What this says about the theory:
+
+1. **Bank trading is the biggest single skill** for these bots: without it a
+   bot wins about a quarter as often. The "trade only when it completes a
+   build this turn" rule is worth keeping.
+2. **Resource variety matters a lot.** Dropping the bonus costs ~20 points;
+   tripling it costs a little. The current +3 dots is near a good value.
+3. **Harbors are easily overvalued.** At 3× they wreck the opening; at 0
+   nothing is lost. The sources that call harbors essential are probably
+   describing late-game trading with a human's judgement, which our harbor
+   term does not capture.
+4. **Aim the bandit at the leader**: worth ~4-5 points.
+5. **Scarcity: favour rare resources a little, never punish common ones.**
+   The first weighting (0.6–1.8×) lost to no weighting at all. Tuned to
+   1.0–1.3×, it beats both (next subsection).
+6. **Build order and road look-ahead barely matter** within the ranges tried,
+   and neither does the expansion vs ore/grain weighting. The opening
+   (production + variety) and the bank decide most games between bots.
+
+These are results among bots, which do not trade with each other; a table of
+people trading freely may value harbors and scarcity differently.
+
+### Scarcity tuning, 2026-12-04
+
+The weight is average share ÷ this resource's share of the board's dots,
+moved `ScarcityStrength` percent of the way from 1, then clamped to
+`ScarcityLow`..`ScarcityHigh`. Six versions against the first default, 4,000
+games each way, at 3 and 4 seats, on two fresh sets of boards (4 runs each):
+
+| Profile | Weighting | Mean edge vs first default | Runs ahead |
+|---|---|---|---|
+| **up_only (now default)** | clamp 1.0–1.3 | **+3.5** | 4 of 4 |
+| scarcity_quarter | first clamp, 25% strength | +2.7 | 4 of 4 |
+| scarcity_half | first clamp, 50% strength | +2.7 | 4 of 4 |
+| scarcity_soft | clamp 0.9–1.1 | +2.2 | 4 of 4 |
+| no_scarcity | none | +2.2 | 4 of 4 |
+| scarcity_mild | clamp 0.8–1.3 | +1.9 | 4 of 4 |
+
+Then head to head, 8,000 games each way:
+
+| Match | 4 seats | 3 seats |
+|---|---|---|
+| up_only vs no_scarcity | +2.5, up_only clearly better | +1.2, no clear difference |
+| up_only vs scarcity_quarter | +1.1, no clear difference | +0.4, no clear difference |
+| new default vs first default (`old_scarcity`), after the road fix below | +2.9, clearly better | +5.2, clearly better |
+
+Up-only won every comparison it played and came out ahead of no
+scarcity, so it is the default now. The lesson for people: on a board short
+of brick or ore, a spot on that resource is worth a little more, but do not
+pass up a good common-resource number because the board has plenty of it.
+
+The sweep also caught a bot bug, now fixed and tested
+(`TestBotRoadTargetStopsAtRivals`): looking for a road, the bot walked along
+its own road through a rival's settlement and aimed beyond it, so about once
+in 4,000 games it played road building with nowhere legal to build. A full
+sweep after the fix had no refused moves.
+
+After the change, every profile against the new default (2,000 games each
+way, 4 seats, seed 900000): the big results stand (no_bank -52, harbor_lover
+-25, no_diversity -18, blind_robber -4.5); every scarcity variant is now
+within ±1.6, none clearly better; `flat_weights` is again ahead (+3.0,
+"likely"), as it was in the first sweep but not on fresh boards, so it is
+the next thing to settle.
+
+## 11. Next steps
+
+1. **Settle resource weights**: `flat_weights` (all resources equal) keeps
+   coming out a few points ahead at 4 seats; play it 8,000+ games each way on
+   several seed sets, and try wool at 8 or 9 instead of 7.
 2. **Pair scoring for setup**, as JSettlers does.
 3. **Scored move choice**: replace the fixed goal order with a value function
    like Catanatron's, then a shallow search over it.
