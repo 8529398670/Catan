@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # Download the official rulebook PDFs into official-docs/rules/.
 #
-# The rulebooks are the publisher's copyrighted files, so they are not kept in
-# this repository (official-docs/rules/ is gitignored). This script fetches them from the
-# publisher's own site into the same layout the project expects, so a fresh
-# clone can rebuild the local reference folder.
+# The rulebooks are the publisher's copyrighted files, so they are not kept
+# in this repository (official-docs/rules/ is gitignored). This script
+# fetches them from the publisher's own site into the layout the project
+# expects, so a fresh clone can rebuild the local reference folder.
 #
-#   spec/fetch-rulebooks.sh              download every file that is missing
-#   spec/fetch-rulebooks.sh --force      download every file again
-#   spec/fetch-rulebooks.sh --check      download nothing: ask the server for
-#                                        each file's size and compare it with
-#                                        the local copy
-#   spec/fetch-rulebooks.sh --list       print the local path and URL table
-#   spec/fetch-rulebooks.sh seafarers    only entries whose path contains
-#                                        "seafarers" (any option above can be
-#                                        combined with one or more filters)
+#   official-docs/fetch-rulebooks.sh            download every missing file
+#   official-docs/fetch-rulebooks.sh --force    download every file again
+#   official-docs/fetch-rulebooks.sh --check    download nothing: ask the
+#                                               server for each file's size
+#                                               and compare it with the copy
+#   official-docs/fetch-rulebooks.sh --list     print the path and URL table
+#   official-docs/fetch-rulebooks.sh seafarers  only entries whose path
+#                                               contains "seafarers" (any
+#                                               option combines with filters)
 #
 # Run it from anywhere; paths are relative to the repository root.
-# Source list: official-docs/RULES_INDEX.md (the links on the publisher's rules page).
+# Source list: RULES_INDEX.md beside this script (the publisher's links).
 
 set -u
 

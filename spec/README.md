@@ -18,7 +18,6 @@ is gitignored and kept locally. This folder is what is committed.
 | [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` |
 | [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` |
 | [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` |
-| [fetch-rulebooks.sh](fetch-rulebooks.sh) | Downloads the official PDFs into `official-docs/rules/` | |
 | [check-wording.py](check-wording.py) | Flags wording shared with the transcriptions | |
 
 Scenario names changed between editions. The 2025 Traders & Barbarians book
@@ -26,14 +25,13 @@ Scenario names changed between editions. The 2025 Traders & Barbarians book
 combination sheets (used by `06-`) still say **The Caravans** and **The
 Fishermen of Catan**. They are the same scenarios.
 
-Rule ids (`B-5.2`) are stable. Cite them in code comments and tests; when a
-rule is reworded, keep its id, and give new rules new ids rather than
-renumbering.
+Rule ids (`B-5.2`) can be cited in code comments and tests. Renumber freely
+when restructuring a file; just update any citations with it.
 
 ## Getting the rulebooks
 
 ```bash
-spec/fetch-rulebooks.sh
+official-docs/fetch-rulebooks.sh
 ```
 
 Downloads the 46 PDFs listed in [official-docs/RULES_INDEX.md](../official-docs/RULES_INDEX.md) from the

@@ -42,7 +42,7 @@ def main():
 
 	sources = sorted(ROOT.glob("official-docs/rules/**/md/*.md"))
 	if not sources:
-		print("no transcriptions under official-docs/rules/; run spec/fetch-rulebooks.sh and convert first", file=sys.stderr)
+		print("no transcriptions under official-docs/rules/; run official-docs/fetch-rulebooks.sh and convert first", file=sys.stderr)
 		return 2
 	source_set = set()
 	for path in sources:

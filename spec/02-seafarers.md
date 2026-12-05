@@ -3,12 +3,13 @@
 Rules spec for the Seafarers expansion (3-4 players) and the Seafarers 5-6
 player extension, all scenarios, written in our own words for the engine.
 Source: the 2025 Seafarers rulebook and the 2025 Seafarers 5-6 rulebook
-(`official-docs/rules/02-seafarers/`, local only). The 2021 and 2023 editions were read only
-to fill "Edition differences" (S-11).
+(`official-docs/rules/02-seafarers/`, local only). The 2021 rules and
+scenarios and the 2023 5-6 rules and scenarios were used for "Edition
+differences" (S-11), for rulings the 2025 books shortened, and for data the
+2025 transcriptions lack (wonder costs, S-2.3); each such use is marked.
 
 This file builds on `01-base.md`. Base rules are cited by id (`B-5.1`) and are
-not repeated; only changes and additions are listed. Rule ids (`S-3.2`) are
-stable: cite them from code comments and tests.
+not repeated; only changes and additions are listed. Rule ids (`S-3.2`) can be cited from code comments and tests.
 
 Where a rulebook is silent or unclear, the text says so and gives the usual
 reading, marked **Interpretation**. Open questions are collected in S-12.
@@ -55,6 +56,7 @@ Terminology: "ports" in 2025, "harbors" in older editions; "VP tokens" in 2025,
 | Great Wall markers / Great Bridge markers | 5 / 2 |
 | Beachhead markers | 4 (one per color) |
 | "X" markers | 4 |
+| Player aids | 4 |
 
 The scenarios also draw on the base box (remaining terrain, discs, cards,
 pieces, robber, dice). Each scenario lists its own hex, disc and port totals
@@ -75,6 +77,7 @@ card type of its own: there are still only five resources.
 | VP tokens / cloth tokens / lair tokens | 16 / 20 / 6 |
 | Paired-player markers | 2 (marked 1 and 2) |
 | Frame pieces | 2 |
+| Player aids | 2 |
 
 A 5-6 game uses the number discs of the base game and its 5-6 extension (S-2.1
 of this file does not apply to discs). The 5-6 scenarios use a 6 x 2:1 plus
@@ -87,7 +90,25 @@ below says otherwise.
 |---|---|---|
 | Ship | 1 wood + 1 wool | 0 |
 | All base items | as B-2.5 | as B-2.5 |
-| Wonder level (Wonders scenario only) | 5 resources printed on the wonder tile; not captured in the transcription (S-12) | see S-9.5 |
+| Wonder level (Wonders scenario only) | 5 resources printed on the wonder tile; see the table below | see S-9.5 |
+
+Wonder level costs. The 2025 transcription does not record the costs printed
+on the tiles. The 2021 wonder cards (and the two extra 2023 5-6 cards) print
+these per-level costs, which an engine should use until the 2025 tile costs
+are checked (S-12):
+
+| 2025 tile | 2021 card | Cost of each level |
+|---|---|---|
+| Great Wall | Great Wall | wood + 3 brick + wheat |
+| Great Bridge | Great Bridge | 3 wood + wheat + wool |
+| Grand Monument | Monument | 3 wheat + 2 ore |
+| Grand Theater | Theater | wood + brick + 3 wool |
+| Grand Castle | Cathedral | brick + wheat + 3 ore |
+| Lighthouse (5-6) | none (2023 5-6 adds a second Great Bridge card) | unknown |
+| Great Library (5-6) | none (2023 5-6 adds a second Cathedral card) | unknown |
+
+The Grand Castle/Cathedral pairing rests on the identical requirement (1 city
+and at least 6 VP); the other pairs share their names.
 
 Per-player supply: 15 ships in addition to the base 15 roads, 5 settlements,
 4 cities. A player with no ship left in stock cannot build one; moving a ship on the
@@ -103,17 +124,28 @@ board is still possible.
 2. Place hexes and number discs per the scenario. A scenario gives either a
    fixed layout (data below) or a variable setup (regions to fill at random,
    with constraints). The rulebook recommends the fixed layout for first play.
-3. Place ports: each scenario has fixed port positions; the port types are
-   normally shuffled and dealt face up onto those positions. Fog Islands and
-   Four Islands also allow shuffling.
+3. Place ports on the positions the scenario map marks. In the 2025 3-4
+   player fixed setups of scenarios 1-4 each position shows a port type,
+   so types are fixed. Scenarios 5-8 (3-4 players) and the 5-6 maps show
+   blank "?" ports instead: shuffle the scenario's port tokens and lay them
+   face up at random on those positions. The variable setups of scenarios
+   1-4 also shuffle the types (S-8.1 to S-8.4). New World has no positions;
+   players place ports themselves (S-9.6).
 4. Place the robber and the pirate where the scenario says. Scenarios without a
-   desert put the robber on a numbered hex or leave it unused, as stated.
+   desert put the robber on a numbered hex (with disc 12) or leave it out of
+   the game, as stated.
 
 Layout tables in this file list land hexes row by row, top to bottom, each row
 west to east, as `terrain+number`. They omit sea hexes and the half-hex
 offsets between rows, so a faithful engine board needs the PDF maps. Terrain
 codes: Hl hills, Fo forest, Pa pasture, Fi fields, Mo mountains, Go gold,
-De desert, `~` sea. A star after a hex marks the robber start.
+De desert, `~` sea, `?` empty fog space. A star after a hex marks the robber
+start.
+
+Port lists under each map give the port and the hex(es) it sits beside, as
+read from the figures. They are approximate (the transcriptions say so) and
+must be checked against the PDF before use as fixtures. "Random" means the
+type is drawn at setup (step 3).
 
 ### S-3.2 Starting pieces
 
@@ -142,7 +174,7 @@ a region (small island, unexplored island or region). Rules common to all:
 - The tokens go under the settlement. They count toward the owner's VP like any
   other points, in addition to the settlement's own 1 VP. Upgrading the
   settlement to a city leaves the tokens in place.
-- In scenarios with free starting placement (S-8.2, S-8.5), starting
+- In scenarios with free starting placement (S-8.2, S-10.5), starting
   settlements fall on home islands, which pay nothing. Only islands that were
   not home islands for that player pay.
 
@@ -290,9 +322,12 @@ Rules:
   main island.
 - Robber start: 3 players on the hills hex with disc 12 (a small island
   hex); 4 players on the desert. The pirate starts on the marked sea hex.
-- Variable setup: shuffle the main-island hexes, ports and discs across the
-  main island region (no two red numbers adjacent); shuffle the small-island
-  hexes and discs across the outlined small-island positions.
+- Variable setup: shuffle the main-island hexes into the main island region,
+  the ports onto its port positions, and the discs onto its land hexes
+  (skipping the desert; no two red numbers adjacent); shuffle the remaining
+  hexes and discs across the outlined small-island positions, again with no
+  two red numbers adjacent. The robber goes on whichever hex got disc 12
+  (3 players) or on the desert (4 players); the pirate on its marked hex.
 
 Fixed layout, 3 players (main island rows; small islands listed after):
 
@@ -309,6 +344,10 @@ Fixed layout, 3 players (main island rows; small islands listed after):
 Pirate: sea east of Go4. Islands: NW {Hl12, Go5}, NE {Pa4, Mo9, Fi3, Go4}, SE
 {Mo8, Hl10}.
 
+Ports, 3 players (8): 2:1 wheat west of Fi4; 3:1 east of Pa6; 2:1 wool east
+of Fo10/Fo8; 2:1 ore west of Hl8; 3:1 west of Fi11; 2:1 brick west of Fi6;
+2:1 wood south of Fi6/Fo5; 3:1 east of Fo5.
+
 Fixed layout, 4 players:
 
 | Row | Main island | Small island hexes in the row |
@@ -324,9 +363,10 @@ Fixed layout, 4 players:
 Pirate: sea east of Go10. Islands: NW {Mo8, Pa11}, NE {Go4, Hl5, Mo2, Fo9,
 Go10}, SE {Hl3, Fi6}.
 
-Port positions for these and the other fixed maps are in the PDF figures; the
-local transcription records them only approximately, so they are not
-reproduced.
+Ports, 4 players (9): 3:1 west of Pa5; 2:1 ore on the north coast by
+Fo6/Mo4; 3:1 north-east of Mo4; 2:1 wool west of Fi12; 2:1 brick west of
+Mo3; 3:1 west of Fi8; 2:1 wood south of Fo2; 3:1 east of Mo10; 2:1 wheat east
+of Pa8/Fo5.
 
 ### S-8.2 Scenario 2: The Four Islands
 
@@ -345,31 +385,56 @@ Rules:
   islands; those are the player's home islands. Home islands differ per
   player. All other islands are unexplored for that player.
 - Robber starts on the hex with disc 12; the pirate on the marked sea hex.
-- Variable setup: keep the four island outlines, shuffle terrain and discs
-  inside them, avoiding low numbers (2, 3, 11, 12) on forest and pasture.
-  Ports may be shuffled across the fixed port positions.
+- Variable setup: keep the sea hexes and the four island outlines, shuffle
+  terrain and discs inside them, avoiding low numbers (2, 3, 11, 12) on
+  forest and pasture. Ports may be shuffled across the fixed port positions.
+  The robber goes on whichever hex got disc 12.
+- Bonus limit: a player with one home island can earn at most 6 bonus VP
+  (three other islands), with two home islands at most 4 (2021 rules p.11,
+  same rule).
 
-Fixed layout, 3 players:
+Fixed layout, 3 players (row 4 is all sea):
 
-| Island | Hexes |
-|---|---|
-| North-west | Mo4, Fo9, Pa6, Mo10 |
-| North-east | Fi4, Pa3, Fi9, Hl5, Fo8, Hl11 |
-| South-west | Fi11, Mo8, Fo3, Fo5, Pa9, Pa12* |
-| South-east | Hl10, Hl6, Mo2, Fi5 |
+| Row | West part | East part |
+|---|---|---|
+| 1 | | Fi4, Pa3 (NE) |
+| 2 | Mo4, Fo9 (NW) | Fi9, Hl5 (NE) |
+| 3 | Pa6, Mo10 (NW) | Fo8, Hl11 (NE) |
+| 4 | | |
+| 5 | Fi11, Mo8, Fo3 (SW) | Hl10, Hl6 (SE) |
+| 6 | Fo5, Pa9 (SW) | Mo2, Fi5 (SE) |
+| 7 | Pa12* (SW) | |
 
-Pirate: bottom edge of the board, below the south-west island.
+Islands: NW {Mo4, Fo9, Pa6, Mo10}; NE {Fi4, Pa3, Fi9, Hl5, Fo8, Hl11}; SW
+{Fi11, Mo8, Fo3, Fo5, Pa9, Pa12}; SE {Hl10, Hl6, Mo2, Fi5}. Pirate: sea at
+the bottom of the frame, below the SW island, left of centre.
+
+Ports, 3 players (9): 3:1 west of Pa6; 2:1 ore south-east of Mo10; 3:1
+north-east of Hl5; 2:1 brick south of Fo8; 2:1 wood north of Mo8; 3:1 west of
+Fo5; 3:1 north-west of Mo2; 2:1 wool south-east of Pa9/Pa12; 2:1 wheat east
+of Hl6.
 
 Fixed layout, 4 players:
 
-| Island | Hexes |
-|---|---|
-| North-west | Pa8, Hl10, Fi5, Fo3 |
-| North-centre | Fo9, Fo11, Mo3, Fi12*, Pa5, Hl5, Mo10, Fo6 |
-| South-west | Hl4, Pa9, Fi6, Mo4, Hl2, Pa10, Fi11 |
-| South-east | Fo9, Pa11, Mo8, Fi4 |
+| Row | West part | East part |
+|---|---|---|
+| 1 | Pa8 (NW) | Fo9, Fo11 (NC) |
+| 2 | Hl10 (NW) | Mo3, Fi12*, Pa5 (NC) |
+| 3 | Fi5, Fo3 (NW) | Hl5, Mo10 (NC) |
+| 4 | | Fo6 (NC) |
+| 5 | Hl4, Pa9 (SW) | Fo9, Pa11 (SE) |
+| 6 | Fi6, Mo4, Hl2 (SW) | Mo8 (SE) |
+| 7 | Pa10, Fi11 (SW) | Fi4 (SE) |
 
-Pirate: bottom edge of the board, in the gap separating the two southern islands.
+Islands: NW {Pa8, Hl10, Fi5, Fo3}; north-centre {Fo9, Fo11, Mo3, Fi12, Pa5,
+Hl5, Mo10, Fo6}; SW {Hl4, Pa9, Fi6, Mo4, Hl2, Pa10, Fi11}; SE {Fo9, Pa11,
+Mo8, Fi4}. Pirate: sea at the bottom of the frame, in the gap between the two
+southern islands (just east of Fi11).
+
+Ports, 4 players (9): 2:1 wheat west of Hl10; 3:1 south-west of Fo3/Fi5; 3:1
+west of Fo6; 2:1 wood east of Mo10; 2:1 ore north-west of Pa11; 3:1 east of
+Mo8; 2:1 brick west of Hl4/Fi6; 3:1 north-east of Mo4/Pa9; 2:1 wool west of
+Pa10.
 
 ### S-8.3 Scenario 3: The Fog Islands
 
@@ -390,24 +455,49 @@ Rules:
 - Start: settlements on either island, same or different (no home/foreign
   distinction needed because there is no bonus).
 - Discovery procedure: S-9.2.
-- Red numbers may touch in the face-up islands. Ports keep fixed positions but
-  their types may be shuffled.
+- Variable setup: keep the sea hexes and the two island outlines and shuffle
+  the face-up land hexes and discs inside them; here red numbers may end up
+  adjacent. Port positions stay fixed but their types may be shuffled. The
+  robber goes on whichever hex got disc 12.
 - Robber on the hex with disc 12; pirate on the marked sea hex.
 
-Fixed layout, 3 players (east and west islands; the fog is a diagonal band of
-12 empty positions between them):
+Fixed layout, 3 players (`?` = fog space; the fog is a diagonal band from
+upper left to lower right between the islands):
 
-| Island | Hexes |
-|---|---|
-| East | Hl6, Fo11, Fo5, Fi3, Pa8, Pa9, Mo4 |
-| West | Fo6, Pa5, Hl11, Fo9, Mo8, Fi10, Pa12* |
+| Row | West island | Fog | East island |
+|---|---|---|---|
+| 1 | | ?, ? | Hl6, Fo11 |
+| 2 | | ?, ?, ? | Fo5, Fi3 |
+| 3 | | ? | Pa8, Pa9 |
+| 4 | Fo6, Pa5 | ? | Mo4 |
+| 5 | Hl11, Fo9 | ? | |
+| 6 | Mo8, Fi10 | ?, ? | |
+| 7 | Pa12* | ?, ? | |
+
+Pirate: the sea hex east of row 7's last fog space (lower right).
+
+Ports, 3 players (8): 3:1 north-west of Hl6; 2:1 wool east of Fo11; 2:1
+wheat east of Pa8/Pa9; 3:1 east of Mo4; 2:1 ore west of Fo6; 2:1 wood west of
+Hl11; 3:1 west of Pa12; 2:1 brick east of Fi10 (south-east of Mo8).
 
 Fixed layout, 4 players:
 
-| Island | Hexes |
-|---|---|
-| East | Hl4, Fi10, Mo3, Pa9, Fo6, Hl12*, Pa10, Mo8, Fi11, Fo5 |
-| West | Mo3, Fi6, Fo4, Hl9, Pa8, Pa2, Fo5 |
+| Row | West island | Fog | East island |
+|---|---|---|---|
+| 1 | | ? | Hl4, Fi10, Mo3 |
+| 2 | | ?, ? | Pa9, Fo6, Hl12* |
+| 3 | | ? | Pa10, Mo8 |
+| 4 | Mo3 | ?, ? | Fi11 |
+| 5 | Fi6, Fo4 | ?, ? | Fo5 |
+| 6 | Hl9, Pa8 | ?, ? | |
+| 7 | Pa2, Fo5 | ?, ? | |
+
+Pirate: sea at the bottom, below the last fog pair in row 7, right of centre.
+
+Ports, 4 players (9): 2:1 wool on the north coast by Hl4/Fi10; 2:1 wheat on
+the north coast by Mo3 (row 1); 3:1 east of Mo3 (row 1); 2:1 brick east of
+Hl12/Mo8; 3:1 east of Fi11/Fo5; 2:1 wood west of Mo3 (row 4); 2:1 ore west of
+Fi6/Hl9; 3:1 west of Pa2; 3:1 south-west of Pa2/Fo5.
 
 ### S-8.4 Scenario 4: Through the Desert
 
@@ -424,15 +514,18 @@ Rules:
 
 - Three deserts split the big island into a main island (south and east) and a
   short strip along the north-west. Starting settlements must be on the main
-  island.
+  island. In the tables below the columns group hexes by region, not by
+  position: in rows 1-3 the strip hex lies west of the desert, and the
+  small-island hexes lie east of the main island.
 - Unexplored regions: the strip (3 hexes) and each small island, four regions
   in either layout (strip, NE island, E island, SE island). Each pays the bonus
   once per player, so at most 8 bonus VP are available to one player.
 - Robber starts on the middle desert; the pirate on the marked sea hex at the
-  top.
-- Variable setup: place the three deserts; shuffle main-island hexes and ports
-  into the main-island area; shuffle the remaining hexes and discs into the
-  unexplored positions. No adjacent red numbers, and no red number on gold.
+  top, above the row 1 desert.
+- Variable setup: place the three deserts; shuffle main-island hexes, discs
+  and ports into the main-island area; shuffle the remaining hexes and discs
+  into the unexplored positions. No adjacent red numbers, and no red number
+  on gold. Robber and pirate as in the fixed setup.
 
 Fixed layout, 3 players:
 
@@ -446,6 +539,10 @@ Fixed layout, 3 players:
 | 6 | Mo10, Fi9, Fo8 | Fi9 (SE island) |
 | 7 | Pa8, Pa4 | Mo5 (SE island) |
 
+Ports, 3 players (8): 2:1 wood north-east of Fo4; 3:1 east of Fo10; 3:1
+east of Hl9; 2:1 wheat west of Mo3; 2:1 wool west of Mo10; 2:1 ore west of
+Pa8; 2:1 brick south of Pa8/Pa4; 3:1 east of Pa4.
+
 Fixed layout, 4 players:
 
 | Row | Main island / deserts | Unexplored regions |
@@ -457,6 +554,11 @@ Fixed layout, 4 players:
 | 5 | Hl12, Hl6, Fi5, Fo8 | Go5, Pa3 (E island) |
 | 6 | Pa3, Pa11, Mo4 | |
 | 7 | Fo9 | Mo6, Fi12 (SE island) |
+
+Ports, 4 players (9): 2:1 brick east of Fo5; 3:1 north-east of Pa6/Fo4; 3:1
+east of Pa9; 2:1 wool west of Fo10; 3:1 east of Fo8; 2:1 wheat west of Pa3
+(row 6); 2:1 ore south-west of Pa11 (west of Fo9); 2:1 wood east of Fo9; 3:1
+south-west of Fo9.
 
 ## S-9 Advanced scenarios (5-8) and New World
 
@@ -481,13 +583,19 @@ Setup:
 Special rules:
 
 - Settlements may be built only on hexes that carry a number disc. This rules
-  out deserts and the unnumbered strip and islet hexes.
+  out deserts and the unnumbered strip and islet hexes. On this map sea
+  separates every unnumbered hex from the large island, so each corner
+  touches either numbered hexes only or unnumbered hexes only (plus sea); in
+  practice settlements stay on the large island.
 - The robber may only be sent to numbered hexes, by a 7 or a Knight alike.
+  Deserts carry no number, so once moved off its starting desert it never
+  returns there; in practice it stays on the large island.
 - When a player builds or moves a ship onto an edge holding an item, the player
   takes it:
   - VP token: kept face up, 1 VP each.
   - Development card: treated as bought this turn (playable from the next
-    turn; a Victory Point card may be revealed at once if it wins).
+    turn; a Victory Point card may be revealed at once if it wins). The usual
+    one-card-per-turn limit applies (2021 rules p.20).
   - Port: kept and put face up on an edge next to one of the player's own coastal
     settlements, with at least one edge between any two ports. If no valid
     spot exists yet, the player holds the port aside until one does. A placed
@@ -506,13 +614,19 @@ the "restricted" group):
 | 4 (offset half a hex) | Pa10, Hl8, Pa4, Fi12, Fo5, Pa2 (restricted: Pa2) |
 | 5 | Fo11, Fi9, Mo3, Pa8, Hl10, Fi3 (restricted: Fi3) |
 
-Unnumbered land: north strip (row 1) Go, Mo, De, Mo, Fi with a sea hex holding
-the pirate; south strip (row 7) De, Hl, Hl, De*, Go with a sea hex between;
-east of the large island two single-hex islets, a pasture (beside row 3) and a
-forest (beside row 5). Robber starts on the south strip's right-hand desert in
-the fixed layout. Pickup placement (approximate): 4 development cards at the
-two ends of each strip, 8 VP tokens (3 north strip, 2 on the islets, 3 south
-strip), 6 ports around the strips and islets.
+Unnumbered land, west to east: north strip (row 1) Go, Mo, ~ (pirate), De,
+Mo, Fi; south strip (row 7) De, Hl, ~, Hl, De*, Go. Rows 2 and 6 are sea.
+East of the large island, across sea, lie two single-hex islets: a pasture
+(row 3) and a forest (row 5). Robber starts on the south strip's right-hand
+desert in the fixed layout.
+
+Pickups (approximate positions):
+
+| Item | Positions |
+|---|---|
+| Development cards (4) | at the far west and far east ends of row 1 and of row 7 |
+| VP tokens (8) | row 1: north edges of Go, De and Fi (3); one on each islet (2); row 7: by the west De, by the south-west corner of the east Hl, and by Go (3) |
+| Ports (6, random face up) | north-west of the row 1 Go; north-west of the row 1 De; the pasture islet's north-east; the forest islet's south-east; the row 7 west De's south-west; the row 7 east Hl's south-east |
 
 Variable setup: shuffle the large island's hexes and discs freely; none of the
 three restricted hexes may take 5, 6, 8 or 9.
@@ -575,7 +689,17 @@ Fixed layout:
 | 6 | Hl9, Fi2 (south); Pa11, Mo4 (south) |
 | 7 | Pa10, Fo6, Mo5, Fi10, Hl8 (south) |
 
-Village-island rows are approximate in the transcription.
+Each row also holds sea between its parts. Village islands: Go (11, 8) in the
+centre of row 3; De (10, 9) west of centre and De (4, 5) east of centre in
+row 4; Go (6, 3) in the centre of row 5. For each village island the first
+disc sits on the corner above the hex, the second on the corner below it.
+Village-island rows are approximate in the transcription. The 2021 map (same
+hexes and discs, drawn rotated) puts the two discs on opposite corners of
+each village hex.
+
+Ports (9, random face up): north-west of Fo4/Pa6; west of Fi3; north of
+Pa11 (row 1); east of Mo9; west of Hl9; south of Pa10/Fo6; east of Mo2;
+south-east of Mo4/Hl8; south of Fi10/Hl8.
 
 Special rules:
 
@@ -584,7 +708,10 @@ Special rules:
 - Trade relation: a player gets one with a village the moment the player has a
   route (own ships, joined to one of the player's buildings) that reaches the
   village's corner. At that moment the player takes 1 cloth token from the
-  village's stock.
+  village's stock (none if the stock is empty; the general supply is not
+  used here, **Interpretation**). The 2025 text says "route"; the 2021 text
+  says shipping route. Roads cannot reach a village anyway: a village island
+  is a single hex with no buildings, so no road could connect there.
 - Production: when a village's number is rolled, each player with a relation to
   it takes 1 cloth token from that village's stock. If the stock is too small
   for everyone, the shortfall is taken from the general supply. A village whose
@@ -600,7 +727,10 @@ Special rules:
 - Ending: the game ends immediately when a player has 14 VP during their own
   turn. It also ends at the close of any turn in which at least 5 villages have
   an empty cloth stock; then the player with most VP wins, ties broken by
-  cloth token count.
+  cloth token count. A tie in both is not resolved by the rulebook (S-12).
+- Variable setup: keep the frame, sea, village islands, village discs and
+  cloth stocks; shuffle the large-island hexes and discs over the large-island
+  positions and the ports over the port positions.
 
 **Interpretation:** "cloth token" in the trade-relation stock and the player's
 own pile are tracked separately; cloth is not a resource card, cannot be
@@ -624,12 +754,33 @@ Setup:
   road/ship on the main island as usual, so each player begins with 3
   settlements. The ordinary Longest Route and Largest Army awards are removed.
 - Four fortress sites (3-player game: three) on the west islands. A fortress is
-  1 settlement of the player's color on 3 lair tokens. Each color also has a
-  beachhead marker in the sea next to its fortress.
+  1 settlement of the player's color on 3 lair tokens. It produces nothing
+  until captured, and it gives its color no VP until then
+  (**Interpretation**: it becomes the player's settlement only on capture,
+  rule 8). Each color also has a beachhead marker on a coastal corner of the
+  west islands, on the way to its fortress (the 2021 book calls it the
+  intersection marked with the player's circle). In a 3-player game the
+  white fortress, beachhead and pre-placed pieces are left out.
 - Development deck: 3 players, remove the Victory Point cards; 4 players, keep
   them but treat them as Knights.
 - No robber; the pirate is the fleet.
 - Ports: 8, random, on the main island coast.
+
+Piece positions (approximate, from the figure):
+
+| Color | Fortress | Beachhead | Pre-placed settlement and ship |
+|---|---|---|---|
+| Red | north-east corner of Go11 (row 1) | north-east of Mo6 (row 1) | between Fi4 and Mo9 (rows 1-2) |
+| White (4 players only) | east of Fi4 (row 3) | north of Mo8 (row 4) | between Fo3 and Fi6 (rows 3-4) |
+| Blue | east of Fi10 (row 5) | south of Mo8 (row 4) | between Fi6 and Pa11 (rows 4-5) |
+| Orange | south-east of Go3 (row 7) | south-east of Mo6 (row 7) | west of Fi10 and Mo5 (rows 6-7) |
+
+The pirate fleet starts on the sea hex at the south end of the central
+channel, west of Fi10 (row 7).
+
+Ports (8, random face up): north-west of Fi4; north of Hl5; east of Hl5;
+east of Fo10; east of Pa12; south-east of Pa9; east of Fo2; south of
+Hl4/Fi10.
 
 Fixed layout (6 hexes carry no disc: the three deserts, the central pasture, and
 the two western hills):
@@ -651,34 +802,45 @@ Special rules:
    clockwise loop of sea hexes, advancing as many hexes as the smaller die shows. On
    doubles, use that common value. The loop circles the central desert and
    pasture hexes, running through the sea channel that separates the western
-   islands from the main island.
+   islands from the main island. The 2021 map draws it as 14 arrows (so
+   **Interpretation**: a 14-hex loop); the exact hexes must be taken from the
+   PDF (S-12).
 2. **Attack.** If the fleet stops on a hex that touches one of a player's
    buildings, that player is attacked at once, again before production or the 7.
    The die value used for movement is the pirate's strength. The player's
    strength is the number of warships they have. Pirate stronger: the player
    discards 1 random resource card plus 1 more random card per city owned.
    Player stronger: the player picks any 1 resource from the supply.
-   Equal: nothing.
+   Equal: nothing. **Interpretation:** every player with at least one
+   building on a corner of the fleet's hex is attacked, once each, however
+   many buildings they have there; the order does not matter.
 3. **Rolling a 7.** Discard step as usual, then the roller takes 1 random card from
    any other player (no building or ship condition).
 4. **Ships.** A player may build one line of ships only: no branching. It starts
    at one of the player's coastal buildings on the main island, passes the
    player's beachhead marker, and ends at the fortress of the player's color.
-   It must follow a shortest path (no detours to obstruct others). Other ship
-   routes around the main island are allowed. A ship that is not a warship is
-   stood upright.
+   It must follow a shortest path (no detours to obstruct others) and may not
+   continue past the fortress (2021 rules p.24). Other ship routes around the
+   main island are allowed. A ship that is not a warship is stood upright.
 5. **Beachhead settlement.** Once the line reaches the beachhead marker, the
    player may pay for a settlement there. Only one (it may be upgraded to a
-   city).
+   city). No other settlement may be built on the pirate islands
+   (**Interpretation**: the rulebook allows normal building on the main
+   island only and names the beachhead as the one exception). Per the 2021
+   book this settlement also exposes the player to fleet attacks on the west
+   side of the loop.
 6. **Warships.** Knight cards have no other use. When the player reveals a Knight (or,
    with 4 players, a Victory Point card), the ship of that player's line
    nearest to the line's starting building becomes a warship (turn it on its
    side) and the card leaves the game.
-7. **Attacking a fortress.** At the end of the action phase in which the line
-   touches the fortress of the player's color, the player attacks: roll one die
-   (the fortress strength). If warships in the line exceed it, remove one lair
-   token. If fewer, remove the 2 ships nearest the fortress. If equal, remove
-   the 1 ship nearest the fortress. The turn then ends.
+7. **Attacking a fortress.** At the end of each of the player's action phases
+   in which the line touches the fortress of the player's color, the player
+   attacks: roll one die (the fortress strength). If warships in the line
+   exceed it, remove one lair token. If fewer, remove the 2 ships nearest the
+   fortress. If equal, remove the 1 ship nearest the fortress. The turn then
+   ends, so there is at most one attack per turn. After a loss the line must
+   be rebuilt to the fortress before the next attack. Whether the attack is
+   compulsory is an open point (S-12); this spec follows 2025 (compulsory).
 8. **Capture.** When all 3 lair tokens are gone, the fortress becomes the
    player's settlement: 1 VP, produces, can be upgraded. When every fortress
    has been captured, the pirate is taken off the board.
@@ -722,7 +884,23 @@ Fixed layout:
 | 7 | Mo5, Pa11, Pa2 (main); Fi5 (SE islet) |
 
 Small islands: NW {Go8, Hl2}; SE {Go6, Fo4, Fi5}. The three deserts sit along
-the east edge of the main island.
+the east edge of the main island, outside its outline; Mo10 (row 1) and Hl10
+(row 5) belong to the main island. Each row also holds sea between its parts
+(row 1 between Hl2 and Mo10, row 5 between Pa9 and Hl10).
+
+Markers (approximate positions, from the figure):
+
+- Great Wall (5): on corners along the west side of the desert group, from
+  the east side of Fo9 past the north and south deserts to beside Hl4.
+- Great Bridge (2): in the sea gap at the south-west of the main island, one
+  just east of Fo3 and one just west of Pa11.
+- "X" (4): beside the bridge markers, at north-east of Fo3, south-west of
+  Fo3, north-west of Fo8/Pa11 and south-west of Pa11.
+
+Ports (9, random face up): north-east of Mo12/Fi6; west of Mo3; west of Hl8;
+south-west of Mo6/Fi4; north-west of Fi10 (west of Fo11); north-east of
+Fo11; north-east of Fi9 (east of Hl10); south-east of Fi9; south of
+Pa11/Pa2.
 
 **Wonder tiles and requirements:**
 
@@ -752,8 +930,11 @@ Win during your own turn: complete your wonder, or hold at least 10 VP while
 your completed level is strictly higher than every other player's
 (**Interpretation**: "higher than any other player").
 
-**Interpretation:** the starting payment is the level 1 payment. "Route of 5
-or more" is satisfied by the player's longest route length as in S-7.
+**Interpretation:** the starting payment is the level 1 payment, so a wonder
+takes four payments in all and a claimed but unpaid wonder is at level 0
+(S-12). "Route of 5 or more" is satisfied by the player's longest route
+length as in S-7 (the 2021 card asked for 5 consecutive unbranched roads or
+ships, which the S-7 longest path also measures). Wonder costs: S-2.3.
 
 ### S-9.6 New World variant
 
@@ -780,8 +961,10 @@ Setup:
 3. Players alternate drawing a port at random and laying it face up on a
    coastline edge (land against sea, or land against frame). Every new port
    keeps at least one empty edge between itself and any other port.
-4. Robber and pirate start on the frame at the marked spots (3-4: pirate west,
-   robber east; 5-6: pirate west beside row 4, robber east beside row 5).
+4. Robber and pirate start on the frame at the marked spots (3-4: pirate west
+   beside row 4, robber east beside row 4; 5-6: pirate west beside row 4,
+   robber east beside row 5). Each enters the board the first time it is
+   moved (2021 rules p.30); until then neither blocks or robs anything.
 5. Starting placement follows S-8.2: home islands and unexplored islands.
 6. Hex mix and counts may be freely changed by agreement.
 
@@ -811,8 +994,12 @@ Paired turns exactly as B-9.1:
 ### S-10.3 Scenario list for 5-6
 
 The scenarios use the Seafarers rules unless noted. VP targets, bonus VP and
-special rules are those of the matching 3-4 scenario (**Interpretation**: the
-5-6 book restates none of them).
+special rules are those of the matching 3-4 scenario: the 2025 5-6 book says
+the scenarios play as in Seafarers apart from the exceptions it lists, and
+the 2023 book refers each scenario's rules back to its 3-4 counterpart (The
+Six Islands to The Four Islands). Neither book restates the numbers. Starting
+placement is always as in Seafarers (S-3.2) plus the counterpart's
+restrictions.
 
 | # | 5-6 scenario | Counterpart |
 |---|---|---|
@@ -832,16 +1019,30 @@ Hexes: sea 16, gold 3, Hl 7, Fo 7, Pa 7, Fi 7, Mo 7, De 2 (56). Discs
 3,4,4,4,4,4,4,4,4,3 (38). Ports 6 x 2:1, 5 x 3:1 (11). VP tokens 48.
 
 The main island is the base 5-6 variable board of 30 hexes in rows
-3-4-5-6-5-4-3 (B-3.1), centred in the frame. Ten fixed small-island hexes:
+3-4-5-6-5-4-3 (B-3.1), centred in the frame and filled by the base 5-6
+variable setup (hexes, discs, and its 11 ports shuffled onto the marked
+positions). Ten fixed small-island hexes:
 
-| Island | Hexes |
-|---|---|
-| North-west (west side) | Go9, Mo11, Pa8 |
-| South-west (west side) | Hl4, Fo2, Go5 |
-| East, single hexes | Mo6, Hl12, Fi3, Go10 |
+| Row | West small islands | Main island | East small islands |
+|---|---|---|---|
+| 1 | Go9 | 3 hexes | Mo6 |
+| 2 | Mo11 | 4 hexes | |
+| 3 | Pa8 | 5 hexes | Hl12 |
+| 4 | | 6 hexes | (pirate on the sea at the east edge) |
+| 5 | Hl4 | 5 hexes | Fi3 |
+| 6 | Fo2 | 4 hexes | |
+| 7 | Go5 | 3 hexes | Go10 |
 
-Pirate: sea at the east edge, beside the middle row. Ports are random on 11
-positions around the main island.
+Islands: north-west {Go9, Mo11, Pa8}; south-west {Hl4, Fo2, Go5}; four
+single-hex islands Mo6, Hl12, Fi3, Go10. The main-island hexes are those of
+the base 5-6 set (hills 5, forest 6, pasture 6, fields 6, mountains 5,
+desert 2) with its 28 discs. Robber: on a main-island desert
+(**Interpretation**: the 2025 book does not place it; the base variable setup
+puts it on the desert; the 2023 map put it on Hl12).
+
+Ports (11, random face up), around the main island: top centre; north-west
+and north-east corners; west and east of row 3; west and east of row 5;
+west and east of rows 6-7; two on the bottom edge.
 
 ### S-10.5 The Six Islands (5-6)
 
@@ -857,22 +1058,42 @@ Hexes: sea 24, Hl 6, Fo 7, Pa 7, Fi 6, Mo 6 (56). Discs 2,3,4,4,4,3,4,4,2,2
 | South-centre | Pa8, Fo10 / Fi5, Mo3 / Pa2 |
 | South-east | Fo5, Fi6 / Hl8, Pa9 / Hl5, Fi2 |
 
-Pirate: west edge sea, row 4. Robber on the pasture with disc 12.
+The north islands use rows 1-3, the south islands rows 5-7, west to east in
+each row. Pirate: west edge sea, row 4. Robber on the pasture with disc 12.
+Rules as The Four Islands (S-8.2): one or two home islands, 2 bonus VP per
+other island.
+
+Ports (11, random face up): north of Mo4/Pa12; north-east of Fo6; north-east
+of Pa6; east of Mo10; west of Fo4 (north-east island); south of Fi9; west
+of Fo9; east of Fi12 (north-east of Mo6); west of Fi5; east of Pa9;
+south-west of Hl5.
 
 ### S-10.6 The Fog Islands (5-6)
 
 Face-up hexes: sea 14, Hl 5, Fo 5, Pa 5, Fi 5, Mo 4 (38). Face-down: sea 3,
 gold 3, Hl 2, Fo 2, Pa 2, Fi 2, Mo 3, De 1 (18). Face-up discs
 1,2,3,2,3,3,3,3,2,2 (24); face-down 2,2,1,2,1,1,1,1,2,1 (14). Ports 6 x 2:1,
-5 x 3:1. The fog is 18 empty positions.
+5 x 3:1. The fog is 18 empty positions in a diagonal band.
 
-| Island | Hexes (row by row) |
-|---|---|
-| West | Fo10 / Pa6 / Fi12*, Hl4 / Mo11, Pa5 / Fi6, Fo3 / Hl9, Pa8 / Hl11, Mo10 |
-| East | Fo9, Fi2 / Fi5, Mo12 / Pa4, Hl8 / Fo6, Pa3 / Mo9, Fi4 / Hl10 / Fo8 |
+| Row | West island | Fog | East island |
+|---|---|---|---|
+| 1 | Fo10 | ?, ? | Fo9, Fi2 |
+| 2 | Pa6 | ?, ?, ? | Fi5, Mo12 |
+| 3 | Fi12*, Hl4 | ?, ?, ? | Pa4, Hl8 |
+| 4 | Mo11, Pa5 | ?, ? | Fo6, Pa3 |
+| 5 | Fi6, Fo3 | ?, ?, ? | Mo9, Fi4 |
+| 6 | Hl9, Pa8 | ?, ?, ? | Hl10 |
+| 7 | Hl11, Mo10 | ?, ? | Fo8 |
 
-Pirate: bottom edge, right of centre. The robber is on the fields hex with
-disc 12. Discovery: S-9.2.
+Pirate: bottom edge below the fog band, right of centre. The robber is on the
+fields hex with disc 12. Discovery: S-9.2. The face-down stack holds the only
+desert and all three gold hexes.
+
+Ports (11; the map prints the types): west island: 3:1 north-west of Pa6;
+2:1 wool east of Hl4; 2:1 ore west of Mo11; 3:1 west of Hl9; 3:1 south-east
+of Pa8/Mo10. East island: 2:1 wood by Fo9/Fi2 (north coast); 3:1 east of
+Mo12; 2:1 wool west of Pa4; 2:1 brick east of Pa3; 2:1 wheat east of Fi4;
+3:1 west of Hl10.
 
 ### S-10.7 Through the Desert (5-6)
 
@@ -880,21 +1101,31 @@ Hexes: sea 20, gold 3, Hl/Fo/Pa/Fi/Mo 7 each, De 5 (63). Discs
 3,4,4,4,4,4,4,4,4,3 (38). Ports 6 x 2:1, 5 x 3:1 (11, random). VP tokens 48.
 Bonus: 2 VP per unexplored region.
 
-Five deserts form a band at the top of the main island. Unexplored regions
-(transcribed approximately; verify against the PDF): north-west strip
-{Go4, Mo6, Hl11, Fo5, Pa2}, north-east strip {Fo12, Fi5, Mo3, Hl6}, Go10
-(far east), Mo8 (far east), south-east island {Pa11, Fo3, Fi9}, south islet
-{Pa8, Fi2}, and Go4 (south-centre). Main island rows:
+Five deserts (row 2) form a band along the top of the main island. Map, west
+to east in each row (regions transcribed approximately; verify against the
+PDF):
 
 | Row | Hexes |
 |---|---|
-| 3 | Fi2, Fo8, Pa9, Fo10 |
-| 4 | Mo4, Fo5, Fi10, Hl5, Pa10, Fo4, Hl8 |
-| 5 | Pa12, Fi3, Hl12, Mo6, Hl11, Mo3, Fi9 |
-| 6 | Hl9, Mo11 |
-| 7 | Pa6 |
+| 1 | Go4, Mo6, Hl11 (NW strip); Fo12, Fi5, Mo3, Hl6 (NE strip) |
+| 2 | Fo5, Pa2 (NW strip); De, De, De, De, De |
+| 3 | Fi2, Fo8, Pa9, Fo10 (main); Go10 (far-east islet) |
+| 4 | Mo4, Fo5, Fi10, Hl5, Pa10, Fo4, Hl8 (main) |
+| 5 | Pa12, Fi3, Hl12, Mo6, Hl11, Mo3, Fi9 (main); Mo8 (far-east islet) |
+| 6 | Hl9, Mo11 (main); Pa11, Fo3 (SE island) |
+| 7 | Pa6 (main); Pa8, Fi2 (south islet); Go4 (south-centre islet); Fi9 (SE island) |
 
-Robber on any desert; pirate on the marked sea hex in row 7.
+Unexplored regions: NW strip {Go4, Mo6, Hl11, Fo5, Pa2}; NE strip {Fo12, Fi5,
+Mo3, Hl6}; Go10; Mo8; SE island {Pa11, Fo3, Fi9}; south islet {Pa8, Fi2};
+Go4 (south-centre). That is seven regions, each worth 2 bonus VP once per
+player. The main island is rows 3-6 plus Pa6 in row 7.
+
+Robber on any desert; pirate on the sea hex in row 7 between the
+south-centre Go4 and the SE island's Fi9.
+
+Ports (11, random face up): on the west, north and south shores of the main
+island, plus one by Fo10/Hl8 on the east; the transcription gives no
+closer positions.
 
 ### S-10.8 The Forgotten Tribe (5-6)
 
@@ -910,10 +1141,22 @@ Large island (29 numbered hexes in rows 3-5):
 | 4 | Fo11, Pa12, Fo5, Fi10, Pa5, Hl9, Fi2, Pa9, Hl10 |
 | 5 | Fo6, Mo4, Fi9, Hl8, Fo11, Mo3, Pa4, Fi6, Fo3, Mo6 |
 
-Unnumbered strips: north has De, De, Go, Go, Pa, Pa; south has De, De, Mo, Hl,
-Fi, Go. Pickups: 6 development cards (3 per strip), 10 VP tokens (5 per
-strip), 8 ports. The pirate is on the south strip's sea hex; the robber on any
+Rows 2 and 6 are sea; row 4 is offset half a hex. Unnumbered strips, west to
+east: north (row 1) De, De, ~, Go, Go, ~, Pa, Pa; south (row 7) De, De,
+~ (pirate), Mo, Hl, ~, Fi, Go. There are no east islets. The pirate is on
+the south strip's sea hex between the deserts and Mo; the robber on any
 desert.
+
+Pickups (approximate positions):
+
+| Item | Positions |
+|---|---|
+| Development cards (6) | north strip: west end, east end, north-east of the second Go; south strip: west end, east end, south-west of Mo |
+| VP tokens (10) | north strip: by the first De (north-west), by the second De (north-east), on each Go (2), by the first Pa; south strip: south-east of the second De, below Mo, below Hl, below Fi, below Go |
+| Ports (8) | north strip: 2:1 wheat by the second De (its north-east side); 3:1 north-west of the first Go; 2:1 wood above the first Pa; 3:1 above the second Pa. South: 2:1 brick below the first De; 2:1 wool below the second De; 2:1 ore below Hl; 3:1 below Fi |
+
+The 5-6 figure prints port types; the 3-4 rule (S-9.1) lays them out at
+random face up, and this spec keeps that (S-12).
 
 ### S-10.9 Cloth for Catan (5-6)
 
@@ -921,8 +1164,10 @@ Hexes: sea 24, gold 2, Hl 4, Fo 6, Pa 5, Fi 6, Mo 5, De 4 (56). Discs
 3,4,4,4,4,4,4,4,4,3 (38). Ports 6 x 2:1, 5 x 3:1. Cloth tokens 70.
 
 Twelve villages (not eight) on six village islands, 5 cloth each, general
-supply 10. Village islands and their discs: Go (4, 9), De (2, 5), De (6, 12),
-De (10, 8), De (9, 10), Go (4, 5). Outer ring:
+supply 10. Village islands and their discs (first disc on the corner above
+the hex, second below), by position: west-centre Go (4, 9); centre-left
+upper De (2, 5); centre-left lower De (6, 12); centre-right upper De (10, 8);
+centre-right lower De (9, 10); east-centre Go (4, 5). Outer ring:
 
 | Row | Hexes |
 |---|---|
@@ -933,7 +1178,13 @@ De (10, 8), De (9, 10), Go (4, 5). Outer ring:
 | 6 | Hl9, Fi2 (west); Pa11, Mo4 (east) |
 | 7 | Pa10, Fo6, Mo5, Fo11, Fo8, Fi10, Hl6 |
 
-Robber on Fi11 (the 12 hex is not used here). Pirate on the east edge, row 4. 
+Row 4 holds only sea and village islands. Robber on Fi11 (west, row 3); the
+players do not choose a 12 hex as in 3-4. Pirate on the sea at the east edge,
+row 4.
+
+Ports (11, random face up): north of Fo4/Pa6; north of Hl5/Fi12; north of
+Hl3/Pa11; west of Fi3; east of Mo9; west of Hl9; east of Mo2; south of
+Pa10/Fo6; south of Mo5/Fo11; south of Fi10; south-east of Mo4/Hl6.
 
 The end-of-game village count is not restated for 5-6 (S-12).
 
@@ -941,12 +1192,12 @@ The end-of-game village count is not restated for 5-6 (S-12).
 
 Hexes: sea 26, gold 4, Hl 4, Fo 6, Pa 6, Fi 5, Mo 7, De 5 (63). Discs
 1,4,4,4,4,4,3,3,4,1 (32). Ports 5 x 2:1, 4 x 3:1 (9). Lair tokens 18 (6
-fortresses).
+fortresses; 15 are used with 5 players).
 
 - Six fortresses on the west islands, six beachheads, six pre-placed
   settlement-plus-ship pairs on the main island's west coast. In a 5-player
-  game the purple set is left out.
-- The main island has 24 hexes; the west holds four islands.
+  game the purple set is left out (2023: brown).
+- The main island has 24 hexes, all numbered; the west holds four islands.
 - Rules as S-9.4, except: when the pirate fleet finishes its move on the hex
   marked "!" on the map, no attack occurs for that roll.
 - Development deck: the VP cards-as-Knights rule applies for 4 or more
@@ -964,10 +1215,37 @@ Main island rows:
 | 6 | Fi11, Mo9, Hl8 |
 | 7 | Fo9, Fi5, Fo4 |
 
-West islands: Go3 with Mo6 (north-west); Go11, De, Mo8 (upper); Go11, De, Mo6
-(lower); Go3, Mo8 (south-west). Three more deserts line the central channel
-(upper, middle, lower). The pirate starts at the bottom of the channel and
-circles clockwise.
+West islands and channel by row (west to east):
+
+| Row | West islands | Central channel |
+|---|---|---|
+| 1 | Go3, Mo6 | ~ |
+| 2 | ~ | De (upper) |
+| 3 | Go11, De, Mo8 | ~ |
+| 4 | ~ (the "!" hex is on the west side of the loop here) | De (middle) |
+| 5 | Go11, De, Mo6 | ~ |
+| 6 | ~ | De (lower) |
+| 7 | Go3, Mo8 | ~ (pirate start) |
+
+Every west-island hex except the two deserts carries a disc; there are 5
+deserts and no other unnumbered hex. The pirate starts at the bottom of the
+channel, west of Fo9, and circles the three central deserts clockwise,
+passing the "!" hex.
+
+Piece positions (approximate):
+
+| Color | Fortress | Beachhead | Pre-placed settlement and ship |
+|---|---|---|---|
+| Red | north-west Go3 | north-east of the row 1 Mo6 | top of the west coast, by Pa5 |
+| White | just south of red's | just south of red's | by Mo3 |
+| Blue | upper Go11 | east of the upper Mo8 | by Fi6/Fo12 |
+| Orange | lower Go11 | east of the lower Mo6 | by Fi6/Pa2 |
+| Green | south-west Go3, north corner | north of the south Mo8 | by Fo9, north-west corner |
+| Purple (6 players only) | south-west Go3, south-west corner | south of green's | by Fo9, south-west corner |
+
+Ports (9, random face up): north of Pa5/Fi4; north of Fi4/Hl9; east of Hl9;
+east of Fo11; east of Pa8; east of Hl8; east of Fo4; south of Fo9/Fi5; south
+of Fi5/Fo4.
 
 ### S-10.11 The Wonders of Catan (5-6)
 
@@ -984,12 +1262,34 @@ The robber starts on any desert (middle one on the fixed layout). Bonus VP:
 | 2 | Hl11; Fo11; De, De |
 | 3 | Hl2, Pa5, Fi6, Hl5, Fi3, Pa8, Fo11; De* |
 | 4 | Fi9, Mo3, Fo4, Mo6, Fi10, Pa9, Hl10; De |
-| 5 | Hl8, Pa5; Hl4, Fo8, Mo12 |
-| 6 | Go6 (W islet) / Fo10, Mo3, Mo9, Fi4 / Fo4 (E islet) |
-| 7 | Mo5, Fo9, Pa2, Pa11 / Go6 (E islet) |
+| 5 | Hl8, Pa5; ~; Hl4, Fo8, Mo12 |
+| 6 | Go6 (W islet); Fo10, Mo3; ~; Mo9, Fi4; Fo4 (SE islet) |
+| 7 | Mo5, Fo9; ~; Pa2, Pa11; Go6 (SE islet) |
+
+Small islands: NW {Go8}; W {Go6}; SE {Fo4, Go6}. All other land except the
+four deserts (two in row 2, one each in rows 3 and 4, at the east edge) is
+the main island (by the figure's list of small islands), including Pa10 and
+Fi12 in row 1.
+
+Markers (approximate positions):
+
+- Great Wall (5): along the west side of the desert group, beside Fo11 (row
+  3), Hl10 (row 4) and the deserts.
+- Lighthouse (2): in the water above the main island, among Pa10, Hl11 and
+  Fo11 (rows 1-2).
+- Great Bridge (2): in the sea south of Mo3/Pa2 (rows 6-7).
+- "X" (8): by the lighthouses at north-east of Pa10, south-east of Pa10/Hl11,
+  north-west of Fo11/Fi12 and south of Fo11/Hl5; by the bridges at north-east
+  of Mo3 (row 6), south-east of Fo9, north-west of Pa2 and south-west of Pa2.
+
+Ports (11, random face up): west of Hl11 (north-west of Pa5); west of Hl2;
+north of Fi6 (between Hl11 and Fi6); north of Fi3/Pa8; west of Hl8; south of
+Mo6; west of Fo10; east of Mo12; east of Fi4; south of Mo5/Fo9; south of
+Pa2/Pa11.
 
 Starting corners are barred as in S-9.5, now including lighthouse-marker
-corners and their "X" neighbours (**Interpretation**).
+corners and their "X" neighbours (**Interpretation**: the 5-6 book adds the
+lighthouse "X" markers but restates no setup rule).
 
 ## S-11 Edition differences
 
@@ -998,12 +1298,19 @@ corners and their "X" neighbours (**Interpretation**).
 | Names | Catan chits, harbors, Longest Trade Route, "Fog Island", "Forgotten Tribes" | same as 2021 | VP tokens, ports, Longest Route, "Fog Islands", "Forgotten Tribe" |
 | Pirate placement | sea hexes only | - | sea hex or the frame |
 | Starting corner ban in Wonders | marked by colored squares and exclamation points; also no starting settlements on small islands | - | markers "X", Great Wall and Great Bridge corners |
-| Wonders | 5 wonder cards, first player to start may pick any; requirements printed on cards; each player gets a chit as level marker; start by laying a ship on the card | 7 cards (2 extra for 5-6) | claim only after meeting the requirement; tiles; per-player wonder marker; level marker on space 1 |
-| Forgotten Tribe | robber cannot return to its start desert; no settlements on unproductive small islands | - | settlements and robber only on numbered hexes; robber may return |
-| Cloth for Catan | game also ends when 3 or fewer villages still hold cloth (equivalent to 5 empty of 8); no Longest Route VP | 12 villages in 5-6; robber on the Fi11 | tile removed; end test written as 5 or more villages empty |
+| Wonders | 5 wonder cards, first player to start may pick any; requirements and per-level costs printed on cards (S-2.3); each player gets a chit as level marker; start by laying a ship on the card (free), then pay level 1; Monument needs 5 consecutive unbranched roads/ships | 7 cards: the 5 plus a second Great Bridge and a second Cathedral; 4 strait squares and 8 "!" corners on the 5-6 map | claim only after meeting the requirement; tiles; per-player wonder marker; pay the tile cost and put the marker on space 1; 5-6 adds Lighthouse and Great Library instead |
+| Forgotten Tribe | robber may not enter the small islands and may not return to its start desert; no settlements on unproductive small islands | - | settlements and robber only on numbered hexes (same effect: the robber never returns to a desert) |
+| Cloth for Catan | game also ends as soon as 3 or fewer villages still hold cloth (equivalent to 5 empty of 8), no end-of-turn wording; robber on the fields 12; no Longest Route VP | 12 villages in 5-6; robber on the Fi11 | Longest Route tile removed; end test at the end of the turn, 5 or more villages empty; players choose which 12 hex holds the robber |
 | Gold | same procedure | - | same |
-| New World | 9 ports (5+4); 1 VP per foreign island; target 12 | 11 ports in 5-6 | 10 ports (5+5) in 3-4; same VP and target |
-| Pirate Islands warship card | discarded | - | removed from the game |
+| New World | 9 ports (5+4); 1 VP per foreign island; target 12; a second adjacent red number is redrawn from the stack | 11 ports in 5-6; 50 chits | 10 ports (5+5) in 3-4; same VP and target; adjacent red numbers fixed by swapping with a neighbouring black number; 30 VP tokens in 5-6 |
+| Pirate Islands warship card | discarded (and never reshuffled) | - | removed from the game |
+| Pirate Islands fortress attack | the player "can" attack at the end of the turn | - | the player attacks at the end of the action phase |
+| Port types on fixed maps | every scenario shuffles harbor tokens face down and lays them out at random unless stated | random | scenarios 1-4 (3-4 players) print fixed types; the rest random |
+| Scenario without a desert | robber starts off the board (Heading for New Shores 3 players; the 2021 text misprints this as the pirate) | - | robber starts on the hex with disc 12 |
+| Through the Desert, 3 players | north-east island pasture carries 11 (discs: 11 x2, 12 x0); robber on any desert | - | that pasture carries 12 (11 x1, 12 x1); robber on the middle desert |
+| Map drawing | 3-4 maps drawn with flat-top hex columns, rotated against 2025; same hexes and discs per scenario | 5-6 maps drawn the same way; same hex sets as 2025 except The Fog Island | row-based maps |
+| 5-6 Fog Islands map | - | one face-up east island (with a face-up desert) plus two face-up gold hexes on the west edge, 25 fog spaces, 25-hex face-down stack, robber on the desert, 9 harbors | west and east islands, 18 fog spaces, desert and gold only face down, robber on Fi12, 11 ports |
+| Other 5-6 setup details | - | Heading for New Shores: robber on Hl12, pirate at top centre; Six Islands: robber on Pa2, 60 chits; Through the Desert: 20 chits; Pirate Islands: brown left out with 5 players | S-10: robber on a main-island desert (S-10.4), on Pa12 (S-10.5); 48 VP tokens each; purple left out |
 | 5-6 turn structure | not in 2021 | paired players, replacing the older special building phase | paired players |
 | 5-6 ports | not applicable | 11 (6 x 2:1 with a second wool, 5 x 3:1) in most scenarios; 9 in Fog Island and Pirate Islands; 8 in Forgotten Tribe | per scenario in S-10: 11 in most, 9 in Pirate Islands, 8 in Forgotten Tribe; Fog Islands lists 11 |
 | 5-6 scenario list | nine scenarios, New World is #9 | same as 2021 | eight scenarios plus New World as a variant |
@@ -1015,16 +1322,22 @@ through a building; the 2025 text states the same.
 
 ## S-12 Open points and interpretations
 
-1. Wonder resource costs are not in the transcriptions (printed on tiles).
-2. Port positions on fixed maps are only approximate in the transcriptions.
-3. Pirate Islands: the hex-by-hex pirate path cannot be read from the figure;
+1. Wonder resource costs: the 2025 tile costs are not in the transcription.
+   S-2.3 uses the 2021 card costs (and pairs Grand Castle with Cathedral by
+   requirement). Lighthouse and Great Library have no recorded cost. Check
+   the 2025 tiles before relying on these.
+2. Port positions on fixed maps are only approximate in the transcriptions;
+   the lists in S-8 to S-10 are readings of the figures, not exact edges.
+3. Pirate Islands: the hex-by-hex pirate path cannot be read from the figure
+   (the 2021 and 2023 maps draw 14 arrows, read here as a 14-hex loop);
    whether the usual no-ship-near-pirate rule applies to the fleet is not
    stated (assumed not to apply).
 4. Revealing a Knight or Victory Point card as a warship: whether it uses the
    one-card-per-turn allowance is not stated (assumed yes).
 5. Cloth for Catan in 5-6: win threshold for exhausted villages is not stated.
    Literal reading: still 5; proportional reading: 8 of 12.
-6. VP targets for the 5-6 scenarios are not restated in the 5-6 book.
+6. VP targets for the 5-6 scenarios are not restated in the 5-6 book; both
+   5-6 books say the 3-4 rules apply, so the 3-4 targets are used (S-10.3).
 7. Fog discovery at setup, with moved ships, and for multiple empty spaces at
    a corner: assumed to discover all (S-9.2).
 8. Ship edges against the frame: assumed legal (S-6.1).
@@ -1032,11 +1345,43 @@ through a building; the 2025 text states the same.
 10. Forgotten Tribe port tokens: the exact edge the token occupies is assumed
     to be one coastal edge (S-9.1).
 11. Layout tables were transcribed from figures; verify counts against the
-    scenario component totals before using them as test fixtures.
+    scenario component totals before using them as test fixtures. (Checked
+    in this revision: every 2025 table in S-8 to S-10 matches its scenario's
+    hex and disc totals.)
+12. Pirate Islands fortress attack: 2021 says the player may attack at the
+    end of the turn; 2025 says the player attacks at the end of the action
+    phase. Readings: optional, or compulsory every turn the line touches the
+    fortress. The spec picks the 2025 reading (compulsory, S-9.4 rule 7); an
+    engine may expose the 2021 option as a house rule.
+13. Wonders start payment: 2025 says pay the tile cost and put the marker on
+    space 1; 2021 made the start free and level 1 a separate payment.
+    Readings: the start payment builds level 1 (four payments in all), or it
+    only opens the wonder and four more payments follow. The spec picks the
+    first (S-9.5); the marker sits on space 1 after one payment either way.
+14. Forgotten Tribe ports: the 2025 text lets a captured port go next to a
+    coastal settlement; whether a city qualifies is not stated (assumed yes,
+    as a city is an upgraded settlement). The 5-6 figure prints port types,
+    while the 3-4 rule lays them out at random face up; the spec uses random
+    for both.
+15. Cloth for Catan: a tie in VP and in cloth tokens at village exhaustion
+    has no tie-break (assumed shared win).
+16. Heading for New Shores 5-6: the 2025 book does not place the robber;
+    assumed on a main-island desert as in the base 5-6 variable setup (the
+    2023 map put it on the Hl12 small island).
+17. Through the Desert 5-6: which hexes the region outlines enclose is
+    marked approximate in the transcription (S-10.7).
 
 ## S-13 Engine status
 
-The engine (`server/engine/`) implements only the base game (B-3 to B-8).
-None of Seafarers is implemented: no ships, gold, pirate, scenarios, bonus
-VP, or 5-6 paired turns. Check `server/engine/rules.go` before relying on
-this list.
+The engine (`server/engine/`) implements the base game and its 5-6 paired
+turns (B-11), on random all-land boards only (`board.go`: standard, large,
+huge; terrains are the five resources plus desert). None of Seafarers is
+implemented: no sea hexes, frame edges, gold, ships, ship moves, pirate,
+scenario maps, fog, bonus VP, cloth, Pirate Islands fleet or Wonders. Longest
+Route counts roads only (`rules.go`).
+
+The paired-turn structure S-10.2 needs already exists for the base game
+(`endTurn` in `apply.go` hands the action phase to the seat three to the left,
+and player-to-player trade is refused while `Paired` is set); Seafarers 5-6
+would add the ship move to player 2's phase. Check `server/engine/rules.go`
+and `apply.go` before relying on this list.

@@ -6,10 +6,10 @@ the engine. Source: the 25 combination sheets in `official-docs/rules/06-combina
 each other, T&B scenarios with Seafarers, T&B scenarios with Cities & Knights,
 and Explorers & Pirates (E&P) with other expansions.
 
-Rule ids (`X-4.2`) are stable: cite them from code comments and tests. Each
-section `X-n` is one sheet. Other files are cited by prefix and topic only:
-base game (B-), Seafarers (S-), Cities & Knights (C-), Traders & Barbarians
-(T-), Explorers & Pirates (E-).
+Rule ids (`X-4.2`) can be cited from code comments and tests. Each
+section `X-n` is one sheet. Other files are cited by prefix: base game (B-),
+Seafarers (S-), Cities & Knights (C-), Traders & Barbarians (T-), Explorers &
+Pirates (E-); X-0.4 maps the names the sheets use to those files' section ids.
 
 ## X-0 Conventions
 
@@ -21,6 +21,9 @@ base game (B-), Seafarers (S-), Cities & Knights (C-), Traders & Barbarians
 - "Interpretation" marks a point where the sheet is silent, ambiguous or
   internally inconsistent and this spec picks a reading. An engine may expose
   these as options.
+- "Open point" marks a place where the sheet contradicts itself, another
+  sheet or an expansion rulebook. It states both readings and names the one
+  this spec uses.
 - Several sheets give no victory target. Where so, the target is stated as
   "not stated"; the interpretation then is to use the largest target among the
   components, plus any increment given for the group.
@@ -32,14 +35,14 @@ base game (B-), Seafarers (S-), Cities & Knights (C-), Traders & Barbarians
 | Term | Meaning |
 |---|---|
 | Path | In T&B, a movement link between hexes or around a hex. Wagons and barbarians use paths; knights in the barbarian attack scenario stand on paths. |
-| Wagon (baggage train) | The T&B trade-scenario piece that walks between the three trade hexes, spending movement points. |
-| Trade hexes | Castle, marble quarry, glassworks (T&B scenario). |
-| Castle hex | The separate Barbarian Attack hex where knights are recruited. Distinct from the T&B castle. |
-| Camel | Caravans scenario marker that boosts a road or settlement. |
-| Fish / fishing ground / lake | Fishermen scenario items. |
-| Gold | Rivers scenario currency. |
-| Swamp | Rivers scenario hex at the end of a river. |
-| Oasis | Caravans scenario center hex, no number token. |
+| Wagon (baggage train) | The T&B trade-scenario piece that walks between the three trade hexes, spending movement points (T-11.6). |
+| Trade hexes | Castle, marble quarry, glassworks (T&B scenario, T-11.2). The 2025 book calls them commodity hexes. |
+| Castle hex | The separate Barbarian Attack hex where knights are recruited (T-10.1). Distinct from the T&B castle. |
+| Camel | Caravans scenario marker that boosts a road or settlement. The 2025 book calls it a wagon of a merchant train (T-9.4, T-9.5). |
+| Fish / fishing ground / lake | Fishermen scenario items (T-7). |
+| Gold | Currency of Rivers, Barbarian Attack and the T&B scenario (T-6). |
+| Swamp | Rivers scenario hex at the end of a river (T-8.1). |
+| Oasis | Caravans scenario center hex, no number token. The 2025 book calls it the watering hole (T-9.1). |
 | Paired token | A hex carrying two number tokens (typically 2 and 12), producing when either is rolled. |
 | Conquered hex | A hex held by barbarians in the barbarian attack scenario; its adjacent buildings stop producing. |
 
@@ -52,13 +55,65 @@ base game (B-), Seafarers (S-), Cities & Knights (C-), Traders & Barbarians
 | T&B x C&K | X-17 .. X-22 | All playable; one fan variant for two players |
 | E&P x others | X-23 .. X-25 | Seafarers impossible; C&K and parts of T&B possible with changes |
 
+### X-0.4 Names and cross-references
+
+The sheets use the older (2020-era) names. This table maps them to the
+current names and the sections of the other spec files.
+
+| Sheet name | Current name | Spec |
+|---|---|---|
+| The Fishermen of Catan | Fishing on Catan | T-7 |
+| The Rivers of Catan | Rivers of Catan | T-8 |
+| The Caravans | Merchant Trains | T-9 |
+| Barbarian Attack | Barbarian Attack | T-10 |
+| Traders and Barbarians (scenario) | Traders & Barbarians | T-11 |
+| T&B 5-6 player extension | Five and six players | T-12 |
+| Catan for 2 | Catan for Two | T-4.4 |
+| Harbormaster | Strongest Ports | T-4.2 |
+| Poor Settler / Wealthiest Settler | Poor / Wealthiest Catanian | T-8.5 |
+| Knightly Consecration (Barbarian Attack card) | Knighthood | T-10.4 |
+| Treason (Barbarian Attack card) | same; not the C&K Treason, which is the old Deserter | T-10.4 |
+| Heading for New Shores | same | S-8.1 |
+| The Four Islands | same | S-8.2 |
+| The Fog Island | The Fog Islands | S-8.3 |
+| Through the Desert | same | S-8.4 |
+| The Forgotten Tribe | same | S-9.1 |
+| Cloth for Catan | same | S-9.3 |
+| The Pirate Islands | same | S-9.4 |
+| The Wonders of Catan | same | S-9.5 |
+| New World | New World variant | S-9.6 |
+| Alchemist, Inventor, Smith | Alchemy, Invention, Smithing | C-11.1 |
+| Medicine, Mining, Irrigation, Road Building | same | C-11.1 |
+| Bishop, Deserter, Diplomat | Taxation, Treason, Diplomacy | C-11.3 |
+| Intrigue | same | C-11.3 |
+| Merchant | same | C-11.2, C-12 |
+| Aqueduct | science level 3 ability | C-2.3.1 |
+| Metropolis | same | C-7.3 |
+| E&P scenario 4 (fish and spice missions) | Spices for Catan | E-20 |
+| E&P gold when nothing is produced | Gold compensation | E-5.2 |
+| Fast Gold | same | E-6.3, E-14.4 |
+
+### X-0.5 Edition baseline
+
+Open point: the sheets were written against the older printings. Their
+board edits name hexes by position, terrain and number on the old scenario
+maps, and their stated victory targets assume the old component targets.
+The 2025 maps in S-, T- and E- differ in places (for example the Barbarian
+Attack token layout of T-10.1 and several Seafarers maps), so a sheet's
+"replace the hills 12" may name a hex that the 2025 map does not have.
+Reading A: apply the sheet to the old map it was written for. Reading B:
+apply it to the 2025 map, matching by terrain and number where possible.
+This spec records the sheet data as printed and picks reading A: an
+implementation authors each modified board as data from the old map (or
+from the sheet's own figure) rather than patching the 2025 map.
+
 ---
 
 ## Group A: T&B scenario with T&B scenario
 
 ### X-1 Barbarian Attack + Traders & Barbarians
 
-**Combines:** barbarian attack scenario (T-) and the trade-wagon scenario (T-).
+**Combines:** barbarian attack scenario (T-10) and the trade-wagon scenario (T-11).
 **Verdict:** playable, harsh. Players choose between fighting barbarians with
 knights (prisoners give VP), pushing barbarians onto rivals with wagons, or
 mixing both.
@@ -99,13 +154,13 @@ mixing both.
 5. Treason and wagon pushes may target any hex, including inland ones. Prefer
    a path if one is free. Barbarians placed this way can be defeated by
    knights exactly like coastal ones.
-6. Rolling 7: no barbarian moves. After discards, the roller steals one card
-   from a player of their choice.
+6. Rolling 7: no barbarian moves. After discards, the roller may take one
+   card from the hand of any player they choose.
 7. Rolling 2 or 12: no re-roll (the T&B re-roll rule is off).
 
 ### X-2 Caravans + Barbarian Attack
 
-**Combines:** caravans scenario (T-) and barbarian attack scenario (T-).
+**Combines:** caravans scenario (T-9) and barbarian attack scenario (T-10).
 **Verdict:** playable, no rule changes.
 **VP target:** not stated.
 
@@ -117,7 +172,7 @@ mixing both.
 
 ### X-3 Caravans + Traders & Barbarians
 
-**Combines:** caravans scenario (T-) and trade-wagon scenario (T-).
+**Combines:** caravans scenario (T-9) and trade-wagon scenario (T-11).
 **Verdict:** only partly recommended: no Longest Road to boost, and the
 result is cluttered.
 **VP target:** 15, checked during the owner's own turn.
@@ -142,12 +197,14 @@ result is cluttered.
 
 ### X-4 Fishermen + Barbarian Attack
 
-**Combines:** fishermen scenario (T-) and barbarian attack scenario (T-).
+**Combines:** fishermen scenario (T-7) and barbarian attack scenario (T-10).
 **Verdict:** playable. **VP target:** not stated.
 
 1. The lake is not used.
 2. The "pay 2 fish to remove the Robber" option does not exist (no Robber).
    Instead, 2 fish let you move one of your knights up to 5 hexes.
+   Interpretation: knights move edge to edge (T-10.5), so "5 hexes" is read
+   as 5 edges, the same reach that 1 wheat buys for one knight.
 3. No road may be built beside a coastal hex held by barbarians, even if fish
    are offered.
 4. Fishing grounds beside a conquered hex are treated like harbors in the
@@ -155,15 +212,17 @@ result is cluttered.
 
 ### X-5 Fishermen + Caravans
 
-**Combines:** fishermen scenario (T-) and caravans scenario (T-).
+**Combines:** fishermen scenario (T-7) and caravans scenario (T-9).
 **Verdict:** playable. **VP target:** 12, checked during the owner's own turn.
 
 - The lake replaces a forest hex and is placed adjacent to the oasis.
-- Token 12 sits beside token 2 on the lake hex; it produces on either number.
+- The lake takes no number token (it fishes on its own fixed numbers, T-7.1),
+  so one token is spare: token 12 goes onto the hex that carries token 2.
+  That hex produces on either number.
 
 ### X-6 Fishermen + Rivers
 
-**Combines:** fishermen scenario (T-) and rivers scenario (T-).
+**Combines:** fishermen scenario (T-7) and rivers scenario (T-8).
 **Verdict:** playable. **VP target:** not stated.
 
 - No lake.
@@ -171,7 +230,7 @@ result is cluttered.
 
 ### X-7 Fishermen + Traders & Barbarians
 
-**Combines:** fishermen scenario (T-) and trade-wagon scenario (T-).
+**Combines:** fishermen scenario (T-7) and trade-wagon scenario (T-11).
 **Verdict:** playable. **VP target:** not stated.
 
 - No lake.
@@ -180,7 +239,7 @@ result is cluttered.
 
 ### X-8 Rivers + Barbarian Attack
 
-**Combines:** rivers scenario (T-) and barbarian attack scenario (T-).
+**Combines:** rivers scenario (T-8) and barbarian attack scenario (T-10).
 **Verdict:** playable; slightly easier to resist barbarians since an extra
 coastal hex (the swamp) is safe and has no token.
 **VP target:** not stated.
@@ -191,8 +250,15 @@ coastal hex (the swamp) is safe and has no token.
 - 4-hex river starts at the Barbarian Attack castle hex and crosses the
   island, ending at the opposite coast. The 3-hex river runs alongside it
   along the east coast. The swamp with the estuary sits on the hex that has
-  token 2 in the base layout (the sheet refers to a figure; layout data not
-  recoverable from text).
+  token 2 in the barbarian attack layout (the sheet points to an illustration
+  in the rulebook; layout data not recoverable from text).
+- Open point: the sheet does not say which river's swamp takes the token-2
+  position. Reading A: the 4-hex river's, since the sentence follows its
+  description, which puts that estuary opposite the castle. Reading
+  B: the 3-hex river's, since on the 2025 map (T-10.1) the 2 hex sits at the
+  lower right, on the east coast, near the castle rather than opposite it.
+  This spec picks reading A, per X-0.5; the removed desert's position is then
+  free for the other river hexes.
 - Token 2 is moved to the hex holding 12. That hex produces on either number,
   and receives a barbarian on either number.
 
@@ -204,7 +270,7 @@ coastal hex (the swamp) is safe and has no token.
 
 ### X-9 Rivers + Caravans
 
-**Combines:** rivers scenario (T-) and caravans scenario (T-).
+**Combines:** rivers scenario (T-8) and caravans scenario (T-9).
 **Verdict:** playable. **VP target:** not stated.
 
 **Board.**
@@ -223,7 +289,7 @@ coastal hex (the swamp) is safe and has no token.
 
 ### X-10 Rivers + Traders & Barbarians
 
-**Combines:** rivers scenario (T-) and trade-wagon scenario (T-).
+**Combines:** rivers scenario (T-8) and trade-wagon scenario (T-11).
 **Verdict:** playable; wagons advance slowly early, and bridges both help
 players and attract barbarians. **VP target:** not stated.
 
@@ -263,8 +329,8 @@ penalty is dropped (gold is spent moving wagons).
 
 ### X-11 Traders & Barbarians Ultimate (all five scenarios)
 
-**Combines:** fishermen, rivers, caravans, barbarian attack, trade-wagon (all
-T-). Fan-made blend credited on the sheet; included here as an official
+**Combines:** fishermen, rivers, caravans, barbarian attack, trade-wagon
+(T-7 to T-11). Fan-made blend credited on the sheet; included here as an official
 combination sheet in the folder. Two versions: 3-4 players and 5-6 players.
 **VP target:** 15 (first to reach it wins; players should keep a VP record).
 
@@ -303,16 +369,23 @@ combination sheet in the folder. Two versions: 3-4 players and 5-6 players.
 
 - Rules above apply, plus the T&B 5-6 extension.
 - Remove 2 hills, 3 mountains, 3 pasture, 2 deserts. From the 5-6 extension
-  use only the fishermen hexes and the extra river hex.
-- Tokens: use the same ordering rule with the letter order switched (the sheet
-  swaps two letters; the exact letters in its text are ambiguous as
-  transcribed: interpretation, reverse the usual order).
+  use only the fishermen pieces (the second lake and the extra fishing
+  grounds) and the extra river tile (3 hexes: mountains, pasture, pasture;
+  T-12.2).
+- Tokens: use all 28 tokens of the 5-6 set, laid by the same spiral rule,
+  but with the tokens lettered R and K trading places in the letter sequence.
 - A fixed layout is offered as a less random alternative; the sheet gives it
-  only as a picture, and which hex is which cannot be read reliably.
+  only as a picture, and which hex is which cannot be read reliably. With the
+  fixed layout the sheet swaps the tokens R and N instead.
+- Open point: the sheet names two different swaps (R and K for the dice-built
+  boards, R and N for the fixed board). Reading A: each applies to its own
+  board, as printed. Reading B: one of them is a misprint. This spec picks
+  reading A.
 
-**Board assembly by dice.** A regular die and a colored die (three colors)
-select one of 18 pre-arranged partial boards per size; remaining positions
-are filled randomly, castle-type hexes kept adjacent.
+**Board assembly by dice.** A regular die and a colored die (green, purple
+or orange) select one of 18 pre-arranged partial boards per size; remaining
+positions are filled randomly from the remaining hexes, castle-type hexes kept
+adjacent.
 
 | Size | Frame positions | Pre-placed per board | Left empty | Frame rows (top to bottom) |
 |---|---|---|---|---|
@@ -325,12 +398,74 @@ hexes). Pre-placed set, 5-6 players: 2 castle-type, 2 quarry/glassworks-type,
 2 lakes, 1 watering hole, 3 mountains, 2 hills, 3 pasture, 2 swamps, no
 desert.
 
-Interpretation: the 36 per-roll arrangements are board data. They are not
-reproduced here; transcribe them into a data file from the sheet when this
-mode is implemented. The local transcription flags several hex identities
-(commodity castle, quarry versus glassworks versus fishermen corner hexes,
-watering hole) as read from small art and uncertain; verify against physical
-tiles.
+Count check (derived, not printed). 3-4: the 19 base hexes minus the 5
+removed leave 14; adding 7 river hexes, the lake, the oasis, the Barbarian
+Attack castle and the 3 trade hexes gives 27. Producing hexes are those 27
+minus 2 swamps, desert, lake, oasis, castle and the 3 trade hexes: 18, one
+per token. 5-6: the 30 base hexes minus the 10 removed leave 20; adding 10
+river hexes, 2 lakes, the oasis, the castle and the 3 trade hexes gives 37,
+of which 28 produce, one per token. So the trade hexes take no token, and the
+two corner hexes read as "quarry/glassworks" are the quarry and the
+glassworks, not fishermen hexes (fishing grounds sit on the frame, not among
+the land hexes). The watering hole is the oasis.
+
+Pre-placed boards. Each cell is one code; rows run top to bottom, separated
+by spaces, hexes left to right. Codes: `.` empty (fill randomly), `C`
+Barbarian Attack castle, `K` T&B castle, `Q` quarry or glassworks (not told
+apart on the sheet), `L` lake, `O` oasis, `D` desert, `m` `h` `p` `s` river
+hexes (mountains, hills, pasture, swamp). Read from small art on the sheet:
+the T&B castle, the quarry/glassworks pair and the oasis identities are
+uncertain and should be checked against the physical sheet.
+
+3-4 players (rows of 3, 4, 5, 6, 5, 4):
+
+| Die | Color | Board |
+|---|---|---|
+| 1 | green | `K.. sC.. h..Ds mL.OpQ ...h. Q.m.` |
+| 1 | purple | `Kmm DChh ..Ops ....sQ ...L. Q...` |
+| 1 | orange | `K.m .CDh m.O.s .h...Q .p.L. Qs..` |
+| 2 | green | `K.. .CD. m.mhs .hO..Q .p.L. Qs..` |
+| 2 | purple | `K.. C.D. .shms .L.OpQ ...h. Q.m.` |
+| 2 | orange | `K.. sC.. .hODs ..m.pQ ..Lh. Q.m.` |
+| 3 | green | `K.. sCD. mhO.. .hm..Q .p.L. Qs..` |
+| 3 | purple | `K.. .C.. ..ODs .L.mpQ ..hh. Qsm.` |
+| 3 | orange | `K.m C.h. mDs.. .hOL.Q .p... Qs..` |
+| 4 | green | `K.. CD.. ..O.. mhps.Q ...L. Qshm` |
+| 4 | purple | `K.m CsLh .p..s .h.O.Q m..D. Q...` |
+| 4 | orange | `K.. C... ..OD. .L...Q .sphm Qshm` |
+| 5 | green | `K.. CD.. ..mhs .L.O.Q .sphm Q...` |
+| 5 | purple | `Km. .Ch. ...pD ..OmsQ ..hL. Qs..` |
+| 5 | orange | `K.. .C.m m..hD .hOs.Q .p.L. Qs..` |
+| 6 | green | `K.. C... mhps. ..O.LQ .mhs. QD..` |
+| 6 | purple | `K.. .C.. m.LsD .hO.hQ .p..m Qs..` |
+| 6 | orange | `K.. Cm.. .hO.s .s..pQ .LDh. Q.m.` |
+
+5-6 players (rows of 4, 5, 6, 7, 6, 5, 4; this frame is smaller than the one
+of the fixed board):
+
+| Die | Color | Board |
+|---|---|---|
+| 1 | green | `...Q ..... ..ppm. Q.LO.L. shm... .mhps ..CK` |
+| 1 | purple | `m..Q p.... p..... QL.O... s..L.. hmhps m.CK` |
+| 1 | orange | `..pQ .Lp.. ..m... Q..O.L. shm... .mhps ..CK` |
+| 2 | green | `m.sQ p.h.. p.m... QL.O.L. ...... .mhps ..CK` |
+| 2 | purple | `mhsQ .L... ..ppm. Q.LO... ...... .mhps ..CK` |
+| 2 | orange | `mppQ ..... ...... Q..O... sL..L. hmhps m.CK` |
+| 3 | green | `..sQ .mh.. .hm... QpmO... s.p... .LpL. ..CK` |
+| 3 | purple | `mhsQ .m... .h..L. Qp.O.p. s...p. .L.m. ..CK` |
+| 3 | orange | `mppQ .m... .h.... Qp.OmL. s...h. .L..s ..CK` |
+| 4 | green | `...Q .mLp. .h..p. Qp.Omm. s...h. .L..s ..CK` |
+| 4 | purple | `...Q .mmpp .hL... Qp.O..m s....h .L..s ..CK` |
+| 4 | orange | `..pQ .mp.. .hm.L. Qp.O..m s....h .L..s ..CK` |
+| 5 | green | `..sQ .L.p. ....h. Q.LOmm. ..p.h. .p..s m.CK` |
+| 5 | purple | `..sQ ...p. .L..h. Q..O.mm ....Lh .mpps ..CK` |
+| 5 | orange | `..sQ ...p. ...Lh. Q..Omm. shm.p. ...Lp ..CK` |
+| 6 | green | `..sQ ...p. ....h. Q..OLm. shmppm ..L.. ..CK` |
+| 6 | purple | `..sQ .L.p. ....h. Q..O.m. s...L. hmpp. m.CK` |
+| 6 | orange | `..sQ .L.p. ....h. Q..O.mm s...Lp h...p m.CK` |
+
+Every 3-4 board holds 14 pre-placed hexes and every 5-6 board 17, matching
+the sets above.
 
 ---
 
@@ -338,7 +473,7 @@ tiles.
 
 ### X-12 T&B (trade-wagon) + Seafarers
 
-**Combines:** trade-wagon scenario (T-) with Seafarers scenarios (S-).
+**Combines:** trade-wagon scenario (T-11) with Seafarers scenarios (S-8, S-9).
 **Verdict:** only boards that are one roughly round or triangular land mass
 work, since the three trade hexes need roughly equal routes.
 
@@ -417,7 +552,7 @@ is not round or triangular, so the frame is rebuilt.
 
 ### X-13 Fishermen + Seafarers
 
-**Combines:** fishermen scenario (T-) with Seafarers scenarios (S-).
+**Combines:** fishermen scenario (T-7) with Seafarers scenarios (S-8, S-9).
 **VP target:** unchanged from the Seafarers scenario.
 
 **General rules.**
@@ -438,7 +573,7 @@ is not round or triangular, so the frame is rebuilt.
 | The Four Islands | Playable. No lake. Starting layout suggested: the two small islands get fishing grounds 4/8 and 6/10; the two larger ones get 5 and 9 respectively. Island placement free. |
 | The Fog Island | Playable. Shuffle the lake into the undiscovered-land stack in place of the desert. Discovering the lake yields a fish token. Fishing grounds go on the main-island coast, positions free. |
 | Through the Desert | Playable. Fishing grounds spread freely over the main and foreign islands. The lake replaces the fields hex bearing 2. |
-| The Forgotten Tribe | Playable. Swap the fields hex numbered 12 for the lake. Fishing grounds on main-island coast, free. Their positions affect later harbor placement. 2 fish may remove the Robber despite the scenario's ban; any ordinary Robber move must not leave or re-enter other than the main island. |
+| The Forgotten Tribe | Playable. Swap the fields hex numbered 12 for the lake. Fishing grounds on main-island coast, free. Their positions affect later harbor placement. 2 fish may take the Robber off the board even though the scenario rule (robber only on numbered hexes, S-9.1) would forbid it. A Robber moved the ordinary way (a 7 or a Knight) stays on the main island, and one that was off the board comes back onto the main island. |
 | Cloth for Catan | Playable. No lake. 3 fishing grounds on each of the two main islands. 2 fish may remove the Pirate only when ordinary Robber-move conditions would be met. |
 | The Pirate Islands | Not suitable (fixed starting settlements and limited coast on the east island). |
 | The Wonders of Catan | Playable. No lake. Fishing grounds on main and small island coasts, free. The "Old Boot" holder still wins on completing the wonder, but needs 11 VP and a higher wonder level than every rival. |
@@ -446,16 +581,20 @@ is not round or triangular, so the frame is rebuilt.
 
 ### X-14 Caravans + Seafarers
 
-**Combines:** caravans scenario (T-) with Seafarers scenarios (S-).
+**Combines:** caravans scenario (T-9) with Seafarers scenarios (S-8, S-9).
 **VP target:** scenario target + 2.
 
 **General rules.**
 
 1. Camels are generalized trade routes: they may go beside roads, ships, land
    routes and sea routes alike.
-2. A ship counts as a road for camel purposes and is worth double toward the
-   Longest Road count (interpretation of the sheet's wording: ship length is
-   doubled in the route length).
+2. A ship counts as a road for camel purposes, and the sheet says it counts
+   double for Longest Road.
+   Open point: reading A: a ship with a camel beside it counts as 2 edges, as
+   a road with a camel does (T-9.5). Reading B: every ship counts as 2 edges,
+   camel or not. The sheet's sentence follows the camel-placement rule, and
+   reading B would reward ships over roads for no stated reason, so this spec
+   picks reading A.
 3. Design tension: caravans reward compact building, many Seafarers scenarios
    reward spreading out.
 
@@ -487,7 +626,7 @@ is not round or triangular, so the frame is rebuilt.
 
 ### X-15 Rivers + Seafarers
 
-**Combines:** rivers scenario (T-) with Seafarers scenarios (S-).
+**Combines:** rivers scenario (T-8) with Seafarers scenarios (S-8, S-9).
 **VP target:** unchanged. Needs a large land mass, otherwise gold access is
 unequal.
 
@@ -561,7 +700,8 @@ unequal.
 
 ### X-16 Barbarian Attack + Seafarers
 
-**Combines:** barbarian attack scenario (T-) with Seafarers scenarios (S-).
+**Combines:** barbarian attack scenario (T-10) with Seafarers scenarios (S-8,
+S-9).
 **Premise:** needs a continuous land mass whose coastal hexes carry distinct
 numbers. Scenarios lacking that cannot be combined.
 **VP target:** unchanged unless noted. The sheet warns that splitting effort
@@ -643,8 +783,10 @@ from defense into evasion.
 
 - Coastal result: 2 and 12 each appear twice; all other numbers once. Put one
   barbarian on each of those four hexes at start.
-- The four special cards used by this scenario are drawn from the Barbarian
-  Attack deck; when the draw reaches one, reveal and resolve it at once.
+- The four development cards that the scenario lays on the board as
+  pickups (S-9.1) are taken from the Barbarian Attack deck. A player whose
+  ship reaches one reveals it and resolves it at once (Barbarian Attack cards
+  are always played on arrival, T-10.4).
 - Rolling 2 or 12 puts a barbarian on both hexes carrying that number.
 
 #### X-16.5 The Pirate Islands
@@ -663,6 +805,15 @@ from defense into evasion.
 | 6 | mountains 8, forest 4 |
 | 7 | fields 3, hills 10 |
 
+- Open point: the sheet calls the new main-island hex a "fortress hex", the
+  same word it uses for the pirate fortresses on the western islands. Reading
+  A: it is the Barbarian Attack castle hex (knights must be recruited
+  somewhere on the main island, and the hex takes no token, like the castle).
+  Reading B: it is an extra pirate fortress. Nothing in the sheet gives it any
+  fortress rules, so this spec picks reading A.
+- The terrain and token edits fit the 2025 main island (S-9.4) exactly: the
+  pasture 12 is the third hex of row 4, the forest 5 at the east end of row 3
+  becomes pasture, and the 17 tokens are the same set, with 12 joining 2 on one hex.
 - Use the barbarian attack development deck in full, with nothing removed even
   for 3 players. A drawn "Knightly Consecration" also lets the drawer convert a
   ship to a warship; reshuffle on depletion as in barbarian attack.
@@ -677,11 +828,14 @@ from defense into evasion.
 
 #### X-16.6 The Wonders of Catan
 
-- Setup: rebuild the center of the main island. Row with the western
-  mountains 12, ordered west to east: hills 11, fields 6, fields 10, mountains
-  6, pasture 3, forest 9. Row with the western mountains 3: mountains 3, fields
-  4, castle hex, pasture 5, hills 4. Token 12 goes on the pasture hex that
-  bears 2.
+- Setup: rebuild the center of the main island. The row whose west end is
+  the mountains 12 becomes, west to east: hills 11, fields 6, fields 10,
+  mountains 6, pasture 3, forest 9 (six hexes, so the mountains 12 leaves the
+  board). The row whose west end is the mountains 3 becomes: mountains 3,
+  fields 4, castle hex, pasture 5, hills 4. The freed token 12 goes on the
+  pasture hex that bears 2. Checked against the 2025 map (S-9.5 rows 3 and 4):
+  the edit swaps one mountains hex for the castle and reuses the same eleven
+  tokens, so it applies to that map as printed.
 - A wonder may be built only while its build requirements hold; if they stop
   holding, building pauses until they hold again.
 - Starting barbarians: every desert hex receives 12 barbarians (as printed;
@@ -702,7 +856,7 @@ from defense into evasion.
 
 ### X-17 Traders & Barbarians + Cities & Knights
 
-**Combines:** trade-wagon scenario (T-) with Cities & Knights (C-).
+**Combines:** trade-wagon scenario (T-11) with Cities & Knights (C-).
 **Verdict:** playable. **VP target:** 15.
 
 **Setup.**
@@ -713,7 +867,12 @@ from defense into evasion.
 
 **Rules.**
 
-1. Both sets of rules apply except where noted. Two kinds of barbarians exist:
+1. Both sets of rules apply except where noted. (Open point: the sheet's
+   sentence names "Cities & Knights" and "Barbarian Attack" as the rule sets
+   that keep applying, although Barbarian Attack is not part of this pairing.
+   Reading A: a slip for the T&B scenario, which the rest of the sheet uses.
+   Reading B: Barbarian Attack rules apply too. This spec picks reading A.)
+   Two kinds of barbarians exist:
    the C&K invading fleet that attacks periodically and is fought the C&K way,
    and the 3 T&B barbarians that obstruct wagons.
 2. Setup phase: no change.
@@ -724,12 +883,12 @@ from defense into evasion.
    is relocated under T&B rules, and if relocated onto a road its owner may
    draw a card. A barbarian can thus be driven off by a strong wagon or by a
    knight.
-5. Alchemist progress card: may fix the production roll before the turn only;
-   it cannot fix the roll used to drive off barbarians.
+5. Alchemist (Alchemy, C-11.1): may fix the production roll before the turn
+   only; it cannot fix the roll used to drive off barbarians.
 
 ### X-18 Barbarian Attack + Cities & Knights
 
-**Combines:** barbarian attack scenario (T-) with Cities & Knights (C-).
+**Combines:** barbarian attack scenario (T-10) with Cities & Knights (C-).
 **Verdict:** hard but playable. **VP target:** 13.
 
 **Setup.**
@@ -762,7 +921,11 @@ from defense into evasion.
    A knight cannot both move more than 3 paths and displace.
 10. Battle: each active knight contributes its strength; participating
     deactivates it. To win, total committed strength must exceed the number of
-    barbarians on the board.
+    barbarians. (Open point: the sheet compares against the barbarians "on the
+    game area". Reading A: the barbarians on the hex being fought, as in
+    Barbarian Attack's per-hex expulsion (T-10.5). Reading B: every barbarian
+    on the board. This spec picks reading A; reading B would make most battles
+    unwinnable once barbarians spread.)
 11. Prisoners are shared as in barbarian attack; an odd leftover prisoner goes
     to the player who contributed the most strength.
 12. Losses after victory: roll for the casualty type. Basic knight: removed.
@@ -771,49 +934,59 @@ from defense into evasion.
     gold regardless of outcome.
 13. Every 3 prisoners score 1 VP. The 36 barbarian pieces are not a cap; if they
     run out, swap 3 barbarians for a "Savior of Catan" card, or track VP with
-    T&B trade tokens.
-14. Progress cards:
-    - Inventor: exchange only 2 of the 5 black number tokens at the center.
-    - Bishop: pick a hex and draw from each player with an unconquered
-      building touching it.
-    - Intrigue: remove any one barbarian and keep it as a prisoner.
-    - Deserter: the replacement knight stands where the deserted one stood.
-    - Merchant: if the merchant's terrain hex is conquered, the merchant is lost.
+    T&B trade tokens. (Open point: the 2025 Barbarian Attack scores 1 VP per
+    2 prisoners, T-10.5. Reading A: 3 is this combination's own rate. Reading
+    B: 3 restates the old scenario rate and the current rate of 2 applies.
+    This spec picks reading A, as the sheet states it as a scoring rule.)
+14. Progress cards (2025 names and ids in brackets):
+    - Inventor [Invention, C-11.1]: exchange only 2 of the 5 black number
+      tokens at the center.
+    - Bishop [Taxation, C-11.3]: pick a hex and draw from each player with an
+      unconquered building touching it.
+    - Intrigue [C-11.3]: remove any one barbarian and keep it as a prisoner.
+    - Deserter [Treason, C-11.3]: the replacement knight stands where the
+      deserted one stood.
+    - Merchant [C-12]: if the merchant's terrain hex is conquered, the
+      merchant is lost.
 
 ### X-19 Caravans + Cities & Knights
 
-**Combines:** caravans scenario (T-) with Cities & Knights (C-).
+**Combines:** caravans scenario (T-9) with Cities & Knights (C-).
 **Verdict:** playable. **VP target:** 15.
 
-- The sheet's "nomads" collect brick and wood instead of wool and wheat, to
-  even out resource supply. The sheet does not say which piece this is;
-  interpretation: look it up in the caravans scenario (T-).
+- Camel placement is bid with brick and wood instead of wool and wheat
+  (T-9.3 bids wool and wheat), to spread the demand across resources. The
+  sheet words this as the "nomads" collecting brick and wood;
+  interpretation: the nomads are the bidding for camel placement, the only
+  place the caravans scenario consumes wool and wheat.
 
 ### X-20 Fishermen + Cities & Knights
 
-**Combines:** fishermen scenario (T-) with Cities & Knights (C-).
+**Combines:** fishermen scenario (T-7) with Cities & Knights (C-).
 **Verdict:** playable. **VP target:** not stated.
 
 **Fish uses (changed or added).**
 
 | Spend | Effect |
 |---|---|
-| 3 fish | Draw one card (resource or commodity) from one opponent |
-| 4 fish | Draw a resource only, not a commodity |
-| 7 fish | Take any one progress card |
+| 3 fish | Draw one card at random (resource or commodity) from one opponent |
+| 4 fish | Take one resource of your choice from the supply; a commodity cannot be taken |
+| 7 fish | Take any one progress card of your choice (in place of the development card of T-7.5) |
 
 **Classification.** Fish are neither resources nor commodities. Progress
 cards that act on resources or commodities, yellow ones especially, never
 touch fish. An aqueduct owner who receives only fish on a production roll
 still gets one resource of their choice.
 
-The sheet's text writes the draw-a-card cost as 3 and the resource-only cost as 4,
-which reads oddly (the narrower option should plausibly cost less). It is
-recorded as printed.
+The 3 and 4 fish actions are the ordinary fishing actions of T-7.5 (steal a
+random card from an opponent; take a resource from the supply), clarified for
+commodities: the steal may hit a commodity, the supply pick may not.
+Interpretation: the 7 fish card is chosen from any of the three progress
+decks.
 
 ### X-21 Rivers + Cities & Knights
 
-**Combines:** rivers scenario (T-) with Cities & Knights (C-).
+**Combines:** rivers scenario (T-8) with Cities & Knights (C-).
 **Verdict:** the sheet gives no verdict line; treated as playable.
 **VP target:** not stated.
 
@@ -825,18 +998,18 @@ recorded as printed.
 4. Knights treat bridges as roads for movement.
 5. Barbarian raid: when a city would be lost, its owner may pay 5 gold to
    avoid the loss. Costly, and may leave the owner as the poor settler.
-6. Diplomat: cannot remove, move or place bridges. Removing a road at the
+6. Diplomat (Diplomacy, C-11.3.1): cannot remove, move or place bridges. Removing a road at the
    river, own or foreign, costs 1 gold. Taking one of your own non-river
    roads and placing it at the river counts as new building and earns 1 gold.
    Consequently, relocating a river road to another river spot is free
    (the gold is repaid).
-7. Intrigue: also usable when one of your bridges touches the intersection of
+7. Intrigue (C-11.3): also usable when one of your bridges touches the intersection of
    the knight to be driven off.
 
 ### X-22 Catan for Two + Cities & Knights (fan variant)
 
-**Combines:** the two-player variant of the base game with trade tokens
-(B-, T-) with Cities & Knights (C-).
+**Combines:** the two-player variant with trade tokens (T-4.4) with Cities &
+Knights (C-).
 Contributed variant, document version 1.3, dated 2008. Neutral parties: two
 non-playing colors that only block.
 **VP target:** 13.
@@ -885,7 +1058,7 @@ non-playing colors that only block.
 matches the first, redo it with the two number dice only. The event die is
 rolled exactly twice per turn and resolves immediately each time.
 
-**Progress cards.**
+**Progress cards** (sheet names; X-0.4 gives the 2025 names).
 
 | Card | Change |
 |---|---|
@@ -934,7 +1107,7 @@ Rules, labeled A to J as on the sheet.
 - **F Crews.** Crews do not defend cities against barbarians.
 - **G Commodities.** No buying commodities with gold. With the Fast Gold
   advantage, a commodity may be sold for 1 gold in place of a resource.
-- **H Progress cards.**
+- **H Progress cards** (sheet names; X-0.4 gives the 2025 names).
   - Medicine: pay 1 ore and 1 wheat to convert a settlement to a harbor
     settlement. Converting a settlement to a city costs 2 ore and 1 wheat.
   - Bishop: no Robber exists; place or move your pirate ship instead. If you
@@ -949,8 +1122,13 @@ Rules, labeled A to J as on the sheet.
 - **I Aqueduct.** On a production roll (ignoring 7) that yields nothing, take
   any one resource per C&K, and also 1 gold per E&P.
 - **J End of game.** Suggested target: the E&P scenario target plus 5 (cities,
-  metropolis, Defender of Catan). With E&P scenario 4 this gives 22 VP.
-  The sheet frames this as a recommendation.
+  metropolis, Defender of Catan). The sheet frames this as a recommendation
+  and works the example for scenario 4 as 22 VP.
+  Open point: the 2025 scenario 4 (Spices for Catan, E-20) has a target of 15,
+  so the formula gives 20, not 22; the sheet's 22 matches an older target of
+  17. Reading A: use the formula with the current target (20). Reading B: use
+  the printed 22. This spec picks reading A, since the sheet gives the
+  formula as the rule and the 22 only as its worked result.
 
 ### X-25 Explorers & Pirates + Traders & Barbarians
 
@@ -971,8 +1149,17 @@ board data is not recoverable from text.
 
 - Place the 6 fishing grounds at the marked positions on the left part of the
   E&P start island (drawn in the sheet as arrows around the edge).
+  The sheet's figure shows the island's tokens in seven rows of two (three
+  in row 4), top to bottom: 11 9 / 3 8 / 4 10 / 6 12 8 / 2 4 / 11 6 / 3 5,
+  with the 6 of row 4 at the frame. Arrow positions (approximate): above row
+  1; upper left of the row 1 "11"; upper left of the row 3 "4"; lower left of
+  the row 5 "2"; lower left of the row 7 "3"; below row 7. These are the
+  older start island; the 2025 maps (E-17, E-18) differ in a few tokens and
+  terrains (X-0.5), but the "12" in the middle of row 4 and the "11" and "5"
+  positions used below are the same.
 - Optional lake: place it on the marked "12" position, and remove a mountains
-  hex from the start-island pool.
+  hex from the start-island pool. (On the 2025 fixed maps that position is
+  the mountains 12.)
 - Fish actions: 2 fish let your ships pass the pirate hex without paying gold;
   5 fish build a road instead of a ship; 7 fish give one of your ships an
   extra move.
@@ -999,7 +1186,7 @@ board data is not recoverable from text.
 
 ## X-26 Engine status
 
-The engine currently implements only the base game (B-). None of the
+The engine (`server/engine/`) currently implements only the base game (B-). None of the
 combinations above is implemented, and none of their components (Seafarers,
 Cities & Knights, Traders & Barbarians, Explorers & Pirates) is implemented
 either. This file is a reference for future work; the combination layer
@@ -1011,5 +1198,7 @@ Design notes for that future layer (interpretation, not from the sheets):
   scenarios, a victory target, a setup recipe, and a set of rule overrides.
 - Keep unsupported pairings (for example E&P with Seafarers) as explicit
   "rejected" entries so the UI can explain why they are unavailable.
-- Board layouts that the sheets give only as pictures (X-8, X-11) need to be
-  authored as data from the physical sheets.
+- Board layouts that the sheets give only as pictures (X-8, the fixed 5-6
+  board of X-11, the old-map edits of X-0.5) need to be authored as data from
+  the physical sheets and maps. The 36 dice-selected boards of X-11 are
+  tabulated above but were read from small art; check them before use.

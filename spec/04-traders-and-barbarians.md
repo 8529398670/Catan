@@ -6,7 +6,7 @@ expansion rulebook and the 2025 5-6 rulebook (`official-docs/rules/04-traders-an
 The 2020 editions (and the 2023 5-6 booklet) are used only for the "Edition
 differences" section and to fill gaps, and every such use is marked.
 
-Rule ids (`T-7.3`) are stable: cite them from code comments and tests. Base-game
+Rule ids (`T-7.3`) can be cited from code comments and tests. Base-game
 rules are cited as `B-x.y` (see `spec/01-base.md`) and are not restated.
 Seafarers and Cities & Knights are out of scope for this file.
 
@@ -88,20 +88,28 @@ Players: any. No new components. Applies to every robber placement caused by a
 7 (B-4.2) or a Knight (B-7.1):
 
 1. The robber may not be moved onto a hex that touches a building of a player
-   whose total is exactly 2 VP.
+   who has only 2 VP (a protected player; see the open point below).
 2. If that leaves no legal hex, the robber goes to the desert (or stays there).
-   The mover may then steal only from an adjacent player who has more than 2 VP.
+   The mover may then steal only from a player with a building next to the
+   desert who has more than 2 VP.
 3. The discard step of a 7 is unchanged.
 
-Interpretation: the rulebook does not say whether hidden VP cards count toward
-the 2 VP. Use total VP including hidden cards, since "has 2 VP" is a statement
-about the player's real score.
-Interpretation: in scenarios whose setup starts every player with a city
-(T-10, T-11) everyone has at least 3 VP, so the protection never triggers.
-Interpretation: in scenarios with no desert (T-7, T-8, T-9) the fallback
-square is that scenario's substitute where one is defined (the swamp in T-8,
-off the board in T-9 per T-4.4); otherwise the rulebook is silent.
-Scenarios that replace the robber with barbarians are unaffected.
+Open point: the rulebooks say a player "with only 2 VP" without saying (a)
+whether that means exactly 2 or at most 2, or (b) whether hidden Victory Point
+cards count. The 2020 introduction settles (a): protection lasts until a
+player has more than 2 VP. This spec protects a player with **2 VP or fewer**, counting
+**public VP only** (hidden Victory Point cards excluded). Reasons: a player can
+drop below 2 (a Poor tile in T-8 can leave a player at 0 VP), and leaving such
+a player unprotected defeats the variant's purpose; and the mover must be able
+to check legality without seeing hidden cards, as in the expansion's other VP
+comparisons (T-4.4 costs, T-7.4 old boot). The other readings (exactly 2,
+total VP) are rejected.
+Interpretation: the 2020 text protects players next to a *settlement*; the 2025
+text says any building. A player with a city has at least 3 VP anyway.
+Interpretation: in scenarios with no desert the fallback spot is the one that
+scenario defines for "move the robber to the desert": a swamp in T-8 (T-8.6),
+off the board in T-7 and T-9 (as for Robber Flees, T-4.3, and T-9.6).
+T-10 and T-11 have no robber, so the variant has no effect there.
 
 Combines with everything without further changes.
 
@@ -234,6 +242,9 @@ legally, they place a neutral road instead. Cities and development cards do not
 trigger neutral building (explicit in 2020). A neutral may take Longest Route.
 
 Interpretation: a neutral road must touch that neutral's own road or building.
+A neutral settlement obeys the distance rule and must touch that neutral's own
+road (normal placement, B-5.3); so until a neutral has a road leading to a
+legal corner, the settlement trigger produces a neutral road instead.
 Interpretation: if no legal neutral road exists either, nothing is placed.
 Interpretation: neutrals cannot win, hold tiles other than Longest Route, or
 trade.
@@ -259,7 +270,11 @@ you have. If the opponent has no cards, the action is not available.
 turn). A second card with the same number as the first is used as drawn.
 (2020 phrased this as "apply the same result twice"; the result is the same.)
 
-**Per-scenario adaptations** are listed inside each scenario section.
+**Per-scenario adaptations** are listed inside each scenario section. The
+general combination note limits the variant to setups that keep Largest Army
+(the Knight-discard token source needs it), yet both editions give a Catan for
+Two adaptation for T-10, which has no Knight cards; there the only token
+sources are settlements and the T-10.6 compensation.
 
 ## T-5 Combining variants and scenarios
 
@@ -339,9 +354,9 @@ not be placed on a fishing ground.
 
 The holder needs 1 more VP to win (not a negative VP). During their own turn
 the holder may hand the boot to a player whose VP is at least theirs
-(Victory Point cards in hand not counted). 2020 adds: a player alone in the
-lead must keep it. The boot is not a fish token and is not part of the
-7-token limit.
+(Victory Point cards in hand not counted). It follows that a player alone in
+the lead cannot pass it (2020 says so outright). The boot is not a fish token
+and is not part of the 7-token limit.
 
 ### T-7.5 Spending fish
 
@@ -403,8 +418,10 @@ row 4 hex 4).
 Tokens: set aside the 2. Place the other 17 in the usual order from a corner
 hex, skipping swamps, then put the 2 on the same hex as the 12. That hex
 produces on both 2 and 12. Swamps produce nothing. The robber starts on either
-swamp. Each player takes 3 bridges and 1 Poor tile (the tiles stay beside the
-board until used).
+swamp (the setup figure shows it on the row 4 swamp). Gold and the Wealthiest
+tile go beside the board. Each player takes their 3 bridges and 1 Poor tile:
+everyone starts with 0 gold, so everyone starts tied for least and holds a
+Poor tile (T-8.5) until setup placements change that.
 
 ### T-8.2 Setup placements
 
@@ -420,14 +437,18 @@ Normal starting placement with these changes:
 
 - Cost: 2 brick + 1 wood. Worth 0 VP. Each player has 3.
 - Placed on an empty bridge site (an edge the river crosses or meets).
-- Must connect to the player's own road, settlement, city or (per 2020)
-  bridge, and may not pass an opponent's building (like B-5.1).
-- A bridge counts as a road for Longest Route (B-5.2) and for road connection.
+- Must connect to the player's own road, settlement or city, and may not pass
+  an opponent's building (like B-5.1).
+- A bridge counts as a road for Longest Route (B-5.2). 2020 also treats it as a
+  road for settlement building; this spec therefore lets a bridge carry road
+  connection both ways (roads, bridges and settlements may attach to it).
 - Building one earns 3 gold.
 - The Road Building card (B-7.3) cannot place bridges.
 
-Interpretation: the 2020 text counts 7 bridge sites, one per river hex; the
-2025 text names no number. Data for sites per tile must come from tile art.
+Interpretation: the 2020 text counts 7 bridge sites on its own (different)
+river layout and defines a site as a path the river crosses; the 2025 text
+names no number and also counts edges the river only meets. Data for sites
+per tile must come from tile art.
 
 ### T-8.4 Gold
 
@@ -453,6 +474,7 @@ Wealthiest tile. The 2025 set has 4 Poor tiles, which covers 4 players.
 |---|---|
 | T-4.4 Catan for Two | A settlement on a swamp corner earns 2 trade tokens besides its gold. Effects that move the robber to the desert use a swamp instead. |
 | T-4.3 Event cards | Robber Flees removes the robber from the board. |
+| 5-6 players | T-12.4. |
 
 ## T-9 Merchant Trains
 
@@ -463,7 +485,8 @@ hex, 22 wagons, aids.
 
 Variable board with the desert replaced by the watering hole, placed in the
 center (row 3 hex 3). All 18 other hexes are random, and all 18 tokens go on
-them as usual. The robber starts off board and enters on the first 7 or Knight.
+them as usual. The robber starts off board and enters on the first 7 or Knight;
+it may then go to any numbered hex, not the watering hole (2020).
 
 ### T-9.2 Earning a wagon
 
@@ -477,7 +500,8 @@ Held at the end of the turn, if a wagon was earned and the supply has one.
 
 1. Seat by seat, the player on turn going first, each player may lay
    any number of wool and/or wheat cards face up. At least one card is needed
-   to take part. Each card is one vote.
+   to take part. Each card is one vote. Each player bids once and cannot add
+   cards later in the round (2020).
 2. All of a player's votes are assigned to a single legal location; votes
    cannot be split.
 3. Resolve in order: a player holding a majority of all votes picks the
@@ -493,13 +517,17 @@ text: more than all others combined).
 
 - A wagon lies on one edge, which may already carry a road but not another
   wagon. It has a front and a back.
-- There are 3 starting locations: edges that lead away from the watering hole
-  at alternate corners (three of its six corners). The first wagon of a train
-  goes on one of these, pointing away; each train uses a different start.
+- There are 3 starting locations: the edges that lead away from the watering
+  hole at three alternate corners of it (in the 2025 figure: its upper-left,
+  upper-right and bottom corners). The first wagon of a train goes on one of
+  these, pointing away; each train uses a different start.
 - Every other wagon extends a train from its front, laid on an adjacent edge,
   pointing away from the last wagon.
-- Trains never branch. When two trains meet at a corner they merge. A train is
-  finished when it cannot be extended; if the supply empties all trains stop.
+- A train's first wagon may not lie on an edge of the watering hole itself;
+  a train that later comes back to the hole may run along its edges (2020).
+- Trains never branch. When two trains meet at a corner they merge into one
+  train from the next wagon placed (2020). A train is finished when it cannot
+  be extended; if the supply empties all trains stop.
 - Legal locations at any time: the free start edges and the extension edges
   of each unfinished train (at most 2 per train).
 
@@ -521,7 +549,7 @@ that corner.
 |---|---|
 | T-4.4 Catan for Two | Each voting round places 2 wagons. The player with more votes places both, on two different trains. On a tie each player places one, active player first. The robber's desert destination becomes "off the board". |
 | T-4.3 Event cards | Robber Flees removes the robber (as the rule for no desert). |
-| 5-6 players | T-12.4. |
+| 5-6 players | T-12.5. |
 
 ## T-10 Barbarian Attack
 
@@ -552,8 +580,10 @@ supply. The development cards are shuffled into a deck.
 
 Starting placement (B-3.2) changes: the second placement is a city, not a
 settlement. The resources collected are 1 card per adjacent hex (no doubling).
-No barbarian attack happens during setup. Players start at 3 VP and with
-no gold.
+Players start at 3 VP and with no gold.
+Interpretation: setup placements trigger no barbarian attack. Neither edition
+says so outright, but both describe attacks as part of a normal turn (2025
+puts them under the action phase), and no setup figure shows extra barbarians.
 
 The castle has 6 edges. Opposite edges share a color class: upper-left and
 lower-right (purple, die 1 or 6); upper-right and lower-left (green, 2 or 5);
@@ -589,6 +619,13 @@ be built on its edges or corners.
 and its harbor cannot be used. Buildings touching the desert or castle can
 never be conquered. A conquered building cannot be upgraded because its corner
 is blocked.
+
+Open point: the ban covers every corner of a conquered hex, so read literally
+it also stops a city upgrade on a corner that a conquered hex shares with
+unconquered hexes (the settlement there is not conquered). 2020 words the ban
+as roads and settlements only. This spec follows the 2025 wording: no
+settlement, city or road on any edge or corner of a conquered hex while it
+stays conquered.
 
 ### T-10.4 Development cards
 
@@ -659,13 +696,19 @@ Interpretation: the orientation of an edge on the board is its direction class
 
 | With | Change |
 |---|---|
-| T-4.4 Catan for Two | After the first knight of the game is built, place a free neutral knight (on a castle edge). Either player may move it (move your own knights first). Placing a settlement and its neutral settlement triggers two attacks. The trade-token "move robber" action moves one barbarian between coastal hexes instead. In prisoner rolls the neutral knight counts as a fixed 3; if you get no prisoner, take 2 gold and 1 trade token. The neutral knight is never removed; each of your knights lost gives 2 gold and 1 trade token. |
+| T-4.4 Catan for Two | After the first knight of the game is built, the builder places a free neutral knight. Either player may move it on their turn, after moving their own knights. Placing a settlement and its neutral settlement triggers two attacks, yours first. The trade-token "move robber" action (usual cost, 1 or 2 tokens) instead shifts one barbarian between two different coastal hexes. In prisoner rolls the neutral knight counts as a fixed 3; if you get no prisoner, take 2 gold and 1 trade token. The neutral knight is never removed; each of your knights lost gives 2 gold and 1 trade token instead of 3 gold. |
 | T-4.3 Event cards | See T-4.3.1. |
-| 5-6 players | T-12.5. |
+| 5-6 players | T-12.6. |
 
 Interpretation: Catan for Two starting tokens use only settlements, so a
 starting city might not earn tokens at all. The rulebook is silent; usual
 reading: no tokens for cities.
+Open point: where the neutral knight goes. 2020 puts it on a castle edge;
+2025 only says it follows normal placement rules, and a knight can normally
+enter by Knighthood (castle edge) or Swift Knight (any free edge). This spec
+places it on a free castle edge, as in 2020.
+Interpretation: the barbarian moved with trade tokens may not land on a hex
+already holding 3 (the general T-10.4 limit); landing as the third conquers.
 
 ## T-11 Traders & Barbarians (scenario)
 
@@ -687,8 +730,10 @@ commodity hexes; no 2 or 12). Fixed commodity hexes:
 | 3 | hex 1: castle |
 | 5 | hex 3: glassworks |
 
-The rest are random. Each commodity hex sits in an island corner, with its
-3 outward edges carrying X markers. The 3 barbarians start on 3 fixed edges:
+The rest are random. Each commodity hex sits in an island corner, turned so
+that its 3 path-free sides face the frame; those 3 sides carry the X markers
+(quarry: upper-left, upper-right, right; castle: upper-left, left, lower-left;
+glassworks: right, lower-right, lower-left). The 3 barbarians start on 3 fixed edges:
 between row 1 hex 2 and row 2 hex 3; between row 3 hex 2 and row 4 hex 1; on the
 edge between row 4 hexes 3 and 4 (approximate, from the illustration).
 
@@ -711,7 +756,7 @@ Each hex has a face-down stack of 12 tokens, 6 of each commodity it provides
 ### T-11.3 Setup
 
 Starting placement (B-3.2) changes as in T-10.1: the second placement is a city,
-1 card per adjacent hex. No attack applies. Each player also takes 5 gold, a
+1 card per adjacent hex. Each player also takes 5 gold, a
 wagon board with the cube on level 1, and puts their wagon on their city's
 corner.
 
@@ -734,11 +779,13 @@ be built on barbarian-occupied edges.
 | Gold per delivery | 1 | 2 | 3 | 4 | 5 |
 | Cost to reach this level | n/a | wood, wool, ore | wood, wool, ore | 2 wood, wool, ore | 2 wood, wool, ore |
 
-Upgrade costs were read from a picture of the board, so treat them as
-unverified: the first two upgrades cost 1 wood + 1 wool + 1 ore each, the last
-two cost 2 wood + 1 wool + 1 ore each. Reaching level 5 also grants 1 VP.
-Interpretation: upgrades are bought during the action phase, one level at a
-time.
+Upgrade costs: the first upgrade (1 wood + 1 wool + 1 ore) is confirmed by the
+2025 worked example; the other three were read from a picture of the board,
+so treat them as less certain: the second also costs 1 wood + 1 wool + 1 ore,
+the third and fourth cost 2 wood + 1 wool + 1 ore each. Reaching level 5 also
+grants 1 VP. Upgrades are bought in the action phase, one level at a time
+(2020: during trading and building); the new column applies from that turn's
+end-of-turn phase. The drive-off range applies only from level 2.
 
 ### T-11.6 Moving a wagon (end of turn)
 
@@ -753,11 +800,17 @@ Optional. Move from corner to adjacent corner. Spend MPs for each edge:
 
 - You cannot cross an edge you cannot pay for in full.
 - Buildings and other wagons do not block.
-- Once per turn spend 1 wheat for +2 MP, usable at any time during the move.
-- Unused MPs are lost. Entering a plaza ends the move.
+- Once per turn spend 1 wheat for +2 MP, usable at any time during the move,
+  even after the regular MPs are used up (2020).
+- You may stop at any corner. Unused MPs are lost. Entering a plaza ends the
+  move.
 - **Drive off:** at a corner touching a barbarian, roll a die; if it is in the
   level's range, move that barbarian to any edge without one (no steal). You may
   keep moving. Each barbarian can be tried once per turn.
+
+Open point: the 2025 rule text and 2020 allow the wheat boost once per turn,
+but the 2025 Traders & Barbarians player aid prints it as usable up to twice
+per turn. This spec follows the rule text: once per turn.
 
 ### T-11.7 Commodities
 
@@ -794,9 +847,14 @@ budget; the wheat bonus remains once per turn.
 
 | With | Change |
 |---|---|
-| T-4.4 Catan for Two | A settlement on a commodity-hex corner earns 1 trade token (even in setup). The Move Robber action instead moves a barbarian to an edge with neither road nor barbarian (the printed text says "commodity token", read as trade token). Wagon payments for neutral roads are halved: half rounded up to the supply, half rounded down to the other player. |
+| T-4.4 Catan for Two | A settlement on a commodity-hex corner earns 1 trade token (even in setup). The Move Robber action instead moves a barbarian to an edge with neither road nor barbarian. Gold paid for crossing neutral roads is split: half (rounded up) to the supply, half (rounded down) to the other player. |
 | T-4.3 Event cards | See T-4.3.1. |
-| 5-6 players | T-12.6. |
+| 5-6 players | T-12.7. |
+
+Open point: the 2025 Catan for Two text pays for the barbarian move with
+"1 commodity token", while 2020 pays with trade tokens. This spec reads the
+2025 wording as a slip and charges trade tokens at the usual 1-or-2 cost
+(T-4.4); paying with a carried commodity is rejected.
 
 ## T-12 Five and six players
 
@@ -816,7 +874,7 @@ addressed in the 5-6 book.
 |---|---|
 | Paired player markers | 2 |
 | Barbarians | 12 |
-| Gold | 20 |
+| Gold | 20 (8 x 5, 12 x 1) |
 | Wagons (Merchant Trains) | 11 |
 | Watering holes | 1 |
 | Castle hexes (Barbarian Attack) | 1 |
@@ -839,8 +897,10 @@ Use the 5-6 frame and token set (28 tokens).
 
 Frame from all pieces. Both lakes replace the 2 deserts; the 2 lakes and 12
 random hexes fill the 14 inner positions. Add a fishing ground to every frame
-section lacking a harbor (8 in all). Fish tokens: 43 plus the boot. Two lakes
-exist; the robber may stand on either.
+section lacking a harbor (8 in all: the 6 base grounds plus the 5 and 9).
+Fish tokens: 43 plus the boot. Two lakes exist, one producing on 2, 3, 11 and
+12, the other on 4 and 10; the robber may stand on either. Player 2 may spend
+fish and pass the old boot in their action phase.
 
 ### T-12.4 Rivers
 
@@ -858,7 +918,12 @@ rule does not apply.
 | 6 | O Rp O O |
 | 7 | O Rs* O |
 
-Same key as T-8.1; the starred swamp holds the robber at the start.
+Same key as T-8.1; the starred swamp holds the robber at the start. The
+3-hex base strip (swamp, hills, mountains) runs down from row 1 hex 2 to row 3
+hex 2; the 4-hex base strip (mountains, hills, pasture, swamp) runs down from
+row 4 hex 2 to row 7 hex 2; the 5-6 strip (mountains, pasture, pasture) fills
+row 4 hexes 4-6. The 20 open hexes are 3 hills, 6 forest, 3 pasture, 6 fields
+and 2 mountains.
 
 Poor tiles total 6. Player 2 may spend gold as normal.
 
@@ -871,7 +936,9 @@ as the active player.
 ### T-12.6 Barbarian Attack
 
 Return a forest, a pasture, the 2 and 12 tokens (one of each), the development
-cards, Largest Army and robber. Two castles and two deserts as shown.
+cards, Largest Army and robber. Two castles and two deserts as shown; both
+castles are turned the same way, so their edge colors (T-10.1) agree. Supply:
+48 barbarians; the two added colors take 6 knights each.
 
 | Row | Hexes (R outer, I inner) |
 |---|---|
@@ -888,15 +955,20 @@ Outer random: 3 hills, 3 forest, 2 pasture, 2 fields, 2 mountains. Inner random:
 and two carry 9, so a roll of 5 or 9 adds a barbarian to each (an attack can
 add up to 5). Expel check starts at the "5" next to the castle, clockwise; the
 order derived from the layout is 5, 4, 12, 9, 3, 8, 9, 10, 11, 5, 2, 6.
-Interpretation: the 3-4 start (a barbarian on the 2 and the 12) applies; the
-5-6 book shows none. Interpretation: each of two hexes with a rolled number is
-handled separately.
+Open point: whether the game starts with a barbarian on the 2 and the 12. The
+5-6 book defers to the 3-4 rules but its setup picture shows no barbarians.
+This spec applies the 3-4 start (one barbarian each on the row 7 "2" and the
+row 1 "12"). Interpretation: each of two hexes with a rolled number is handled
+separately (either may be full or conquered).
 
 ### T-12.7 Traders & Barbarians
 
-37 hexes (rows 4-5-6-7-6-5-4): 7 commodity hexes, 2 deserts, the 28 other hexes
-of the combined sets. Layout (X = three outward X markers, the 4-path type;
-others have 6 paths):
+37 hexes (rows 4-5-6-7-6-5-4) on the 5-6 frame plus the 2 added frame pieces:
+7 commodity hexes, 2 deserts, and all 28 other terrain hexes of the base and
+5-6 sets (unlike T-11, no pasture or fields hex is left out). The commodity
+hexes are the 3-4 quarry and glassworks, the 2 added quarries and 2 added
+glassworks, and the added castle; the 3-4 castle hex is not used. Layout
+(X = three outward X markers, the 4-path type; others have 6 paths):
 
 | Row | Hexes |
 |---|---|
@@ -915,7 +987,10 @@ stack of 18, all glassworks another; the castle has 18. Shuffle the 12 added
 development cards into the deck (per 2020 manifest: 6 Knight, 3 Road
 Building, 3 Swift Journey). Roads and settlements may use commodity hex
 paths as drawn: 4 interior paths on the X hexes, 6 on the others. Player 2 may
-spend gold, upgrade and move their wagon.
+spend gold, upgrade and move their wagon. Only the two 4-path hexes carry X
+markers (6 in play). The 6-path hexes have no X edges: roads may use all their
+edges and paths, and settlements all their corners (never the plaza), which
+is what lets players reach the harbors beside them (2023 says so outright).
 
 ## T-13 Edition differences
 
@@ -934,9 +1009,27 @@ spend gold, upgrade and move their wagon.
 | T&B board | 5 baggage train cards per color | wagon board with cube |
 | 5-6 | 2023 booklet: paired turns, but T&B player 2 may not buy with gold | 2025: player 2 may buy with gold |
 | Dev cards in T-10 | Intrigue x4 | Capture x4 |
+| Event deck options | New Year may optionally be shuffled into the bottom 5; or play all 36 cards and reshuffle, without New Year | fixed construction only |
+| Friendly Robber | protects players next to a settlement | next to any building |
+| Fishing start bonus | second settlement next to a fishing ground | fishing ground or lake |
+| Robber entry (T-7, T-9) | first 7 only | first 7 or Knight |
+| Old boot passing | after the production roll | any time in your turn |
+| T&B Knight cards | 15 in the manifest (25 cards in all is stated, but the manifest adds up to 24) | 16, total 25 |
+| T&B delivery | mandatory at the matching plaza | optional |
+| 5-6 Barbarian Attack expel order | from either castle, each side of the island in turn | from the "5" beside a castle, once round clockwise |
+| 5-6 T&B commodity stacks | each type split into 3 piles, any pile may be drawn | one stack per type |
 
 ## T-14 Engine status
 
-The engine (`server/engine/`) implements only the base game (B-3 to B-8).
-Nothing in this file is implemented: no variants, no scenarios, no 5-6
-players. Check `server/engine/rules.go` before relying on this.
+The engine (`server/engine/`) implements the base game (B-3 to B-8) and base
+5-6 paired turns (B-9.1). From this file only the Friendly Robber (T-4.1)
+exists, as the table option `Options.FriendlyRobber` (`state.go`: `Spared`,
+`FriendlyPoints`; `rules.go`: `robberSpots`, `victims`; `apply.go`:
+`moveRobber`). It spares a player with 2 or fewer public points and never
+lets the mover steal from a spared player, as T-4.1 says. One difference:
+when every hex touches a spared player, the engine lets the robber go to any
+other hex, instead of sending it to the desert (or leaving it there).
+
+Nothing else here is implemented: no other variant, no scenario, no gold,
+and no Traders & Barbarians 5-6 setup. Check `server/engine/rules.go` before
+relying on this.

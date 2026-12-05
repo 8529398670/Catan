@@ -10,13 +10,14 @@ clarifications; where editions differ, the difference is listed under
 
 Cities & Knights is played on top of the base game. This file only describes
 what is added or changed; unless stated otherwise, every base rule in
-`spec/01-base.md` (ids `B-n`) still holds. Rule ids (`C-3.2`) are stable: cite
-them from code comments and tests.
+`spec/01-base.md` (ids `B-n`) still holds. Rule ids (`C-3.2`) can be cited from code comments and tests.
 
 Convention: text marked **Interpretation** is not stated by the rulebooks. It
 is the usual reading, chosen to make the engine deterministic, and should be
 revisited if an official ruling appears. Text marked **Silent** names a gap
-with no obvious reading.
+with no obvious reading. Text marked **Open point** names a place where the
+rulebooks are ambiguous or disagree; it gives both readings and the one the
+spec picks.
 
 ## C-1 Glossary
 
@@ -56,7 +57,7 @@ the 2020 booklet says "lumber"/"grain", "Longest Road", "flip-chart" and
 | Knights | 6 per player: 2 basic, 2 strong, 2 mighty | same | 24 total (4 colors), 36 for 6 colors. |
 | City walls | 3 per player | same | |
 | Metropolis pieces | 3 | none | One each for science, trade, politics. |
-| Defender tokens | 6 | +2 | 1 VP each. |
+| Defender tokens | 6 | +2 | 1 VP each. The 2025 books call them "VP tokens". |
 | Merchant | 1 | none | Single shared piece. |
 | Dice | 2 numeric (red + one other) + 1 event | none | |
 | Barbarian ship, barbarian track | 1 each | none | Track is part of the sea frame. |
@@ -196,7 +197,12 @@ Victory target: 13 (C-13). A city holding a metropolis is worth 4.
 | 5 | fields 9, pasture 12, forest 11 |
 
    Harbor positions on this layout are only pictured; the frame holds 9
-   harbors as in B-2.4.
+   harbors as in B-2.4 (4 generic 3:1, one 2:1 per resource). Read from the
+   2025 figure, clockwise from the upper left, approximately: 2:1 brick
+   (hills 6 / forest 3), 2:1 ore (hills 6 / mountains 2), 2:1 wood (hills 5 /
+   forest 10), 3:1 (fields 8 / pasture 4), 3:1 (forest 11), 2:1 wheat
+   (fields 9 / pasture 12), 3:1 (fields 9), 2:1 wool (forest 8 / pasture 10),
+   3:1 (forest 8).
 3. The ship starts on the start space of the track. The robber stays off the
    island, beside the attack end of the track (it is placed on the desert at
    the first attack, C-9.6).
@@ -224,9 +230,9 @@ Victory target: 13 (C-13). A city holding a metropolis is worth 4.
    Each hex yields 1 card regardless of city doubling.
 5. The first player starts the first turn.
 
-**Interpretation:** only resource cards are taken at setup, never commodities
-(the example in the rulebook shows resources only). The second road must touch
-the newly placed city.
+Only resource cards are taken at setup, never commodities: the 2025 book
+says resource cards explicitly. The second road goes on an edge touching the
+newly placed city.
 
 ## C-4 Rule changes against the base game
 
@@ -255,7 +261,9 @@ Knights, active or inactive, interact with routes as a building would:
   A player's own knights do not cut their own paths.
 
 **Interpretation:** knights are not buildings for the distance rule; a
-settlement may be placed next to a corner holding a knight.
+settlement may be placed next to a corner holding a knight. The 2025 book
+limits the word "buildings" to settlements and cities (p7), which supports
+this reading.
 
 ## C-5 Turn structure
 
@@ -284,7 +292,12 @@ Triggered by a track symbol on the event die. For the track shown:
    turn, and are not counted toward the hand limit (C-10).
 3. A non-active player with more than 4 progress cards discards down to 4
    immediately, choosing which; the active player may exceed 4 until the end of
-   their action phase.
+   their action phase, by then playing or discarding down to 4.
+4. A discarded progress card goes face down under its own deck, like a
+   played one (C-10).
+
+The same hand-limit handling applies to cards drawn after a tied barbarian
+defense (C-9.3).
 
 **Interpretation:** the draw order only matters when a deck runs short.
 
@@ -336,7 +349,7 @@ Base rules (B-6) apply with these extensions.
 | 2:1 Merchant Fleet | See C-11.2; 2 of the named type for 1 other card, any number of times this turn. |
 
 When several rates apply to a given give-type, use the best. The player may
-take a commodity only if the supply has it (3-4p: 12 per type).
+take a commodity only if the supply has it (3-4p: 12 per type; 5-6p: 18).
 
 The Merchant, Merchant Fleet, trade ability and harbors apply only when the
 active player trades with the supply, not with other players.
@@ -372,20 +385,27 @@ marker sits on one of their cities.
    (temporary control) and places it on one of their cities that holds no
    metropolis. A player may hold several metropolises, each on a different
    city.
-2. A player who buys level 5 on a track and does not already hold its
-   metropolis takes it from the previous holder, if any, and places it on one
-   of their own cities without a metropolis. At level 5 control is permanent:
-   nobody can take it afterwards.
+2. The first player to buy level 5 on a track gets permanent control of its
+   metropolis. If someone else holds it (at level 4), it is taken from them
+   and placed on one of the buyer's cities without a metropolis; if the buyer
+   already holds it, it stays where it is. Once a player is at level 5 on that
+   track, nobody can take it. A later player reaching level 5 gains nothing.
 3. A metropolis can never be pillaged, but the city under it counts toward the
    barbarian strength.
-4. If a player has no city free of a metropolis when they would gain one, they
-   cannot buy that level 4 or level 5.
+4. A player may buy level 4 or level 5 on a track only if they own a city
+   with no metropolis on it. Exception: the current holder of that track's
+   metropolis may buy level 5 without one, since the piece stays put.
 
-**Interpretation:** the rule in point 4 applies only when the purchase would
-actually grant a metropolis. A player who buys level 4 on a track whose
-metropolis is already held by someone else gains nothing and needs no free
-city. Passing a metropolis from one player to another leaves the old city a
-plain city.
+Passing a metropolis from one player to another leaves the old city a plain
+city.
+
+**Open point (point 4):** the 2025 book places the "no available city, no
+purchase" sentence next to the rule that whoever gets to level 4 or 5 on a
+track before anyone else takes the metropolis, so it can be read as
+applying only when the purchase would grant a metropolis (a player buying level 4 while someone else holds it would
+then need no free city). The 2020 almanac (p8) states it generally: no level
+above 3 without a city that could take a metropolis. The spec picks the
+general reading (point 4 as written).
 
 **Silent:** whether a level 4 holder who is out-leveled may later reclaim it;
 since only level 5 can take it and level 5 is permanent, the question does not
@@ -439,9 +459,10 @@ but may not hold an opponent's piece (building or knight).
 Destination: an empty corner (no building, no knight) reachable by a route
 path. Place the knight there, inactive.
 
-**Interpretation:** a player's own knight may stand on a corner where they
-want to build a settlement only after being moved away (older rules state this
-outright); if it has no legal move, the settlement cannot be built there.
+A player cannot build a settlement on a corner holding their own knight. The
+knight must first leave with a Move action; if it has no legal destination,
+the settlement cannot be built there. (Stated in the 2020 booklet, p10; the
+2025 book only says knights block building sites.)
 
 ### C-8.2 Displace
 
@@ -459,7 +480,8 @@ displace anything.
 Requires the robber to be on the board (after the first attack, C-9.6) on a
 hex that the knight's corner touches. Move the robber to a different hex and
 steal as in C-5.2.2 step 2 (one random card from one opponent with a building
-there). The knight's strength does not matter.
+there). The knight's strength does not matter. The new hex may be the desert,
+as for a 7 (B-4.2); the 2020 booklet asked for a numbered hex (C-17.1).
 
 ## C-9 Barbarian attack
 
@@ -496,7 +518,8 @@ rulebook does not say who decides.
    token (1 VP). If no token remains, nothing is awarded (**interpretation**).
 2. If several players tie for the highest contribution, nobody gets a token.
    Instead each tied player, in turn order starting with the active player,
-   draws the top card of a progress deck of their own choice.
+   draws the top card of a progress deck of their own choice. VP cards and
+   the hand limit are handled as in C-5.1.1.
 3. If the highest contribution is 0 (no active knights at all, possible only
    when there are no cities), nobody is rewarded (**interpretation**; the
    rulebook does not address it).
@@ -541,6 +564,11 @@ is already active when that 7 is resolved (the event die resolves first).
   played even if it had no effect.
 - Decks are therefore recycled; **interpretation:** a draw from an empty deck
   yields nothing.
+- A card that names resources affects only resource cards, and one that
+  names commodities only commodity cards (2020 booklet, p7). Cards that say
+  "cards" or "resource and/or commodity" affect both.
+- Cards are played only on the player's own turn (in 5-6, also in their
+  player 2 phase, C-14.2).
 
 ## C-11 Progress card catalog
 
@@ -557,24 +585,25 @@ played the card. "VP" comparisons use all public VP.
 | Invention (2) | Swap the number tokens of any two hexes except tokens 2, 6, 8, 12. You need not border either hex. The robber stays put. |
 | Irrigation (2) | Take 2 wheat for each fields hex bordering at least one of your buildings. Cities do not double this. Take what remains if the supply is short. |
 | Medicine (2) | Upgrade one settlement to a city for 1 wheat + 2 ore. One card per upgrade. |
-| Mining (2) | Take 2 ore for each mountains hex bordering at least one of your buildings. Cities do not double this. |
-| Road Building (2) | Place 2 roads free, obeying road rules (B-5.1). |
+| Mining (2) | Take 2 ore for each mountains hex bordering at least one of your buildings. Cities do not double this. Take what remains if the supply is short (**interpretation**, by analogy with Irrigation). |
+| Road Building (2) | Place 2 roads free, obeying road rules (B-5.1). The two roads need not touch each other. |
 | Smithing (2) | Promote up to 2 of your knights one level each, free. Promotion rules (C-7.4.2) apply. |
 | Printing (1) | Victory Point card: 1 VP, shown face up on draw. |
 
 **Interpretation (Irrigation, Mining):** the robber does not block these cards,
 because they are not production; the rulebook does not say.
 
-**Interpretation (Invention):** it may move a token onto or off the hex that
-holds the robber; the robber stays on its hex and the new token rules the
-production there. The desert has no token and cannot be chosen.
+Invention may move a token onto or off the hex that holds the robber (2020
+almanac, p14); the robber stays on its hex and the new token rules the
+production there. **Interpretation:** the desert has no token and cannot be
+chosen.
 
 ### C-11.2 Trade
 
 | Card (copies) | Effect |
 |---|---|
 | Commercial Harbor (2) | At any moment in the turn you play it, make one offer to each other player: a resource card from your hand. That player must give you one commodity of their choice, or if they have none you keep your card. One offer per player. |
-| Guild Dues (2) | Pick a player with strictly more VP than you. Look at their hand (resources and commodities) and take any 2 cards. If they hold fewer than 2, take what they have. |
+| Guild Dues (2) | Pick a player with strictly more VP than you. Look at their hand (resources and commodities) and take any 2 cards. If they hold fewer than 2, take what they have (**interpretation**; the card does not say). |
 | Merchant (6) | Take control of the merchant and place it on a land hex bordering one of your buildings. See C-12. |
 | Merchant Fleet (2) | Name one resource or commodity. For the rest of this turn, you may trade 2 of that type to the supply for 1 other card, any number of times. |
 | Resource Monopoly (4) | Name a resource. Every other player gives you 2 of it, or their only one if they hold just one. |
@@ -591,8 +620,8 @@ A player with no resource cards makes no offers.
 | Constitution (1) | Victory Point card: 1 VP, shown face up on draw. |
 | Diplomacy (2) | Remove one open road of any player (C-11.3.1). A removed opponent road returns to that player's stock. If it was your own road, you may then build one road free. |
 | Encouragement (2) | Activate all your knights free. The knights activated may not act this action phase (C-7.4.3). |
-| Espionage (3) | Look at another player's progress cards (not VP cards, which are already public). You may take 1 of them into your hand. |
-| Intrigue (2) | Displace an opponent's knight as in C-8.2 without using a knight of yours. The target must stand on a corner reachable by your routes. |
+| Espionage (3) | Look at another player's progress cards (not VP cards, which are already public). You may take 1 of them into your hand; it may be played this same turn, even another Espionage (2020 almanac, p17). |
+| Intrigue (2) | Displace an opponent's knight as in C-8.2 without using a knight of yours. The target must stand on a corner reachable by your routes. Playable even if you have no knights on the board (2020 almanac, p16). |
 | Sabotage (2) | Every other player with VP greater than or equal to yours discards half their hand (resources and commodities, rounded down), their choice. |
 | Taxation (2) | Playable only after the first attack. Move the robber to a different hex and take 1 random hand card from each player (not progress cards) with a building on it. One card per player however many buildings they have there. |
 | Treason (2) | Pick another player. They choose and remove one of their knights from the board. Afterwards you may put one of your own knights on the board, of strength no greater than the removed knight's, using the usual recruit placement rules; it copies the removed knight's active or inactive state. Replacing a mighty knight with a mighty knight is allowed even without politics level 3. The target loses a knight even if you cannot place one. |
@@ -615,9 +644,13 @@ the road's owner: no other road, building or knight of that owner touches the
 corner. A road that forms part of an unbroken route linking two of the owner's
 pieces (buildings or knights) is not open.
 
-**Interpretation:** the rulebook's phrasing does not name whose perspective the
-test uses; the usual reading is the owner of the road (so a road can be open
-even though the card player's pieces are elsewhere). Removing roads can change
+**Open point (perspective):** the 2025 card text says the end must not touch
+"your" roads or buildings, which can be read as the card player's pieces. The
+2020 almanac (p16) tests for pieces of the road's own color. The spec picks
+the owner of the road (so a road can be open even though the card player's
+pieces are elsewhere). The 2025 end test names only roads and buildings;
+the spec follows the 2020 almanac and also counts the owner's knight at that
+corner as closing the end. Removing roads can change
 Longest Route (B-5.2) and may disconnect knights; knights stay where they are.
 
 ## C-12 The merchant
@@ -661,10 +694,17 @@ the C&K frame.
 
 1. Build the larger board per the base 5-6 rules, with the C&K sea frame.
 2. Add 18 commodity cards (6 per type) and 2 Defender tokens.
-3. The robber is placed beside the track; at the first attack it goes on
-   either desert (**interpretation** from the 2023 5-6 booklet).
+3. The robber is placed beside the track, as in 3-4p; at the first attack it
+   goes on a desert (see the open point below).
 4. The first player gets the player 1 marker; the player three seats to
    their left gets the player 2 marker.
+5. Number tokens come from the base 5-6 set (B-2.2).
+
+**Open point (robber, 5-6):** the 2025 5-6 book does not mention the robber,
+so the 3-4p rule applies, but that rule names "the desert" while the 5-6
+board has two. The 2023 booklet started the robber on either desert (older
+model). The spec picks: at the first attack, the active player (whose roll
+triggered it) chooses which desert takes the robber.
 
 ### C-14.2 Paired turns
 
@@ -692,17 +732,30 @@ made during player 1's roll, may wait until the end of their own action phase
 to discard. **Interpretation:** the "own turn" allowance applies only to the
 roller; everyone else discards at once, player 2 included.
 
+**Open point (player 2 and forced exchanges):** player 2 is barred from
+domestic trades. Commercial Harbor makes forced one-for-one exchanges with
+each opponent, which can be read as trading with players. The spec picks:
+progress card effects are not trades, so player 2 may play Commercial
+Harbor (and Guild Dues, Wedding and the like) in their phase.
+
 ## C-15 Combining with Seafarers
 
 Not part of the base expansion, but the rulebook lists its adjustments. They
 are recorded here for completeness; the engine has no Seafarers support.
 
+- Recommended scenarios: ones without hidden or many small islands (2025
+  names Heading for New Shores and Through the Desert as good fits; The Fog
+  Islands and The Four Islands as poor ones).
 - Ships behave like roads for every C&K rule. Knights may move along routes of
   roads and ships and may end on a sea-hex corner.
-- A ship move must not cut a knight off from a route of its color.
+- A knight may be moved to a sea-hex corner but not recruited there (kept
+  from the 2020 booklet, p13; the 2025 book is silent). Road Building may place 2 roads, 2
+  ships, or one of each (2020 almanac, p15).
+- A ship move must not cut a knight off from a route of its color (2020:
+  from a settlement or city of its color).
 - Knights on sea corners may chase away the pirate like the robber.
-- The pirate stays beside the track until the first attack, then is placed per
-  the scenario.
+- The pirate starts on the attack (final) space of the barbarian track and
+  enters play only after the first attack, placed as the scenario says.
 - Attacks count every city and knight on every island.
 - Gold fields produce only resources, never commodities; the merchant cannot
   be placed there.
@@ -718,7 +771,7 @@ Agreed before the game. Not in the 2025 rulebook.
 |---|---|
 | Knight-errant | Before rolling, an active knight may chase away the robber and becomes inactive. |
 | Easy start | Each player re-rolls a 7 in their first two turns; the event die is not rolled in those turns (no ship movement, no draws). |
-| Nasty | When barbarians land, each player in turn order declares how many of their active knights join the defense; only committed knights count toward both strength and contribution. |
+| Nasty | When barbarians land, each player in turn order, starting with the roller, declares how many of their active knights join the defense; only committed knights count toward both strength and contribution. |
 
 ## C-17 Edition differences
 
@@ -726,7 +779,7 @@ Agreed before the game. Not in the 2025 rulebook.
 
 | Topic | 2020 booklet | 2025 rulebook |
 |---|---|---|
-| First player | Highest roll; the player who placed the last city starts. | Highest roll. |
+| First player | Highest roll places first; the turn overview says the player who placed the last city starts, which is the same player (round 2 runs in reverse). | Highest roll. No rule change. |
 | Robber at start | On the desert, frozen until the first attack. | Beside the barbarian track; placed on the desert at the first attack. |
 | Defender award | "Defender of Catan" VP cards (6). | Defender tokens (6). |
 | Improvement names | Science level 1 Abbey; politics Church, Cathedral. | Science level 1 School; politics Embassy, Courthouse. |
@@ -734,8 +787,10 @@ Agreed before the game. Not in the 2025 rulebook.
 | Metropolis wording | Taken at level 4, can be stolen by a level 5 player, immune at level 5. | Same mechanics, phrased as temporary at 4 and permanent at 5. |
 | Progress hand limit | Discard immediately if a fifth card arrives off-turn. | Off-turn: discard down; own turn: until end of action phase. |
 | Variants | Knight-errant, Easy start, Nasty. | Not printed. |
-| Seafarers combination | Shorter list. | Adds gold fields, Taxation, Diplomacy, victory target +2. |
+| Seafarers combination | Shorter list; knights may not be recruited on sea corners; a knight must stay linked to a settlement or city of its color; Road Building may place ships. | Adds pirate setup, gold fields, Taxation, Diplomacy, victory target +2; a knight must stay linked to a route of its color. |
 | Chase the robber before first attack | Forbidden explicitly. | Implied by the robber being off the island. |
+| Chase the robber: destination | Any numbered hex (not the desert). | Any other hex (desert allowed, as for a 7). |
+| Level 4 and 5 purchase without a free city | Forbidden in general. | Stated beside the first-to-reach rule; see the open point in C-7.3. |
 
 ### C-17.2 Progress card names
 
@@ -777,7 +832,11 @@ Effects are the same except:
 
 ## C-18 Engine status
 
-The engine (`server/engine/`) implements only the base game (B-3 to B-8). None
-of this file is implemented: no commodities, improvement tracks, knights,
-barbarians, progress cards, merchant, event die or 13-VP target. Check
+The engine (`server/engine/`) implements only the base game: B-3 to B-8, the
+5-6 player paired turns (B-9.1, `State.Paired`) and the larger boards, plus
+house options (`Options` in `state.go`: win points, discard limit, friendly
+robber). None of this file is implemented: no commodities, improvement
+tracks, C&K knights (the only `Knight` is the base development card), city
+walls, barbarians, progress cards, merchant, event die or 13-VP target
+(`WinningPoints` is 10). Check `server/engine/state.go` and
 `server/engine/rules.go` before relying on this statement.

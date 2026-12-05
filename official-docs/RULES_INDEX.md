@@ -47,10 +47,10 @@ local.
 
 ### Fetching the PDFs and the committed spec
 
-`spec/fetch-rulebooks.sh` downloads all 46 PDFs above into `official-docs/rules/` from these
+[fetch-rulebooks.sh](fetch-rulebooks.sh) downloads all 46 PDFs above into `official-docs/rules/` from these
 links, so a fresh clone can rebuild the folder. The committed rules reference
 is [spec/](../spec/README.md): our own description of the rules for the engine,
-one file per game, with stable rule ids.
+one file per game, with rule ids.
 
 ## Core game and the four big expansions (current, 2025 edition)
 

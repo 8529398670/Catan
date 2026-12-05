@@ -7,7 +7,7 @@ Sources: the 2025 rulebook, mission guide and 5-6 booklet
 booklet are used for the "Edition differences" section and to settle a few
 points the 2025 text leaves open.
 
-Rule ids (`E-7.2`) are stable: cite them from code comments and tests. Base
+Rule ids (`E-7.2`) can be cited from code comments and tests. Base
 rules are cited as `B-x.y` (see `spec/01-base.md`). Statements marked
 **Interpretation** are not spelled out in the 2025 text; they give the usual
 reading, and each one is collected in E-24.
@@ -67,9 +67,16 @@ Colors: 4 (blue, red, white, orange). Extra colors in 5-6 games: purple and gree
 | Fish hauls | 6 | +2 |
 | Spice sacks | 24 | +12 |
 | Pirate lair tokens | 6 | +2 |
-| Bonus tiles | 3 (Pirate Scourge, Fisher, Spice Merchant) | none |
+| Bonus tiles | 3: Greatest Pirate Scourge (lairs), Best Fisher (fish), Greatest Spice Merchant (spices) | none |
 | Council of Catan hex | 1 | none |
+| Sea hexes (face up, not part of the parrot/goose decks) | 23 | +9 |
+| Sea frame pieces | 8 (one carries the fixed pasture) | from CATAN 5-6 |
+| Mission track frame pieces | 3 (lairs, fish, spices) | none |
+| Player aids (cost cards) | 4 | +2 |
 | Trade-rate tile | 1 | none |
+
+The base game also supplies 6 frame pieces (laid face down), 2 dice, all
+roads and settlements and the 95 resource cards.
 
 ### E-2.3 Hexes and discs
 
@@ -142,7 +149,7 @@ Everything in `spec/01-base.md` applies unless this table says otherwise.
 | B-4.2 rolling a 7 | Discard kept; robber replaced by the pirate ship (E-10), and absent in scenario 1. |
 | B-5.1 road, B-5.3 settlement | Kept, with the exploration limits of E-7.1. |
 | B-5.2 Longest Route, B-5.4 city, B-5.5 and B-7 development cards, B-7.2 Largest Army | Removed. |
-| B-6.1 domestic trade | Kept; gold may be part of any trade (E-6.1). |
+| B-6 domestic trade | Kept; gold may be part of any trade (E-6.1). |
 | B-6 maritime and harbor rates | Replaced by E-6.2. |
 | B-8 winning | Replaced by E-15. |
 | B-9 5-6 players | Replaced by E-22. |
@@ -182,9 +189,16 @@ Gold fields produce only after their lair is captured (E-12.4), and then pay
 If the active player ends production without having received anything from
 the roll, they take 1 gold from the supply.
 
-Interpretation: this applies to the roller only; it does not apply on a 7;
-gold paid by a gold field counts as receiving something. The 2020 text states
-the first two points; the third is unaddressed.
+Interpretation: this applies to the roller only, and not on a 7. The 2020
+text excludes the 7 explicitly; the roller-only reading follows the worked
+example in both 2025 books, where only the roller is paid and the fourth
+player, who also got nothing, is not mentioned.
+
+Open point (E-24 item 1): the 2025 condition is receiving no resources "from
+producing hexes". If the roller's only income is gold from a captured gold
+field, one reading says gold is not a resource, so they also take the 1 gold;
+the other says they did receive production. This spec picks the second: gold
+from a gold field counts as receiving something, so no compensation.
 
 ### E-5.3 Rolling a 7
 
@@ -235,9 +249,10 @@ roads, and for blocking opposing roads (B-5.1).
 
 ### E-7.2 Roads and settlements by land
 
-Normal base-game connection rules. Interpretation: roads cannot cross water,
-and a player's first road or settlement on a new island can only follow from
-a settler (E-8.5), since no existing piece touches it.
+Normal base-game connection rules. Roads cannot cross water, so a player's
+first settlement in each unexplored region must come from a settler (E-8.5);
+after that, roads and settlements may grow from it as usual (2020 p9 says
+this outright).
 
 ### E-7.3 Harbor settlement
 
@@ -300,8 +315,10 @@ A ship touching an explored hex may hand pieces to or from it as the missions
 allow: crews onto a lair hex or spice farm, a sack from a spice farm, a fish
 haul from a shoal, deliveries onto the Council hex.
 
-Remaining crews on a captured lair may be reloaded on later turns by their
-owner's ships touching the hex. Interpretation.
+Crews left on a captured lair may be picked up again by their owner's ships
+touching the hex, starting from a later turn (2025 rulebook p13). Crews on a
+lair that is not yet captured stay there (interpretation: the books only
+free them after the capture). Crews on a spice farm never leave (E-14.2).
 
 ### E-8.5 Founding a settlement from a settler
 
@@ -314,8 +331,19 @@ needed. Interpretation: the settlement limit of 5 still applies.
 ## E-9 Exploration
 
 When a ship ends up touching a corner of an unexplored hex, its owner must
-flip that hex face up. The ship's movement is over for the turn. Interpretation:
-this triggers as soon as the ship occupies such an edge, even in mid-move.
+flip that hex face up. The ship's movement is over for the turn. This
+triggers the moment the ship occupies such an edge, even in mid-move (the
+2025 mission guide, p7, says "as soon as"; the 2020 text says after moving).
+
+Interpretation: after exploring, the ship cannot move further but may still
+take no-MP actions where it stands (load, unload, found a settlement from a
+settler, place a crew). The 2020 Swift Voyage note assumes a ship can
+deliver a crew to the farm it has just discovered.
+
+Open point (E-24 item 16): one edge's two endpoints can touch two different
+unexplored hexes at once. The books do not cover this. This spec flips every
+unexplored hex the ship touches, each paying its own reward; the other
+reading is that the player flips only one of them, chosen by the player.
 
 Reveal by type:
 
@@ -413,7 +441,8 @@ unproductive.
 
 A ship carrying crews and touching a lair hex may unload them onto the lair.
 The lair holds at most 3 crews, owned by any mix of players. Crews may be
-placed only on the lair token, never on another hex.
+put down only on an uncaptured lair or on a spice farm (E-14.2), never on any
+other hex.
 
 ### E-12.3 Capture and resolution
 
@@ -479,8 +508,9 @@ sack for each player (E-9).
 
 A player with a crew-carrying ship touching a farm may unload one crew onto
 it, once per farm per player. The crew stays on the farm for the rest of the
-game. In exchange they load 1 sack from the farm onto a ship (the same ship,
-interpretation; it needs a free slot). From then on:
+game. In exchange they load 1 sack from the farm onto that same ship (2020
+p19 says so; the 2025 text implies it). The crew leaving always frees a
+slot, so there is room. From then on:
 
 - the player may build roads and settlements on that farm hex (E-7.1);
 - the player owns that farm's advantage (E-14.4).
@@ -510,9 +540,13 @@ crew (2020: unless that ship just explored the farm).
 
 ## E-15 Winning
 
-A player wins the moment their VP total reaches the scenario's target during
-their own turn, in any phase. That includes progress from a lair resolution
-at the end of their Movement phase. The game stops right then.
+A player wins the moment they have at least the scenario's target in VP at
+any point during their own turn, in any phase. That includes progress from a
+lair resolution at the end of their Movement phase. The game stops right
+then. As in B-8, a player who reaches the target outside their own turn
+(for example through another player's lair resolution) does not win then;
+they win at the start of their next turn if they still have it (they can
+lose a bonus tile in between).
 
 VP sources: settlement 1; harbor settlement 2; mission track VP (per track);
 bonus tile 1 each. There are no hidden VP.
@@ -567,13 +601,24 @@ Net starting score is 3 VP per player.
 
 ### E-16.4 Council of Catan hex
 
-It counts as a sea hex. Roads, buildings and ships are allowed only where the
-hex meets a land hex of the starting island. No pirate ship may enter it.
-Two docks mark where deliveries may be made. Interpretation: docks are at
-corners of the hex, and a ship needs an endpoint on a dock corner.
+It counts as a sea hex. Building there (roads, settlements, harbor
+settlements, and placing a newly built ship) is allowed only on the one edge
+and two corners where it meets the starting island (2020: no roads on its 5
+sea-only edges, no buildings on its 4 sea-only corners). Ships move along
+all its edges normally, since they must reach the docks. No pirate ship may
+be placed on it, because it borders the starting island.
 
-Position: one hex off the starting island's east coast, level with the row of
-the fixed pasture (row 4 of the 3-4p island, row 5 of the 5-6p island).
+Two docks (anchor symbols, drawn on two opposite sides of the hex) mark where
+fish and spices are delivered. A ship may deliver when one end of it touches
+an anchor. Open point (E-24 item 9): this spec treats each anchor as marking
+one edge of the hex, and a ship qualifies if it lies on that edge or one of
+its endpoints is a corner of that edge. The narrower reading allows only a
+ship lying on the anchored edge. Which two sides carry anchors must be read
+from the printed hex; neither of them is the land-facing edge.
+
+Position: in the first sea space east of the starting island, directly east
+of the easternmost land hex of the fixed pasture's row (row 4 of the 3-4p
+island, row 5 of the 5-6p island), sharing one edge with that hex.
 
 ### E-16.5 Two players
 
@@ -584,7 +629,9 @@ are down, the second and then the first player each place a neutral
 settlement. No neutral ships, roads or settlers. Neutral pieces score for
 nobody.
 
-Interpretation: spice-sack counts use the real number of players.
+Interpretation: neutral harbor settlements also go on marked corners, and
+the distance rule applies to neutral pieces. Spice-sack counts use the real
+number of players (2).
 
 ## E-17 Scenario 1: Land Ho!
 
@@ -619,6 +666,14 @@ Discovering a sea hex pays 2 gold; a land hex pays its card.
 
 Face-up sea hexes elsewhere on the board: 19. Discs for the unexplored hexes: parrot 3, 4, 5, 6, 9, 10; goose 4, 5, 8, 9,
 10, 11.
+
+Region shapes (face-down hexes per row, top to bottom, west to east; "gap"
+is a face-up sea space inside the region):
+
+| Region | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| Parrot (north-east) | 2 | 3 | 3: 1, gap, 2 |
+| Goose (south-east) | 3: 1, gap, 2 | 3 | 2 |
 
 ### Setup
 
@@ -670,6 +725,16 @@ For variety the 14 land hexes may be placed at random; discs stay put.
 
 Face-up sea hexes elsewhere: 20. Discs as E-17. All 6 lair tokens go in a face-down pile.
 
+Region shapes (as in E-17):
+
+| Region | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| Parrot | 3 | 4 | 4: 2, gap, 2 |
+| Goose | 4: 2, gap, 2 | 4 | 3 |
+
+Start corners: 14 marked corners on the island's east coast, two beside each
+row's easternmost hex (E-16.3).
+
 ### Setup
 
 Variable setup (E-16.3) with the pirate-lairs track. Frame: 1 track piece.
@@ -691,9 +756,15 @@ starting island is randomized (E-16.1).
 | Parrot | 0 | 1 | 1 | 1 | 1 | 2 | 3 | 2 | 11 |
 | Goose | 0 | 1 | 1 | 1 | 2 | 1 | 2 | 3 | 11 |
 
-Face-up sea hexes elsewhere: 19. The 2 parrot shoals are picked at random from the 3 available; the third is
-left in the box unseen. One lair token is therefore unused. In a 3-4 player
-game one shoal face is never in play.
+Face-up sea hexes elsewhere: 19 (the Council hex takes the place of one of
+scenario 2's 20). The 2 parrot shoals are picked at random from the 3
+available; the third is left in the box unseen, so one of the faces 1 to 3
+is never in play. Likewise only 2 of the 3 goose gold fields are used (2020
+p16: the spare is put away unseen). All 6 lair tokens are still stacked, so
+with 5 gold fields one token is never drawn. No deck sea hexes are used.
+
+Region shapes: as E-18 (parrot 3, 4, 4 with a gap in row 3; goose 4 with a
+gap, 4, 3).
 
 ### Setup
 
@@ -721,6 +792,15 @@ Face-up sea hexes elsewhere: 22. The printed parrot disc table for this scenario
 7 against a stated total of 6. The parrot disc set (E-2.3) has only one 9, so
 treat the table as a misprint.
 
+Region shapes:
+
+| Region | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| Parrot | 4 | 5 | 4: 2, gap, 1, gap, 1 |
+| Goose | 4: 2, gap, 1, gap, 1 | 5 | 4 |
+
+The Council hex is drawn on this map, beside row 4 of the island (E-16.4).
+
 ### Setup
 
 Variable setup. Frame: 2 track pieces (fish, spices). Hauls 6, sacks 24.
@@ -745,8 +825,16 @@ All 6 lair tokens, all 6 hauls and all 24 sacks are in play. The Council
 hex sits per E-16.4. Three tracks run at once (lairs, fish and spices), with all
 three bonus tiles.
 
-Layout counts (from the map): the green region has 16 hexes (rows 5, 6, 5)
-and the orange region 16 (rows 5, 6, 5); remaining spaces are sea.
+Region shapes (from the map; remaining spaces are the Council hex and sea):
+
+| Region | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| Parrot | 5 | 6 | 5: 2, gap, 1, gap, 2 |
+| Goose | 5: 2, gap, 1, gap, 2 | 6 | 5 |
+
+The rulebook prints no hex-count table for this scenario, so the number of
+face-up sea hexes is only what the map shows. The set-aside parrot and goose
+sea hexes go back in the box (2020 used one of them face up as filler).
 
 ### Setup
 
@@ -768,7 +856,7 @@ Everything above holds unless changed here.
 | Sea hexes | 9 |
 | Extra player colors | purple, green (each has full piece set) |
 | Paired-turn markers | 2 |
-| Extras | fish hauls 2, sacks 12, coins 12, lair tokens 2 (numbers 9 and 10) |
+| Extras | fish hauls 2, sacks 12, coins 12, lair tokens 2 (numbers 9 and 10 per the 2022 booklet) |
 
 ### E-22.2 Board
 
@@ -809,7 +897,22 @@ lair tokens, 8 hauls, lairs and fish tracks; scenario 4 uses 8 hauls, 36
 sacks, fish and spice tracks; scenario 5 uses all, with the counts of E-2.2
 and E-22.1. Spice farms remain 3 per deck.
 
-Council hex: scenarios 3 to 5, level with row 5 of the island.
+Council hex: scenarios 3 to 5, level with row 5 of the island. Scenario 2
+has none.
+
+Unlike the 3-4 player scenario 3, the 5-6 scenario 3 uses all 3 shoals and
+all 4 gold fields of each deck, so every shoal face 1 to 6 is in play.
+
+Region shapes (face-down hexes per row, top to bottom; the 2025 and 2022
+maps agree):
+
+| Scenario | Parrot rows | Goose rows |
+|---|---|---|
+| 2 | 2 (with a gap between), 4, 5, 3 (with gaps) | 3 (with gaps), 5, 4, 2 (with a gap between) |
+| 3 and 4 | 3 (1, gap, 2), 5, 4 (3, gap, 1), 4 (1, gap, 2, gap, 1) | 4 (1, gap, 2, gap, 1), 4 (3, gap, 1), 5, 3 (1, gap, 2) |
+| 5 | 3 (with gaps), 6, 7, 4 (1, gap, 1, gap, 1, gap, 1) | 4 (1, gap, 1, gap, 1, gap, 1), 7, 6, 3 (with gaps) |
+
+Gap positions inside rows are read from the 2022 maps and are approximate.
 
 ### E-22.3 Paired turns
 
@@ -829,7 +932,11 @@ If player 1 reaches the target at any time, the game ends immediately, before
 player 2 acts. Player 2 wins the same way during their own part.
 
 Interpretation: during player 2's Movement phase the "active player" for
-lair resolution (E-12.3) and tribute is player 2.
+lair resolution (E-12.3) and tribute is player 2. Player 2's part counts as
+their own turn for every per-turn limit: two 2-gold exchanges (E-6.2), Fast
+Gold (E-6.3), one wool boost per ship (E-8.2), one tribute per ship
+(E-10.3), one fish roll (E-13.2), and for winning (E-15). Player 2 rolls no
+production, so gets no gold compensation (E-5.2).
 
 ## E-23 Edition differences
 
@@ -848,10 +955,15 @@ lair resolution (E-12.3) and tribute is player 2.
 | Delivered sacks | Removed from the game | Not stated |
 | Council hex | No roads on its 5 sea-only edges, no buildings on its 4 sea-only corners | Build only where it meets land |
 | Unexplored land mix | 12 land hexes: 4 mountains, 2 fields, 2 hills, 2 forests, 2 pastures | 3 mountains, 3 fields, 2 hills, 2 forests, 2 pastures |
-| Lair numbers | tokens each with a number | tokens with a number; 5-6 adds 9 and 10 |
+| Lair numbers | Each token has a number on its back; the 2022 5-6 booklet names its 2 extra tokens 9 and 10 | Each token has a number on its back; the values are not listed (5-6 adds 2 tokens) |
 | 5-6 turns | Special building phase (older 5-6 booklets) | Paired players (E-22.3); the 2022/2023 5-6 booklet already used paired turns |
-| 5-6 scenario 1 | Not provided | Not provided (skip it) |
-| Disc totals | Same 12 unexplored discs in total | Same |
+| 5-6 scenario 1 | Not provided (booklet advises skipping it) | Not provided |
+| Unexplored discs | 6 per back design; values not listed | 6 per back design, values listed (E-2.3) |
+| Coins | 48 of value 1, 40 of value 3 | 40 of value 1, 36 of value 3 |
+| Lair capture reward | Text says the 2 gold comes at resolution, but its worked example pays it the moment the third crew lands | 2 gold and progress both at resolution, after the Movement phase |
+| 2-player neutral pieces | Starting player first for both; neutral settlements follow right after the neutral harbor settlements, before the real settlements | Neutral harbor settlements after both real ones (first player first); neutral settlements after both real settlements (second player first) |
+| Scenario 5 deck seas | One set-aside orange-sun sea hex fills a gap face up | Both set-aside deck seas go back in the box |
+| Dropping cargo | A piece may be returned from a ship to the supply at any time | Only to make room when building a settler or crew (E-7.5) |
 
 Interpretation of the green/orange mapping: 2020 green-moon hexes are the
 north region and orange-sun hexes the south region, matching today's parrot
@@ -863,28 +975,49 @@ described in E-22.2.
 
 ## E-24 Ambiguities and interpretations
 
-1. Gold compensation on a 7 and for gold-field income: E-5.2.
+1. Gold compensation on a 7, for non-rollers, and when the roller's only
+   income is gold-field gold: E-5.2 (both readings stated there).
 2. Pirate's "different hex" when replacing an opponent's: E-10.2.
 3. Whether further dice are rolled once a chase succeeds: E-10.4.
 4. "Ship on the hex" for stealing: edge of the hex itself, E-10.2.
 5. Wool boost versus Swift Voyage, stacking to 8 MPs: E-8.2.
 6. Movement phase forbids trade and build: E-4.
 7. Gold coin supply is not limited: E-3.
-8. Sack placement after befriending, and the ship that receives it: E-14.2.
-9. Exact dock position on the Council hex: E-16.4.
+8. The ship that receives the sack after befriending: settled by 2020
+   (same ship), E-14.2.
+9. Dock positions on the Council hex and which ships may deliver there:
+   E-16.4 (both readings stated there).
 10. Marker cannot advance beyond space 7: E-11.
 11. VP dots for the fish and spice tracks are not legible in the sources.
     Interpretation: the same 1, 1, 2, 2, 2, 3, 3 pattern as the lairs track.
 12. Lair token numbers for the base 6 tokens are printed on the tokens and not
     in the sources.
 13. Exact starting-corner coordinates on the east coast: only counts (14 and
-    18) are known; derive positions from the printed map.
-14. Player 2 as active player for lair resolution: E-22.3.
+    18) are known; derive positions from the printed map. The 2025 5-6 maps
+    show 18 (two per row); the 2022 transcription reads about 16 grey
+    circles, which is an approximate count. This spec uses 18.
+14. Player 2 as active player for lair resolution, and per-turn limits in
+    player 2's part: E-22.3.
 15. Whether crews left on a captured lair may be taken by other players:
-    assumed owner only.
+    owner only (the 2025 text speaks of your own crews), E-8.4. Crews on an
+    uncaptured lair cannot be taken back: E-8.4.
+16. A ship touching two unexplored hexes at once: E-9 (both readings stated
+    there; this spec flips both).
+17. Fish delivery progress: the 2025 rulebook (p14) says the marker moves
+    "one additional space"; the mission guide (p15) and 2020 say one space.
+    This spec reads one space per haul. The mission guide (p12) similarly
+    words the lair progress for involved players as "additional"; still one
+    space.
+18. Building a ship on a sea-only edge of the Council hex: the 2025 text
+    limits building ships, like roads, to where the hex meets land. This
+    spec follows it literally (E-16.4); the other reading is that it only
+    restates the road and settlement limit.
+19. The 2025 Pirate Bonus text says "robber" for the doubled case; it means
+    the pirate ship.
 
 ## E-25 Engine status
 
 The engine (`server/engine/`) currently implements only the base game
-(see B-11): nothing in this spec is implemented. Check
+(see B-11): nothing in this spec is implemented. No ships, harbor
+settlements, gold, exploration, pirates or missions exist in the code. Check
 `server/engine/rules.go` before relying on this note.
