@@ -379,6 +379,9 @@
           "seats": {
             "items": {
               "properties": {
+                "bot": {
+                  "type": "boolean"
+                },
                 "color": {
                   "type": "integer"
                 },
@@ -11242,6 +11245,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "bot": {
+                                "type": "boolean"
+                              },
                               "cards": {
                                 "type": "integer"
                               },
@@ -11316,6 +11322,7 @@
                               }
                             },
                             "required": [
+                              "bot",
                               "cards",
                               "cities",
                               "color",
@@ -11499,6 +11506,188 @@
           }
         ],
         "summary": "Make a move",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/bots/add": {
+      "post": {
+        "description": "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+        "operationId": "post_api_games_game_id_bots_add",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Add a bot",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/bots/remove": {
+      "post": {
+        "description": "The host takes a computer player's seat away in a game that has not started.",
+        "operationId": "post_api_games_game_id_bots_remove",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "description": "The bot's user_id, from the game's seats (seats with bot true).",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "user_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a bot",
         "tags": [
           "Games"
         ]
@@ -12326,6 +12515,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "bot": {
+                                "type": "boolean"
+                              },
                               "cards": {
                                 "type": "integer"
                               },
@@ -12400,6 +12592,7 @@
                               }
                             },
                             "required": [
+                              "bot",
                               "cards",
                               "cities",
                               "color",

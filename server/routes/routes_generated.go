@@ -729,6 +729,18 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.gameAction , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/bots/add" , apidoc.Op{
+		Summary: "Add a bot",
+		Description: "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.addBot , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/bots/remove" , apidoc.Op{
+		Summary: "Remove a bot",
+		Description: "The host takes a computer player's seat away in a game that has not started.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.removeBot , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/delete" , apidoc.Op{
 		Summary: "Delete a game",
 		Description: "The host removes a finished game, and its chat, for everyone.",
@@ -1277,6 +1289,11 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 // registerDeclaredTools registers the MCP tool of every route whose
 // @route(...) has mcp=, by tool name.
 func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/bots/add" , handlers.addBot , mcp.Tool{
+		Name: "add_bot",
+		Title: "Add a bot",
+		Description: "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/users/{user_id}/cancel-login-link" , handlers.cancelLoginLink , mcp.Tool{
 		Name: "admin_cancel_login_link",
 		Title: "Stop an account's login link working (admin)",
@@ -1722,6 +1739,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "How many bytes your files use, and your quota (files.quota_bytes_per_user, always above 0).",
 		ReadOnly: true,
 		Enabled: handlers.filesOn,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/bots/remove" , handlers.removeBot , mcp.Tool{
+		Name: "remove_bot",
+		Title: "Remove a bot",
+		Description: "The host takes a computer player's seat away in a game that has not started.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/rename" , handlers.renameAccount , mcp.Tool{
 		Name: "rename_account",

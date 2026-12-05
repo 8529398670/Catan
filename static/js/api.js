@@ -155,6 +155,8 @@ const Api = {
   deleteGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/delete" , {} ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },
+  addBot( id )                 { return this.post( "/api/games/" + encodeURIComponent( id ) + "/bots/add" ); },
+  removeBot( id , userId )     { return this.post( "/api/games/" + encodeURIComponent( id ) + "/bots/remove" , { user_id: userId } ); },
   // People and avatars (avatar.js, avatar_picker.js). The picture's body is
   // its own bytes, so like a file piece its CSRF token goes in a header.
   setAvatar( avatar )          { return this.post( "/api/account/avatar" , avatar ); },

@@ -158,6 +158,7 @@ type SeatInfo struct {
 	UserID uint64
 	Name   string
 	Color  int
+	Bot    bool
 }
 
 type Player struct {
@@ -172,6 +173,7 @@ type Player struct {
 	Cities      int       `json:"cities"`
 	RoadLength  int       `json:"road_length"`
 	Discard     int       `json:"discard"`
+	Bot         bool      `json:"bot,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -264,7 +266,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
 	for _ , seat := range seats {
 		state.Players = append( state.Players , Player{
-			UserID: seat.UserID , Name: seat.Name , Color: seat.Color , Dev: []DevCard{} ,
+			UserID: seat.UserID , Name: seat.Name , Color: seat.Color , Bot: seat.Bot , Dev: []DevCard{} ,
 			Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities ,
 		} )
 	}
@@ -275,6 +277,13 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.Turn = state.First
 	state.Actor = state.First
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } )
+	return
+}
+
+// Bots is which seats the computer plays.
+func ( state *State ) Bots() ( bots []bool ) {
+	bots = make( []bool , len( state.Players ) )
+	for i , player := range state.Players { bots[ i ] = player.Bot }
 	return
 }
 

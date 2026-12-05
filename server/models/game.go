@@ -5,6 +5,7 @@ import (
 	errors "errors"
 	rand "math/rand/v2"
 	sort "sort"
+	strconv "strconv"
 	strings "strings"
 	time "time"
 	utf8 "unicode/utf8"
@@ -38,7 +39,20 @@ var (
 	ErrNotPlaying    = errors.New( "this game is not being played" )
 	ErrNotFinished   = errors.New( "only a finished game can be deleted" )
 	ErrNotHostEnd    = errors.New( "only the host can end or delete the game" )
+	ErrNotHostBots   = errors.New( "only the host can add or remove bots" )
+	ErrNoSuchBot     = errors.New( "there is no such bot at this table" )
 )
+
+// BotUserBase is where the user ids of computer players start. Real
+// accounts count up from 1 and never get near it; it stays below 2^53 so the
+// page reads it exactly.
+const BotUserBase uint64 = 1 << 52
+
+// IsBot is whether user_id is a computer player's seat.
+func IsBot( user_id uint64 ) ( result bool ) {
+	result = user_id >= BotUserBase
+	return
+}
 
 // Seat is one player at the table. Color is a seat index into the palette
 // the page draws with, never a display word.
@@ -46,6 +60,7 @@ type Seat struct {
 	UserID   uint64    `json:"user_id"`
 	Name     string    `json:"name"`
 	Color    int       `json:"color"`
+	Bot      bool      `json:"bot,omitempty"`
 	JoinedAt time.Time `json:"joined_at"`
 }
 
@@ -180,7 +195,18 @@ func LeaveGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 			leave_err = ErrGameStarted
 		default:
 			found.Seats = append( found.Seats[ :index ] , found.Seats[ index + 1: ]... )
-			if found.HostID == user_id && len( found.Seats ) > 0 { found.HostID = found.Seats[ 0 ].UserID }
+			if found.HostID == user_id {
+				// The next person, never a bot, becomes host. Bots alone
+				// cannot keep a table: they go with the last person.
+				found.HostID = 0
+				for _ , seat := range found.Seats {
+					if !seat.Bot {
+						found.HostID = seat.UserID
+						break
+					}
+				}
+				if found.HostID == 0 { found.Seats = nil }
+			}
 		}
 		return
 	} )
@@ -190,6 +216,97 @@ func LeaveGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 		// The table's chat goes with it.
 		if deleted { err = DeleteChannel( store , GameChannel( game_id ) ) }
 	}
+	return
+}
+
+// AddBot is the host seating a computer player in a lobby.
+func AddBot( store *db.Store , game_id string , user_id uint64 ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( add_err error ) {
+		switch {
+		case found.HostID != user_id:
+			add_err = ErrNotHostBots
+			return
+		case found.Status != GameLobby:
+			add_err = ErrGameStarted
+			return
+		case len( found.Seats ) >= found.MaxPlayers:
+			add_err = ErrGameFull
+			return
+		}
+		used := map[ uint64 ]bool{}
+		for _ , seat := range found.Seats { used[ seat.UserID ] = true }
+		number := uint64( 1 )
+		for used[ BotUserBase + number ] { number++ }
+		found.Seats = append( found.Seats , Seat{
+			UserID: BotUserBase + number , Name: "Bot " + strconv.FormatUint( number , 10 ) ,
+			Color: found.freeColor() , Bot: true , JoinedAt: time.Now().UTC() ,
+		} )
+		return
+	} )
+	return
+}
+
+// RemoveBot is the host taking a computer player's seat away in a lobby.
+func RemoveBot( store *db.Store , game_id string , user_id uint64 , bot_id uint64 ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( remove_err error ) {
+		index := found.SeatOf( bot_id )
+		switch {
+		case found.HostID != user_id:
+			remove_err = ErrNotHostBots
+		case found.Status != GameLobby:
+			remove_err = ErrGameStarted
+		case index < 0 || !found.Seats[ index ].Bot:
+			remove_err = ErrNoSuchBot
+		default:
+			found.Seats = append( found.Seats[ :index ] , found.Seats[ index + 1: ]... )
+		}
+		return
+	} )
+	return
+}
+
+// errNoBotMove leaves a game unwritten when no bot has a move.
+var errNoBotMove = errors.New( "no bot move" )
+
+// BotStep makes one move for whichever bot has one now. moved is false when
+// no bot is due (a person's turn, or the game is over). A first choice the
+// rules refuse is replaced by the bot's always-legal fallback.
+func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( step_err error ) {
+		if found.Status != GamePlaying {
+			step_err = errNoBotMove
+			return
+		}
+		current , step_err := found.Engine()
+		if step_err != nil { return }
+		seat , action , ok := engine.BotNext( current , current.Bots() )
+		if !ok {
+			step_err = errNoBotMove
+			return
+		}
+		rng := gameRNG()
+		if step_err = engine.Apply( current , rng , seat , action ); step_err != nil {
+			if !engine.IsRule( step_err ) { return }
+			if step_err = engine.Apply( current , rng , seat , engine.BotFallback( current , seat ) ); step_err != nil { return }
+		}
+		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		found.State , step_err = json.Marshal( current )
+		return
+	} )
+	if errors.Is( err , errNoBotMove ) {
+		game , err = nil , nil
+		return
+	}
+	moved = err == nil
+	return
+}
+
+// BotDue is whether a bot has a move to make in game now.
+func ( game *Game ) BotDue() ( due bool ) {
+	if game.Status != GamePlaying { return }
+	state , err := game.Engine()
+	if err != nil { return }
+	_ , _ , due = engine.BotNext( state , state.Bots() )
 	return
 }
 
@@ -236,7 +353,7 @@ func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 		}
 		seats := make( []engine.SeatInfo , 0 , len( found.Seats ) )
 		for _ , seat := range found.Seats {
-			seats = append( seats , engine.SeatInfo{ UserID: seat.UserID , Name: seat.Name , Color: seat.Color } )
+			seats = append( seats , engine.SeatInfo{ UserID: seat.UserID , Name: seat.Name , Color: seat.Color , Bot: seat.Bot } )
 		}
 		state := engine.New( gameRNG() , seats , found.Rules() )
 		if found.State , start_err = json.Marshal( state ); start_err != nil { return }

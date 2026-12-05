@@ -55,9 +55,9 @@ func gameRefusal( err error ) ( result error ) {
 		result = refuse( fiber.StatusNotFound , "no such game" )
 	case errors.Is( err , models.ErrGameFull ) , errors.Is( err , models.ErrGameStarted ) , errors.Is( err , models.ErrAlreadyInGame ):
 		result = refuse( fiber.StatusConflict , err.Error() )
-	case errors.Is( err , models.ErrNotInGame ) , errors.Is( err , models.ErrTooFewPlayers ):
+	case errors.Is( err , models.ErrNotInGame ) , errors.Is( err , models.ErrTooFewPlayers ) , errors.Is( err , models.ErrNoSuchBot ):
 		result = refuse( fiber.StatusBadRequest , err.Error() )
-	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ):
+	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ) , errors.Is( err , models.ErrNotHostBots ):
 		result = refuse( fiber.StatusForbidden , err.Error() )
 	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrNotFinished ) , engine.IsRule( err ):
 		result = refuse( fiber.StatusConflict , err.Error() )
@@ -225,6 +225,7 @@ func ( handlers *Handlers ) startGame( c fiber.Ctx , in *gameIDPath ) ( reply *g
 	}
 	handlers.audit( c , logs.KindAdmin , "game started" , fiber.Map{ "game_id": game.ID , "players": len( game.Seats ) } )
 	handlers.gameChanged( game.ID )
+	handlers.kickBots( game )
 	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }
@@ -290,6 +291,7 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 		return
 	}
 	user := security.UserFrom( c )
+	handlers.kickBots( game )
 	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
 	return
 }
@@ -329,6 +331,7 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 		handlers.audit( c , logs.KindAdmin , "game finished" , fiber.Map{ "game_id": game.ID , "winner": state.Winner } )
 	}
 	handlers.gameChanged( game.ID )
+	handlers.kickBots( game )
 	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
 	return
 }

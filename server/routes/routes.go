@@ -99,6 +99,7 @@ type Handlers struct {
 	MCP *mcp.Server
 
 	uploads       models.UploadLocks
+	bots          botRunners
 	chatPosts     chatBudget
 	uiEventBudget eventBudget
 	readiness     readiness

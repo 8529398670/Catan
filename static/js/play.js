@@ -71,7 +71,7 @@ const Play = {
       if ( Nav.current() === "play" && this.game ) this.renderSeats();
     } );
     window.addEventListener( "game-changed" , ( event ) => {
-      if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.load();
+      if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.loadSoon();
     } );
     this.syncAutohide();
   },
@@ -110,6 +110,22 @@ const Play = {
   // The id is the last part of the path: /games/<id>.
   gameId() {
     return decodeURIComponent( window.location.pathname.replace( /\/+$/ , "" ).split( "/" ).pop() );
+  },
+
+  // A burst of changes (bots move every second or so) is one load at most
+  // every loadGap ms, the last change always included, so a watched game
+  // stays well inside the server's request limit.
+  loadGap: 1500,
+  loadTimer: null,
+  loadedAt: 0,
+  loadSoon() {
+    if ( this.loadTimer ) return;
+    const wait = Math.max( 0 , this.loadedAt + this.loadGap - Date.now() );
+    this.loadTimer = setTimeout( () => {
+      this.loadTimer = null;
+      this.loadedAt = Date.now();
+      this.load();
+    } , wait );
   },
 
   async load() {
@@ -153,6 +169,7 @@ const Play = {
       ];
       if ( seat.user_id === this.game.host_id ) children.push( Dom.badge( I18n.get( "games.host_badge" ) , "secondary" ) );
       if ( seat.user_id === this.me.id ) children.push( Dom.badge( I18n.get( "games.you_badge" ) , "primary" ) );
+      else if ( seat.bot ) children.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       else {
         const label = I18n.get( "chat.message_person" ).replace( "{name}" , () => seat.name );
         children.push( Dom.el( "button" , { class: "btn btn-sm btn-link p-0" , attrs: { type: "button" , "aria-label": label , title: label , "data-write": "" } ,

@@ -4183,6 +4183,8 @@ Text, as `image/png`.
 | GET | [`/api/games/stream`](#get-apigamesstream) | Game changes as they happen | browser session only, anyone signed in |
 | GET | [`/api/games/{game_id}`](#get-apigamesgame_id) | Get a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/act`](#post-apigamesgame_idact) | Make a move | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/bots/add`](#post-apigamesgame_idbotsadd) | Add a bot | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/bots/remove`](#post-apigamesgame_idbotsremove) | Remove a bot | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/delete`](#post-apigamesgame_iddelete) | Delete a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/end`](#post-apigamesgame_idend) | End a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
@@ -4393,6 +4395,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].color` | integer | yes |  |  |
@@ -4426,6 +4429,67 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.version` | integer | yes |  |  |
 | `view.winner` | integer | yes |  |  |
 | `view.you` | integer | yes |  |  |
+
+### POST /api/games/{game_id}/bots/add
+
+Add a bot
+
+The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`add_bot`](mcp.md#add_bot) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/bots/remove
+
+Remove a bot
+
+The host takes a computer player's seat away in a game that has not started.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`remove_bot`](mcp.md#remove_bot) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `user_id` | integer | yes | at least 1 | The bot's user_id, from the game's seats (seats with bot true). |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
 
 ### POST /api/games/{game_id}/delete
 
@@ -4669,6 +4733,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].color` | integer | yes |  |  |
@@ -4796,6 +4861,7 @@ The shapes the routes above refer to by name.
 | `options.paired` | boolean | yes |  |  |
 | `options.win_points` | integer | yes |  |  |
 | `seats` | array of object | yes |  |  |
+| `seats[].bot` | boolean | no |  |  |
 | `seats[].color` | integer | yes |  |  |
 | `seats[].joined_at` | string (date-time) | yes |  |  |
 | `seats[].name` | string | yes |  |  |

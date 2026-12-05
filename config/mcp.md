@@ -12,6 +12,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 
 | Tool | Route | Who | What |
 |---|---|---|---|
+| [`add_bot`](#add_bot) | [`POST /api/games/{game_id}/bots/add`](api.md#post-apigamesgame_idbotsadd) | any key | Add a bot |
 | [`admin_cancel_login_link`](#admin_cancel_login_link) | [`POST /api/admin/users/{user_id}/cancel-login-link`](api.md#post-apiadminusersuser_idcancel-login-link) | admin keys | Stop an account's login link working (admin) |
 | [`admin_cancel_login_link_bulk`](#admin_cancel_login_link_bulk) | [`POST /api/bulk/admin/users/cancel-login-link`](api.md#post-apibulkadminuserscancel-login-link) | admin keys | Stop an account's login link working, for many at once (admin) |
 | [`admin_create_invite_link`](#admin_create_invite_link) | [`POST /api/admin/invite-links`](api.md#post-apiadmininvite-links) | admin keys | Create an invite link (admin) |
@@ -81,6 +82,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`list_team`](#list_team) | [`GET /api/team`](api.md#get-apiteam) | any key | List team |
 | [`mark_chat_read`](#mark_chat_read) | [`POST /api/chat/{channel}/read`](api.md#post-apichatchannelread) | any key | Mark a chat read |
 | [`my_storage`](#my_storage) | [`GET /api/account/storage`](api.md#get-apiaccountstorage) | any key | Your storage |
+| [`remove_bot`](#remove_bot) | [`POST /api/games/{game_id}/bots/remove`](api.md#post-apigamesgame_idbotsremove) | any key | Remove a bot |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
@@ -92,6 +94,22 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
 | [`start_game`](#start_game) | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) | any key | Start a game |
 | [`whoami`](#whoami) | [`GET /api/me`](api.md#get-apime) | any key | Who am I |
+
+## add_bot
+
+The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/bots/add`](api.md#post-apigamesgame_idbotsadd) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## admin_cancel_login_link
 
@@ -1346,6 +1364,23 @@ How many bytes your files use, and your quota (files.quota_bytes_per_user, alway
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
+
+## remove_bot
+
+The host takes a computer player's seat away in a game that has not started.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/bots/remove`](api.md#post-apigamesgame_idbotsremove) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `user_id` | integer | yes | at least 1 | The bot's user_id, from the game's seats (seats with bot true). |
 
 ## rename_account
 

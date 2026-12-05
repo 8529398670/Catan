@@ -20,6 +20,7 @@ type PlayerView struct {
 	RoadLength  int       `json:"road_length"`
 	Points      int       `json:"points"`
 	Discard     int       `json:"discard"`
+	Bot         bool      `json:"bot"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -95,7 +96,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Seat: i , UserID: player.UserID , Name: player.Name , Color: player.Color ,
 			Cards: player.Hand.Total() , DevCount: len( player.Dev ) , Knights: player.Knights ,
 			Roads: player.Roads , Settlements: player.Settlements , Cities: player.Cities ,
-			RoadLength: player.RoadLength , Discard: player.Discard ,
+			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot ,
 			Points: state.Points( i , i == seat || finished ) ,
 		}
 		if i == seat {

@@ -75,6 +75,32 @@
   ],
   "tools": [
     {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Add a bot"
+      },
+      "description": "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "add_bot",
+      "route": "POST /api/games/{game_id}/bots/add",
+      "title": "Add a bot"
+    },
+    {
       "adminOnly": true,
       "annotations": {
         "destructiveHint": true,
@@ -3024,6 +3050,38 @@
       "name": "my_storage",
       "route": "GET /api/account/storage",
       "title": "Your storage"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Remove a bot"
+      },
+      "description": "The host takes a computer player's seat away in a game that has not started.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The bot's user_id, from the game's seats (seats with bot true).",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "user_id"
+        ],
+        "type": "object"
+      },
+      "name": "remove_bot",
+      "route": "POST /api/games/{game_id}/bots/remove",
+      "title": "Remove a bot"
     },
     {
       "adminOnly": false,

@@ -21,6 +21,7 @@ const Table = {
     this.me = me;
     Board.init( Dom.get( "board-svg" ) , ( kind , index ) => this.pick( kind , index ) );
     Dom.get( "table-start" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.start() ) );
+    Dom.get( "table-add-bot" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.lobbyChange( () => Api.addBot( this.game.id ) ) ) );
     Dom.get( "table-zoom-in" ).addEventListener( "click" , () => Board.zoomBy( 1.25 ) );
     Dom.get( "table-zoom-out" ).addEventListener( "click" , () => Board.zoomBy( 0.8 ) );
     Dom.get( "table-zoom-fit" ).addEventListener( "click" , () => Board.fit() );
@@ -136,6 +137,16 @@ const Table = {
     }
   },
 
+  // The host adds or removes a bot; the lobby redraws from the reply.
+  async lobbyChange( call ) {
+    try {
+      const reply = await call();
+      await this.show( reply.game );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+  },
+
   async move( move ) {
     if ( this.busy ) return false;
     this.busy = true;
@@ -165,6 +176,21 @@ const Table = {
     const enough = game.seats.length >= 2;
     Dom.show( Dom.get( "table-start" ) , host );
     Dom.get( "table-start" ).disabled = !enough;
+    Dom.show( Dom.get( "table-add-bot" ) , host && game.seats.length < game.max_players );
+    Dom.swap( Dom.get( "table-lobby-seats" ) , ...game.seats.map( ( seat ) => {
+      const children = [
+        Dom.el( "span" , { class: "seat-swatch seat-color-" + seat.color , attrs: { "aria-hidden": "true" } } ),
+        seat.bot ? Dom.el( "i" , { class: "bi bi-robot" , attrs: { "aria-hidden": "true" } } ) : Avatar.of( seat.user_id , seat.name , "sm" ),
+        Dom.el( "span" , { text: seat.name } ),
+      ];
+      if ( seat.bot && host ) {
+        children.push( Dom.el( "button" , { class: "btn btn-sm btn-link p-0 ms-1 text-body-secondary" ,
+          attrs: { type: "button" , "data-write": "" , title: I18n.get( "game.lobby.remove_bot" ) , "aria-label": this.fill( "game.lobby.remove_bot_named" , { name: seat.name } ) } ,
+          children: [ Dom.el( "i" , { class: "bi bi-x-lg" , attrs: { "aria-hidden": "true" } } ) ] ,
+          on: { click: ( event ) => Dom.busy( event.currentTarget , () => this.lobbyChange( () => Api.removeBot( this.game.id , seat.user_id ) ) ) } } ) );
+      }
+      return Dom.el( "li" , { class: "badge rounded-pill text-bg-light border d-inline-flex align-items-center gap-1 fw-normal" , attrs: { "data-key": "lobby-seat-" + seat.user_id } , children: children } );
+    } ) );
     Dom.text( Dom.get( "table-lobby-hint" ) , I18n.get( host && !enough ? "game.lobby.need_more" : "game.lobby.host_starts" ) );
     Dom.text( Dom.get( "table-lobby-settings" ) , Games.summary( game ) );
     Dom.swap( Dom.get( "play-log" ) );
@@ -408,6 +434,7 @@ const Table = {
       if ( view.winner === seat ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
       if ( player.discard > 0 ) head.push( Dom.badge( I18n.get( "game.players.discarding" ) , "danger" ) );
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
+      if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
         Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ), Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
