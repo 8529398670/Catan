@@ -68,4 +68,4 @@ $RECYCLE.BIN/
 *.sublime-workspace
 
 # Reference rulebooks (large PDFs), not part of the app
-rules/
+official-docs/rules/

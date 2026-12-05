@@ -23,6 +23,35 @@ downloaded into [rules/](rules/):
 
 Scenario packs, spin-offs and the other games below are links only.
 
+### Markdown copies
+
+Every local PDF has a Markdown transcription in an `md/` folder beside it, for
+example `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` (archive PDFs:
+`official-docs/rules/<folder>/archive/md/`). Each file keeps the booklet's section order and
+wording, marks every PDF page with `<!-- page N -->`, and describes boards and
+illustrations in `> **Figure:**` blocks (setup maps as row-by-row hex tables).
+Positions marked "approximate", and `Note (conversion)` lines, flag what could
+not be read exactly; check those against the PDF. How they were made and the
+conventions: [docs/RULES_MARKDOWN_PLAN.md](../docs/RULES_MARKDOWN_PLAN.md).
+`python3 -I official-docs/rules/tools/md_check.py PDF MD` re-checks a file against its PDF.
+
+Each rulebook also has a version with pictures in `md-images/` (same text,
+with cropped images of its maps and rule diagrams inserted after their
+descriptions). The images live in `images/<Name>/` beside it, listed with
+their crop boxes in `images/<Name>/manifest.json`; 353 images in all. Rebuild
+every image version with `python3 -I official-docs/rules/tools/figures.py build`. Sheets
+with no diagrams get a plain copy, so both versions exist for every file.
+
+Like the PDFs, the `official-docs/rules/` folder (Markdown included) is gitignored and stays
+local.
+
+### Fetching the PDFs and the committed spec
+
+`spec/fetch-rulebooks.sh` downloads all 46 PDFs above into `official-docs/rules/` from these
+links, so a fresh clone can rebuild the folder. The committed rules reference
+is [spec/](../spec/README.md): our own description of the rules for the engine,
+one file per game, with stable rule ids.
+
 ## Core game and the four big expansions (current, 2025 edition)
 
 | Game | 3-4 players | 5-6 player extension |
