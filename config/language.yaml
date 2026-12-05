@@ -1065,6 +1065,7 @@ play:
   options_tab: "Options"
   chat_tab: "Chat"
   autohide: "Auto-hide bars"
+  toolbar: "Tools in the top bar"
   leave: "Leave game"
   board_label: "Game board"
   board_placeholder: "The board will appear here."

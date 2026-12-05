@@ -12,12 +12,17 @@
 //   play-side-hidden   the panel folded away on a wide screen (remembered)
 //   play-autohide      navbar and panel slide off screen (remembered)
 //   play-bars-shown    auto-hidden bars brought back for now
+//   play-toolbar       the status line in the navbar, not over the board
+//                      (remembered)
+//   play-toolbar-dock  the dock there too (wide screens only: on a phone it
+//                      stays at the bottom of the board)
 const Play = {
   me: null,
   game: null,
   chat: null,
   sideKey: "play-side-hidden",
   autohideKey: "play-autohide",
+  toolbarKey: "play-toolbar",
   edge: 6,
   touchEdge: 32,
   hideDelay: 700,
@@ -35,6 +40,8 @@ const Play = {
     document.addEventListener( "fullscreenchange" , () => this.fullscreenLabel() );
     Dom.get( "play-panel-toggle" ).addEventListener( "click" , () => this.toggleSide() );
     Dom.get( "play-autohide" ).addEventListener( "click" , () => this.setAutohide( !root.classList.contains( "play-autohide" ) ) );
+    Dom.get( "play-toolbar" ).addEventListener( "click" , () => this.setToolbar( !this.stored( this.toolbarKey ) ) );
+    Nav.wide.addEventListener( "change" , () => this.placeTools() );
     Dom.get( "play-leave" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.leave() ) );
     Dom.get( "play-end" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.end() ) );
     Dom.get( "play-delete" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , async () => {
@@ -73,7 +80,41 @@ const Play = {
     window.addEventListener( "game-changed" , ( event ) => {
       if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.loadSoon();
     } );
+    // The navbar holds the table's tools and wraps to more rows when they do
+    // not fit, so the board's height follows its real height.
+    const navbar = document.querySelector( ".app-navbar" );
+    if ( window.ResizeObserver ) {
+      new ResizeObserver( () => root.style.setProperty( "--play-navbar-height" , navbar.offsetHeight + "px" ) ).observe( navbar );
+    }
     this.syncAutohide();
+    this.placeTools();
+  },
+
+  // "Tools in the top bar": the status line and the dock move from over the
+  // board into the navbar, so the map has the stage to itself. On a narrow
+  // screen the bar has no room for the dock, so it stays at the bottom.
+  setToolbar( on ) {
+    this.store( this.toolbarKey , on );
+    this.placeTools();
+  },
+
+  placeTools() {
+    const root = document.documentElement;
+    const on = this.stored( this.toolbarKey );
+    const dockUp = on && Nav.wide.matches;
+    const tools = Dom.get( "play-tools" );
+    const stage = Dom.get( "board-stage" );
+    const top = Dom.get( "table-top" );
+    const dock = Dom.get( "table-dock" );
+    if ( on ) tools.appendChild( top );
+    else stage.insertBefore( top , Dom.get( "table-trade" ) );
+    if ( dockUp ) tools.appendChild( dock );
+    else stage.appendChild( dock );
+    root.classList.toggle( "play-toolbar" , on );
+    root.classList.toggle( "play-toolbar-dock" , dockUp );
+    const button = Dom.get( "play-toolbar" );
+    button.setAttribute( "aria-pressed" , String( on ) );
+    button.classList.toggle( "active" , on );
   },
 
   stored( key ) {

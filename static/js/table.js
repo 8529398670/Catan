@@ -353,8 +353,10 @@ const Table = {
     const settings = options || {};
     const button = Dom.el( "button" , {
       class: "btn btn-sm " + ( settings.tone || "btn-outline-primary" ) + ( settings.active ? " active" : "" ),
-      attrs: Object.assign( { type: "button" } , settings.title ? { title: settings.title } : {} , settings.active ? { "aria-pressed": "true" } : {} ),
-      children: [ Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { text: " " + label } ) ],
+      // The label folds away on narrower screens (style.css), so the name is
+      // also the button's accessible name and the start of its tooltip.
+      attrs: Object.assign( { type: "button" , "aria-label": label , title: settings.title ? label + " (" + settings.title + ")" : label } , settings.active ? { "aria-pressed": "true" } : {} ),
+      children: [ Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "btn-label" , text: " " + label } ) ],
       on: { click: settings.click },
     } );
     button.disabled = Boolean( settings.disabled );
@@ -407,16 +409,20 @@ const Table = {
       actions.push( this.button( I18n.get( "game.dialog.steal_heading" ) , "bi-person-fill-down" , { tone: "btn-danger" , click: () => this.stealDialog() } ) );
     }
     if ( acting && legal.can_roll ) actions.push( this.button( I18n.get( "game.dock.roll" ) , "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
+    // The main move (roll, end turn, discard, steal) and the builds are two
+    // groups, so the overlay can set the builds beside the main move.
+    const builds = [];
     if ( acting && view.phase === "main" ) {
-      actions.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( [ 1 , 1 , 0 , 0 , 0 ] ) , click: () => this.setMode( "road" ) } ) );
-      actions.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( [ 1 , 1 , 1 , 1 , 0 ] ) , click: () => this.setMode( "settlement" ) } ) );
-      actions.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( [ 0 , 0 , 0 , 2 , 3 ] ) , click: () => this.setMode( "city" ) } ) );
-      actions.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( [ 0 , 0 , 1 , 1 , 1 ] ) , click: () => this.move( { type: "buy_card" } ) } ) );
-      actions.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
+      builds.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( [ 1 , 1 , 0 , 0 , 0 ] ) , click: () => this.setMode( "road" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( [ 1 , 1 , 1 , 1 , 0 ] ) , click: () => this.setMode( "settlement" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( [ 0 , 0 , 0 , 2 , 3 ] ) , click: () => this.setMode( "city" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( [ 0 , 0 , 1 , 1 , 1 ] ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
       actions.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
-    if ( this.mode ) actions.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
+    if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
     Dom.swap( Dom.get( "table-actions" ) , ...actions );
+    Dom.swap( Dom.get( "table-builds" ) , ...builds );
   },
 
   renderPlayers() {

@@ -209,7 +209,8 @@ const Board = {
 
     const xs = board.vertices.map( ( vertex ) => this.px( vertex.x ) ).concat( board.harbors.map( ( harbor ) => this.px( harbor.x ) ) );
     const ys = board.vertices.map( ( vertex ) => this.py( vertex.y ) ).concat( board.harbors.map( ( harbor ) => this.py( harbor.y ) ) );
-    const pad = this.size * 0.75;
+    // The harbor discs (0.3) past their points, and a little sea around them.
+    const pad = this.size * 0.45;
     const left = Math.min( ...xs ) - pad;
     const top = Math.min( ...ys ) - pad;
     this.fitBox = { x: left , y: top , w: Math.max( ...xs ) + pad - left , h: Math.max( ...ys ) + pad - top };

@@ -53,6 +53,10 @@
           <i class="bi bi-arrow-left" aria-hidden="true"></i><span class="d-none d-md-inline ms-1" data-i18n="play.back"></span>
         </a>
         <span id="play-title" class="play-bar-title fs-5 fw-semibold text-truncate me-auto"></span>
+        <!-- With "Tools in the top bar" on (js/play.js), the status line and the
+             dock (js/table.js) move in here from over the board; on a narrow
+             screen the dock stays at the bottom. -->
+        <div id="play-tools" class="play-tools"></div>
         <button id="play-panel-toggle" type="button" class="btn btn-sm app-icon-button" aria-controls="play-side"
                 data-i18n-attr="aria-label:play.players_panel,title:play.players_panel">
           <i class="bi bi-three-dots" aria-hidden="true"></i>
@@ -346,8 +350,10 @@
           <div class="play-layout">
             <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label">
               <!-- The table (js/table.js): the map (js/board.js) fills the
-                   stage; the status line, an open trade and the dock with
-                   your hand and moves float over it. -->
+                   stage; the status line, an open trade and the dock (your
+                   moves, builds and hand, down the left side; a bottom row
+                   on a phone) float over it, or sit in the navbar's
+                   #play-tools (an option). Zoom is in the Options tab. -->
               <div id="table-lobby" class="table-lobby" hidden>
                 <div class="card shadow-sm">
                   <div class="card-body text-center d-flex flex-column gap-3">
@@ -370,21 +376,11 @@
                 <div id="table-dice" class="table-dice" hidden></div>
               </div>
               <div id="table-trade" class="table-trade card shadow" hidden></div>
-              <div id="table-zoom" class="table-zoom btn-group-vertical shadow-sm" role="group" data-i18n-attr="aria-label:game.zoom.label" hidden>
-                <button id="table-zoom-in" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.in,title:game.zoom.in">
-                  <i class="bi bi-zoom-in" aria-hidden="true"></i>
-                </button>
-                <button id="table-zoom-out" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.out,title:game.zoom.out">
-                  <i class="bi bi-zoom-out" aria-hidden="true"></i>
-                </button>
-                <button id="table-zoom-fit" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.fit,title:game.zoom.fit">
-                  <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
-                </button>
-              </div>
               <div id="table-dock" class="table-dock" hidden>
+                <div id="table-actions" class="table-actions"></div>
+                <div id="table-builds" class="table-builds"></div>
                 <div id="table-hand" class="table-hand" data-i18n-attr="aria-label:game.dock.hand" role="group"></div>
                 <div id="table-cards" class="table-cards" data-i18n-attr="aria-label:game.dock.cards" role="group"></div>
-                <div id="table-actions" class="table-actions"></div>
               </div>
             </div>
             <aside id="play-side" class="offcanvas-lg offcanvas-end play-side" tabindex="-1" aria-labelledby="play-side-title">
@@ -437,6 +433,20 @@
                       <button id="play-autohide" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
                         <i class="bi bi-arrows-collapse" aria-hidden="true"></i> <span data-i18n="play.autohide"></span>
                       </button>
+                      <button id="play-toolbar" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
+                        <i class="bi bi-layout-text-window" aria-hidden="true"></i> <span data-i18n="play.toolbar"></span>
+                      </button>
+                      <div id="table-zoom" class="table-zoom btn-group btn-group-sm" role="group" data-i18n-attr="aria-label:game.zoom.label" hidden>
+                        <button id="table-zoom-in" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.in,title:game.zoom.in">
+                          <i class="bi bi-zoom-in" aria-hidden="true"></i>
+                        </button>
+                        <button id="table-zoom-out" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.out,title:game.zoom.out">
+                          <i class="bi bi-zoom-out" aria-hidden="true"></i>
+                        </button>
+                        <button id="table-zoom-fit" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.fit,title:game.zoom.fit">
+                          <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
+                        </button>
+                      </div>
                       <button id="play-side-fullscreen" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false" hidden>
                         <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span id="play-fullscreen-label" data-i18n="play.fullscreen"></span>
                       </button>
