@@ -55,6 +55,9 @@ func purge( store *db.Store ) ( run Func ) {
 		webhooks , webhooks_err := models.PurgeWebhooks( store )
 		note += fmt.Sprintf( ", %d webhook rows" , webhooks )
 		err = errors.Join( err , webhooks_err )
+		trimmed , trim_err := models.TrimChannel( store , models.ChannelGlobal , models.GlobalChatKeep )
+		note += fmt.Sprintf( ", %d old global chat messages" , trimmed )
+		err = errors.Join( err , trim_err )
 		return
 	}
 	return

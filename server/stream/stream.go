@@ -69,7 +69,10 @@ func Format( event string , data string ) ( frame string ) {
 }
 
 type client struct {
-	queue chan string
+	// userID is whose stream this is, 0 for one nobody in particular owns.
+	// PublishTo reaches only the streams of the people it names.
+	userID uint64
+	queue  chan string
 	gone  chan struct{}
 }
 
@@ -90,14 +93,14 @@ func NewHub( limit int ) ( hub *Hub ) {
 	return
 }
 
-func ( hub *Hub ) subscribe() ( joined *client , err error ) {
+func ( hub *Hub ) subscribe( user_id uint64 ) ( joined *client , err error ) {
 	hub.lock.Lock()
 	defer hub.lock.Unlock()
 	if hub.closed || len( hub.clients ) >= hub.limit {
 		err = ErrFull
 		return
 	}
-	joined = &client{ queue: make( chan string , queueSize ) , gone: make( chan struct{} ) }
+	joined = &client{ userID: user_id , queue: make( chan string , queueSize ) , gone: make( chan struct{} ) }
 	hub.clients[ joined ] = struct{}{}
 	return
 }
@@ -114,6 +117,25 @@ func ( hub *Hub ) Publish( event string , data string ) {
 	hub.lock.Lock()
 	defer hub.lock.Unlock()
 	for connected := range hub.clients {
+		select {
+		case connected.queue <- frame:
+		default:
+		}
+	}
+}
+
+// PublishTo sends an event only to the streams of the people named: the
+// streams opened with ServeFor and one of these user ids. It never blocks.
+func ( hub *Hub ) PublishTo( user_ids []uint64 , event string , data string ) {
+	frame := Format( event , data )
+	wanted := map[ uint64 ]bool{}
+	for _ , user_id := range user_ids {
+		if user_id != 0 { wanted[ user_id ] = true }
+	}
+	hub.lock.Lock()
+	defer hub.lock.Unlock()
+	for connected := range hub.clients {
+		if wanted[ connected.userID ] == false { continue }
 		select {
 		case connected.queue <- frame:
 		default:
@@ -148,13 +170,20 @@ func ( hub *Hub ) Close() {
 // Everything used by the writer is taken here, before it starts: it runs on
 // its own goroutine, and c is reused as soon as the handler returns.
 func Serve( c fiber.Ctx , hub *Hub , still func() bool ) ( err error ) {
+	err = ServeFor( c , hub , 0 , still )
+	return
+}
+
+// ServeFor is Serve for one person's stream: it also gets what PublishTo
+// sends to user_id.
+func ServeFor( c fiber.Ctx , hub *Hub , user_id uint64 , still func() bool ) ( err error ) {
 	c.Set( fiber.HeaderContentType , "text/event-stream" )
 	c.Set( fiber.HeaderCacheControl , "no-store" )
 	// Without this nginx holds events back to fill a buffer.
 	c.Set( "X-Accel-Buffering" , "no" )
 	if c.Method() == fiber.MethodHead { return }
 
-	joined , subscribe_err := hub.subscribe()
+	joined , subscribe_err := hub.subscribe( user_id )
 	if subscribe_err != nil {
 		c.Set( fiber.HeaderCacheControl , "" )
 		c.Set( fiber.HeaderContentType , fiber.MIMEApplicationJSON )

@@ -12,6 +12,26 @@ import (
 // mountDeclared mounts every route declared with @route(...), the most
 // specific path first, behind the guards its declaration implies.
 func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
+	apidoc.Mount( app , "POST" , "/api/account/avatar" , apidoc.Op{
+		Summary: "Set your avatar",
+		Description: "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setAvatar , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/avatar/clear" , apidoc.Op{
+		Summary: "Remove your avatar",
+		Description: "Back to your initials.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.clearAvatar , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/avatar/image" , apidoc.Op{
+		Summary: "Upload an avatar picture",
+		Description: "The body is a png, jpeg, gif or webp of at most 1 MiB. It is cropped to a square and stored as a 128-pixel PNG; nothing else from the file is kept. A browser session sends its csrf token in the X-CSRF-Token header.",
+		Tag: "Account",
+		MCPHTTP: "Picture bytes: MCP messages are JSON. Send the file to this address with the same key.",
+		BodyType: "application/octet-stream",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.uploadAvatar , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/login-link" , apidoc.Op{
 		Summary: "A login link for yourself",
 		Description: "A link that signs your own account in on a browser or another device. An API key may ask only if your account let it, from a browser session (POST /api/keys/{key_id}/sign-in); its link works once, for at most 15 minutes.",
@@ -565,6 +585,50 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		BulkOf: "POST /api/files/{file_id}/restore",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.restoreMyFile , handlers.featureGuards()[ "files" ] , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/chat/conversations" , apidoc.Op{
+		Summary: "Your conversations",
+		Description: "Everyone you have a dm with, the most recent first, with unread counts; and how much of the global room you have not read.",
+		Tag: "Chat",
+		Errors: []int{ 401 },
+	} , handlers.listConversations , handlers.Guard.RequireLogin )
+	apidoc.MountStream( app , "GET" , "/api/chat/stream" , apidoc.Op{
+		Summary: "Chat changes as they happen",
+		Tag: "Chat",
+		Access: apidoc.SessionOnly,
+		ReplyType: "text/event-stream",
+		Errors: []int{ 401 , 403 },
+	} , handlers.streamChat , handlers.Guard.RequireLogin , handlers.Guard.RequireSession )
+	apidoc.Mount( app , "GET" , "/api/chat/{channel}/messages" , apidoc.Op{
+		Summary: "Read a chat",
+		Description: "A page of one channel's messages, oldest first: the newest by default, older ones with before, newer ones with after. A deleted message stays in place with deleted_at set and no body.",
+		Tag: "Chat",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.listMessages , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/chat/{channel}/messages" , apidoc.Op{
+		Summary: "Send a message",
+		Description: "Posts to the global room, a table you are seated at, or a dm (dm:<a>-<b>, where you are a or b, lower id first). At most 8 messages in 10 seconds.",
+		Tag: "Chat",
+		Status: 201,
+		Errors: []int{ 400 , 401 , 403 , 404 , 429 },
+	} , handlers.sendMessage , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/chat/{channel}/messages/{seq}/delete" , apidoc.Op{
+		Summary: "Delete a message",
+		Description: "Removes the text of a message you wrote; it stays in place marked deleted. An admin may delete anyone's message in the global room and table chats, never in a dm.",
+		Tag: "Chat",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.deleteMessage , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/chat/{channel}/messages/{seq}/edit" , apidoc.Op{
+		Summary: "Edit a message",
+		Description: "Changes the text of a message you wrote. A deleted message cannot be edited.",
+		Tag: "Chat",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.editMessage , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/chat/{channel}/read" , apidoc.Op{
+		Summary: "Mark a chat read",
+		Description: "Moves how far you have read a channel on to seq. It never moves back.",
+		Tag: "Chat",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.markChatRead , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "GET" , "/api/files" , apidoc.Op{
 		Summary: "List your files",
 		Description: "Your uploaded files, a page at a time: id, name, type, size, state (always ready: a file still uploading is not listed) and when. next is the offset of the following page, or null on the last one.",
@@ -1107,6 +1171,20 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Status: 202,
 		Errors: []int{ 400 , 403 , 404 },
 	} , handlers.testWebhook , handlers.featureGuards()[ "webhooks" ] , handlers.Guard.RequireOwner )
+	apidoc.Mount( app , "GET" , "/api/people" , apidoc.Op{
+		Summary: "List people",
+		Description: "Everyone with an active account, a page at a time: id, display name and avatar. Who you can message, and how to draw a seat or a message.",
+		Tag: "Chat",
+		Errors: []int{ 400 , 401 },
+	} , handlers.listPeople , handlers.Guard.RequireLogin )
+	apidoc.MountStream( app , "GET" , "/api/people/{user_id}/avatar.png" , apidoc.Op{
+		Summary: "Someone's avatar picture",
+		Tag: "Chat",
+		MCPHTTP: "An image: fetch it over HTTP with the same key.",
+		ReplyType: "image/png",
+		ReplyDescription: "A 128-pixel square PNG",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.avatarPicture , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/portal/owner-login-link" , apidoc.Op{
 		Summary: "A login link for the owner, for ProjectPortal",
 		Description: "Only a service account's key, and only once the owner switched on \"Sign me in from ProjectPortal\" for that account (403 otherwise). Answers a login link for the owner that works once, for 15 minutes, and user_id, the owner's id here. Two-factor sign-in still asks for a code.",
@@ -1433,6 +1511,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Void your account's live login link without making a new one. Devices it already signed in stay signed in. Answers with removed: 0 or 1.",
 		Destructive: true,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/avatar/clear" , handlers.clearAvatar , mcp.Tool{
+		Name: "clear_avatar",
+		Title: "Remove your avatar",
+		Description: "Back to your initials.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games" , handlers.createGame , mcp.Tool{
 		Name: "create_game",
 		Title: "Create a game",
@@ -1443,6 +1526,17 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "A login link for yourself",
 		Description: "A link that signs your own account in on a browser or another device. An API key may ask only if your account let it, from a browser session (POST /api/keys/{key_id}/sign-in); its link works once, for at most 15 minutes. Only works if this key was allowed to make sign-in links, on the API keys card. Answers with login_url (open it to sign in; it works once, for at most 15 minutes), expires_at and max_uses. Any older link the account could still use stops working; its signed-in devices stay signed in. Revoking or deleting this API key voids the link while it is unused, and signs out every device it signed in.",
 	} , withLoginLinkURL ) )
+	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages/{seq}/delete" , handlers.deleteMessage , mcp.Tool{
+		Name: "delete_message",
+		Title: "Delete a message",
+		Description: "Removes the text of a message you wrote; it stays in place marked deleted. An admin may delete anyone's message in the global room and table chats, never in a dm.",
+		Destructive: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages/{seq}/edit" , handlers.editMessage , mcp.Tool{
+		Name: "edit_message",
+		Title: "Edit a message",
+		Description: "Changes the text of a message you wrote. A deleted message cannot be edited.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/files/{file_id}/delete" , handlers.deleteMyFile , mcp.Tool{
 		Name: "files_delete",
 		Title: "Delete a file",
@@ -1529,10 +1623,22 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "Leave a game",
 		Description: "Gives up your seat in a game that has not started. The last player leaving removes it.",
 	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/chat/conversations" , handlers.listConversations , mcp.Tool{
+		Name: "list_conversations",
+		Title: "Your conversations",
+		Description: "Everyone you have a dm with, the most recent first, with unread counts; and how much of the global room you have not read.",
+		ReadOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/games" , handlers.listGames , mcp.Tool{
 		Name: "list_games",
 		Title: "List games",
 		Description: "Every game table, newest first, a page at a time.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/chat/{channel}/messages" , handlers.listMessages , mcp.Tool{
+		Name: "list_messages",
+		Title: "Read a chat",
+		Description: "A page of one channel's messages, oldest first: the newest by default, older ones with before, newer ones with after. A deleted message stays in place with deleted_at set and no body.",
 		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/account/sessions" , handlers.listMySessions , mcp.Tool{
@@ -1541,11 +1647,22 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Where your account is signed in, a page at a time: id, when it started and was last seen, the browser, and the name you gave it. Through an API key no device is current. next is the offset of the following page, or null on the last one.",
 		ReadOnly: true,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/people" , handlers.listPeople , mcp.Tool{
+		Name: "list_people",
+		Title: "List people",
+		Description: "Everyone with an active account, a page at a time: id, display name and avatar. Who you can message, and how to draw a seat or a message.",
+		ReadOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/team" , handlers.listTeam , mcp.Tool{
 		Name: "list_team",
 		Title: "List team",
 		Description: "People with an active account, a page at a time: id and display name. Use the id wherever another tool asks for a user. next is the offset of the following page, or null on the last one.",
 		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/read" , handlers.markChatRead , mcp.Tool{
+		Name: "mark_chat_read",
+		Title: "Mark a chat read",
+		Description: "Moves how far you have read a channel on to seq. It never moves back.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/account/storage" , handlers.myStorage , mcp.Tool{
 		Name: "my_storage",
@@ -1577,6 +1694,16 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Runs revoke_my_session once per item: items holds each call's arguments, shared the arguments they have in common (an item's own win). In order; one failing does not stop the rest, and the reply says how each went. At most 100 items.",
 		Destructive: true,
 	} ) )
+	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages" , handlers.sendMessage , mcp.Tool{
+		Name: "send_message",
+		Title: "Send a message",
+		Description: "Posts to the global room, a table you are seated at, or a dm (dm:<a>-<b>, where you are a or b, lower id first). At most 8 messages in 10 seconds.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/avatar" , handlers.setAvatar , mcp.Tool{
+		Name: "set_avatar",
+		Title: "Set your avatar",
+		Description: "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",
 		Title: "Change your keyboard shortcuts",

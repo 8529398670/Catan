@@ -298,6 +298,8 @@ func run() ( err error ) {
 	handlers.LogStream = log_stream
 	game_stream := stream.NewHub( gameStreamLimit )
 	handlers.GameStream = game_stream
+	chat_stream := stream.NewHub( gameStreamLimit )
+	handlers.ChatStream = chat_stream
 
 	app := fiber.New( fiber.Config{
 		AppName: cfg.ProjectName,
@@ -359,6 +361,7 @@ func run() ( err error ) {
 		// whole timeout for any page left open.
 		log_stream.Close()
 		game_stream.Close()
+		chat_stream.Close()
 		// A page waiting on a save is answered now rather than in 25 seconds.
 		if handlers.LiveReload != nil { handlers.LiveReload.Close() }
 		drain()

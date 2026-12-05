@@ -18,6 +18,7 @@ type meReply struct {
 	Authenticated      bool                  `json:"authenticated"`
 	ID                 uint64                `json:"id"`
 	DisplayName        string                `json:"display_name"`
+	Avatar             *models.Avatar        `json:"avatar" jsonschema_description:"Your avatar; null shows your initials."`
 	Role               string                `json:"role" jsonschema:"enum=admin,enum=user,enum=viewer" jsonschema_description:"The effective role: never higher than an API key's own. A viewer may read, and change nothing."`
 	AccountRole        string                `json:"account_role" jsonschema:"enum=admin,enum=user,enum=viewer"`
 	Contract           int                   `json:"contract" jsonschema_description:"Which version of the portal contract this app speaks: the Portal contract section of the webserver skills' SKILL.md."`
@@ -116,6 +117,7 @@ func ( handlers *Handlers ) getMe( c fiber.Ctx , in *apidoc.None ) ( reply *meRe
 		Authenticated:      true,
 		ID:                 user.ID,
 		DisplayName:        user.DisplayName,
+		Avatar:             user.Avatar,
 		Role:               actor.Role,
 		AccountRole:        user.Role,
 		Contract:           portalContract,

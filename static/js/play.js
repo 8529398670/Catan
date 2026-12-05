@@ -14,6 +14,7 @@
 const Play = {
   me: null,
   game: null,
+  chat: null,
   sideKey: "play-side-hidden",
   autohideKey: "play-autohide",
   edge: 6,
@@ -44,6 +45,21 @@ const Play = {
       const on = Nav.current() === "play";
       this.setMode( on );
       if ( on ) this.load();
+      else this.chat.close();
+    } );
+    // The table's own chat, in the panel's Chat tab. The dot says there is
+    // something new while another tab is showing.
+    this.chat = new ChatPanel( Dom.get( "play-chat" ) , { compact: true , onUnread: ( count ) => {
+      const showing = Dom.get( "play-tab-chat" ).classList.contains( "active" );
+      Dom.show( Dom.get( "play-chat-dot" ) , count > 0 && !showing );
+    } } );
+    Dom.get( "play-tab-chat" ).addEventListener( "shown.bs.tab" , () => {
+      Dom.show( Dom.get( "play-chat-dot" ) , false );
+      this.chat.log.scrollTop = this.chat.log.scrollHeight;
+      this.chat.markRead();
+    } );
+    window.addEventListener( "people-changed" , () => {
+      if ( Nav.current() === "play" && this.game ) this.renderSeats();
     } );
     window.addEventListener( "game-changed" , ( event ) => {
       if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.load();
@@ -101,6 +117,8 @@ const Play = {
     const title = I18n.get( "nav.page_title" );
     if ( title !== "" ) document.title = title.replace( "{screen}" , this.game.name ).replace( "{app}" , I18n.get( "app.title" ) );
     this.renderSeats();
+    const channel = "game:" + this.game.id;
+    if ( this.chat.channel !== channel ) this.chat.open( channel , this.game.name );
     const seated = this.game.seats.some( ( seat ) => seat.user_id === this.me.id );
     Dom.show( Dom.get( "play-leave" ) , this.game.status === "lobby" && seated );
   },
@@ -110,10 +128,16 @@ const Play = {
     Dom.swap( list , ...this.game.seats.map( ( seat ) => {
       const children = [
         Dom.el( "span" , { class: "seat-swatch seat-color-" + seat.color , attrs: { "aria-hidden": "true" } } ),
-        Dom.el( "span" , { class: "me-auto text-truncate" , text: seat.name } ),
+        Avatar.of( seat.user_id , seat.name , "sm" ),
+        Dom.el( "span" , { class: "me-auto text-truncate" , text: Avatar.name( seat.user_id , seat.name ) } ),
       ];
       if ( seat.user_id === this.game.host_id ) children.push( Dom.badge( I18n.get( "games.host_badge" ) , "secondary" ) );
       if ( seat.user_id === this.me.id ) children.push( Dom.badge( I18n.get( "games.you_badge" ) , "primary" ) );
+      else {
+        const label = I18n.get( "chat.message_person" ).replace( "{name}" , () => seat.name );
+        children.push( Dom.el( "button" , { class: "btn btn-sm btn-link p-0" , attrs: { type: "button" , "aria-label": label , title: label , "data-write": "" } ,
+          children: [ Dom.el( "i" , { class: "bi bi-chat-dots" , attrs: { "aria-hidden": "true" } } ) ] , on: { click: () => Chat.message( seat.user_id ) } } ) );
+      }
       return Dom.el( "li" , { class: "list-group-item d-flex flex-wrap align-items-center gap-2" , attrs: { "data-key": "seat-" + seat.user_id } , children: children } );
     } ) );
   },

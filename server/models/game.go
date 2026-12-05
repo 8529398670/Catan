@@ -177,6 +177,8 @@ func LeaveGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 	if err == nil && len( game.Seats ) == 0 {
 		err = store.Delete( db.BucketGames , []byte( game_id ) )
 		deleted = err == nil
+		// The table's chat goes with it.
+		if deleted { err = DeleteChannel( store , GameChannel( game_id ) ) }
 	}
 	return
 }

@@ -24,8 +24,16 @@
       "route": "GET /api/mcp.md"
     },
     {
+      "reason": "An image: fetch it over HTTP with the same key.",
+      "route": "GET /api/people/{user_id}/avatar.png"
+    },
+    {
       "reason": "Scraped by Prometheus over HTTP.",
       "route": "GET /metrics"
+    },
+    {
+      "reason": "Picture bytes: MCP messages are JSON. Send the file to this address with the same key.",
+      "route": "POST /api/account/avatar/image"
     },
     {
       "reason": "Manages API keys, which no MCP tool does.",
@@ -1924,6 +1932,24 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Remove your avatar"
+      },
+      "description": "Back to your initials.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "clear_avatar",
+      "route": "POST /api/account/avatar/clear",
+      "title": "Remove your avatar"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Create a game"
       },
       "description": "Opens a lobby with you in the first seat.",
@@ -1989,6 +2015,77 @@
       "name": "create_my_login_link",
       "route": "POST /api/account/login-link",
       "title": "A login link for yourself"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete a message"
+      },
+      "description": "Removes the text of a message you wrote; it stays in place marked deleted. An admin may delete anyone's message in the global room and table chats, never in a dm.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "description": "global, game:<game_id> or dm:<lower user id>-<higher user id>.",
+            "type": "string"
+          },
+          "seq": {
+            "description": "The message's seq.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "name": "delete_message",
+      "route": "POST /api/chat/{channel}/messages/{seq}/delete",
+      "title": "Delete a message"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Edit a message"
+      },
+      "description": "Changes the text of a message you wrote. A deleted message cannot be edited.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "The new text.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "channel": {
+            "description": "global, game:<game_id> or dm:<lower user id>-<higher user id>.",
+            "type": "string"
+          },
+          "seq": {
+            "description": "The message's seq.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "body",
+          "channel",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "name": "edit_message",
+      "route": "POST /api/chat/{channel}/messages/{seq}/edit",
+      "title": "Edit a message"
     },
     {
       "adminOnly": false,
@@ -2461,6 +2558,24 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "Your conversations"
+      },
+      "description": "Everyone you have a dm with, the most recent first, with unread counts; and how much of the global room you have not read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_conversations",
+      "route": "GET /api/chat/conversations",
+      "title": "Your conversations"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "List games"
       },
       "description": "Every game table, newest first, a page at a time.",
@@ -2485,6 +2600,48 @@
       "name": "list_games",
       "route": "GET /api/games",
       "title": "List games"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Read a chat"
+      },
+      "description": "A page of one channel's messages, oldest first: the newest by default, older ones with before, newer ones with after. A deleted message stays in place with deleted_at set and no body.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "Messages newer than this seq: catching up. Takes precedence over before.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "before": {
+            "description": "Messages older than this seq: scrolling back. Default: the newest.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "channel": {
+            "description": "global, game:<game_id> or dm:<lower user id>-<higher user id>.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel"
+        ],
+        "type": "object"
+      },
+      "name": "list_messages",
+      "route": "GET /api/chat/{channel}/messages",
+      "title": "Read a chat"
     },
     {
       "adminOnly": false,
@@ -2523,6 +2680,37 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "List people"
+      },
+      "description": "Everyone with an active account, a page at a time: id, display name and avatar. Who you can message, and how to draw a seat or a message.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "description": "Rows to return. Default 200.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Rows to skip: the next value of the previous page.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_people",
+      "route": "GET /api/people",
+      "title": "List people"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "List team"
       },
       "description": "People with an active account, a page at a time: id and display name. Use the id wherever another tool asks for a user. next is the offset of the following page, or null on the last one.",
@@ -2547,6 +2735,38 @@
       "name": "list_team",
       "route": "GET /api/team",
       "title": "List team"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Mark a chat read"
+      },
+      "description": "Moves how far you have read a channel on to seq. It never moves back.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "description": "global, game:<game_id> or dm:<lower user id>-<higher user id>.",
+            "type": "string"
+          },
+          "seq": {
+            "description": "The newest message you have seen.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "name": "mark_chat_read",
+      "route": "POST /api/chat/{channel}/read",
+      "title": "Mark a chat read"
     },
     {
       "adminOnly": false,
@@ -2689,6 +2909,83 @@
       "name": "revoke_my_session_bulk",
       "route": "POST /api/bulk/account/sessions/revoke",
       "title": "Sign out one of your devices, for many at once"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Send a message"
+      },
+      "description": "Posts to the global room, a table you are seated at, or a dm (dm:<a>-<b>, where you are a or b, lower id first). At most 8 messages in 10 seconds.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "Plain text, 1-2000 characters.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "channel": {
+            "description": "global, game:<game_id> or dm:<lower user id>-<higher user id>.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "channel"
+        ],
+        "type": "object"
+      },
+      "name": "send_message",
+      "route": "POST /api/chat/{channel}/messages",
+      "title": "Send a message"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Set your avatar"
+      },
+      "description": "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "Background color, 0-11.",
+            "maximum": 11,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "emoji": {
+            "description": "For kind emoji: one emoji.",
+            "type": "string"
+          },
+          "icon": {
+            "description": "For kind icon: a Bootstrap icon name without bi-, from the avatar list.",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "icon",
+              "emoji"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "color",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "set_avatar",
+      "route": "POST /api/account/avatar",
+      "title": "Set your avatar"
     },
     {
       "adminOnly": false,

@@ -50,8 +50,11 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`admin_switch_on_invite_link`](#admin_switch_on_invite_link) | [`POST /api/admin/invite-links/{link_id}/switch-on`](api.md#post-apiadmininvite-linkslink_idswitch-on) | admin keys | Switch an invite link back on (admin) |
 | [`admin_switch_on_invite_link_bulk`](#admin_switch_on_invite_link_bulk) | [`POST /api/bulk/admin/invite-links/switch-on`](api.md#post-apibulkadmininvite-linksswitch-on) | admin keys | Switch an invite link back on, for many at once (admin) |
 | [`cancel_my_login_link`](#cancel_my_login_link) | [`POST /api/account/login-link/cancel`](api.md#post-apiaccountlogin-linkcancel) | any key | Stop your own login link working |
+| [`clear_avatar`](#clear_avatar) | [`POST /api/account/avatar/clear`](api.md#post-apiaccountavatarclear) | any key | Remove your avatar |
 | [`create_game`](#create_game) | [`POST /api/games`](api.md#post-apigames) | any key | Create a game |
 | [`create_my_login_link`](#create_my_login_link) | [`POST /api/account/login-link`](api.md#post-apiaccountlogin-link) | any key | A login link for yourself |
+| [`delete_message`](#delete_message) | [`POST /api/chat/{channel}/messages/{seq}/delete`](api.md#post-apichatchannelmessagesseqdelete) | any key | Delete a message |
+| [`edit_message`](#edit_message) | [`POST /api/chat/{channel}/messages/{seq}/edit`](api.md#post-apichatchannelmessagesseqedit) | any key | Edit a message |
 | [`files_delete`](#files_delete) | [`POST /api/files/{file_id}/delete`](api.md#post-apifilesfile_iddelete) | any key | Delete a file |
 | [`files_delete_bulk`](#files_delete_bulk) | [`POST /api/bulk/files/delete`](api.md#post-apibulkfilesdelete) | any key | Delete a file, for many at once |
 | [`files_download_url`](#files_download_url) | [`GET /api/files/{file_id}/download`](api.md#get-apifilesfile_iddownload) | any key | Where to download a file |
@@ -66,14 +69,20 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`join_game`](#join_game) | [`POST /api/games/{game_id}/join`](api.md#post-apigamesgame_idjoin) | any key | Join a game |
 | [`label_my_session`](#label_my_session) | [`POST /api/account/sessions/{session_id}/label`](api.md#post-apiaccountsessionssession_idlabel) | any key | Name one of your devices |
 | [`leave_game`](#leave_game) | [`POST /api/games/{game_id}/leave`](api.md#post-apigamesgame_idleave) | any key | Leave a game |
+| [`list_conversations`](#list_conversations) | [`GET /api/chat/conversations`](api.md#get-apichatconversations) | any key | Your conversations |
 | [`list_games`](#list_games) | [`GET /api/games`](api.md#get-apigames) | any key | List games |
+| [`list_messages`](#list_messages) | [`GET /api/chat/{channel}/messages`](api.md#get-apichatchannelmessages) | any key | Read a chat |
 | [`list_my_sessions`](#list_my_sessions) | [`GET /api/account/sessions`](api.md#get-apiaccountsessions) | any key | Your signed-in devices |
+| [`list_people`](#list_people) | [`GET /api/people`](api.md#get-apipeople) | any key | List people |
 | [`list_team`](#list_team) | [`GET /api/team`](api.md#get-apiteam) | any key | List team |
+| [`mark_chat_read`](#mark_chat_read) | [`POST /api/chat/{channel}/read`](api.md#post-apichatchannelread) | any key | Mark a chat read |
 | [`my_storage`](#my_storage) | [`GET /api/account/storage`](api.md#get-apiaccountstorage) | any key | Your storage |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
+| [`send_message`](#send_message) | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) | any key | Send a message |
+| [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
@@ -797,6 +806,21 @@ Void your account's live login link without making a new one. Devices it already
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 
+## clear_avatar
+
+Back to your initials.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/avatar/clear`](api.md#post-apiaccountavatarclear) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+
 ## create_game
 
 Opens a lobby with you in the first seat.
@@ -830,6 +854,41 @@ A link that signs your own account in on a browser or another device. An API key
 |---|---|---|---|---|
 | `expires_in_minutes` | integer or null | no | 0 to 525600 | 0 never expires. Default auth.login_token_ttl_seconds for a link that works once, auth.multi_use_login_token_ttl_seconds otherwise. |
 | `max_uses` | integer or null | no | 0 to 1000 | Sign-ins the link allows: 1-1000, or 0 for unlimited. Default 1. |
+
+## delete_message
+
+Removes the text of a message you wrote; it stays in place marked deleted. An admin may delete anyone's message in the global room and table chats, never in a dm.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/chat/{channel}/messages/{seq}/delete`](api.md#post-apichatchannelmessagesseqdelete) |
+| Read only | no |
+| Destructive | yes |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
+| `seq` | integer | yes | at least 1 | The message's seq. |
+
+## edit_message
+
+Changes the text of a message you wrote. A deleted message cannot be edited.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/chat/{channel}/messages/{seq}/edit`](api.md#post-apichatchannelmessagesseqedit) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `body` | string | yes | 1 to 2000 characters | The new text. |
+| `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
+| `seq` | integer | yes | at least 1 | The message's seq. |
 
 ## files_delete
 
@@ -1069,6 +1128,21 @@ Gives up your seat in a game that has not started. The last player leaving remov
 |---|---|---|---|---|
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
+## list_conversations
+
+Everyone you have a dm with, the most recent first, with unread counts; and how much of the global room you have not read.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/chat/conversations`](api.md#get-apichatconversations) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+
 ## list_games
 
 Every game table, newest first, a page at a time.
@@ -1086,6 +1160,25 @@ Every game table, newest first, a page at a time.
 | `limit` | integer | no | 1 to 1000; default `200` | Rows to return. Default 200. |
 | `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
 
+## list_messages
+
+A page of one channel's messages, oldest first: the newest by default, older ones with before, newer ones with after. A deleted message stays in place with deleted_at set and no body.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/chat/{channel}/messages`](api.md#get-apichatchannelmessages) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `after` | integer | no | at least 0 | Messages newer than this seq: catching up. Takes precedence over before. |
+| `before` | integer | no | at least 0 | Messages older than this seq: scrolling back. Default: the newest. |
+| `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
+| `limit` | integer | no | 1 to 200; default `50` |  |
+
 ## list_my_sessions
 
 Where your account is signed in, a page at a time: id, when it started and was last seen, the browser, and the name you gave it. Through an API key no device is current. next is the offset of the following page, or null on the last one.
@@ -1093,6 +1186,23 @@ Where your account is signed in, a page at a time: id, when it started and was l
 |  |  |
 |---|---|
 | Route | [`GET /api/account/sessions`](api.md#get-apiaccountsessions) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `limit` | integer | no | 1 to 1000; default `200` | Rows to return. Default 200. |
+| `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
+
+## list_people
+
+Everyone with an active account, a page at a time: id, display name and avatar. Who you can message, and how to draw a seat or a message.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/people`](api.md#get-apipeople) |
 | Read only | yes |
 | Destructive | no |
 
@@ -1119,6 +1229,23 @@ People with an active account, a page at a time: id and display name. Use the id
 |---|---|---|---|---|
 | `limit` | integer | no | 1 to 1000; default `200` | Rows to return. Default 200. |
 | `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
+
+## mark_chat_read
+
+Moves how far you have read a channel on to seq. It never moves back.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/chat/{channel}/read`](api.md#post-apichatchannelread) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
+| `seq` | integer | yes | at least 0 | The newest message you have seen. |
 
 ## my_storage
 
@@ -1200,6 +1327,42 @@ Runs revoke_my_session once per item: items holds each call's arguments, shared 
 | `items` | array of object | yes |  | One entry per thing to change: its id, and any field that differs from shared. |
 | `items[].session_id` | string | yes |  | The device's id, from GET /api/account/sessions or GET /api/admin/users/{user_id}/sessions (list_my_sessions or admin_list_user_sessions over MCP). |
 | `shared` | object | no |  | Fields every item gets, unless the item sets its own. |
+
+## send_message
+
+Posts to the global room, a table you are seated at, or a dm (dm:<a>-<b>, where you are a or b, lower id first). At most 8 messages in 10 seconds.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `body` | string | yes | 1 to 2000 characters | Plain text, 1-2000 characters. |
+| `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
+
+## set_avatar
+
+An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `color` | integer | yes | 0 to 11 | Background color, 0-11. |
+| `emoji` | string | no |  | For kind emoji: one emoji. |
+| `icon` | string | no |  | For kind icon: a Bootstrap icon name without bi-, from the avatar list. |
+| `kind` | string | yes | one of `icon`, `emoji` |  |
 
 ## set_shortcuts
 
@@ -1302,7 +1465,9 @@ Routes an API key may call that have no tool, and why.
 | [`GET /api/api.md`](api.md#get-apiapimd) | The API reference itself, for people; GET /api/api.json is the same as JSON. |
 | [`GET /api/mcp.json`](api.md#get-apimcpjson) | The MCP reference itself; tools/list gives the same list. |
 | [`GET /api/mcp.md`](api.md#get-apimcpmd) | The MCP reference itself, for people; tools/list gives the same list. |
+| [`GET /api/people/{user_id}/avatar.png`](api.md#get-apipeopleuser_idavatarpng) | An image: fetch it over HTTP with the same key. |
 | [`GET /metrics`](api.md#get-metrics) | Scraped by Prometheus over HTTP. |
+| [`POST /api/account/avatar/image`](api.md#post-apiaccountavatarimage) | Picture bytes: MCP messages are JSON. Send the file to this address with the same key. |
 | [`POST /api/admin/keys/{key_id}/revoke`](api.md#post-apiadminkeyskey_idrevoke) | Manages API keys, which no MCP tool does. |
 | [`POST /api/admin/users/{user_id}/keys`](api.md#post-apiadminusersuser_idkeys) | Makes an API key, which no MCP tool does. |
 | [`POST /api/files/{file_id}/chunks/{index}`](api.md#post-apifilesfile_idchunksindex) | File bytes: MCP messages are JSON, and clients cap their size. files_start_upload says where to send each piece, with the same key. |

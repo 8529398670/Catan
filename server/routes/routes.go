@@ -81,6 +81,9 @@ type Handlers struct {
 	LogStream *stream.Hub
 	// GameStream tells open games pages a table changed, set by main.go.
 	GameStream *stream.Hub
+	// ChatStream tells open pages a chat changed, set by main.go. A dm's
+	// nudges go only to its two people (stream.PublishTo).
+	ChatStream *stream.Hub
 	// ErrorPages is what a browser gets while the app is in maintenance mode,
 	// set by main.go. Nil is fine: everyone gets the JSON answer.
 	ErrorPages *errorpage.Pages
@@ -96,6 +99,7 @@ type Handlers struct {
 	MCP *mcp.Server
 
 	uploads       models.UploadLocks
+	chatPosts     chatBudget
 	uiEventBudget eventBudget
 	readiness     readiness
 }

@@ -200,6 +200,9 @@ const App = {
     Mcp.init( me );
     loading.push( Sessions.init() );
     loading.push( Files.init( me ) );
+    loading.push( Avatar.init( me ) );
+    AvatarPicker.init( me );
+    loading.push( Chat.init( me ) );
     loading.push( Games.init( me ) );
     Play.init( me );
     About.init( me );

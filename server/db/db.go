@@ -8,6 +8,7 @@
 package db
 
 import (
+	bytes "bytes"
 	json "encoding/json"
 	errors "errors"
 	fmt "fmt"
@@ -44,12 +45,20 @@ const (
 	BucketIPNames     = "ip_names"
 	// BucketGames holds game tables. See models/game.go.
 	BucketGames       = "games"
+	// BucketMessages holds chat messages, keyed channel + 0x00 + sequence so
+	// one channel is a contiguous, ordered range. See models/message.go.
+	BucketMessages    = "messages"
+	// BucketChatReads is how far each person has read each channel, keyed
+	// user id + "/" + channel. See models/chat_read.go.
+	BucketChatReads   = "chat_reads"
+	// BucketAvatars holds avatar pictures, keyed by user id. See models/avatar.go.
+	BucketAvatars     = "avatars"
 	BucketMeta        = "meta"
 	// BucketSchema holds the schema version, unencrypted. See migrate.go.
 	BucketSchema      = "schema"
 )
 
-var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketMeta , BucketSchema }
+var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketMessages , BucketChatReads , BucketAvatars , BucketMeta , BucketSchema }
 
 type Store struct {
 	bolt          *bolt.DB
@@ -434,6 +443,85 @@ func ( store *Store ) ForEach( bucket string , newItem func() any , visit func( 
 		}
 		return
 	} )
+	return
+}
+
+// ScanPrefix walks the keys that start with prefix, in key order or, with
+// reverse, backwards from the last. from, when given, is where to start: the
+// first key at or after it going forwards, at or before it going backwards.
+// Iteration stops when visit returns false.
+func ( store *Store ) ScanPrefix( bucket string , prefix []byte , from []byte , reverse bool , newItem func() any , visit func( key []byte , item any ) bool ) ( err error ) {
+	err = store.bolt.View( func( tx *bolt.Tx ) ( tx_err error ) {
+		cursor := tx.Bucket( []byte( bucket ) ).Cursor()
+		var key , value []byte
+		switch {
+		case reverse == false && from != nil:
+			key , value = cursor.Seek( from )
+		case reverse == false:
+			key , value = cursor.Seek( prefix )
+		default:
+			// Backwards: land on the last key at or before from, or the last key
+			// with the prefix.
+			limit := from
+			if limit == nil { limit = prefixEnd( prefix ) }
+			if limit != nil { key , value = cursor.Seek( limit ) }
+			if key == nil {
+				key , value = cursor.Last()
+			} else if bytes.Compare( key , limit ) > 0 || ( from == nil && bytes.Equal( key , limit ) ) {
+				key , value = cursor.Prev()
+			}
+		}
+		for ; key != nil && bytes.HasPrefix( key , prefix ); {
+			item := newItem()
+			if decode_err := store.decode( bucket , key , value , item ); decode_err != nil {
+				tx_err = decode_err
+				return
+			}
+			if visit( append( []byte( nil ) , key... ) , item ) == false { return }
+			if reverse {
+				key , value = cursor.Prev()
+			} else {
+				key , value = cursor.Next()
+			}
+		}
+		return
+	} )
+	return
+}
+
+// prefixEnd is the first key after every key that starts with prefix, or nil
+// when there is none (a prefix of only 0xff bytes).
+func prefixEnd( prefix []byte ) ( end []byte ) {
+	end = append( []byte( nil ) , prefix... )
+	for index := len( end ) - 1; index >= 0; index-- {
+		if end[ index ] < 0xff {
+			end[ index ]++
+			end = end[ :index + 1 ]
+			return
+		}
+	}
+	end = nil
+	return
+}
+
+// DeletePrefix removes every key that starts with prefix and, when before is
+// given, sorts before it, in one write transaction.
+func ( store *Store ) DeletePrefix( bucket string , prefix []byte , before []byte ) ( removed int , err error ) {
+	err = store.bolt.Update( func( tx *bolt.Tx ) ( tx_err error ) {
+		target := tx.Bucket( []byte( bucket ) )
+		doomed := [][]byte{}
+		cursor := target.Cursor()
+		for key , _ := cursor.Seek( prefix ); key != nil && bytes.HasPrefix( key , prefix ); key , _ = cursor.Next() {
+			if before != nil && bytes.Compare( key , before ) >= 0 { break }
+			doomed = append( doomed , append( []byte( nil ) , key... ) )
+		}
+		for _ , key := range doomed {
+			if tx_err = target.Delete( key ); tx_err != nil { return }
+		}
+		removed = len( doomed )
+		return
+	} )
+	if err != nil { removed = 0 }
 	return
 }
 

@@ -32,6 +32,7 @@ nav:
   # Foot of the sidebar, for admins.
   version: "Version {version}"
   games: "Games"
+  chat: "Chat"
   account: "Account"
   appearance: "Appearance"
   shortcuts: "Shortcuts"
@@ -988,6 +989,9 @@ errors:
   file_too_large: "That file is over the size limit."
   file_quota: "That would go over your storage limit."
   upload_lost: "That upload was lost, so it has to start again."
+  # What an avatar picture upload answers with.
+  avatar_bad_image: "That picture could not be read. Use a PNG, JPEG, GIF or WebP."
+  avatar_too_large: "That picture is too big. Use one under 1 MB."
   # The Settings screen's save, by code.
   settings_changed: "config.yaml was changed while you were editing. Reload from file to see it."
   settings_stale: "config.yaml was replaced on the host. Restart the container first."
@@ -1036,11 +1040,44 @@ play:
   players_panel: "Players and options"
   players_tab: "Players"
   options_tab: "Options"
+  chat_tab: "Chat"
   autohide: "Auto-hide bars"
   leave: "Leave game"
   board_label: "Game board"
   board_placeholder: "The board will appear here."
   not_found: "That game does not exist any more."
+
+# Chat: the global room, a table's chat and conversations between two people
+# (chat.js).
+chat:
+  heading: "Chat"
+  global: "Everyone"
+  global_hint: "The room everyone shares"
+  new_button: "New message"
+  new_search: "Find a person"
+  nobody: "Nobody matches."
+  list_label: "Conversations"
+  older: "Show older messages"
+  empty: "No messages yet. Say hello."
+  message_label: "Message"
+  placeholder: "Write a message. Enter sends, Shift+Enter adds a line."
+  send: "Send"
+  edit: "Edit message"
+  delete: "Delete message"
+  delete_any: "Delete this message (admin)"
+  delete_confirm: "Delete this message? Everyone will see that a message was deleted."
+  deleted: "Message deleted"
+  edited: "(edited)"
+  save: "Save"
+  cancel: "Cancel"
+  slow_down: "Slow down a little: too many messages at once."
+  players_only: "Only the players at this table can write here."
+  view_only: "Your account can read chat but not write."
+  cannot_post: "You cannot write here."
+  # {count} is how many.
+  unread_label: "{count} unread"
+  # {name} is the person's display name.
+  message_person: "Message {name}"
 
 # The game's own words. The rules engine uses neutral ids (wood, brick, ...)
 # and looks the shown name up here, so renaming a resource or piece is an
@@ -1097,3 +1134,34 @@ game:
     "5": "Brown"
   turn_of: "{name}'s turn"
   victory_points: "Victory points"
+
+# The avatar card on the Account screen (avatar_picker.js).
+avatar:
+  heading: "Avatar"
+  description: "Pick how you appear beside your name at tables and in chat."
+  preview_label: "Your avatar, as others see it"
+  kind_label: "Kind of avatar"
+  tab_icon: "Icon"
+  tab_emoji: "Emoji"
+  tab_image: "Picture"
+  icon_grid_label: "Icons"
+  emoji_grid_label: "Suggested emoji"
+  emoji_input_label: "Or type any emoji"
+  emoji_input_placeholder: "Type one emoji"
+  color_label: "Color"
+  color_option: "Color {n}"
+  icon_option: "Icon: {name}"
+  file_label: "Choose a picture"
+  file_hint: "PNG, JPEG, GIF or WebP. It is cropped to a square and shrunk for you."
+  save_button: "Save avatar"
+  remove_button: "Remove avatar"
+  remove_confirm: "Remove your avatar? Your initials will be shown instead."
+  saved_toast: "Avatar saved."
+  removed_toast: "Avatar removed."
+  pick_something: "Pick an icon, an emoji or a picture first."
+  need_emoji: "Choose or type one emoji first."
+  need_file: "Choose a picture first."
+  not_image: "That file is not a picture. Choose a PNG, JPEG, GIF or WebP file."
+  read_failed: "That picture could not be read. Try another one."
+  bad_image: "That picture could not be used. Try a PNG, JPEG, GIF or WebP file."
+  too_large: "That picture is too large. Try a smaller one."

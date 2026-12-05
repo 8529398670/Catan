@@ -101,6 +101,9 @@ type User struct {
 	Themes         []Theme `json:"themes,omitempty"`
 	ThemesBuiltIns int     `json:"themes_builtins,omitempty"`
 	ThemeID        string  `json:"theme_id,omitempty"`
+	// Avatar is the icon, emoji or picture shown for this person at tables
+	// and in chat; nil shows their initials. See avatar.go.
+	Avatar *Avatar `json:"avatar,omitempty"`
 }
 
 // Disabled is true for an account switched off, and for one whose expiry

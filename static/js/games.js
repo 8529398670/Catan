@@ -11,6 +11,10 @@ const Games = {
     window.addEventListener( "nav" , () => {
       if ( Nav.current() === "games" ) this.refresh();
     } );
+    // Someone's avatar or name changed: the seats show it.
+    window.addEventListener( "people-changed" , () => {
+      if ( Nav.current() === "games" ) this.refresh();
+    } );
     this.listen();
     await this.refresh();
   },
@@ -55,7 +59,10 @@ const Games = {
       .replace( "{max}" , String( game.max_players ) );
     return Dom.el( "tr" , { attrs: { "data-key": "game-" + game.id } , children: [
       Dom.el( "td" , { text: game.name } ),
-      Dom.el( "td" , { text: players } ),
+      Dom.el( "td" , { children: [ Dom.el( "div" , { class: "d-flex align-items-center gap-2" , children: [
+        Dom.el( "span" , { class: "avatar-stack" , children: game.seats.map( ( seat ) => Avatar.of( seat.user_id , seat.name , "sm" ) ) } ),
+        Dom.el( "span" , { text: players } ),
+      ] } ) ] } ),
       Dom.el( "td" , { children: [ this.status( game ) ] } ),
       Dom.el( "td" , { children: [ this.actions( game ) ] } ),
     ] } );

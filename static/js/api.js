@@ -150,6 +150,25 @@ const Api = {
   createGame( name , players ) { return this.post( "/api/games" , { name: name , max_players: players } ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },
+  // People and avatars (avatar.js, avatar_picker.js). The picture's body is
+  // its own bytes, so like a file piece its CSRF token goes in a header.
+  setAvatar( avatar )          { return this.post( "/api/account/avatar" , avatar ); },
+  clearAvatar()                { return this.post( "/api/account/avatar/clear" ); },
+  uploadAvatar( blob ) {
+    return this.request( "/api/account/avatar/image" , {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" , "X-CSRF-Token": this.csrfToken },
+      raw: blob,
+    } );
+  },
+  // Chat (chat.js). A channel is global, game:<id> or dm:<low id>-<high id>:
+  // only those characters, so it goes in the path as it is.
+  chatMessages( channel , params ) { return this.request( "/api/chat/" + channel + "/messages" + this.query( params || {} ) ); },
+  sendMessage( channel , body ) { return this.post( "/api/chat/" + channel + "/messages" , { body: body } ); },
+  editMessage( channel , seq , body ) { return this.post( "/api/chat/" + channel + "/messages/" + seq + "/edit" , { body: body } ); },
+  deleteMessage( channel , seq ) { return this.post( "/api/chat/" + channel + "/messages/" + seq + "/delete" ); },
+  markChatRead( channel , seq ) { return this.post( "/api/chat/" + channel + "/read" , { seq: seq } ); },
+  conversations()              { return this.request( "/api/chat/conversations" ); },
   // params is what Pager.params answers: the table's sort and search, or nothing.
   listUsers( offset , params ) { return this.request( "/api/admin/users" + this.query( { offset: offset , ...params } ) ); },
   userSessions( userId , offset ) { return this.request( "/api/admin/users/" + userId + "/sessions" + this.query( { offset: offset } ) ); },
