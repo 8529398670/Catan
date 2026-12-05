@@ -12,6 +12,9 @@ const Table = {
   me: null,
   game: null,
   view: null,
+  // The newest view of the live game. view is what is drawn: the same,
+  // unless a replay (js/replay.js) is showing an earlier version.
+  live: null,
   mode: null,
   busy: false,
   prompted: "",
@@ -100,11 +103,14 @@ const Table = {
       Board.zoom = 1;
       Board.center = null;
       this.view = null;
+      this.live = null;
       this.mode = null;
       this.prompted = "";
+      Replay.forget();
     }
     if ( game.status === "lobby" ) {
       this.view = null;
+      this.live = null;
       this.renderLobby();
       return;
     }
@@ -120,9 +126,20 @@ const Table = {
   },
 
   // A newer view than the one showing (a slow reply never rolls it back).
+  // While a replay shows, a live view is only kept, for when it ends.
   take( view ) {
-    if ( this.view && view.version < this.view.version ) return;
+    if ( this.live && view.version < this.live.version ) return;
+    this.live = view;
+    Replay.noteLive();
+    if ( Replay.active ) return;
     this.view = view;
+    this.render();
+  },
+
+  // Replay shows an earlier version of the game, read only.
+  showReplay( view ) {
+    this.view = view;
+    this.mode = null;
     this.render();
   },
 
@@ -148,7 +165,7 @@ const Table = {
   },
 
   async move( move ) {
-    if ( this.busy ) return false;
+    if ( this.busy || Replay.active ) return false;
     this.busy = true;
     try {
       const reply = await Api.gameMove( this.game.id , move );
@@ -172,6 +189,7 @@ const Table = {
     [ "table-top" , "table-trade" , "table-dock" , "table-zoom" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
     this.showMap( false );
     Dom.text( Dom.get( "table-lobby-text" ) , this.fill( "game.lobby.waiting" , { seated: game.seats.length , max: game.max_players } ) );
+    AdminGames.renderTable();
     const host = game.host_id === this.me.id;
     const enough = game.seats.length >= 2;
     Dom.show( Dom.get( "table-start" ) , host );
@@ -214,13 +232,14 @@ const Table = {
     this.renderPlayers();
     this.renderLog();
     this.prompt();
+    AdminGames.renderTable();
   },
 
   // Which spots on the map can be pressed now.
   picks() {
     const view = this.view;
     const legal = view.legal;
-    if ( !legal || view.actor !== view.you ) return null;
+    if ( Replay.active || !legal || view.actor !== view.you ) return null;
     switch ( view.phase ) {
       case "setup_settlement": return { kind: "vertex" , spots: legal.settlements };
       case "setup_road":
@@ -236,6 +255,7 @@ const Table = {
   },
 
   pick( kind , index ) {
+    if ( Replay.active ) return;
     const phase = this.view.phase;
     if ( kind === "hex" ) {
       this.move( { type: "move_robber" , hex: index } );
@@ -301,7 +321,7 @@ const Table = {
       Dom.clear( holder );
       return;
     }
-    const mine = trade.from === view.you;
+    const mine = trade.from === view.you && !Replay.active;
     const rows = [];
     const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
     rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
@@ -333,7 +353,7 @@ const Table = {
     if ( mine ) {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.cancel_offer" ) ,
         attrs: { type: "button" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
-    } else if ( view.legal && view.legal.can_respond ) {
+    } else if ( !Replay.active && view.legal && view.legal.can_respond ) {
       const hand = this.mine().hand;
       const can = trade.want.every( ( n , i ) => hand[ i ] >= n );
       const accept = Dom.el( "button" , { class: "btn btn-sm btn-success" , text: I18n.get( "game.trade.accept" ) ,
@@ -369,7 +389,8 @@ const Table = {
     const dock = Dom.get( "table-dock" );
     Dom.show( dock , Boolean( me ) );
     if ( !me ) return;
-    const legal = view.legal;
+    // An earlier version has nothing to play: the hand shows, no moves.
+    const legal = Replay.active ? null : view.legal;
 
     Dom.swap( Dom.get( "table-hand" ) , ...this.resources().map( ( name , i ) => Dom.el( "span" , {
       class: "hand-card res-" + name + ( me.hand[ i ] === 0 ? " hand-empty" : "" ),
@@ -444,9 +465,9 @@ const Table = {
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
         Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ), Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
-        stat( "bi-stack" , this.fill( "game.players.cards" , { n: player.cards } ) ),
-        stat( "bi-postcard" , this.fill( "game.players.dev" , { n: player.dev_count } ) ),
-        stat( "bi-shield" , this.fill( "game.players.knights" , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
+        stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
+        stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
         stat( "bi-signpost-split" , this.fill( "game.players.road" , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
       ];
       const awards = [];
@@ -500,6 +521,19 @@ const Table = {
         break;
       case "largest_army": values.knights = args.knights; break;
       case "win": values.points = args.points; break;
+      case "rollback": values.by = args.by; values.to = args.to; break;
+      case "seat_bot":
+      case "seat_human":
+      case "admin_end_turn": values.by = args.by; break;
+      case "admin_edit": {
+        // Counts only: which cards are not the table's to know.
+        values.by = args.by;
+        const parts = [];
+        if ( args.cards !== undefined ) parts.push( this.fill( "game.log.admin_edit_cards" , Object.assign( {} , values , { n: args.cards } ) ) );
+        if ( args.dev !== undefined ) parts.push( this.fill( "game.log.admin_edit_dev" , Object.assign( {} , values , { n: args.dev } ) ) );
+        if ( args.hex !== undefined ) parts.push( this.fill( "game.log.admin_edit_robber" , values ) );
+        return parts.join( " " );
+      }
       default: break;
     }
     return this.fill( "game.log." + entry.kind , values );
@@ -515,7 +549,9 @@ const Table = {
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     Dom.swap( list , ...entries.map( ( entry ) => {
       const player = this.player( entry.seat );
-      return Dom.el( "li" , { class: "game-log-line" , attrs: { "data-key": "log-" + entry.n } , children: [
+      // A line opens the replay at its move (js/replay.js).
+      return Dom.el( "li" , { class: "game-log-line" , attrs: { "data-key": "log-" + entry.n , "data-n": String( entry.n ) , "data-v": String( entry.v ) ,
+        role: "button" , tabindex: "0" , title: I18n.get( "replay.open_hint" ) } , children: [
         Dom.el( "span" , { class: "seat-swatch seat-swatch-sm " + ( player ? "seat-color-" + player.color : "seat-swatch-none" ) , attrs: { "aria-hidden": "true" } } ),
         Dom.el( "span" , { text: this.logLine( entry ) } ),
       ] } );
@@ -528,7 +564,7 @@ const Table = {
   prompt() {
     const view = this.view;
     const legal = view.legal;
-    if ( !legal ) return;
+    if ( !legal || Replay.active ) return;
     let kind = "";
     let open = null;
     if ( legal.discard > 0 ) {
@@ -636,7 +672,7 @@ const Table = {
         Dom.el( "span" , { class: "seat-swatch seat-color-" + player.color , attrs: { "aria-hidden": "true" } } ),
         Avatar.of( player.user_id , player.name , "sm" ),
         Dom.el( "span" , { class: "me-auto" , text: this.nameOf( seat ) } ),
-        Dom.el( "span" , { class: "small" , text: this.fill( "game.players.cards" , { n: player.cards } ) } ),
+        Dom.el( "span" , { class: "small" , text: this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) } ),
       ] , on: { click: async () => {
         if ( await this.move( { type: "steal" , target: seat } ) ) this.close();
       } } } );

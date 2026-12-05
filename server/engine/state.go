@@ -203,6 +203,9 @@ type LogEntry struct {
 	Args    map[ string ]any `json:"args,omitempty"`
 	Private map[ string ]any `json:"private,omitempty"`
 	Only    []int          `json:"only,omitempty"`
+	// V is the state version this entry's move produced: the history
+	// snapshot to show for it (see models/history.go).
+	V       int            `json:"v"`
 }
 
 // State is a whole game. Turn is the seat whose turn it is; Actor is who acts
@@ -276,7 +279,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	state.Turn = state.First
 	state.Actor = state.First
-	state.log( -1 , "start" , map[ string ]any{ "first": state.First } )
+	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
 	return
 }
 
@@ -318,7 +321,7 @@ func EndGame( state *State ) {
 
 func ( state *State ) log( seat int , kind string , args map[ string ]any ) ( entry *LogEntry ) {
 	state.LogSeq++
-	state.Log = append( state.Log , LogEntry{ N: state.LogSeq , Seat: seat , Kind: kind , Args: args } )
+	state.Log = append( state.Log , LogEntry{ N: state.LogSeq , Seat: seat , Kind: kind , Args: args , V: state.Version + 1 } )
 	if len( state.Log ) > LogKeep { state.Log = append( []LogEntry{} , state.Log[ len( state.Log ) - LogKeep: ]... ) }
 	entry = &state.Log[ len( state.Log ) - 1 ]
 	return
@@ -361,5 +364,18 @@ func ( state *State ) Rates( seat int ) ( rates Res ) {
 	for i := range rates {
 		if rates[ i ] > general { rates[ i ] = general }
 	}
+	return
+}
+
+// Restore makes an earlier state of a game the current one: target is the
+// state as it was at version to, and current is the state now. The result
+// keeps counting versions and log numbers on from current, so clients and
+// the history see it as one more move, and the log says who rewound it.
+func Restore( current *State , target *State , to int , by string ) ( state *State ) {
+	state = target
+	state.Version = current.Version
+	state.LogSeq = current.LogSeq
+	state.log( -1 , "rollback" , map[ string ]any{ "to": to , "by": by } )
+	state.Version++
 	return
 }

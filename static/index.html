@@ -57,6 +57,10 @@
              dock (js/table.js) move in here from over the board; on a narrow
              screen the dock stays at the bottom. -->
         <div id="play-tools" class="play-tools"></div>
+        <button id="play-left-toggle" type="button" class="btn btn-sm app-icon-button d-lg-none" aria-controls="play-left" hidden
+                data-i18n-attr="aria-label:play.left_panel,title:play.left_panel">
+          <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
+        </button>
         <button id="play-panel-toggle" type="button" class="btn btn-sm app-icon-button" aria-controls="play-side"
                 data-i18n-attr="aria-label:play.players_panel,title:play.players_panel">
           <i class="bi bi-three-dots" aria-hidden="true"></i>
@@ -94,6 +98,7 @@
             <h3 class="sidebar-heading" data-i18n="nav.admin_heading"></h3>
             <a class="nav-link" href="/admin/users" data-nav="users"><i class="bi bi-people" aria-hidden="true"></i><span data-i18n="nav.users"></span></a>
             <a class="nav-link" href="/admin/invite-links" data-nav="invite-links"><i class="bi bi-link-45deg" aria-hidden="true"></i><span data-i18n="nav.invite_links"></span></a>
+            <a class="nav-link" href="/admin/games" data-nav="admin-games"><i class="bi bi-controller" aria-hidden="true"></i><span data-i18n="nav.admin_games"></span></a>
             <a class="nav-link" href="/admin/api-keys" data-nav="all-keys"><i class="bi bi-shield-lock" aria-hidden="true"></i><span data-i18n="nav.all_keys"></span></a>
             <a class="nav-link" href="/admin/logs" data-nav="logs"><i class="bi bi-journal-text" aria-hidden="true"></i><span data-i18n="nav.logs"></span></a>
             <a class="nav-link" href="/admin/jobs" data-nav="jobs"><i class="bi bi-clock-history" aria-hidden="true"></i><span data-i18n="nav.jobs"></span></a>
@@ -342,13 +347,25 @@
         </section>
 
         <!-- One game's table, at /games/<id>: the board fills the screen
-             under the navbar, the players and table options sit in a panel
-             on the right (an offcanvas below lg). Its controls are in the
-             navbar (#play-bar). See js/play.js. -->
+             under the navbar; the players, chat, log and table options sit
+             in zones beside and under it (an offcanvas below lg for the
+             side ones), placed by each person's layout (js/layout.js). Its
+             controls are in the navbar (#play-bar). See js/play.js. -->
         <section class="view view-full play-view" data-view="play" data-path-prefix="/games/" data-nav-parent="games" id="play-panel">
           <h2 class="visually-hidden" id="play-heading" data-i18n="play.heading"></h2>
           <div class="play-layout">
-            <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label">
+            <aside id="play-left" class="play-zone play-zone-left offcanvas-lg offcanvas-start" data-zone="left" tabindex="-1" aria-labelledby="play-left-title" hidden>
+              <div class="offcanvas-header border-bottom">
+                <h3 class="offcanvas-title h5" id="play-left-title" data-i18n="play.left_panel"></h3>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#play-left"
+                        data-i18n-attr="aria-label:nav.close"></button>
+              </div>
+              <div class="offcanvas-body play-zone-body d-flex flex-column gap-2"></div>
+              <div class="play-resizer" data-edge="left" role="separator" aria-orientation="vertical" tabindex="0"
+                   data-i18n-attr="aria-label:play.layout.resize"></div>
+            </aside>
+            <div class="play-center">
+              <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label" data-zone="board">
               <!-- The table (js/table.js): the map (js/board.js) fills the
                    stage; the status line, an open trade and the dock (your
                    moves, builds and hand, down the left side; a bottom row
@@ -373,7 +390,14 @@
               <svg id="board-svg" class="board-svg" hidden role="group" data-i18n-attr="aria-label:game.board.label"></svg>
               <div id="table-top" class="table-top" hidden>
                 <div id="table-status" class="table-status" role="status" aria-live="polite"></div>
-                <div id="table-dice" class="table-dice" hidden></div>
+                <div class="table-top-end">
+                  <div id="table-dice" class="table-dice" hidden></div>
+                  <span id="replay-open-wrap" class="replay-open-wrap">
+                    <button id="replay-open" type="button" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-clock-history" aria-hidden="true"></i> <span data-i18n="replay.open"></span>
+                    </button>
+                  </span>
+                </div>
               </div>
               <div id="table-trade" class="table-trade card shadow" hidden></div>
               <div id="table-dock" class="table-dock" hidden>
@@ -382,89 +406,132 @@
                 <div id="table-hand" class="table-hand" data-i18n-attr="aria-label:game.dock.hand" role="group"></div>
                 <div id="table-cards" class="table-cards" data-i18n-attr="aria-label:game.dock.cards" role="group"></div>
               </div>
+              <!-- Replay (js/replay.js): a banner across the top and a bar over
+                   the bottom of the map while stepping back through the moves. -->
+              <div id="replay-banner" class="replay-banner" role="status" hidden></div>
+              <div id="replay-bar" class="replay-bar" role="group" tabindex="-1" data-i18n-attr="aria-label:replay.label" hidden>
+                <div class="replay-text">
+                  <strong id="replay-count" class="replay-count"></strong>
+                  <span id="replay-line" class="replay-line"></span>
+                </div>
+                <div class="replay-controls">
+                  <div class="btn-group replay-buttons" role="group" data-i18n-attr="aria-label:replay.label">
+                    <button id="replay-first" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:replay.first,title:replay.first"><i class="bi bi-skip-start-fill" aria-hidden="true"></i></button>
+                    <button id="replay-prev" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:replay.prev,title:replay.prev"><i class="bi bi-caret-left-fill" aria-hidden="true"></i></button>
+                    <button id="replay-play" type="button" class="btn btn-primary" data-i18n-attr="aria-label:replay.play,title:replay.play"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+                    <button id="replay-next" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:replay.next,title:replay.next"><i class="bi bi-caret-right-fill" aria-hidden="true"></i></button>
+                    <button id="replay-last" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:replay.last,title:replay.last"><i class="bi bi-skip-end-fill" aria-hidden="true"></i></button>
+                  </div>
+                  <input id="replay-range" type="range" class="form-range replay-range" min="0" max="0" step="1" value="0" data-i18n-attr="aria-label:replay.scrub">
+                  <button id="replay-rollback" type="button" class="btn btn-danger" hidden>
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="replay.rollback"></span>
+                  </button>
+                  <button id="replay-exit" type="button" class="btn btn-outline-secondary">
+                    <i class="bi bi-broadcast" aria-hidden="true"></i> <span data-i18n="replay.live"></span>
+                  </button>
+                </div>
+              </div>
+        
+              </div>
+              <div id="play-bottom" class="play-zone play-zone-bottom" data-zone="bottom" hidden>
+                <div class="play-resizer" data-edge="bottom" role="separator" aria-orientation="horizontal" tabindex="0"
+                     data-i18n-attr="aria-label:play.layout.resize"></div>
+                <div class="play-zone-body d-flex flex-column gap-2"></div>
+              </div>
             </div>
-            <aside id="play-side" class="offcanvas-lg offcanvas-end play-side" tabindex="-1" aria-labelledby="play-side-title">
+            <aside id="play-side" class="play-side play-zone play-zone-right offcanvas-lg offcanvas-end" data-zone="right" tabindex="-1" aria-labelledby="play-side-title" hidden>
               <div class="offcanvas-header border-bottom">
                 <h3 class="offcanvas-title h5" id="play-side-title" data-i18n="play.players_panel"></h3>
                 <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#play-side"
                         data-i18n-attr="aria-label:nav.close"></button>
               </div>
-              <div class="offcanvas-body d-flex flex-column gap-3">
-                <!-- One tab per kind of thing; pass 2 adds more (hand, trade, log). -->
-                <ul class="nav nav-tabs nav-fill" role="tablist">
-                  <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="play-tab-players" type="button" role="tab" data-bs-toggle="tab"
-                            data-bs-target="#play-pane-players" aria-controls="play-pane-players" aria-selected="true">
-                      <i class="bi bi-people" aria-hidden="true"></i> <span data-i18n="play.players_tab"></span>
+              <div class="offcanvas-body play-zone-body d-flex flex-column gap-2"></div>
+              <div class="play-resizer" data-edge="right" role="separator" aria-orientation="vertical" tabindex="0"
+                   data-i18n-attr="aria-label:play.layout.resize"></div>
+            </aside>
+            <!-- Where the four side panels live until js/layout.js places them
+                 (and where a hidden panel waits). They are moved, never rebuilt,
+                 so table.js and play.js keep finding their elements by id. -->
+            <div id="play-panels" hidden>
+              <div id="panel-players" class="play-panel-node">
+                <ul id="play-seats" class="list-group list-group-flush"></ul>
+              </div>
+              <div id="panel-chat" class="play-panel-node">
+                <div id="play-chat"></div>
+              </div>
+              <div id="panel-log" class="play-panel-node">
+                <ol id="play-log" class="game-log list-unstyled mb-0"></ol>
+              </div>
+              <div id="panel-options" class="play-panel-node">
+              <div class="d-flex flex-column gap-2 play-options">
+                <div class="play-options-section d-flex flex-column gap-2">
+                <h4 class="h6 mb-0" data-i18n="play.section.view"></h4>
+                <button id="play-autohide" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
+                  <i class="bi bi-arrows-collapse" aria-hidden="true"></i> <span data-i18n="play.autohide"></span>
+                </button>
+                <button id="play-toolbar" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
+                  <i class="bi bi-layout-text-window" aria-hidden="true"></i> <span data-i18n="play.toolbar"></span>
+                </button>
+                <div id="table-zoom" class="table-zoom btn-group btn-group-sm" role="group" data-i18n-attr="aria-label:game.zoom.label" hidden>
+                  <button id="table-zoom-in" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.in,title:game.zoom.in">
+                    <i class="bi bi-zoom-in" aria-hidden="true"></i>
+                  </button>
+                  <button id="table-zoom-out" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.out,title:game.zoom.out">
+                    <i class="bi bi-zoom-out" aria-hidden="true"></i>
+                  </button>
+                  <button id="table-zoom-fit" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.fit,title:game.zoom.fit">
+                    <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <button id="play-side-fullscreen" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false" hidden>
+                  <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span id="play-fullscreen-label" data-i18n="play.fullscreen"></span>
+                </button>
+                </div>
+                <div class="play-options-section d-flex flex-column gap-2 border-top pt-2">
+                <h4 class="h6 mb-0" data-i18n="play.section.game"></h4>
+                <p id="play-settings" class="small text-body-secondary mb-0"></p>
+                <button id="play-end" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
+                  <i class="bi bi-stop-circle" aria-hidden="true"></i> <span data-i18n="game.end.button"></span>
+                </button>
+                <button id="play-delete" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
+                  <i class="bi bi-trash" aria-hidden="true"></i> <span data-i18n="game.end.delete_button"></span>
+                </button>
+                <button id="play-leave" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
+                  <i class="bi bi-box-arrow-left" aria-hidden="true"></i> <span data-i18n="play.leave"></span>
+                </button>
+                </div>
+                <div id="play-layout" class="play-layout-options d-flex flex-column gap-2 border-top pt-2">
+                  <h4 class="h6 mb-0" data-i18n="play.layout.title"></h4>
+                  <label class="form-label small mb-0" for="play-layout-preset" data-i18n="play.layout.preset"></label>
+                  <select id="play-layout-preset" class="form-select form-select-sm"></select>
+                  <div class="d-grid gap-2">
+                    <button id="play-layout-customize" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
+                      <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i> <span data-i18n="play.layout.customize"></span>
                     </button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="play-tab-chat" type="button" role="tab" data-bs-toggle="tab"
-                            data-bs-target="#play-pane-chat" aria-controls="play-pane-chat" aria-selected="false">
-                      <i class="bi bi-chat-dots" aria-hidden="true"></i> <span data-i18n="play.chat_tab"></span>
-                      <span id="play-chat-dot" class="chat-dot" hidden></span>
+                    <button id="play-layout-reset" type="button" class="btn btn-sm btn-outline-secondary">
+                      <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="play.layout.reset"></span>
                     </button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="play-tab-log" type="button" role="tab" data-bs-toggle="tab"
-                            data-bs-target="#play-pane-log" aria-controls="play-pane-log" aria-selected="false">
-                      <i class="bi bi-journal-text" aria-hidden="true"></i> <span data-i18n="play.log_tab"></span>
-                    </button>
-                  </li>
-                  <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="play-tab-options" type="button" role="tab" data-bs-toggle="tab"
-                            data-bs-target="#play-pane-options" aria-controls="play-pane-options" aria-selected="false">
-                      <i class="bi bi-sliders" aria-hidden="true"></i> <span data-i18n="play.options_tab"></span>
-                    </button>
-                  </li>
-                </ul>
-                <div class="tab-content">
-                  <div class="tab-pane fade show active" id="play-pane-players" role="tabpanel" aria-labelledby="play-tab-players" tabindex="0">
-                    <ul id="play-seats" class="list-group list-group-flush"></ul>
                   </div>
-                  <div class="tab-pane fade" id="play-pane-chat" role="tabpanel" aria-labelledby="play-tab-chat" tabindex="0">
-                    <div id="play-chat"></div>
-                  </div>
-                  <div class="tab-pane fade" id="play-pane-log" role="tabpanel" aria-labelledby="play-tab-log" tabindex="0">
-                    <ol id="play-log" class="game-log list-unstyled mb-0"></ol>
-                  </div>
-                  <div class="tab-pane fade" id="play-pane-options" role="tabpanel" aria-labelledby="play-tab-options" tabindex="0">
-                    <div class="d-flex flex-column gap-2">
-                      <button id="play-autohide" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
-                        <i class="bi bi-arrows-collapse" aria-hidden="true"></i> <span data-i18n="play.autohide"></span>
-                      </button>
-                      <button id="play-toolbar" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
-                        <i class="bi bi-layout-text-window" aria-hidden="true"></i> <span data-i18n="play.toolbar"></span>
-                      </button>
-                      <div id="table-zoom" class="table-zoom btn-group btn-group-sm" role="group" data-i18n-attr="aria-label:game.zoom.label" hidden>
-                        <button id="table-zoom-in" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.in,title:game.zoom.in">
-                          <i class="bi bi-zoom-in" aria-hidden="true"></i>
-                        </button>
-                        <button id="table-zoom-out" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.out,title:game.zoom.out">
-                          <i class="bi bi-zoom-out" aria-hidden="true"></i>
-                        </button>
-                        <button id="table-zoom-fit" type="button" class="btn btn-outline-primary" data-i18n-attr="aria-label:game.zoom.fit,title:game.zoom.fit">
-                          <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
-                        </button>
-                      </div>
-                      <button id="play-side-fullscreen" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false" hidden>
-                        <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span id="play-fullscreen-label" data-i18n="play.fullscreen"></span>
-                      </button>
-                      <p id="play-settings" class="small text-body-secondary mb-0"></p>
-                      <button id="play-end" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
-                        <i class="bi bi-stop-circle" aria-hidden="true"></i> <span data-i18n="game.end.button"></span>
-                      </button>
-                      <button id="play-delete" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
-                        <i class="bi bi-trash" aria-hidden="true"></i> <span data-i18n="game.end.delete_button"></span>
-                      </button>
-                      <button id="play-leave" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
-                        <i class="bi bi-box-arrow-left" aria-hidden="true"></i> <span data-i18n="play.leave"></span>
-                      </button>
-                    </div>
+                  <div id="play-layout-editor" class="d-flex flex-column gap-2" hidden>
+                    <p class="small text-body-secondary mb-0" data-i18n="play.layout.hint"></p>
+                    <ul id="play-layout-panels" class="list-unstyled d-flex flex-column gap-1 mb-0"></ul>
+                    <div id="play-layout-hidden" class="play-hidden-tray" data-zone="hidden"></div>
                   </div>
                 </div>
+                <!-- Admins only, filled by js/admin_games.js. -->
+                <div id="play-admin" class="border-top pt-2 d-flex flex-column gap-2" hidden>
+                  <h4 class="h6 mb-0" data-i18n="admin_games.play_heading"></h4>
+                  <div id="play-admin-seats" class="d-flex flex-column gap-1"></div>
+                  <button id="play-admin-end-turn" type="button" class="btn btn-sm btn-outline-warning" data-write>
+                    <i class="bi bi-skip-forward" aria-hidden="true"></i> <span data-i18n="admin_games.end_turn_button"></span>
+                  </button>
+                  <button id="play-admin-edit" type="button" class="btn btn-sm btn-outline-warning" data-write>
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i> <span data-i18n="admin_games.edit_open"></span>
+                  </button>
+                </div>
               </div>
-            </aside>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1466,6 +1533,31 @@
           </section>
         </section>
 
+        <!-- Every game table, with where it has got to, to end or delete; see js/admin_games.js. -->
+        <section class="view view-wide" data-view="admin-games" data-path="/admin/games" id="admin-games-panel" hidden>
+          <h2 class="view-title" data-i18n="admin_games.heading"></h2>
+          <p class="view-description" data-i18n="admin_games.description"></p>
+          <section class="card">
+            <div class="card-body">
+              <div class="table-responsive">
+                <table id="admin-games-table" class="table table-hover align-middle mb-0" data-empty="admin_games.empty">
+                  <thead>
+                    <tr>
+                      <th scope="col" data-i18n="games.table_name"></th>
+                      <th scope="col" data-i18n="games.table_status"></th>
+                      <th scope="col" data-i18n="games.table_players"></th>
+                      <th scope="col" data-i18n="admin_games.table_turn"></th>
+                      <th scope="col" data-i18n="admin_games.table_last_move"></th>
+                      <th scope="col" data-i18n="games.table_actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </section>
+
         <!-- Background jobs, owner only; see jobs.js. -->
         <section class="view" data-view="jobs" data-path="/admin/jobs" id="jobs-panel" hidden>
           <h2 class="view-title" data-i18n="jobs.heading"></h2>
@@ -1649,7 +1741,10 @@
   <script src="/js/chat.js"></script>
   <script src="/js/games.js"></script>
   <script src="/js/board.js"></script>
+  <script src="/js/admin_games.js"></script>
   <script src="/js/table.js"></script>
+  <script src="/js/replay.js"></script>
+  <script src="/js/layout.js"></script>
   <script src="/js/play.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/themes_editor.js"></script>

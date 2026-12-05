@@ -1,7 +1,8 @@
 // One game's table, at /games/<id>. The board fills the window under the
 // navbar; the back link and the "..." panel button sit in the navbar
-// (#play-bar), and everything else in the tabbed panel on the right
-// (#play-side: Players, Chat, Log, Options; an offcanvas below lg). The game
+// (#play-bar), and everything else in panels (Players, Chat, Log, Options, and
+// the status line, hand and trade) that js/layout.js places in zones: left and
+// right (offcanvases below lg), bottom, over the board or in the navbar. The game
 // itself (the map, your hand, your moves) is js/table.js, inside
 // #board-stage; this file owns loading the game, keeping it current from the
 // games stream (games.js sends "game-changed"), the panel, auto-hide and
@@ -9,20 +10,19 @@
 //
 // While the screen shows, <html> carries:
 //   play-mode          the table layout (style.css)
-//   play-side-hidden   the panel folded away on a wide screen (remembered)
-//   play-autohide      navbar and panel slide off screen (remembered)
+//   play-side-hidden   the side zones folded away on a wide screen
+//   play-autohide      navbar and side zones slide off screen
 //   play-bars-shown    auto-hidden bars brought back for now
-//   play-toolbar       the status line in the navbar, not over the board
-//                      (remembered)
-//   play-toolbar-dock  the dock there too (wide screens only: on a phone it
-//                      stays at the bottom of the board)
+//   play-toolbar       the status line not over the board (the navbar, or a zone)
+//   play-toolbar-dock  the dock not over the board either
+//   play-has-left      the left zone has panels
+//   play-customizing   the layout editor is open
+// The first four, and where every panel sits, are the person's layout
+// (js/layout.js, remembered in their account).
 const Play = {
   me: null,
   game: null,
   chat: null,
-  sideKey: "play-side-hidden",
-  autohideKey: "play-autohide",
-  toolbarKey: "play-toolbar",
   edge: 6,
   touchEdge: 32,
   hideDelay: 700,
@@ -31,17 +31,19 @@ const Play = {
   init( me ) {
     this.me = me;
     Table.init( me );
+    Replay.init( me );
     const root = document.documentElement;
-    root.classList.toggle( "play-side-hidden" , this.stored( this.sideKey ) );
+    Layout.init( me );
     const fullscreen = Boolean( document.fullscreenEnabled );
     const fullscreenButton = Dom.get( "play-side-fullscreen" );
     Dom.show( fullscreenButton , fullscreen );
     fullscreenButton.addEventListener( "click" , () => this.toggleFullscreen() );
     document.addEventListener( "fullscreenchange" , () => this.fullscreenLabel() );
     Dom.get( "play-panel-toggle" ).addEventListener( "click" , () => this.toggleSide() );
-    Dom.get( "play-autohide" ).addEventListener( "click" , () => this.setAutohide( !root.classList.contains( "play-autohide" ) ) );
-    Dom.get( "play-toolbar" ).addEventListener( "click" , () => this.setToolbar( !this.stored( this.toolbarKey ) ) );
-    Nav.wide.addEventListener( "change" , () => this.placeTools() );
+    Dom.get( "play-left-toggle" ).addEventListener( "click" , () => this.toggleSide( "play-left" ) );
+    Dom.get( "play-autohide" ).addEventListener( "click" , () => this.setAutohide( !Layout.autohide() ) );
+    Dom.get( "play-toolbar" ).addEventListener( "click" , () => Layout.setToolbar( !Layout.toolbarOn() ) );
+    window.addEventListener( "play-layout" , () => this.syncLayout() );
     Dom.get( "play-leave" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.leave() ) );
     Dom.get( "play-end" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.end() ) );
     Dom.get( "play-delete" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , async () => {
@@ -63,17 +65,18 @@ const Play = {
         Table.close();
       }
     } );
-    // The table's own chat, in the panel's Chat tab. The dot says there is
-    // something new while another tab is showing.
+    // The table's own chat, in whichever zone the layout puts it. The dot
+    // says there is something new while it is not showing.
     this.chat = new ChatPanel( Dom.get( "play-chat" ) , { compact: true , onUnread: ( count ) => {
-      const showing = Dom.get( "play-tab-chat" ).classList.contains( "active" );
-      Dom.show( Dom.get( "play-chat-dot" ) , count > 0 && !showing );
+      Layout.setUnread( "chat" , count > 0 && !Layout.isShown( "chat" ) );
     } } );
-    Dom.get( "play-tab-chat" ).addEventListener( "shown.bs.tab" , () => {
-      Dom.show( Dom.get( "play-chat-dot" ) , false );
+    window.addEventListener( "play-panel-shown" , ( event ) => {
+      if ( event.detail.key !== "chat" ) return;
+      Layout.setUnread( "chat" , false );
       this.chat.log.scrollTop = this.chat.log.scrollHeight;
       this.chat.markRead();
     } );
+    Layout.announce();
     window.addEventListener( "people-changed" , () => {
       if ( Nav.current() === "play" && this.game ) this.renderSeats();
     } );
@@ -86,50 +89,16 @@ const Play = {
     if ( window.ResizeObserver ) {
       new ResizeObserver( () => root.style.setProperty( "--play-navbar-height" , navbar.offsetHeight + "px" ) ).observe( navbar );
     }
+    this.syncLayout();
+  },
+
+  // The buttons in the Options tab that show the layout's switches.
+  syncLayout() {
     this.syncAutohide();
-    this.placeTools();
-  },
-
-  // "Tools in the top bar": the status line and the dock move from over the
-  // board into the navbar, so the map has the stage to itself. On a narrow
-  // screen the bar has no room for the dock, so it stays at the bottom.
-  setToolbar( on ) {
-    this.store( this.toolbarKey , on );
-    this.placeTools();
-  },
-
-  placeTools() {
-    const root = document.documentElement;
-    const on = this.stored( this.toolbarKey );
-    const dockUp = on && Nav.wide.matches;
-    const tools = Dom.get( "play-tools" );
-    const stage = Dom.get( "board-stage" );
-    const top = Dom.get( "table-top" );
-    const dock = Dom.get( "table-dock" );
-    if ( on ) tools.appendChild( top );
-    else stage.insertBefore( top , Dom.get( "table-trade" ) );
-    if ( dockUp ) tools.appendChild( dock );
-    else stage.appendChild( dock );
-    root.classList.toggle( "play-toolbar" , on );
-    root.classList.toggle( "play-toolbar-dock" , dockUp );
+    const on = Layout.toolbarOn();
     const button = Dom.get( "play-toolbar" );
     button.setAttribute( "aria-pressed" , String( on ) );
     button.classList.toggle( "active" , on );
-  },
-
-  stored( key ) {
-    try {
-      return window.localStorage.getItem( key ) === "1";
-    } catch ( error ) {
-      return false;
-    }
-  },
-
-  store( key , on ) {
-    try {
-      if ( on ) window.localStorage.setItem( key , "1" );
-      else window.localStorage.removeItem( key );
-    } catch ( error ) { /* storage blocked: it just is not remembered */ }
   },
 
   // Entering or leaving the table screen.
@@ -138,7 +107,7 @@ const Play = {
     root.classList.toggle( "play-mode" , on );
     Dom.show( Dom.get( "play-bar" ) , on );
     if ( on ) {
-      root.classList.toggle( "play-autohide" , this.stored( this.autohideKey ) );
+      Layout.classes();
       this.syncAutohide();
       return;
     }
@@ -252,11 +221,11 @@ const Play = {
     Nav.go( "/games" );
   },
 
-  // The people button: folds the panel on a wide screen (remembered,
-  // undoable), slides it in on a phone.
-  toggleSide() {
+  // The panel button: folds the side zones on a wide screen (remembered,
+  // undoable), slides one in on a phone (the left one by its own button).
+  toggleSide( id ) {
     if ( !Nav.wide.matches ) {
-      if ( window.bootstrap ) bootstrap.Offcanvas.getOrCreateInstance( Dom.get( "play-side" ) ).toggle();
+      if ( window.bootstrap ) bootstrap.Offcanvas.getOrCreateInstance( Dom.get( id || Layout.sideId() ) ).toggle();
       return;
     }
     if ( this.autohiding() ) {
@@ -273,8 +242,7 @@ const Play = {
   },
 
   setSideHidden( hidden ) {
-    document.documentElement.classList.toggle( "play-side-hidden" , hidden );
-    this.store( this.sideKey , hidden );
+    Layout.setSideHidden( hidden );
   },
 
   autohiding() {
@@ -283,15 +251,12 @@ const Play = {
   },
 
   setAutohide( on ) {
-    const root = document.documentElement;
-    root.classList.toggle( "play-autohide" , on );
-    root.classList.remove( "play-bars-shown" );
-    this.store( this.autohideKey , on );
-    this.syncAutohide();
+    document.documentElement.classList.remove( "play-bars-shown" );
+    Layout.setAutohide( on );
   },
 
   syncAutohide() {
-    const on = document.documentElement.classList.contains( "play-autohide" );
+    const on = Layout.autohide();
     const button = Dom.get( "play-autohide" );
     button.setAttribute( "aria-pressed" , String( on ) );
     const icon = button.querySelector( ".bi" );
@@ -307,18 +272,20 @@ const Play = {
     document.documentElement.classList.toggle( "play-bars-shown" , shown );
   },
 
-  // With auto-hide on, touching the top edge (or the right edge, where the
-  // panel lives) brings the bars back; leaving them hides them again.
+  // With auto-hide on, touching the top edge (or the right or left edge, where
+  // the side zones live) brings the bars back; leaving them hides them again.
   onPointer( event ) {
     if ( !this.autohiding() ) return;
     const root = document.documentElement;
-    const atEdge = event.clientY <= this.edge || ( Nav.wide.matches && event.clientX >= window.innerWidth - this.edge );
+    const atEdge = event.clientY <= this.edge
+      || ( Nav.wide.matches && Layout.has( "right" ) && event.clientX >= window.innerWidth - this.edge )
+      || ( Nav.wide.matches && Layout.has( "left" ) && event.clientX <= this.edge );
     if ( atEdge ) {
       this.showBars( true );
       return;
     }
     if ( !root.classList.contains( "play-bars-shown" ) ) return;
-    const over = event.target.closest && event.target.closest( ".app-navbar, #play-side, .dropdown-menu, .app-sidebar" );
+    const over = event.target.closest && event.target.closest( ".app-navbar, .play-zone, .dropdown-menu, .app-sidebar" );
     if ( over ) {
       clearTimeout( this.hideTimer );
       this.hideTimer = null;

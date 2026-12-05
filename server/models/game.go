@@ -41,6 +41,10 @@ var (
 	ErrNotHostEnd    = errors.New( "only the host can end or delete the game" )
 	ErrNotHostBots   = errors.New( "only the host can add or remove bots" )
 	ErrNoSuchBot     = errors.New( "there is no such bot at this table" )
+	ErrNoSuchSeat    = errors.New( "there is no such seat at this table" )
+	ErrSeatIsBot     = errors.New( "that seat is already played by a bot" )
+	ErrSeatIsHuman   = errors.New( "that seat is already played by a person" )
+	ErrNoHuman       = errors.New( "that seat was a bot's from the start: there is no person to give it back to" )
 )
 
 // BotUserBase is where the user ids of computer players start. Real
@@ -61,6 +65,9 @@ type Seat struct {
 	Name     string    `json:"name"`
 	Color    int       `json:"color"`
 	Bot      bool      `json:"bot,omitempty"`
+	// Human is the person a seat belongs to while an admin has handed it to a
+	// bot (UserID is then the bot's own id), so it can be handed back.
+	Human    uint64    `json:"human,omitempty"`
 	JoinedAt time.Time `json:"joined_at"`
 }
 
@@ -151,16 +158,24 @@ func ListGames( store *db.Store ) ( games []*Game , err error ) {
 
 // UpdateGame changes one game atomically. mutate returns an error to leave it
 // as it was.
+// A change that moves the rules state to a new version also records that
+// version in the game's history, in the same transaction.
 func UpdateGame( store *db.Store , game_id string , mutate func( game *Game ) error ) ( game *Game , err error ) {
-	err = store.UpdateValue( db.BucketGames , []byte( game_id ) ,
-		func() any { return &Game{} } ,
-		func( item any ) ( mutate_err error ) {
-			found := item.( *Game )
-			if mutate_err = mutate( found ); mutate_err != nil { return }
-			found.UpdatedAt = time.Now().UTC()
-			game = found
-			return
-		} )
+	err = store.Write( func( tx *db.Tx ) ( tx_err error ) {
+		found := &Game{}
+		if tx_err = tx.Get( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
+		before , had := markOf( found.State )
+		if tx_err = mutate( found ); tx_err != nil { return }
+		found.UpdatedAt = time.Now().UTC()
+		if tx_err = tx.Put( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
+		if after , has := markOf( found.State ); has && ( !had || after.Version != before.Version ) {
+			since := before.LogSeq
+			if !had { since = 0 }
+			if tx_err = recordHistory( tx , game_id , found.State , since ); tx_err != nil { return }
+		}
+		game = found
+		return
+	} )
 	if err != nil { game = nil }
 	return
 }
@@ -423,6 +438,104 @@ func DeleteGame( store *db.Store , game_id string , user_id uint64 ) ( err error
 		return
 	}
 	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
+	if err = deleteHistory( store , game_id ); err != nil { return }
 	err = DeleteChannel( store , GameChannel( game_id ) )
+	return
+}
+
+// AdminEndGame is an admin stopping a game being played, whoever hosts it.
+func AdminEndGame( store *db.Store , game_id string ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( end_err error ) {
+		if found.Status != GamePlaying {
+			end_err = ErrNotPlaying
+			return
+		}
+		current , end_err := found.Engine()
+		if end_err != nil { return }
+		engine.EndGame( current )
+		if found.State , end_err = json.Marshal( current ); end_err != nil { return }
+		found.Status = GameFinished
+		return
+	} )
+	return
+}
+
+// AdminDeleteGame is an admin removing a game in any status, with its
+// history and its chat.
+func AdminDeleteGame( store *db.Store , game_id string ) ( err error ) {
+	if _ , err = GetGame( store , game_id ); err != nil { return }
+	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
+	if err = deleteHistory( store , game_id ); err != nil { return }
+	err = DeleteChannel( store , GameChannel( game_id ) )
+	return
+}
+
+// adminMove runs change on the rules state of a game being played and keeps
+// the result, as one more version. The game is left alone when change fails.
+func adminMove( store *db.Store , game_id string , change func( found *Game , current *engine.State ) error ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( move_err error ) {
+		if found.Status != GamePlaying {
+			move_err = ErrNotPlaying
+			return
+		}
+		current , move_err := found.Engine()
+		if move_err != nil { return }
+		if move_err = change( found , current ); move_err != nil { return }
+		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		found.State , move_err = json.Marshal( current )
+		return
+	} )
+	return
+}
+
+// AdminEditGame is an admin changing a seat's cards or the bandit's place.
+func AdminEditGame( store *db.Store , game_id string , edit engine.Edit ) ( game *Game , err error ) {
+	game , err = adminMove( store , game_id , func( found *Game , current *engine.State ) error {
+		return engine.AdminEdit( current , edit )
+	} )
+	return
+}
+
+// AdminEndTurn is an admin pushing along the turn of a player who has gone
+// away.
+func AdminEndTurn( store *db.Store , game_id string , by string ) ( game *Game , err error ) {
+	game , err = adminMove( store , game_id , func( found *Game , current *engine.State ) error {
+		return engine.ForceEndTurn( current , gameRNG() , by )
+	} )
+	return
+}
+
+// AdminSeatBot hands a seat of a game being played to a bot (bot true), or
+// gives it back to the person it was taken from. The seat keeps its place and
+// color; its user id becomes the bot's own while the bot has it.
+func AdminSeatBot( store *db.Store , game_id string , seat int , bot bool , by string ) ( game *Game , err error ) {
+	game , err = adminMove( store , game_id , func( found *Game , current *engine.State ) ( seat_err error ) {
+		switch {
+		case seat < 0 || seat >= len( found.Seats ) || seat >= len( current.Players ):
+			seat_err = ErrNoSuchSeat
+			return
+		case bot && found.Seats[ seat ].Bot:
+			seat_err = ErrSeatIsBot
+			return
+		case !bot && !found.Seats[ seat ].Bot:
+			seat_err = ErrSeatIsHuman
+			return
+		case !bot && found.Seats[ seat ].Human == 0:
+			seat_err = ErrNoHuman
+			return
+		}
+		taken := &found.Seats[ seat ]
+		if bot {
+			used := map[ uint64 ]bool{}
+			for _ , other := range found.Seats { used[ other.UserID ] = true }
+			number := uint64( 1 )
+			for used[ BotUserBase + number ] { number++ }
+			taken.Human , taken.UserID , taken.Bot = taken.UserID , BotUserBase + number , true
+		} else {
+			taken.UserID , taken.Human , taken.Bot = taken.Human , 0 , false
+		}
+		seat_err = engine.SetSeatBot( current , seat , bot , taken.UserID , by )
+		return
+	} )
 	return
 }

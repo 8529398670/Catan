@@ -220,6 +220,7 @@ const App = {
       // checks is_owner.
       loading.push( this.refreshUsers() );
       loading.push( Invites.init( me ) );
+      loading.push( AdminGames.init( me ) );
       loading.push( Logs.init( me ) );
       loading.push( Jobs.init( me ) );
       loading.push( Webhooks.init( me ) );

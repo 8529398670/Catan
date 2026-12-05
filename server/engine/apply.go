@@ -81,13 +81,14 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.act( rng , seat , action )
 	}
 	if err != nil { return }
-	state.Version++
 	if state.Phase != PhaseFinished && state.Points( state.Actor , true ) >= state.Rules().WinPoints {
 		state.Phase = PhaseFinished
 		state.Winner = state.Actor
 		state.Trade = nil
 		state.log( state.Actor , "win" , map[ string ]any{ "points": state.Points( state.Actor , true ) } )
 	}
+	// After the log entries, which are stamped with the version they make.
+	state.Version++
 	return
 }
 

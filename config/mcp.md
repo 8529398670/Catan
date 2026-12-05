@@ -17,12 +17,17 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`admin_cancel_login_link_bulk`](#admin_cancel_login_link_bulk) | [`POST /api/bulk/admin/users/cancel-login-link`](api.md#post-apibulkadminuserscancel-login-link) | admin keys | Stop an account's login link working, for many at once (admin) |
 | [`admin_create_invite_link`](#admin_create_invite_link) | [`POST /api/admin/invite-links`](api.md#post-apiadmininvite-links) | admin keys | Create an invite link (admin) |
 | [`admin_create_user`](#admin_create_user) | [`POST /api/admin/users`](api.md#post-apiadminusers) | admin keys | Create an account (admin) |
+| [`admin_delete_game`](#admin_delete_game) | [`DELETE /api/admin/games/{game_id}`](api.md#delete-apiadmingamesgame_id) | admin keys | Delete any game (admin) |
 | [`admin_delete_invite_link`](#admin_delete_invite_link) | [`POST /api/admin/invite-links/{link_id}/delete`](api.md#post-apiadmininvite-linkslink_iddelete) | admin keys | Delete an invite link (admin) |
 | [`admin_delete_invite_link_bulk`](#admin_delete_invite_link_bulk) | [`POST /api/bulk/admin/invite-links/delete`](api.md#post-apibulkadmininvite-linksdelete) | admin keys | Delete an invite link, for many at once (admin) |
 | [`admin_delete_user`](#admin_delete_user) | [`POST /api/admin/users/{user_id}/delete`](api.md#post-apiadminusersuser_iddelete) | admin keys | Delete an account (admin) |
 | [`admin_delete_user_bulk`](#admin_delete_user_bulk) | [`POST /api/bulk/admin/users/delete`](api.md#post-apibulkadminusersdelete) | admin keys | Delete an account, for many at once (admin) |
+| [`admin_edit_game`](#admin_edit_game) | [`POST /api/admin/games/{game_id}/edit`](api.md#post-apiadmingamesgame_idedit) | admin keys | Change a player's cards or the bandit (admin) |
+| [`admin_end_game`](#admin_end_game) | [`POST /api/admin/games/{game_id}/end`](api.md#post-apiadmingamesgame_idend) | admin keys | End any game (admin) |
+| [`admin_end_turn`](#admin_end_turn) | [`POST /api/admin/games/{game_id}/end-turn`](api.md#post-apiadmingamesgame_idend-turn) | admin keys | Force the turn to end (admin) |
 | [`admin_get_theme_defaults`](#admin_get_theme_defaults) | [`GET /api/admin/theme-defaults`](api.md#get-apiadmintheme-defaults) | admin keys | Default themes (admin) |
 | [`admin_list_files`](#admin_list_files) | [`GET /api/admin/files`](api.md#get-apiadminfiles) | admin keys | List everyone's files (admin) |
+| [`admin_list_games`](#admin_list_games) | [`GET /api/admin/games`](api.md#get-apiadmingames) | admin keys | List every game with its progress (admin) |
 | [`admin_list_invite_links`](#admin_list_invite_links) | [`GET /api/admin/invite-links`](api.md#get-apiadmininvite-links) | admin keys | List invite links (admin) |
 | [`admin_list_user_sessions`](#admin_list_user_sessions) | [`GET /api/admin/users/{user_id}/sessions`](api.md#get-apiadminusersuser_idsessions) | admin keys | An account's signed-in devices (admin) |
 | [`admin_list_users`](#admin_list_users) | [`GET /api/admin/users`](api.md#get-apiadminusers) | admin keys | List users (admin) |
@@ -39,6 +44,8 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`admin_revoke_invite_link_bulk`](#admin_revoke_invite_link_bulk) | [`POST /api/bulk/admin/invite-links/revoke`](api.md#post-apibulkadmininvite-linksrevoke) | admin keys | Switch off an invite link, for many at once (admin) |
 | [`admin_revoke_user_session`](#admin_revoke_user_session) | [`POST /api/admin/users/{user_id}/sessions/{session_id}/revoke`](api.md#post-apiadminusersuser_idsessionssession_idrevoke) | admin keys | Sign out one of an account's devices (admin) |
 | [`admin_revoke_user_session_bulk`](#admin_revoke_user_session_bulk) | [`POST /api/bulk/admin/users/sessions/revoke`](api.md#post-apibulkadminuserssessionsrevoke) | admin keys | Sign out one of an account's devices, for many at once (admin) |
+| [`admin_rollback_game`](#admin_rollback_game) | [`POST /api/admin/games/{game_id}/rollback`](api.md#post-apiadmingamesgame_idrollback) | admin keys | Rewind a game (admin) |
+| [`admin_seat_bot`](#admin_seat_bot) | [`POST /api/admin/games/{game_id}/seats/{seat}`](api.md#post-apiadmingamesgame_idseatsseat) | admin keys | Hand a seat to a bot, or back (admin) |
 | [`admin_set_invite_link_limits`](#admin_set_invite_link_limits) | [`POST /api/admin/invite-links/{link_id}/limits`](api.md#post-apiadmininvite-linkslink_idlimits) | admin keys | Change an invite link's places and expiry (admin) |
 | [`admin_set_theme_defaults`](#admin_set_theme_defaults) | [`POST /api/admin/theme-defaults`](api.md#post-apiadmintheme-defaults) | admin keys | Replace the default themes (admin) |
 | [`admin_set_user_disabled`](#admin_set_user_disabled) | [`POST /api/admin/users/{user_id}/disabled`](api.md#post-apiadminusersuser_iddisabled) | admin keys | Disable or enable a user (admin) |
@@ -70,7 +77,9 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`files_start_upload`](#files_start_upload) | [`POST /api/files`](api.md#post-apifiles) | any key | Start uploading a file |
 | [`game_move`](#game_move) | [`POST /api/games/{game_id}/act`](api.md#post-apigamesgame_idact) | any key | Make a move |
 | [`get_game`](#get_game) | [`GET /api/games/{game_id}`](api.md#get-apigamesgame_id) | any key | Get a game |
+| [`get_game_history`](#get_game_history) | [`GET /api/games/{game_id}/history`](api.md#get-apigamesgame_idhistory) | any key | List a game's moves |
 | [`get_game_state`](#get_game_state) | [`GET /api/games/{game_id}/state`](api.md#get-apigamesgame_idstate) | any key | See a game being played |
+| [`get_game_version`](#get_game_version) | [`GET /api/games/{game_id}/history/{version}`](api.md#get-apigamesgame_idhistoryversion) | any key | See a game as it was |
 | [`join_game`](#join_game) | [`POST /api/games/{game_id}/join`](api.md#post-apigamesgame_idjoin) | any key | Join a game |
 | [`label_my_session`](#label_my_session) | [`POST /api/account/sessions/{session_id}/label`](api.md#post-apiaccountsessionssession_idlabel) | any key | Name one of your devices |
 | [`leave_game`](#leave_game) | [`POST /api/games/{game_id}/leave`](api.md#post-apigamesgame_idleave) | any key | Leave a game |
@@ -89,6 +98,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
 | [`send_message`](#send_message) | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) | any key | Send a message |
 | [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
+| [`set_game_layout`](#set_game_layout) | [`POST /api/account/layout`](api.md#post-apiaccountlayout) | any key | Save your table layout |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
@@ -185,6 +195,22 @@ Make a new account and its first login link, to hand to the person. role is admi
 | `max_uses` | integer or null | no | 0 to 1000 | Sign-ins the link allows: 1-1000, or 0 for unlimited. Default 1. |
 | `role` | string | yes | one of `admin`, `user`, `viewer` |  |
 
+## admin_delete_game
+
+Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.
+
+|  |  |
+|---|---|
+| Route | [`DELETE /api/admin/games/{game_id}`](api.md#delete-apiadmingamesgame_id) |
+| Read only | no |
+| Destructive | yes |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## admin_delete_invite_link
 
 Take an invite link off the list and stop it working. The accounts it made stay. admin_restore_invite_link undoes it for a few minutes.
@@ -253,6 +279,58 @@ Runs admin_delete_user once per item: items holds each call's arguments, shared 
 | `items[].user_id` | integer | yes | at least 1 | The account's id, from GET /api/admin/users (admin_list_users over MCP). |
 | `shared` | object | no |  | Fields every item gets, unless the item sets its own. |
 
+## admin_edit_game
+
+Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/admin/games/{game_id}/edit`](api.md#post-apiadmingamesgame_idedit) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `dev` | array of string or null | no |  | The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it. |
+| `robber` | integer or null | no | at least 0 | A board.hexes index to put the bandit on. |
+| `seat` | integer | yes | at least 0 | The seat to change: an index into the game's seats. |
+
+## admin_end_game
+
+Stops a game being played, whoever hosts it. It is kept as finished with no winner.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/admin/games/{game_id}/end`](api.md#post-apiadmingamesgame_idend) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## admin_end_turn
+
+For a player who has gone away: settles whatever the game is waiting for with the simplest allowed moves (everyone owing a discard discards, the dice are rolled, the bandit is moved, an open offer is withdrawn; in setup the placements owed are made), then ends the turn. In a game with paired turns the paired player's phase may need the same again. Recorded in the log.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/admin/games/{game_id}/end-turn`](api.md#post-apiadmingamesgame_idend-turn) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## admin_get_theme_defaults
 
 The theme list everyone without their own list sees. themes is null while the built-in ones apply.
@@ -287,6 +365,23 @@ Every account's files, a page at a time, with whose each one is (user_id, user_n
 | `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
 | `q` | string | no |  | Keep files whose name or owner contains this, in any case. |
 | `sort` | string | no | one of `name`, `user_name`, `size`, `created_at` | Field to sort the whole list by. Rows without it go last. |
+
+## admin_list_games
+
+Every game table, newest first, a page at a time: the same rows as GET /api/games, with the state version, turn, phase, the seat that has to act and when the game last changed.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/admin/games`](api.md#get-apiadmingames) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `limit` | integer | no | 1 to 1000; default `200` | Rows to return. Default 200. |
+| `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
 
 ## admin_list_invite_links
 
@@ -571,6 +666,41 @@ Runs admin_revoke_user_session once per item: items holds each call's arguments,
 | `items[].session_id` | string | yes |  | The device's id, from GET /api/account/sessions or GET /api/admin/users/{user_id}/sessions (list_my_sessions or admin_list_user_sessions over MCP). |
 | `items[].user_id` | integer | yes | at least 1 | The account's id, from GET /api/admin/users (admin_list_users over MCP). |
 | `shared` | object | no |  | Fields every item gets, unless the item sets its own. |
+
+## admin_rollback_game
+
+Make an earlier version of a game its current state. The rewind is recorded as one more version, with a log entry naming who did it, so it can itself be rewound. A finished game rewound to before its end is being played again.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/admin/games/{game_id}/rollback`](api.md#post-apiadmingamesgame_idrollback) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `version` | integer | yes | at least 0 | The version to go back to, from GET /api/games/{game_id}/history. |
+
+## admin_seat_bot
+
+In a game being played, bot true has a bot play the seat from now on (the person is remembered and sees the table as a spectator), and bot false gives it back. A seat that was a bot's from the start cannot be given back. Recorded as one more version.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/admin/games/{game_id}/seats/{seat}`](api.md#post-apiadmingamesgame_idseatsseat) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `bot` | boolean or null | yes |  | true hands the seat to a bot; false gives it back to the person it was taken from. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `seat` | integer | yes | at least 0 | The seat: an index into the game's seats. |
 
 ## admin_set_invite_link_limits
 
@@ -1165,6 +1295,22 @@ One table: its seats, status and host.
 |---|---|---|---|---|
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
+## get_game_history
+
+Every version the game's state has been, oldest first, with the log entries each one added. Read one with GET /api/games/{game_id}/history/{version}.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/games/{game_id}/history`](api.md#get-apigamesgame_idhistory) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## get_game_state
 
 Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.
@@ -1180,6 +1326,23 @@ Your view of a started game. A spectator sees everything public; a player also s
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## get_game_version
+
+Your view of the game at an earlier version, the same shape as GET /api/games/{game_id}/state. legal is what the seat could do then; nothing here can be played.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/games/{game_id}/history/{version}`](api.md#get-apigamesgame_idhistoryversion) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `version` | integer | yes | at least 0 | A version from GET /api/games/{game_id}/history. |
 
 ## join_game
 
@@ -1483,6 +1646,22 @@ An icon (from the list the account screen offers) or an emoji, on one of 12 colo
 | `emoji` | string | no |  | For kind emoji: one emoji. |
 | `icon` | string | no |  | For kind icon: a Bootstrap icon name without bi-, from the avatar list. |
 | `kind` | string | yes | one of `icon`, `emoji` |  |
+
+## set_game_layout
+
+Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back. whoami shows the current layout.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/layout`](api.md#post-apiaccountlayout) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 8 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, toolbar, hidden, each with panels and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden. null puts the default arrangement back. |
 
 ## set_shortcuts
 

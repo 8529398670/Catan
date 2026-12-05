@@ -128,6 +128,8 @@ const Api = {
   // themes it has seen and the one you use; or only the one you use. See theme.js.
   setThemes( themes , id , builtins ) { return this.post( "/api/account/themes" , { themes: themes , theme_id: id , builtins: builtins || 0 } ); },
   setTheme( id )               { return this.post( "/api/account/theme" , { theme_id: id } ); },
+  // Where the table screen's panels sit; null puts the default back. See layout.js.
+  setLayout( layout )          { return this.post( "/api/account/layout" , { layout: layout } ); },
   // The themes everyone without their own list sees; null is the built-in ones.
   themeDefaults()              { return this.request( "/api/admin/theme-defaults" ); },
   setThemeDefaults( themes , builtins ) { return this.post( "/api/admin/theme-defaults" , { themes: themes , builtins: builtins || 0 } ); },
@@ -149,12 +151,24 @@ const Api = {
   getGame( id )                { return this.request( "/api/games/" + encodeURIComponent( id ) ); },
   startGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/start" ); },
   gameState( id )              { return this.request( "/api/games/" + encodeURIComponent( id ) + "/state" ); },
+  gameHistory( id )            { return this.request( "/api/games/" + encodeURIComponent( id ) + "/history" ); },
+  gameVersion( id , version )  { return this.request( "/api/games/" + encodeURIComponent( id ) + "/history/" + encodeURIComponent( version ) ); },
   gameMove( id , move )        { return this.post( "/api/games/" + encodeURIComponent( id ) + "/act" , move ); },
   createGame( name , players , options ) { return this.post( "/api/games" , Object.assign( { name: name , max_players: players } , options || {} ) ); },
   endGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/end" , {} ); },
   deleteGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/delete" , {} ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },
+  // Admin tools for tables (admin_games.js).
+  adminGames( offset )         { return this.request( "/api/admin/games" + this.query( { offset: offset } ) ); },
+  adminEndGame( id )           { return this.post( "/api/admin/games/" + encodeURIComponent( id ) + "/end" , {} ); },
+  adminDeleteGame( id ) {
+    return this.request( "/api/admin/games/" + encodeURIComponent( id ) , { method: "DELETE" , body: { csrf_token: this.csrfToken } } );
+  },
+  adminEditGame( id , edit )   { return this.post( "/api/admin/games/" + encodeURIComponent( id ) + "/edit" , edit ); },
+  adminSeatBot( id , seat , bot ) { return this.post( "/api/admin/games/" + encodeURIComponent( id ) + "/seats/" + seat , { bot: bot } ); },
+  adminRollback( id , version ) { return this.post( "/api/admin/games/" + encodeURIComponent( id ) + "/rollback" , { version: version } ); },
+  adminEndTurn( id )           { return this.post( "/api/admin/games/" + encodeURIComponent( id ) + "/end-turn" , {} ); },
   addBot( id )                 { return this.post( "/api/games/" + encodeURIComponent( id ) + "/bots/add" ); },
   removeBot( id , userId )     { return this.post( "/api/games/" + encodeURIComponent( id ) + "/bots/remove" , { user_id: userId } ); },
   // People and avatars (avatar.js, avatar_picker.js). The picture's body is

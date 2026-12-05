@@ -5,6 +5,7 @@
 package models
 
 import (
+	json "encoding/json"
 	strings "strings"
 	time "time"
 
@@ -101,6 +102,10 @@ type User struct {
 	Themes         []Theme `json:"themes,omitempty"`
 	ThemesBuiltIns int     `json:"themes_builtins,omitempty"`
 	ThemeID        string  `json:"theme_id,omitempty"`
+	// GameLayout is where this person put the table screen's panels, one JSON
+	// object that static/js/layout.js owns. Nil: the default arrangement.
+	// See layout.go.
+	GameLayout json.RawMessage `json:"game_layout,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.
 	Avatar *Avatar `json:"avatar,omitempty"`

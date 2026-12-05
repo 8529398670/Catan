@@ -300,6 +300,32 @@
         "destructiveHint": true,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Delete any game (admin)"
+      },
+      "description": "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "admin_delete_game",
+      "route": "DELETE /api/admin/games/{game_id}",
+      "title": "Delete any game (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Delete an invite link (admin)"
       },
       "description": "Take an invite link off the list and stop it working. The accounts it made stay. admin_restore_invite_link undoes it for a few minutes.",
@@ -447,6 +473,128 @@
       "annotations": {
         "destructiveHint": false,
         "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Change a player's cards or the bandit (admin)"
+      },
+      "description": "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dev": {
+            "description": "The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once.",
+            "oneOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "hand": {
+            "description": "The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it.",
+            "oneOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 5,
+                "minItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "robber": {
+            "description": "A board.hexes index to put the bandit on.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "seat": {
+            "description": "The seat to change: an index into the game's seats.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "seat"
+        ],
+        "type": "object"
+      },
+      "name": "admin_edit_game",
+      "route": "POST /api/admin/games/{game_id}/edit",
+      "title": "Change a player's cards or the bandit (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "End any game (admin)"
+      },
+      "description": "Stops a game being played, whoever hosts it. It is kept as finished with no winner.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "admin_end_game",
+      "route": "POST /api/admin/games/{game_id}/end",
+      "title": "End any game (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Force the turn to end (admin)"
+      },
+      "description": "For a player who has gone away: settles whatever the game is waiting for with the simplest allowed moves (everyone owing a discard discards, the dice are rolled, the bandit is moved, an open offer is withdrawn; in setup the placements owed are made), then ends the turn. In a game with paired turns the paired player's phase may need the same again. Recorded in the log.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "admin_end_turn",
+      "route": "POST /api/admin/games/{game_id}/end-turn",
+      "title": "Force the turn to end (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
         "readOnlyHint": true,
         "title": "Default themes (admin)"
       },
@@ -512,6 +660,37 @@
       "name": "admin_list_files",
       "route": "GET /api/admin/files",
       "title": "List everyone's files (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List every game with its progress (admin)"
+      },
+      "description": "Every game table, newest first, a page at a time: the same rows as GET /api/games, with the state version, turn, phase, the seat that has to act and when the game last changed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "description": "Rows to return. Default 200.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Rows to skip: the next value of the previous page.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "admin_list_games",
+      "route": "GET /api/admin/games",
+      "title": "List every game with its progress (admin)"
     },
     {
       "adminOnly": true,
@@ -1163,6 +1342,78 @@
       "name": "admin_revoke_user_session_bulk",
       "route": "POST /api/bulk/admin/users/sessions/revoke",
       "title": "Sign out one of an account's devices, for many at once (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Rewind a game (admin)"
+      },
+      "description": "Make an earlier version of a game its current state. The rewind is recorded as one more version, with a log entry naming who did it, so it can itself be rewound. A finished game rewound to before its end is being played again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version to go back to, from GET /api/games/{game_id}/history.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "admin_rollback_game",
+      "route": "POST /api/admin/games/{game_id}/rollback",
+      "title": "Rewind a game (admin)"
+    },
+    {
+      "adminOnly": true,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Hand a seat to a bot, or back (admin)"
+      },
+      "description": "In a game being played, bot true has a bot play the seat from now on (the person is remembered and sees the table as a spectator), and bot false gives it back. A seat that was a bot's from the start cannot be given back. Recorded as one more version.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bot": {
+            "description": "true hands the seat to a bot; false gives it back to the person it was taken from.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "seat": {
+            "description": "The seat: an index into the game's seats.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bot",
+          "game_id",
+          "seat"
+        ],
+        "type": "object"
+      },
+      "name": "admin_seat_bot",
+      "route": "POST /api/admin/games/{game_id}/seats/{seat}",
+      "title": "Hand a seat to a bot, or back (admin)"
     },
     {
       "adminOnly": true,
@@ -2706,6 +2957,32 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "List a game's moves"
+      },
+      "description": "Every version the game's state has been, oldest first, with the log entries each one added. Read one with GET /api/games/{game_id}/history/{version}.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_game_history",
+      "route": "GET /api/games/{game_id}/history",
+      "title": "List a game's moves"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "See a game being played"
       },
       "description": "Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
@@ -2725,6 +3002,38 @@
       "name": "get_game_state",
       "route": "GET /api/games/{game_id}/state",
       "title": "See a game being played"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "See a game as it was"
+      },
+      "description": "Your view of the game at an earlier version, the same shape as GET /api/games/{game_id}/state. legal is what the seat could do then; nothing here can be played.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "version": {
+            "description": "A version from GET /api/games/{game_id}/history.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "get_game_version",
+      "route": "GET /api/games/{game_id}/history/{version}",
+      "title": "See a game as it was"
     },
     {
       "adminOnly": false,
@@ -3283,6 +3592,39 @@
       "name": "set_avatar",
       "route": "POST /api/account/avatar",
       "title": "Set your avatar"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Save your table layout"
+      },
+      "description": "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back. whoami shows the current layout.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "layout": {
+            "description": "Your table layout: one JSON object of at most 8 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, toolbar, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden. null puts the default arrangement back.",
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "layout"
+        ],
+        "type": "object"
+      },
+      "name": "set_game_layout",
+      "route": "POST /api/account/layout",
+      "title": "Save your table layout"
     },
     {
       "adminOnly": false,

@@ -932,31 +932,107 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   height: calc(100dvh - var(--play-navbar-height, var(--app-navbar-height)));
   min-height: 20rem;
 }
+/* The middle column: the board, and the bottom zone under it. */
+.play-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .board-stage {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   background: var(--board-ocean);
 }
-.play-side { background-color: var(--app-chrome); }
-.play-side .list-group-item { background: transparent; }
+/* The zones (js/layout.js): the left and right asides and the bottom strip.
+   !important: Bootstrap clears .offcanvas-lg at wide widths, also with
+   !important, which left the panel see-through over the board. */
+.play-zone { background-color: var(--app-chrome) !important; }
+.play-zone .list-group-item { background: transparent; }
+.play-zone-bottom {
+  position: relative;
+  flex: 0 0 var(--zone-height, 220px);
+  height: var(--zone-height, 220px);
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem;
+  border-top: 1px solid var(--app-border);
+}
+.play-zone-bottom[hidden] { display: none; }
+.play-zone-body { min-height: 0; }
+.play-zone-bottom .game-log { max-height: none; }
+.play-zone-bottom .chat-panel { height: 100%; min-height: 10rem; }
+.play-zone-bottom .play-stack { flex-direction: row; align-items: stretch; }
+.play-zone-bottom .play-section { flex: 1 1 0; min-width: 12rem; }
+.play-tabbed, .play-stack { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.play-zone .nav-tabs { flex-wrap: nowrap; }
+.play-zone .nav-tabs .nav-item { min-width: 0; }
+.play-zone .nav-tabs .nav-link { white-space: nowrap; padding-inline: 0.35rem; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.play-tabs-compact .nav-link:not(.active) .play-tab-label { display: none; }
+.play-tabs-compact .nav-item:has(.nav-link:not(.active)) { flex: 0 0 auto; }
+.play-tabs-compact .nav-link:not(.active) { padding-inline: 0.75rem; }
+.play-zone .tab-pane { min-width: 0; }
+.play-zone-left .chat-panel, .play-zone-right .chat-panel { height: min(60dvh, 34rem); }
+.play-section { border: 1px solid var(--app-border); border-radius: var(--bs-border-radius); background: var(--app-nested); min-width: 0; }
+.play-section-head { padding: 0.15rem 0.25rem; }
+.play-section-toggle { font-weight: 600; border: 0; }
+.play-section-body { padding: 0.5rem; border-top: 1px solid var(--app-border); }
+/* Panels that float over the board, placed in a zone, sit in the flow. */
+.play-zone .table-top, .play-zone .table-dock, .play-zone .table-trade {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  box-shadow: none;
+  pointer-events: auto;
+}
+.play-zone .table-top { flex-wrap: wrap; justify-content: flex-start; }
+.play-zone .table-dock { background: none; border: 0; padding: 0; }
+.play-panel-node { min-width: 0; }
+.play-hidden-tray, .play-layout-options select { min-width: 0; }
+.play-hidden-tray { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.4rem; border: 1px dashed var(--app-border); border-radius: var(--bs-border-radius); }
+
+/* Customizing: handles, drop targets, resize edges. */
+.play-grip { cursor: grab; color: var(--bs-secondary-color); padding: 0 0.15rem; }
+.play-move { width: auto; max-width: 8.5rem; flex: 0 0 auto; }
+.play-customizing .nav-item[draggable="true"] { cursor: grab; }
+.play-zone-head { padding-bottom: 0.25rem; border-bottom: 1px solid var(--app-border); }
+.play-zone-hint { padding: 0.5rem; text-align: center; }
+.play-resizer { display: none; position: absolute; z-index: 3; touch-action: none; background: transparent; }
+.play-resizer:hover, .play-resizer:focus-visible { background: var(--app-accent); outline: 0; }
+.play-customizing .play-resizer { display: block; }
+.play-resizer[data-edge="left"] { top: 0; bottom: 0; right: 0; width: 6px; cursor: col-resize; }
+.play-resizer[data-edge="right"] { top: 0; bottom: 0; left: 0; width: 6px; cursor: col-resize; }
+.play-resizer[data-edge="bottom"] { top: 0; left: 0; right: 0; height: 6px; cursor: row-resize; }
+.play-customizing .play-zone-empty { border: 2px dashed var(--app-border); }
+.play-customizing .play-zone-bottom.play-zone-empty { flex-basis: 4rem; height: 4rem; }
+.play-dragging [data-zone] { outline: 2px dashed var(--app-border); outline-offset: -2px; }
+.play-dragging .play-drop-over, .play-drop-over { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.play-customizing .play-tools { display: flex !important; min-width: 6rem; min-height: 2rem; outline: 1px dashed var(--app-border); }
+@media (max-width: 991.98px) {
+  .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
+}
 
 @media (min-width: 992px) {
   /* The app's own sidebar folds away here unless the menu button asked for
      it (.play-sidebar-open); the saved preference is left alone. */
   .play-mode:not(.play-sidebar-open) .app-sidebar { display: none; }
-  .play-side {
-    flex: 0 0 18rem;
+  .play-zone-left, .play-zone-right {
+    flex: 0 0 var(--zone-width, 18rem);
+    width: var(--zone-width, 18rem);
+    position: relative;
     overflow-y: auto;
     padding: 1rem 0.5rem;
-    border-left: 1px solid var(--app-border);
   }
-  .play-side-hidden .play-side { display: none; }
+  .play-zone-right { border-left: 1px solid var(--app-border); }
+  .play-zone-left { border-right: 1px solid var(--app-border); }
+  .play-side-hidden .play-zone-left, .play-side-hidden .play-zone-right { display: none; }
 }
 
 /* Auto-hide: the board takes the whole window; the bars come back on hover
-   at the top or right edge (a tap there on a touch screen), as
+   at the top, left or right edge (a tap there on a touch screen), as
    .play-bars-shown. */
 .play-mode.play-autohide .app-navbar {
   position: fixed;
@@ -970,24 +1046,25 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-mode.play-autohide .play-layout { height: 100vh; height: 100dvh; }
 .play-mode.play-autohide.play-bars-shown .app-navbar { transform: none; }
 @media (min-width: 992px) {
-  .play-mode.play-autohide .play-side {
+  .play-mode.play-autohide .play-zone-left,
+  .play-mode.play-autohide .play-zone-right {
     position: fixed;
     top: 0;
-    right: 0;
     bottom: 0;
-    width: 18rem;
     z-index: 1029;
-    transform: translateX(100%);
     transition: transform 0.2s ease;
   }
-  .play-mode.play-autohide.play-bars-shown .play-side {
+  .play-mode.play-autohide .play-zone-right { right: 0; transform: translateX(100%); }
+  .play-mode.play-autohide .play-zone-left { left: 0; transform: translateX(-100%); }
+  .play-mode.play-autohide.play-bars-shown .play-zone-left,
+  .play-mode.play-autohide.play-bars-shown .play-zone-right {
     transform: none;
     top: var(--play-navbar-height, var(--app-navbar-height));
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .play-mode.play-autohide .app-navbar,
-  .play-mode.play-autohide .play-side { transition: none; }
+  .play-mode.play-autohide .play-zone { transition: none; }
 }
 
 /* Player colors, by seat index (models.Seat.Color). Their names are
@@ -1117,7 +1194,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   border-radius: var(--bs-border-radius-lg);
   background: var(--bs-body-bg);
 }
-.play-side .chat-panel { height: min(60dvh, 34rem); }
 .chat-header {
   display: flex;
   align-items: center;
@@ -1180,9 +1256,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .avatar-picker-swatch { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; border: 2px solid var(--app-border); }
 .avatar-picker-swatch[aria-pressed="true"] { border-color: var(--app-accent); box-shadow: 0 0 0 2px var(--app-accent); }
 .min-h-0 { min-height: 0; }
-/* Three tabs in the table's side panel stay on one line. */
-.play-side .nav-tabs { flex-wrap: nowrap; }
-.play-side .nav-tabs .nav-link { white-space: nowrap; padding-inline: 0.5rem; }
 /* The open conversation in the app's own colors, not Bootstrap's blue. */
 .chat-list .list-group-item.active {
   background: var(--app-accent);
@@ -1457,6 +1530,65 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   /* An outline button would be see-through over the sea. */
   .board-stage .table-dock .btn[class*="btn-outline-"] { --bs-btn-bg: var(--app-chrome); --bs-btn-disabled-bg: var(--app-chrome); }
 }
+
+/* Replay (js/replay.js): the banner across the top of the map and the bar over
+   its bottom. The move controls are folded away while it shows. */
+.table-top-end { display: flex; align-items: center; gap: 0.5rem; }
+.replay-open-wrap { pointer-events: auto; display: inline-flex; }
+.replay-banner[hidden], .replay-bar[hidden] { display: none; }
+.play-replay .replay-open-wrap { display: none; }
+.board-stage .replay-open-wrap .btn { --bs-btn-bg: var(--app-chrome); --bs-btn-disabled-bg: var(--app-chrome); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.replay-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 0.15rem 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--app-info);
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-info-border);
+  pointer-events: none;
+}
+.play-replay .board-stage > .table-top { top: 2rem; }
+.play-replay .board-stage { --board-bottom: 8rem; --board-top: 4.5rem; }
+.replay-bar {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--app-chrome);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.replay-bar:focus { outline: 0; }
+.replay-text { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; align-items: baseline; min-width: 0; }
+.replay-count { white-space: nowrap; }
+.replay-line { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+.replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.replay-controls .btn { min-height: 40px; min-width: 40px; }
+.replay-buttons .btn { --bs-btn-bg: var(--app-chrome); --bs-btn-disabled-bg: var(--app-chrome); }
+.replay-range { flex: 1 1 10rem; min-width: 8rem; margin: 0; height: 40px; }
+@media (max-width: 767.98px) {
+  .play-replay .board-stage { --board-bottom: 11rem; }
+  .play-replay .board-stage > .table-dock { display: none; }
+  .replay-range { flex-basis: 100%; order: 3; }
+}
+/* A line of the log opens the replay at its move. */
+.game-log-line[role="button"] { cursor: pointer; }
+.game-log-line[role="button"]:hover { background: var(--app-row-even); }
+.game-log-line[role="button"]:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.game-log-line.game-log-current { background: var(--app-info); box-shadow: inset 3px 0 0 var(--app-accent); }
 
 /* Players and log in the side panel. */
 .player-turn { box-shadow: inset 3px 0 0 var(--bs-primary); }

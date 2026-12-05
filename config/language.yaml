@@ -43,6 +43,7 @@ nav:
   invite_links: "Invite links"
   all_keys: "All API keys"
   logs: "Logs"
+  admin_games: "Games"
   jobs: "Jobs"
   webhooks: "Webhooks"
   settings: "Settings"
@@ -807,6 +808,50 @@ logs:
   via_key: "(API key)"
   via_named_key: "· key {name}"
 
+# Admin tools for game tables (static/js/admin_games.js): the Games screen under
+# Admin, and the Admin block in a table's Options tab.
+admin_games:
+  heading: "Games"
+  description: "Every table, with where it has got to. End a game that is stuck, or delete one for everyone."
+  empty: "No games yet."
+  table_turn: "Turn"
+  table_last_move: "Last move"
+  not_started: "Not started"
+  # {turn} is the turn number, {phase} what the game is waiting for, {name} who has to act.
+  turn_line: "Turn {turn}: {name} ({phase})"
+  turn_finished: "Ended on turn {turn}"
+  phase_setup_settlement: "placing a settlement"
+  phase_setup_road: "placing a road"
+  phase_roll: "to roll"
+  phase_discard: "discarding"
+  phase_robber: "moving the bandit"
+  phase_steal: "choosing who to rob"
+  phase_main: "trading and building"
+  phase_road_building: "building free roads"
+  phase_finished: "finished"
+  end_button: "End"
+  end_confirm: "End {name} now? It is kept as finished, with no winner."
+  ended_toast: "Game ended."
+  delete_confirm: "Delete {name} for everyone, with its history and chat? This can't be undone."
+  play_heading: "Admin"
+  hand_to_bot: "Hand to bot"
+  give_back: "Give back"
+  handed_toast: "{name}'s seat is now played by a bot."
+  given_back_toast: "{name} has the seat back."
+  end_turn_button: "Force end turn"
+  end_turn_confirm: "Settle what {name} is holding up and end the turn? Cards owed are discarded and the dice are rolled for them."
+  end_turn_toast: "Turn ended."
+  edit_open: "Edit player..."
+  edit_heading: "Edit player"
+  edit_hint: "Leave a row empty to keep it as it is. A filled row is the whole hand, or the whole set of cards. Cards come from and go back to the bank and the deck."
+  edit_seat: "Player"
+  edit_hand: "Resource cards"
+  edit_dev: "Development cards"
+  edit_robber: "Bandit on hex number"
+  edit_button: "Save changes"
+  edit_nothing: "Nothing to change."
+  edit_toast: "Player changed."
+
 # The Jobs screen (owner only; static/js/jobs.js). A job you add can have a
 # name here, as job_<name> with dashes as underscores; one without shows its
 # own name.
@@ -1056,6 +1101,9 @@ games:
 # One game's table: the board, the players panel on the right, and the table
 # controls: back and the panel button in the top bar, the rest in the panel.
 play:
+  section:
+    view: "View"
+    game: "Game"
   heading: "Game"
   back: "All games"
   fullscreen: "Fullscreen"
@@ -1071,6 +1119,45 @@ play:
   board_placeholder: "The board will appear here."
   log_tab: "Log"
   not_found: "That game does not exist any more."
+  left_panel: "Side panel"
+  # The table layout (js/layout.js): panels, zones and presets.
+  layout:
+    title: "Layout"
+    preset: "Preset"
+    customize: "Customize"
+    done: "Done customizing"
+    reset: "Reset to preset"
+    hint: "Drag a panel to another zone, or pick a zone for it below. Drag a zone's edge to resize it."
+    custom: "Custom"
+    resize: "Resize"
+    move_to: "Move to"
+    drag: "Drag to move"
+    hide_here: "Drop here to hide a panel"
+    save_failed: "Could not save the layout."
+    tabs: "Tabs"
+    stack: "Stack"
+    zone_mode: "Show this zone's panels as"
+    empty_zone: "Drop a panel here"
+    presets:
+      classic: "Classic"
+      compact: "Compact"
+      board_focus: "Board focus"
+      two_sided: "Two sides"
+    zones:
+      left: "Left"
+      right: "Right"
+      bottom: "Bottom"
+      board: "Over the board"
+      toolbar: "Top bar"
+      hidden: "Hidden"
+    panels:
+      players: "Players"
+      chat: "Chat"
+      log: "Log"
+      options: "Options"
+      status: "Status"
+      dock: "Hand and moves"
+      trade: "Trade"
 
 # Chat: the global room, a table's chat and conversations between two people
 # (chat.js).
@@ -1107,6 +1194,29 @@ chat:
 # The game's own words. The rules engine uses neutral ids (wood, brick, ...)
 # and looks the shown name up here, so renaming a resource or piece is an
 # edit to this section and nothing else.
+# Replaying a game's moves (js/replay.js).
+replay:
+  open: "Replay"
+  open_empty: "No history recorded for this game"
+  open_hint: "Step back through the game's moves"
+  label: "Game replay"
+  banner: "Replay - move {n}"
+  move_of: "Move {n} of {total}"
+  first: "First move"
+  prev: "Previous move"
+  next: "Next move"
+  last: "Latest move"
+  play: "Play"
+  pause: "Pause"
+  scrub: "Move"
+  live: "Back to live"
+  rollback: "Roll back to here"
+  rollback_heading: "Roll back the game"
+  rollback_body: "Make the game go back to move {n}. Everything played after it stops being the current game. The rollback is recorded in the log and in the history, and it can itself be undone by rolling back to a later move."
+  rollback_confirm: "Roll back"
+  rollback_toast: "The game was rolled back to move {n}."
+  no_history: "There is no history recorded for this game."
+
 game:
   resources:
     wood: "Wood"
@@ -1239,8 +1349,11 @@ game:
   players:
     points: "{n} VP"
     cards: "{n} cards"
+    cards_one: "1 card"
     dev: "{n} development cards"
+    dev_one: "1 development card"
     knights: "{n} knights"
+    knights_one: "1 knight"
     road: "Road {n}"
     turn: "Turn"
     discarding: "Discarding"
@@ -1288,7 +1401,7 @@ game:
     heading: "Log"
     empty: "Nothing has happened yet."
     start: "The game begins. {first} goes first."
-    ended: "The host ended the game."
+    ended: "The game was ended."
     turn: "{name}'s turn."
     paired: "{name} takes a paired turn."
     roll: "{name} rolled {sum}."
@@ -1313,6 +1426,14 @@ game:
     longest_road_none: "Nobody holds the longest road now."
     largest_army: "{name} has the largest army ({knights})."
     win: "{name} wins with {points} points!"
+    # An admin stepping in. {by} is the admin; {n} is how many cards.
+    rollback: "{by} rewound the game to move {to}."
+    admin_edit_cards: "{by} changed {name}'s hand: {n} cards now."
+    admin_edit_dev: "{by} changed {name}'s development cards: {n} now."
+    admin_edit_robber: "{by} moved the bandit."
+    seat_bot: "{by} handed {name}'s seat to a bot."
+    seat_human: "{by} gave {name}'s seat back to a person."
+    admin_end_turn: "{by} ended {name}'s turn."
 
 # The avatar card on the Account screen (avatar_picker.js).
 avatar:

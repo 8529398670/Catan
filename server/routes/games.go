@@ -55,11 +55,12 @@ func gameRefusal( err error ) ( result error ) {
 		result = refuse( fiber.StatusNotFound , "no such game" )
 	case errors.Is( err , models.ErrGameFull ) , errors.Is( err , models.ErrGameStarted ) , errors.Is( err , models.ErrAlreadyInGame ):
 		result = refuse( fiber.StatusConflict , err.Error() )
-	case errors.Is( err , models.ErrNotInGame ) , errors.Is( err , models.ErrTooFewPlayers ) , errors.Is( err , models.ErrNoSuchBot ):
+	case errors.Is( err , models.ErrNotInGame ) , errors.Is( err , models.ErrTooFewPlayers ) , errors.Is( err , models.ErrNoSuchBot ) , errors.Is( err , models.ErrNoSuchSeat ):
 		result = refuse( fiber.StatusBadRequest , err.Error() )
 	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ) , errors.Is( err , models.ErrNotHostBots ):
 		result = refuse( fiber.StatusForbidden , err.Error() )
-	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrNotFinished ) , engine.IsRule( err ):
+	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrNotFinished ) , errors.Is( err , models.ErrSeatIsBot ) ,
+		errors.Is( err , models.ErrSeatIsHuman ) , errors.Is( err , models.ErrNoHuman ) , engine.IsRule( err ):
 		result = refuse( fiber.StatusConflict , err.Error() )
 	default:
 		result = err

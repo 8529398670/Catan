@@ -32,6 +32,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		BodyType: "application/octet-stream",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.uploadAvatar , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/layout" , apidoc.Op{
+		Summary: "Save your table layout",
+		Description: "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setMyLayout , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/login-link" , apidoc.Op{
 		Summary: "A login link for yourself",
 		Description: "A link that signs your own account in on a browser or another device. An API key may ask only if your account let it, from a browser session (POST /api/keys/{key_id}/sign-in); its link works once, for at most 15 minutes.",
@@ -183,6 +189,55 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Feature: "files",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.restoreAnyFile , handlers.featureGuards()[ "files" ] , handlers.Guard.RequireAdmin , handlers.Guard.RequireSession )
+	apidoc.Mount( app , "GET" , "/api/admin/games" , apidoc.Op{
+		Summary: "List every game with its progress",
+		Description: "Every game table, newest first, a page at a time: the same rows as GET /api/games, with the state version, turn, phase, the seat that has to act and when the game last changed.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.adminListGames , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "DELETE" , "/api/admin/games/{game_id}" , apidoc.Op{
+		Summary: "Delete any game",
+		Description: "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.adminDeleteGame , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/edit" , apidoc.Op{
+		Summary: "Change a player's cards or the bandit",
+		Description: "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.adminEditGame , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/end" , apidoc.Op{
+		Summary: "End any game",
+		Description: "Stops a game being played, whoever hosts it. It is kept as finished with no winner.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.adminEndGame , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/end-turn" , apidoc.Op{
+		Summary: "Force the turn to end",
+		Description: "For a player who has gone away: settles whatever the game is waiting for with the simplest allowed moves (everyone owing a discard discards, the dice are rolled, the bandit is moved, an open offer is withdrawn; in setup the placements owed are made), then ends the turn. In a game with paired turns the paired player's phase may need the same again. Recorded in the log.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.adminEndTurn , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/rollback" , apidoc.Op{
+		Summary: "Rewind a game",
+		Description: "Make an earlier version of a game its current state. The rewind is recorded as one more version, with a log entry naming who did it, so it can itself be rewound. A finished game rewound to before its end is being played again.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.rollbackGame , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/seats/{seat}" , apidoc.Op{
+		Summary: "Hand a seat to a bot, or back",
+		Description: "In a game being played, bot true has a bot play the seat from now on (the person is remembered and sees the table as a spectator), and bot false gives it back. A seat that was a bot's from the start cannot be given back. Recorded as one more version.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.adminSeatBot , handlers.Guard.RequireAdmin )
 	apidoc.Mount( app , "GET" , "/api/admin/invite-links" , apidoc.Op{
 		Summary: "List invite links",
 		Description: "Group invite links, a page at a time: label, places used and left, expiry, and whether each still works. The links themselves are never shown again after creation. next is the offset of the following page, or null on the last one.",
@@ -753,6 +808,18 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.endGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/history" , apidoc.Op{
+		Summary: "List a game's moves",
+		Description: "Every version the game's state has been, oldest first, with the log entries each one added. Read one with GET /api/games/{game_id}/history/{version}.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.gameHistory , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/history/{version}" , apidoc.Op{
+		Summary: "See a game as it was",
+		Description: "Your view of the game at an earlier version, the same shape as GET /api/games/{game_id}/state. legal is what the seat could do then; nothing here can be played.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.gameVersion , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/join" , apidoc.Op{
 		Summary: "Join a game",
 		Description: "Takes a free seat in a game that has not started.",
@@ -1321,6 +1388,13 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Make a new account and its first login link, to hand to the person. role is admin, user or viewer (reads only). account_expires_at, when given, is when the account stops working. Answers with user_id and the link. Answers with login_url (open it to sign in; it works once unless max_uses says otherwise), expires_at and max_uses. Any older link the account could still use stops working; its signed-in devices stay signed in. Revoking or deleting this API key voids the link while it is unused, and signs out every device it signed in.",
 		AdminOnly: true,
 	} , withLoginLinkURL ) )
+	server.Register( mcp.ForRoute( "DELETE /api/admin/games/{game_id}" , handlers.adminDeleteGame , mcp.Tool{
+		Name: "admin_delete_game",
+		Title: "Delete any game (admin)",
+		Description: "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+		Destructive: true,
+		AdminOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/invite-links/{link_id}/delete" , handlers.deleteInviteLink , mcp.Tool{
 		Name: "admin_delete_invite_link",
 		Title: "Delete an invite link (admin)",
@@ -1351,6 +1425,24 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Destructive: true,
 		AdminOnly: true,
 	} ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/edit" , handlers.adminEditGame , mcp.Tool{
+		Name: "admin_edit_game",
+		Title: "Change a player's cards or the bandit (admin)",
+		Description: "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+		AdminOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/end" , handlers.adminEndGame , mcp.Tool{
+		Name: "admin_end_game",
+		Title: "End any game (admin)",
+		Description: "Stops a game being played, whoever hosts it. It is kept as finished with no winner.",
+		AdminOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/end-turn" , handlers.adminEndTurn , mcp.Tool{
+		Name: "admin_end_turn",
+		Title: "Force the turn to end (admin)",
+		Description: "For a player who has gone away: settles whatever the game is waiting for with the simplest allowed moves (everyone owing a discard discards, the dice are rolled, the bandit is moved, an open offer is withdrawn; in setup the placements owed are made), then ends the turn. In a game with paired turns the paired player's phase may need the same again. Recorded in the log.",
+		AdminOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/admin/theme-defaults" , handlers.getThemeDefaults , mcp.Tool{
 		Name: "admin_get_theme_defaults",
 		Title: "Default themes (admin)",
@@ -1365,6 +1457,13 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		ReadOnly: true,
 		AdminOnly: true,
 		Enabled: handlers.filesOn,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/admin/games" , handlers.adminListGames , mcp.Tool{
+		Name: "admin_list_games",
+		Title: "List every game with its progress (admin)",
+		Description: "Every game table, newest first, a page at a time: the same rows as GET /api/games, with the state version, turn, phase, the seat that has to act and when the game last changed.",
+		ReadOnly: true,
+		AdminOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/admin/invite-links" , handlers.listInviteLinks , mcp.Tool{
 		Name: "admin_list_invite_links",
@@ -1481,6 +1580,18 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Destructive: true,
 		AdminOnly: true,
 	} ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/rollback" , handlers.rollbackGame , mcp.Tool{
+		Name: "admin_rollback_game",
+		Title: "Rewind a game (admin)",
+		Description: "Make an earlier version of a game its current state. The rewind is recorded as one more version, with a log entry naming who did it, so it can itself be rewound. A finished game rewound to before its end is being played again.",
+		AdminOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/seats/{seat}" , handlers.adminSeatBot , mcp.Tool{
+		Name: "admin_seat_bot",
+		Title: "Hand a seat to a bot, or back (admin)",
+		Description: "In a game being played, bot true has a bot play the seat from now on (the person is remembered and sees the table as a spectator), and bot false gives it back. A seat that was a bot's from the start cannot be given back. Recorded as one more version.",
+		AdminOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/invite-links/{link_id}/limits" , handlers.setInviteLinkLimits , mcp.Tool{
 		Name: "admin_set_invite_link_limits",
 		Title: "Change an invite link's places and expiry (admin)",
@@ -1671,10 +1782,22 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "One table: its seats, status and host.",
 		ReadOnly: true,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/history" , handlers.gameHistory , mcp.Tool{
+		Name: "get_game_history",
+		Title: "List a game's moves",
+		Description: "Every version the game's state has been, oldest first, with the log entries each one added. Read one with GET /api/games/{game_id}/history/{version}.",
+		ReadOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/state" , handlers.gameState , mcp.Tool{
 		Name: "get_game_state",
 		Title: "See a game being played",
 		Description: "Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/history/{version}" , handlers.gameVersion , mcp.Tool{
+		Name: "get_game_version",
+		Title: "See a game as it was",
+		Description: "Your view of the game at an earlier version, the same shape as GET /api/games/{game_id}/state. legal is what the seat could do then; nothing here can be played.",
 		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/join" , handlers.joinGame , mcp.Tool{
@@ -1777,6 +1900,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_avatar",
 		Title: "Set your avatar",
 		Description: "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/layout" , handlers.setMyLayout , mcp.Tool{
+		Name: "set_game_layout",
+		Title: "Save your table layout",
+		Description: "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back. whoami shows the current layout.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",

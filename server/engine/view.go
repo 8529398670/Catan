@@ -108,16 +108,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		}
 		view.Players = append( view.Players , row )
 	}
-	view.Log = make( []LogEntry , 0 , len( state.Log ) )
-	for _ , entry := range state.Log {
-		shown := entry
-		shown.Only = nil
-		shown.Private = nil
-		for _ , allowed := range entry.Only {
-			if allowed == seat { shown.Private = entry.Private }
-		}
-		view.Log = append( view.Log , shown )
-	}
+	view.Log = LogFor( state.Log , seat )
 	if seat >= 0 && seat < len( state.Players ) { view.Legal = state.legal( seat ) }
 	return
 }
@@ -161,6 +152,22 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			legal.Cities = state.citySpots( seat )
 			legal.CanCity = len( legal.Cities ) > 0 && player.Hand.Has( CostCity )
 		}
+	}
+	return
+}
+
+// LogFor is entries as seat may see them: private parts only where seat is
+// one of the entry's Only.
+func LogFor( entries []LogEntry , seat int ) ( shown []LogEntry ) {
+	shown = make( []LogEntry , 0 , len( entries ) )
+	for _ , entry := range entries {
+		visible := entry
+		visible.Only = nil
+		visible.Private = nil
+		for _ , allowed := range entry.Only {
+			if allowed == seat { visible.Private = entry.Private }
+		}
+		shown = append( shown , visible )
 	}
 	return
 }
