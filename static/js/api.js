@@ -147,7 +147,12 @@ const Api = {
   // Game tables (games.js, play.js).
   listGames( offset )          { return this.request( "/api/games" + this.query( { offset: offset } ) ); },
   getGame( id )                { return this.request( "/api/games/" + encodeURIComponent( id ) ); },
-  createGame( name , players ) { return this.post( "/api/games" , { name: name , max_players: players } ); },
+  startGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/start" ); },
+  gameState( id )              { return this.request( "/api/games/" + encodeURIComponent( id ) + "/state" ); },
+  gameMove( id , move )        { return this.post( "/api/games/" + encodeURIComponent( id ) + "/act" , move ); },
+  createGame( name , players , options ) { return this.post( "/api/games" , Object.assign( { name: name , max_players: players } , options || {} ) ); },
+  endGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/end" , {} ); },
+  deleteGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/delete" , {} ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },
   // People and avatars (avatar.js, avatar_picker.js). The picture's body is

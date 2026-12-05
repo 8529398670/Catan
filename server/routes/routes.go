@@ -177,9 +177,10 @@ func ( handlers *Handlers ) Register( app *fiber.App ) {
 	// link to (api_docs_md.go).
 	app.Get( "/docs/*" , handlers.ShowDocsPage )
 	// One game's table (/games/<id>): index.html, whose play screen reads the
-	// id from the path (static/js/play.js). /games itself is a declared screen.
+	// id from the path (static/js/play.js). /games itself is the lobby screen,
+	// which this pattern also matches with an empty id.
 	app.Get( "/games/*" , func( c fiber.Ctx ) ( err error ) {
-		if id := c.Params( "*" ); id == "" || strings.Contains( id , "/" ) {
+		if id := c.Params( "*" ); strings.Contains( id , "/" ) {
 			err = handlers.Static.NotFound( c )
 			return
 		}

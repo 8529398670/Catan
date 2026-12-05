@@ -1,0 +1,191 @@
+package engine
+
+// Where pieces may go, and the two awards.
+
+// settlementSpot is whether seat may put a settlement on vertex: empty, no
+// building on a neighboring corner, and (after setup) touching their road.
+func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( result bool ) {
+	board := &state.Board
+	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 { return }
+	connected := false
+	for _ , edge_index := range board.Vertices[ vertex ].Edges {
+		edge := board.Edges[ edge_index ]
+		if board.Vertices[ edge.other( vertex ) ].Owner >= 0 { return }
+		if edge.Owner == seat { connected = true }
+	}
+	result = setup || connected
+	return
+}
+
+// roadSpot is whether seat may put a road on edge: empty, and joined to
+// their building, or to their road through a corner no rival holds. During
+// setup it must touch the settlement just placed.
+func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) ( result bool ) {
+	board := &state.Board
+	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 { return }
+	edge := board.Edges[ edge_index ]
+	if setup_vertex >= 0 {
+		result = edge.A == setup_vertex || edge.B == setup_vertex
+		return
+	}
+	for _ , end := range []int{ edge.A , edge.B } {
+		vertex := board.Vertices[ end ]
+		if vertex.Owner == seat {
+			result = true
+			return
+		}
+		if vertex.Owner >= 0 { continue }
+		for _ , next := range vertex.Edges {
+			if next != edge_index && board.Edges[ next ].Owner == seat {
+				result = true
+				return
+			}
+		}
+	}
+	return
+}
+
+// citySpot is a settlement of seat's own.
+func ( state *State ) citySpot( seat int , vertex int ) ( result bool ) {
+	board := &state.Board
+	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City
+	return
+}
+
+func ( state *State ) settlementSpots( seat int , setup bool ) ( spots []int ) {
+	spots = []int{}
+	for i := range state.Board.Vertices {
+		if state.settlementSpot( seat , i , setup ) { spots = append( spots , i ) }
+	}
+	return
+}
+
+func ( state *State ) roadSpots( seat int , setup_vertex int ) ( spots []int ) {
+	spots = []int{}
+	for i := range state.Board.Edges {
+		if state.roadSpot( seat , i , setup_vertex ) { spots = append( spots , i ) }
+	}
+	return
+}
+
+func ( state *State ) citySpots( seat int ) ( spots []int ) {
+	spots = []int{}
+	for i := range state.Board.Vertices {
+		if state.citySpot( seat , i ) { spots = append( spots , i ) }
+	}
+	return
+}
+
+// roadLength is seat's longest unbroken road: a trail that uses each road
+// once and does not pass through a corner a rival has built on.
+func ( state *State ) roadLength( seat int ) ( best int ) {
+	board := &state.Board
+	used := make( []bool , len( board.Edges ) )
+	var walk func( vertex int , start bool ) int
+	walk = func( vertex int , start bool ) ( longest int ) {
+		owner := board.Vertices[ vertex ].Owner
+		if !start && owner >= 0 && owner != seat { return }
+		for _ , edge_index := range board.Vertices[ vertex ].Edges {
+			edge := board.Edges[ edge_index ]
+			if edge.Owner != seat || used[ edge_index ] { continue }
+			used[ edge_index ] = true
+			if length := 1 + walk( edge.other( vertex ) , false ); length > longest { longest = length }
+			used[ edge_index ] = false
+		}
+		return
+	}
+	for vertex := range board.Vertices {
+		if length := walk( vertex , true ); length > best { best = length }
+	}
+	return
+}
+
+// updateLongestRoad measures every road and moves the award: the holder
+// keeps it on a tie; a holder who is passed or broken loses it to a single
+// longest road of 5 or more, or to nobody when that is tied.
+func ( state *State ) updateLongestRoad() {
+	most := 0
+	for seat := range state.Players {
+		length := state.roadLength( seat )
+		state.Players[ seat ].RoadLength = length
+		if length > most { most = length }
+	}
+	holder := state.LongestRoad
+	if holder >= 0 && state.Players[ holder ].RoadLength == most && most >= LongestMin { return }
+	leaders := []int{}
+	for seat , player := range state.Players {
+		if player.RoadLength == most { leaders = append( leaders , seat ) }
+	}
+	next := -1
+	if most >= LongestMin && len( leaders ) == 1 { next = leaders[ 0 ] }
+	if next != holder {
+		state.LongestRoad = next
+		state.log( next , "longest_road" , map[ string ]any{ "length": most , "from": holder } )
+	}
+}
+
+// updateLargestArmy gives the award to whoever has played 3 or more knights
+// and more than the holder.
+func ( state *State ) updateLargestArmy( seat int ) {
+	knights := state.Players[ seat ].Knights
+	if knights < ArmyMin || state.LargestArmy == seat { return }
+	if state.LargestArmy >= 0 && state.Players[ state.LargestArmy ].Knights >= knights { return }
+	from := state.LargestArmy
+	state.LargestArmy = seat
+	state.log( seat , "largest_army" , map[ string ]any{ "knights": knights , "from": from } )
+}
+
+// victims is who the actor may rob on hex: a rival with a building there and
+// a card in hand.
+func ( state *State ) victims( hex int ) ( seats []int ) {
+	seats = []int{}
+	seen := map[ int ]bool{}
+	for _ , vertex_index := range state.Board.Hexes[ hex ].Vertices {
+		owner := state.Board.Vertices[ vertex_index ].Owner
+		if owner < 0 || owner == state.Actor || seen[ owner ] || state.Spared( owner ) { continue }
+		seen[ owner ] = true
+		if state.Players[ owner ].Hand.Total() > 0 { seats = append( seats , owner ) }
+	}
+	return
+}
+
+// robberSpots is where the actor may move the bandit: any other hex, but
+// with a friendly robber not one touching a spared player, unless that
+// leaves nowhere.
+func ( state *State ) robberSpots() ( hexes []int ) {
+	hexes = []int{}
+	all := []int{}
+	for i , hex := range state.Board.Hexes {
+		if i == state.Board.Robber { continue }
+		all = append( all , i )
+		spared := false
+		for _ , vertex_index := range hex.Vertices {
+			owner := state.Board.Vertices[ vertex_index ].Owner
+			if owner >= 0 && state.Spared( owner ) { spared = true }
+		}
+		if !spared { hexes = append( hexes , i ) }
+	}
+	if len( hexes ) == 0 { hexes = all }
+	return
+}
+
+func ( state *State ) robberSpot( hex int ) ( result bool ) {
+	for _ , spot := range state.robberSpots() {
+		if spot == hex { result = true }
+	}
+	return
+}
+
+// playable is the development card kinds seat may play right now.
+func ( state *State ) playable( seat int ) ( kinds []string ) {
+	kinds = []string{}
+	if seat != state.Actor || state.DevPlayed { return }
+	if state.Phase != PhaseMain && !( state.Phase == PhaseRoll && !state.Paired ) { return }
+	seen := map[ string ]bool{}
+	for _ , card := range state.Players[ seat ].Dev {
+		if card.Kind == VictoryPoint || card.Turn >= state.TurnNo || seen[ card.Kind ] { continue }
+		seen[ card.Kind ] = true
+		kinds = append( kinds , card.Kind )
+	}
+	return
+}

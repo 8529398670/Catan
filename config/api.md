@@ -4182,8 +4182,13 @@ Text, as `image/png`.
 | POST | [`/api/games`](#post-apigames) | Create a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/stream`](#get-apigamesstream) | Game changes as they happen | browser session only, anyone signed in |
 | GET | [`/api/games/{game_id}`](#get-apigamesgame_id) | Get a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/act`](#post-apigamesgame_idact) | Make a move | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/delete`](#post-apigamesgame_iddelete) | Delete a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/end`](#post-apigamesgame_idend) | End a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/start`](#post-apigamesgame_idstart) | Start a game | browser session or API key, anyone signed in |
+| GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
 
 ### GET /api/games
 
@@ -4228,9 +4233,14 @@ Opens a lobby with you in the first seat.
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
+| `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
+| `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
+| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
+| `win_points` | integer | no | 8 to 15; default `10` | Points that win, 8-15. Default 10. |
 
 **Reply 201**: Success
 
@@ -4268,6 +4278,208 @@ One table: its seats, status and host.
 | Name | In | Type | Required | Limits | Description |
 |---|---|---|---|---|---|
 | `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/act
+
+Make a move
+
+One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_move`](mcp.md#game_move) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. |
+| `card` | string | no | one of `knight`, `road_building`, `year_of_plenty`, `monopoly` | play_card: which card. |
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `edge` | integer | no | at least 0 | build_road: a board.edges index. |
+| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give. |
+| `hex` | integer | no | at least 0 | move_robber: a board.hexes index. |
+| `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card monopoly or year_of_plenty: a resource. |
+| `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
+| `target` | integer | no | at least 0 | steal: the seat to rob. accept_trade: the seat whose answer you take. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn` | The move. |
+| `vertex` | integer | no | at least 0 | build_settlement, build_city: a board.vertices index. |
+| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `view` | object | yes |  | The game as you may see it: the board, every player's public counts, your own hand and cards, the log, and under legal what you may do now (spots are indexes into board.vertices, board.edges and board.hexes). Resource counts are arrays in the order of resources. |
+| `view.actor` | integer | yes |  |  |
+| `view.bank` | array of integer | yes |  |  |
+| `view.board` | object | yes |  |  |
+| `view.board.edges` | array of object | yes |  |  |
+| `view.board.edges[].a` | integer | yes |  |  |
+| `view.board.edges[].b` | integer | yes |  |  |
+| `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.harbors` | array of object | yes |  |  |
+| `view.board.harbors[].edge` | integer | yes |  |  |
+| `view.board.harbors[].resource` | integer | yes |  |  |
+| `view.board.harbors[].x` | number | yes |  |  |
+| `view.board.harbors[].y` | number | yes |  |  |
+| `view.board.hexes` | array of object | yes |  |  |
+| `view.board.hexes[].number` | integer | yes |  |  |
+| `view.board.hexes[].terrain` | string | yes |  |  |
+| `view.board.hexes[].vertices` | array of integer | yes |  |  |
+| `view.board.hexes[].x` | integer | yes |  |  |
+| `view.board.hexes[].y` | integer | yes |  |  |
+| `view.board.robber` | integer | yes |  |  |
+| `view.board.vertices` | array of object | yes |  |  |
+| `view.board.vertices[].city` | boolean | yes |  |  |
+| `view.board.vertices[].edges` | array of integer | yes |  |  |
+| `view.board.vertices[].harbor` | integer | yes |  |  |
+| `view.board.vertices[].hexes` | array of integer | yes |  |  |
+| `view.board.vertices[].owner` | integer | yes |  |  |
+| `view.board.vertices[].x` | integer | yes |  |  |
+| `view.board.vertices[].y` | integer | yes |  |  |
+| `view.deck_count` | integer | yes |  |  |
+| `view.dice` | array of integer | yes |  |  |
+| `view.free_roads` | integer | yes |  |  |
+| `view.largest_army` | integer | yes |  |  |
+| `view.legal` | object or null | no |  |  |
+| `view.legal.can_bank_trade` | boolean | yes |  |  |
+| `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_city` | boolean | yes |  |  |
+| `view.legal.can_end` | boolean | yes |  |  |
+| `view.legal.can_offer` | boolean | yes |  |  |
+| `view.legal.can_respond` | boolean | yes |  |  |
+| `view.legal.can_road` | boolean | yes |  |  |
+| `view.legal.can_roll` | boolean | yes |  |  |
+| `view.legal.can_settlement` | boolean | yes |  |  |
+| `view.legal.cities` | array of integer | yes |  |  |
+| `view.legal.discard` | integer | yes |  |  |
+| `view.legal.playable` | array of string | yes |  |  |
+| `view.legal.rates` | array of integer | yes |  |  |
+| `view.legal.roads` | array of integer | yes |  |  |
+| `view.legal.robber` | array of integer | yes |  |  |
+| `view.legal.settlements` | array of integer | yes |  |  |
+| `view.legal.steal` | array of integer | yes |  |  |
+| `view.log` | array of object | yes |  |  |
+| `view.log[].args` | object | no |  |  |
+| `view.log[].kind` | string | yes |  |  |
+| `view.log[].n` | integer | yes |  |  |
+| `view.log[].only` | array of integer | no |  |  |
+| `view.log[].private` | object | no |  |  |
+| `view.log[].seat` | integer | yes |  |  |
+| `view.longest_road` | integer | yes |  |  |
+| `view.options` | object | yes |  |  |
+| `view.options.board` | string | yes |  |  |
+| `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.friendly_robber` | boolean | yes |  |  |
+| `view.options.paired` | boolean | yes |  |  |
+| `view.options.win_points` | integer | yes |  |  |
+| `view.paired` | boolean | yes |  |  |
+| `view.phase` | string | yes |  |  |
+| `view.players` | array of object | yes |  |  |
+| `view.players[].cards` | integer | yes |  |  |
+| `view.players[].cities` | integer | yes |  |  |
+| `view.players[].color` | integer | yes |  |  |
+| `view.players[].dev` | array of object | no |  |  |
+| `view.players[].dev[].kind` | string | yes |  |  |
+| `view.players[].dev[].turn` | integer | yes |  |  |
+| `view.players[].dev_count` | integer | yes |  |  |
+| `view.players[].discard` | integer | yes |  |  |
+| `view.players[].hand` | array of integer or null | no |  |  |
+| `view.players[].knights` | integer | yes |  |  |
+| `view.players[].name` | string | yes |  |  |
+| `view.players[].points` | integer | yes |  |  |
+| `view.players[].road_length` | integer | yes |  |  |
+| `view.players[].roads` | integer | yes |  |  |
+| `view.players[].seat` | integer | yes |  |  |
+| `view.players[].settlements` | integer | yes |  |  |
+| `view.players[].user_id` | integer | yes |  |  |
+| `view.resources` | array of string | yes |  |  |
+| `view.rolled` | boolean | yes |  |  |
+| `view.trade` | object or null | yes |  |  |
+| `view.trade.from` | integer | yes |  |  |
+| `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.id` | integer | yes |  |  |
+| `view.trade.responses` | array of object | yes |  |  |
+| `view.trade.responses[].answer` | string | yes |  |  |
+| `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.want` | array of integer | yes |  |  |
+| `view.turn` | integer | yes |  |  |
+| `view.turn_no` | integer | yes |  |  |
+| `view.version` | integer | yes |  |  |
+| `view.winner` | integer | yes |  |  |
+| `view.you` | integer | yes |  |  |
+
+### POST /api/games/{game_id}/delete
+
+Delete a game
+
+The host removes a finished game, and its chat, for everyone.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`delete_game`](mcp.md#delete_game) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `ok` | boolean | yes |  |  |
+
+### POST /api/games/{game_id}/end
+
+End a game
+
+The host stops a game being played. It is kept as finished with no winner.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`end_game`](mcp.md#end_game) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 
 **Reply 200**: Success
 
@@ -4335,6 +4547,161 @@ Gives up your seat in a game that has not started. The last player leaving remov
 |---|---|---|---|---|
 | `deleted` | boolean | yes |  | True when you were the last player, which removes the game. |
 | `ok` | boolean | yes |  |  |
+
+### POST /api/games/{game_id}/start
+
+Start a game
+
+The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`start_game`](mcp.md#start_game) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### GET /api/games/{game_id}/state
+
+See a game being played
+
+Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`get_game_state`](mcp.md#get_game_state) |
+| Errors | 400, 401, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `view` | object | yes |  | The game as you may see it: the board, every player's public counts, your own hand and cards, the log, and under legal what you may do now (spots are indexes into board.vertices, board.edges and board.hexes). Resource counts are arrays in the order of resources. |
+| `view.actor` | integer | yes |  |  |
+| `view.bank` | array of integer | yes |  |  |
+| `view.board` | object | yes |  |  |
+| `view.board.edges` | array of object | yes |  |  |
+| `view.board.edges[].a` | integer | yes |  |  |
+| `view.board.edges[].b` | integer | yes |  |  |
+| `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.harbors` | array of object | yes |  |  |
+| `view.board.harbors[].edge` | integer | yes |  |  |
+| `view.board.harbors[].resource` | integer | yes |  |  |
+| `view.board.harbors[].x` | number | yes |  |  |
+| `view.board.harbors[].y` | number | yes |  |  |
+| `view.board.hexes` | array of object | yes |  |  |
+| `view.board.hexes[].number` | integer | yes |  |  |
+| `view.board.hexes[].terrain` | string | yes |  |  |
+| `view.board.hexes[].vertices` | array of integer | yes |  |  |
+| `view.board.hexes[].x` | integer | yes |  |  |
+| `view.board.hexes[].y` | integer | yes |  |  |
+| `view.board.robber` | integer | yes |  |  |
+| `view.board.vertices` | array of object | yes |  |  |
+| `view.board.vertices[].city` | boolean | yes |  |  |
+| `view.board.vertices[].edges` | array of integer | yes |  |  |
+| `view.board.vertices[].harbor` | integer | yes |  |  |
+| `view.board.vertices[].hexes` | array of integer | yes |  |  |
+| `view.board.vertices[].owner` | integer | yes |  |  |
+| `view.board.vertices[].x` | integer | yes |  |  |
+| `view.board.vertices[].y` | integer | yes |  |  |
+| `view.deck_count` | integer | yes |  |  |
+| `view.dice` | array of integer | yes |  |  |
+| `view.free_roads` | integer | yes |  |  |
+| `view.largest_army` | integer | yes |  |  |
+| `view.legal` | object or null | no |  |  |
+| `view.legal.can_bank_trade` | boolean | yes |  |  |
+| `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_city` | boolean | yes |  |  |
+| `view.legal.can_end` | boolean | yes |  |  |
+| `view.legal.can_offer` | boolean | yes |  |  |
+| `view.legal.can_respond` | boolean | yes |  |  |
+| `view.legal.can_road` | boolean | yes |  |  |
+| `view.legal.can_roll` | boolean | yes |  |  |
+| `view.legal.can_settlement` | boolean | yes |  |  |
+| `view.legal.cities` | array of integer | yes |  |  |
+| `view.legal.discard` | integer | yes |  |  |
+| `view.legal.playable` | array of string | yes |  |  |
+| `view.legal.rates` | array of integer | yes |  |  |
+| `view.legal.roads` | array of integer | yes |  |  |
+| `view.legal.robber` | array of integer | yes |  |  |
+| `view.legal.settlements` | array of integer | yes |  |  |
+| `view.legal.steal` | array of integer | yes |  |  |
+| `view.log` | array of object | yes |  |  |
+| `view.log[].args` | object | no |  |  |
+| `view.log[].kind` | string | yes |  |  |
+| `view.log[].n` | integer | yes |  |  |
+| `view.log[].only` | array of integer | no |  |  |
+| `view.log[].private` | object | no |  |  |
+| `view.log[].seat` | integer | yes |  |  |
+| `view.longest_road` | integer | yes |  |  |
+| `view.options` | object | yes |  |  |
+| `view.options.board` | string | yes |  |  |
+| `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.friendly_robber` | boolean | yes |  |  |
+| `view.options.paired` | boolean | yes |  |  |
+| `view.options.win_points` | integer | yes |  |  |
+| `view.paired` | boolean | yes |  |  |
+| `view.phase` | string | yes |  |  |
+| `view.players` | array of object | yes |  |  |
+| `view.players[].cards` | integer | yes |  |  |
+| `view.players[].cities` | integer | yes |  |  |
+| `view.players[].color` | integer | yes |  |  |
+| `view.players[].dev` | array of object | no |  |  |
+| `view.players[].dev[].kind` | string | yes |  |  |
+| `view.players[].dev[].turn` | integer | yes |  |  |
+| `view.players[].dev_count` | integer | yes |  |  |
+| `view.players[].discard` | integer | yes |  |  |
+| `view.players[].hand` | array of integer or null | no |  |  |
+| `view.players[].knights` | integer | yes |  |  |
+| `view.players[].name` | string | yes |  |  |
+| `view.players[].points` | integer | yes |  |  |
+| `view.players[].road_length` | integer | yes |  |  |
+| `view.players[].roads` | integer | yes |  |  |
+| `view.players[].seat` | integer | yes |  |  |
+| `view.players[].settlements` | integer | yes |  |  |
+| `view.players[].user_id` | integer | yes |  |  |
+| `view.resources` | array of string | yes |  |  |
+| `view.rolled` | boolean | yes |  |  |
+| `view.trade` | object or null | yes |  |  |
+| `view.trade.from` | integer | yes |  |  |
+| `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.id` | integer | yes |  |  |
+| `view.trade.responses` | array of object | yes |  |  |
+| `view.trade.responses[].answer` | string | yes |  |  |
+| `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.want` | array of integer | yes |  |  |
+| `view.turn` | integer | yes |  |  |
+| `view.turn_no` | integer | yes |  |  |
+| `view.version` | integer | yes |  |  |
+| `view.winner` | integer | yes |  |  |
+| `view.you` | integer | yes |  |  |
 
 ## Schemas
 
@@ -4422,6 +4789,12 @@ The shapes the routes above refer to by name.
 | `id` | string | yes |  |  |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), win_points, discard_limit, friendly_robber, paired. |
+| `options.board` | string | yes |  |  |
+| `options.discard_limit` | integer | yes |  |  |
+| `options.friendly_robber` | boolean | yes |  |  |
+| `options.paired` | boolean | yes |  |  |
+| `options.win_points` | integer | yes |  |  |
 | `seats` | array of object | yes |  |  |
 | `seats[].color` | integer | yes |  |  |
 | `seats[].joined_at` | string (date-time) | yes |  |  |

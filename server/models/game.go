@@ -3,6 +3,7 @@ package models
 import (
 	json "encoding/json"
 	errors "errors"
+	rand "math/rand/v2"
 	sort "sort"
 	strings "strings"
 	time "time"
@@ -10,6 +11,7 @@ import (
 
 	db "settlers/server/db"
 	encryption "settlers/server/encryption"
+	engine "settlers/server/engine"
 )
 
 // Game status values. A game is created in the lobby, where players take
@@ -31,6 +33,11 @@ var (
 	ErrGameStarted   = errors.New( "this game has already started" )
 	ErrNotInGame     = errors.New( "you are not seated in this game" )
 	ErrAlreadyInGame = errors.New( "you are already seated in this game" )
+	ErrNotHost       = errors.New( "only the host can start the game" )
+	ErrTooFewPlayers = errors.New( "a game needs at least 2 players" )
+	ErrNotPlaying    = errors.New( "this game is not being played" )
+	ErrNotFinished   = errors.New( "only a finished game can be deleted" )
+	ErrNotHostEnd    = errors.New( "only the host can end or delete the game" )
 )
 
 // Seat is one player at the table. Color is a seat index into the palette
@@ -50,6 +57,7 @@ type Game struct {
 	MaxPlayers int             `json:"max_players"`
 	Status     string          `json:"status"`
 	Seats      []Seat          `json:"seats"`
+	Options    engine.Options  `json:"options"`
 	State      json.RawMessage `json:"state,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
@@ -82,7 +90,8 @@ func ( game *Game ) freeColor() ( color int ) {
 }
 
 // CreateGame opens a lobby with its host in the first seat.
-func CreateGame( store *db.Store , name string , max_players int , host_id uint64 , host_name string ) ( game *Game , err error ) {
+// Options are normalized for max_players; a zero Options is the defaults.
+func CreateGame( store *db.Store , name string , max_players int , options engine.Options , host_id uint64 , host_name string ) ( game *Game , err error ) {
 	if ValidGameName( name ) == false {
 		err = ErrBadGameName
 		return
@@ -93,6 +102,7 @@ func CreateGame( store *db.Store , name string , max_players int , host_id uint6
 		Name:       strings.TrimSpace( name ),
 		HostID:     host_id,
 		MaxPlayers: max_players,
+		Options:    options.Normalize( max_players ),
 		Status:     GameLobby,
 		Seats:      []Seat{ { UserID: host_id , Name: host_name , Color: 0 , JoinedAt: now } },
 		CreatedAt:  now,
@@ -180,5 +190,122 @@ func LeaveGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 		// The table's chat goes with it.
 		if deleted { err = DeleteChannel( store , GameChannel( game_id ) ) }
 	}
+	return
+}
+
+// gameRNG is a fresh generator for one move, seeded from the system's secure
+// source, so dice and shuffles cannot be predicted from earlier ones.
+func gameRNG() ( rng *rand.Rand ) {
+	var seed [ 32 ]byte
+	copy( seed[ : ] , encryption.GenerateRandomBytes( 32 ) )
+	rng = rand.New( rand.NewChaCha8( seed ) )
+	return
+}
+
+// Rules is the game's options, with defaults for a game made before options
+// existed.
+func ( game *Game ) Rules() ( options engine.Options ) {
+	options = game.Options.Normalize( game.MaxPlayers )
+	return
+}
+
+// Engine is the rules state of a game that has started.
+func ( game *Game ) Engine() ( state *engine.State , err error ) {
+	if len( game.State ) == 0 {
+		err = ErrNotPlaying
+		return
+	}
+	state = &engine.State{}
+	if err = json.Unmarshal( game.State , state ); err != nil { state = nil }
+	return
+}
+
+// StartGame is the host dealing the board for the players seated now.
+func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( start_err error ) {
+		switch {
+		case found.Status != GameLobby:
+			start_err = ErrGameStarted
+			return
+		case found.HostID != user_id:
+			start_err = ErrNotHost
+			return
+		case len( found.Seats ) < GameMinPlayers:
+			start_err = ErrTooFewPlayers
+			return
+		}
+		seats := make( []engine.SeatInfo , 0 , len( found.Seats ) )
+		for _ , seat := range found.Seats {
+			seats = append( seats , engine.SeatInfo{ UserID: seat.UserID , Name: seat.Name , Color: seat.Color } )
+		}
+		state := engine.New( gameRNG() , seats , found.Rules() )
+		if found.State , start_err = json.Marshal( state ); start_err != nil { return }
+		found.Status = GamePlaying
+		return
+	} )
+	return
+}
+
+// PlayGame makes one move for user_id. A move the rules refuse is an
+// *engine.RuleError and changes nothing.
+func PlayGame( store *db.Store , game_id string , user_id uint64 , action engine.Action ) ( game *Game , state *engine.State , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( play_err error ) {
+		if found.Status != GamePlaying {
+			play_err = ErrNotPlaying
+			return
+		}
+		current , play_err := found.Engine()
+		if play_err != nil { return }
+		seat := current.SeatOf( user_id )
+		if seat < 0 {
+			play_err = ErrNotInGame
+			return
+		}
+		if play_err = engine.Apply( current , gameRNG() , seat , action ); play_err != nil { return }
+		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		if found.State , play_err = json.Marshal( current ); play_err != nil { return }
+		state = current
+		return
+	} )
+	if err != nil { state = nil }
+	return
+}
+
+// EndGame is the host stopping a game being played. It is kept, finished
+// with no winner, so the board can still be looked at.
+func EndGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game , err error ) {
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( end_err error ) {
+		switch {
+		case found.HostID != user_id:
+			end_err = ErrNotHostEnd
+			return
+		case found.Status != GamePlaying:
+			end_err = ErrNotPlaying
+			return
+		}
+		current , end_err := found.Engine()
+		if end_err != nil { return }
+		engine.EndGame( current )
+		if found.State , end_err = json.Marshal( current ); end_err != nil { return }
+		found.Status = GameFinished
+		return
+	} )
+	return
+}
+
+// DeleteGame is the host removing a finished game, and its chat.
+func DeleteGame( store *db.Store , game_id string , user_id uint64 ) ( err error ) {
+	game , err := GetGame( store , game_id )
+	if err != nil { return }
+	switch {
+	case game.HostID != user_id:
+		err = ErrNotHostEnd
+		return
+	case game.Status != GameFinished:
+		err = ErrNotFinished
+		return
+	}
+	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
+	err = DeleteChannel( store , GameChannel( game_id ) )
 	return
 }

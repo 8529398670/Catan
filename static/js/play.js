@@ -1,9 +1,10 @@
 // One game's table, at /games/<id>. The board fills the window under the
 // navbar; the back link and the "..." panel button sit in the navbar
 // (#play-bar), and everything else in the tabbed panel on the right
-// (#play-side: Players, Options; an offcanvas below lg). The rules engine and the board drawing arrive in pass 2 and render
-// into #board-stage; this file owns loading the game, keeping it current from
-// the games stream (games.js sends "game-changed"), the panel, auto-hide and
+// (#play-side: Players, Chat, Log, Options; an offcanvas below lg). The game
+// itself (the map, your hand, your moves) is js/table.js, inside
+// #board-stage; this file owns loading the game, keeping it current from the
+// games stream (games.js sends "game-changed"), the panel, auto-hide and
 // fullscreen.
 //
 // While the screen shows, <html> carries:
@@ -24,6 +25,7 @@ const Play = {
 
   init( me ) {
     this.me = me;
+    Table.init( me );
     const root = document.documentElement;
     root.classList.toggle( "play-side-hidden" , this.stored( this.sideKey ) );
     const fullscreen = Boolean( document.fullscreenEnabled );
@@ -34,6 +36,10 @@ const Play = {
     Dom.get( "play-panel-toggle" ).addEventListener( "click" , () => this.toggleSide() );
     Dom.get( "play-autohide" ).addEventListener( "click" , () => this.setAutohide( !root.classList.contains( "play-autohide" ) ) );
     Dom.get( "play-leave" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.leave() ) );
+    Dom.get( "play-end" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.end() ) );
+    Dom.get( "play-delete" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , async () => {
+      if ( await Games.remove( this.game ) ) Nav.go( "/games" );
+    } ) );
     // A touch screen has no hover: a tap along the top edge brings the bars
     // back, a tap anywhere else on the board sends them away.
     Dom.get( "board-stage" ).addEventListener( "pointerdown" , ( event ) => this.showBars( event.clientY <= this.touchEdge ) );
@@ -45,7 +51,10 @@ const Play = {
       const on = Nav.current() === "play";
       this.setMode( on );
       if ( on ) this.load();
-      else this.chat.close();
+      else {
+        this.chat.close();
+        Table.close();
+      }
     } );
     // The table's own chat, in the panel's Chat tab. The dot says there is
     // something new while another tab is showing.
@@ -117,13 +126,24 @@ const Play = {
     const title = I18n.get( "nav.page_title" );
     if ( title !== "" ) document.title = title.replace( "{screen}" , this.game.name ).replace( "{app}" , I18n.get( "app.title" ) );
     this.renderSeats();
+    Table.show( this.game );
     const channel = "game:" + this.game.id;
     if ( this.chat.channel !== channel ) this.chat.open( channel , this.game.name );
     const seated = this.game.seats.some( ( seat ) => seat.user_id === this.me.id );
     Dom.show( Dom.get( "play-leave" ) , this.game.status === "lobby" && seated );
+    const host = this.game.host_id === this.me.id;
+    Dom.show( Dom.get( "play-end" ) , host && this.game.status === "playing" );
+    Dom.show( Dom.get( "play-delete" ) , host && this.game.status === "finished" );
+    Dom.text( Dom.get( "play-settings" ) , Games.summary( this.game ) );
   },
 
+  // The lobby's seats. Once the game is dealt, Table draws the players with
+  // their points and cards instead.
   renderSeats() {
+    if ( this.game.status !== "lobby" ) {
+      if ( Table.view ) Table.renderPlayers();
+      return;
+    }
     const list = Dom.get( "play-seats" );
     Dom.swap( list , ...this.game.seats.map( ( seat ) => {
       const children = [
@@ -140,6 +160,19 @@ const Play = {
       }
       return Dom.el( "li" , { class: "list-group-item d-flex flex-wrap align-items-center gap-2" , attrs: { "data-key": "seat-" + seat.user_id } , children: children } );
     } ) );
+  },
+
+  // The host stops the game for everyone, after asking. It cannot be undone.
+  async end() {
+    if ( !( await Dom.confirm( I18n.get( "game.end.confirm" ) ) ) ) return;
+    try {
+      await Api.endGame( this.game.id );
+    } catch ( error ) {
+      App.showError( error.message );
+      return;
+    }
+    Dom.toast( I18n.get( "game.end.ended_toast" ) , "ok" );
+    await this.load();
   },
 
   // Gives up the seat and goes back to the lobby; undo takes it again.

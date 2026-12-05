@@ -1956,6 +1956,26 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "board": {
+            "description": "Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats.",
+            "enum": [
+              "standard",
+              "large",
+              "huge"
+            ],
+            "type": "string"
+          },
+          "discard_limit": {
+            "default": 7,
+            "description": "Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7.",
+            "maximum": 12,
+            "minimum": 7,
+            "type": "integer"
+          },
+          "friendly_robber": {
+            "description": "When true the bandit cannot be put next to, or rob, a player with 2 points or fewer.",
+            "type": "boolean"
+          },
           "max_players": {
             "default": 4,
             "description": "Seats at the table, 2-6. Default 4.",
@@ -1968,6 +1988,20 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+          },
+          "paired": {
+            "description": "5-6 player games: give the player three seats on an action phase after each turn. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "win_points": {
+            "default": 10,
+            "description": "Points that win, 8-15. Default 10.",
+            "maximum": 15,
+            "minimum": 8,
+            "type": "integer"
           }
         },
         "required": [
@@ -2015,6 +2049,32 @@
       "name": "create_my_login_link",
       "route": "POST /api/account/login-link",
       "title": "A login link for yourself"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete a game"
+      },
+      "description": "The host removes a finished game, and its chat, for everyone.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "delete_game",
+      "route": "POST /api/games/{game_id}/delete",
+      "title": "Delete a game"
     },
     {
       "adminOnly": false,
@@ -2086,6 +2146,32 @@
       "name": "edit_message",
       "route": "POST /api/chat/{channel}/messages/{seq}/edit",
       "title": "Edit a message"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "End a game"
+      },
+      "description": "The host stops a game being played. It is kept as finished with no winner.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "end_game",
+      "route": "POST /api/games/{game_id}/end",
+      "title": "End a game"
     },
     {
       "adminOnly": false,
@@ -2440,6 +2526,133 @@
       "annotations": {
         "destructiveHint": false,
         "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Make a move"
+      },
+      "description": "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "respond_trade: your answer to the open offer.",
+            "enum": [
+              "accept",
+              "decline",
+              "counter"
+            ],
+            "type": "string"
+          },
+          "card": {
+            "description": "play_card: which card.",
+            "enum": [
+              "knight",
+              "road_building",
+              "year_of_plenty",
+              "monopoly"
+            ],
+            "type": "string"
+          },
+          "edge": {
+            "description": "build_road: a board.edges index.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "give": {
+            "description": "discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          },
+          "hex": {
+            "description": "move_robber: a board.hexes index.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "resource": {
+            "description": "play_card monopoly or year_of_plenty: a resource.",
+            "enum": [
+              "wood",
+              "brick",
+              "wool",
+              "grain",
+              "ore"
+            ],
+            "type": "string"
+          },
+          "resource2": {
+            "description": "play_card year_of_plenty: the second resource.",
+            "enum": [
+              "wood",
+              "brick",
+              "wool",
+              "grain",
+              "ore"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "description": "steal: the seat to rob. accept_trade: the seat whose answer you take.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "description": "The move.",
+            "enum": [
+              "roll",
+              "build_road",
+              "build_settlement",
+              "build_city",
+              "buy_card",
+              "play_card",
+              "discard",
+              "move_robber",
+              "steal",
+              "bank_trade",
+              "offer_trade",
+              "respond_trade",
+              "accept_trade",
+              "cancel_trade",
+              "end_turn"
+            ],
+            "type": "string"
+          },
+          "vertex": {
+            "description": "build_settlement, build_city: a board.vertices index.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "want": {
+            "description": "bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "name": "game_move",
+      "route": "POST /api/games/{game_id}/act",
+      "title": "Make a move"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
         "readOnlyHint": true,
         "title": "Get a game"
       },
@@ -2460,6 +2673,32 @@
       "name": "get_game",
       "route": "GET /api/games/{game_id}",
       "title": "Get a game"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "See a game being played"
+      },
+      "description": "Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_game_state",
+      "route": "GET /api/games/{game_id}/state",
+      "title": "See a game being played"
     },
     {
       "adminOnly": false,
@@ -3255,6 +3494,32 @@
       "name": "set_themes",
       "route": "POST /api/account/themes",
       "title": "Replace your own themes"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Start a game"
+      },
+      "description": "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "start_game",
+      "route": "POST /api/games/{game_id}/start",
+      "title": "Start a game"
     },
     {
       "adminOnly": false,

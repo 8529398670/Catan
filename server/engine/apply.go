@@ -1,0 +1,667 @@
+package engine
+
+import (
+	errors "errors"
+	strconv "strconv"
+	rand "math/rand/v2"
+)
+
+// RuleError is an action the rules do not allow. Its text is shown to the
+// player as it is.
+type RuleError struct{ Message string }
+
+func ( e *RuleError ) Error() ( text string ) { text = e.Message; return }
+
+func refuse( message string ) ( err error ) {
+	err = &RuleError{ Message: message }
+	return
+}
+
+// IsRule reports whether err is a refused action rather than a fault.
+func IsRule( err error ) ( result bool ) {
+	var rule *RuleError
+	result = errors.As( err , &rule )
+	return
+}
+
+// Action types.
+const (
+	ActRoll            = "roll"
+	ActBuildRoad       = "build_road"
+	ActBuildSettlement = "build_settlement"
+	ActBuildCity       = "build_city"
+	ActBuyCard         = "buy_card"
+	ActPlayCard        = "play_card"
+	ActDiscard         = "discard"
+	ActMoveRobber      = "move_robber"
+	ActSteal           = "steal"
+	ActBankTrade       = "bank_trade"
+	ActOfferTrade      = "offer_trade"
+	ActRespondTrade    = "respond_trade"
+	ActAcceptTrade     = "accept_trade"
+	ActCancelTrade     = "cancel_trade"
+	ActEndTurn         = "end_turn"
+)
+
+// Action is one move. Only the fields its Type needs are read.
+type Action struct {
+	Type      string `json:"type"`
+	Vertex    int    `json:"vertex"`
+	Edge      int    `json:"edge"`
+	Hex       int    `json:"hex"`
+	Target    int    `json:"target"`
+	Card      string `json:"card"`
+	Resource  string `json:"resource"`
+	Resource2 string `json:"resource2"`
+	Give      Res    `json:"give"`
+	Want      Res    `json:"want"`
+	Answer    string `json:"answer"`
+}
+
+// Apply makes one move for seat. On a refusal the state is left as it was.
+func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err error ) {
+	if seat < 0 || seat >= len( state.Players ) {
+		err = refuse( "you are not playing in this game" )
+		return
+	}
+	if state.Phase == PhaseFinished {
+		err = refuse( "the game is over" )
+		return
+	}
+	switch action.Type {
+	case ActDiscard:
+		err = state.discard( seat , action.Give )
+	case ActRespondTrade:
+		err = state.respondTrade( seat , action )
+	default:
+		if seat != state.Actor {
+			err = refuse( "it is not your turn" )
+			return
+		}
+		err = state.act( rng , seat , action )
+	}
+	if err != nil { return }
+	state.Version++
+	if state.Phase != PhaseFinished && state.Points( state.Actor , true ) >= state.Rules().WinPoints {
+		state.Phase = PhaseFinished
+		state.Winner = state.Actor
+		state.Trade = nil
+		state.log( state.Actor , "win" , map[ string ]any{ "points": state.Points( state.Actor , true ) } )
+	}
+	return
+}
+
+func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err error ) {
+	switch action.Type {
+	case ActRoll:
+		err = state.roll( rng , seat )
+	case ActBuildRoad:
+		err = state.buildRoad( seat , action.Edge )
+	case ActBuildSettlement:
+		err = state.buildSettlement( seat , action.Vertex )
+	case ActBuildCity:
+		err = state.buildCity( seat , action.Vertex )
+	case ActBuyCard:
+		err = state.buyCard( seat )
+	case ActPlayCard:
+		err = state.playCard( seat , action )
+	case ActMoveRobber:
+		err = state.moveRobber( rng , seat , action.Hex )
+	case ActSteal:
+		err = state.steal( rng , seat , action.Target )
+	case ActBankTrade:
+		err = state.bankTrade( seat , action.Give , action.Want )
+	case ActOfferTrade:
+		err = state.offerTrade( seat , action.Give , action.Want )
+	case ActAcceptTrade:
+		err = state.acceptTrade( seat , action.Target )
+	case ActCancelTrade:
+		err = state.cancelTrade( seat )
+	case ActEndTurn:
+		err = state.endTurn( seat )
+	default:
+		err = refuse( "unknown action" )
+	}
+	return
+}
+
+// mainPhase refuses unless the actor is free to trade and build.
+func ( state *State ) mainPhase() ( err error ) {
+	if state.Phase != PhaseMain { err = refuse( "you cannot do that now" ) }
+	return
+}
+
+func ( state *State ) pay( seat int , cost Res ) ( err error ) {
+	player := &state.Players[ seat ]
+	if !player.Hand.Has( cost ) {
+		err = refuse( "you do not have the resources for that" )
+		return
+	}
+	player.Hand = player.Hand.Minus( cost )
+	state.Bank = state.Bank.Plus( cost )
+	return
+}
+
+func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
+	if state.Phase != PhaseRoll {
+		err = refuse( "you cannot roll now" )
+		return
+	}
+	state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 }
+	state.Rolled = true
+	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
+	state.log( seat , "roll" , map[ string ]any{ "dice": state.Dice , "sum": sum } )
+	if sum != 7 {
+		state.produce( sum )
+		state.Phase = PhaseMain
+		return
+	}
+	waiting := false
+	for i := range state.Players {
+		player := &state.Players[ i ]
+		if total := player.Hand.Total(); total > state.Rules().DiscardLimit {
+			player.Discard = total / 2
+			waiting = true
+		}
+	}
+	state.Resume = PhaseMain
+	state.Phase = PhaseRobber
+	if waiting { state.Phase = PhaseDiscard }
+	return
+}
+
+// produce pays out a roll. When the bank is short of a resource and more
+// than one player is owed it, nobody gets any of it; a lone player gets what
+// is left.
+func ( state *State ) produce( sum int ) {
+	owed := make( []Res , len( state.Players ) )
+	for hex_index , hex := range state.Board.Hexes {
+		if hex.Number != sum || hex_index == state.Board.Robber { continue }
+		resource , produces := terrainResource[ hex.Terrain ]
+		if !produces { continue }
+		for _ , vertex_index := range hex.Vertices {
+			vertex := state.Board.Vertices[ vertex_index ]
+			if vertex.Owner < 0 { continue }
+			amount := 1
+			if vertex.City { amount = 2 }
+			owed[ vertex.Owner ][ resource ] += amount
+		}
+	}
+	for resource := 0; resource < NumResources; resource++ {
+		total , takers := 0 , 0
+		for _ , res := range owed {
+			if res[ resource ] > 0 {
+				total += res[ resource ]
+				takers++
+			}
+		}
+		if total <= state.Bank[ resource ] { continue }
+		if takers > 1 {
+			for seat := range owed { owed[ seat ][ resource ] = 0 }
+			state.log( -1 , "bank_short" , map[ string ]any{ "resource": ResourceNames[ resource ] } )
+			continue
+		}
+		for seat := range owed {
+			if owed[ seat ][ resource ] > 0 { owed[ seat ][ resource ] = state.Bank[ resource ] }
+		}
+	}
+	gains := map[ string ]any{}
+	for seat , res := range owed {
+		if res.Total() == 0 { continue }
+		state.Players[ seat ].Hand = state.Players[ seat ].Hand.Plus( res )
+		state.Bank = state.Bank.Minus( res )
+		gains[ strconv.Itoa( seat ) ] = res
+	}
+	if len( gains ) > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": gains } ) }
+}
+
+func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
+	player := &state.Players[ seat ]
+	if player.Roads == 0 {
+		err = refuse( "you have no roads left" )
+		return
+	}
+	switch state.Phase {
+	case PhaseSetupRoad:
+		if !state.roadSpot( seat , edge , state.SetupVertex ) {
+			err = refuse( "the road must join the settlement you just placed" )
+			return
+		}
+	case PhaseRoadBuilding:
+		if !state.roadSpot( seat , edge , -1 ) {
+			err = refuse( "you cannot build a road there" )
+			return
+		}
+	case PhaseMain:
+		if !state.roadSpot( seat , edge , -1 ) {
+			err = refuse( "you cannot build a road there" )
+			return
+		}
+		if err = state.pay( seat , CostRoad ); err != nil { return }
+	default:
+		err = refuse( "you cannot build now" )
+		return
+	}
+	state.Board.Edges[ edge ].Owner = seat
+	player.Roads--
+	state.log( seat , "build_road" , map[ string ]any{ "edge": edge } )
+	state.updateLongestRoad()
+	switch state.Phase {
+	case PhaseSetupRoad:
+		state.nextSetup()
+	case PhaseRoadBuilding:
+		state.FreeRoads--
+		if state.FreeRoads <= 0 || player.Roads == 0 || len( state.roadSpots( seat , -1 ) ) == 0 {
+			state.FreeRoads = 0
+			state.Phase = state.Resume
+		}
+	}
+	return
+}
+
+func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
+	player := &state.Players[ seat ]
+	if player.Settlements == 0 {
+		err = refuse( "you have no settlements left" )
+		return
+	}
+	setup := state.Phase == PhaseSetupSettlement
+	if !setup {
+		if err = state.mainPhase(); err != nil { return }
+	}
+	if !state.settlementSpot( seat , vertex , setup ) {
+		err = refuse( "you cannot build a settlement there" )
+		return
+	}
+	if !setup {
+		if err = state.pay( seat , CostSettlement ); err != nil { return }
+	}
+	state.Board.Vertices[ vertex ].Owner = seat
+	player.Settlements--
+	state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
+	if setup {
+		state.SetupVertex = vertex
+		state.Phase = PhaseSetupRoad
+		if state.SetupIndex >= len( state.Players ) {
+			got := Res{}
+			for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
+				if resource , produces := terrainResource[ state.Board.Hexes[ hex_index ].Terrain ]; produces && state.Bank[ resource ] > got[ resource ] {
+					got[ resource ]++
+				}
+			}
+			player.Hand = player.Hand.Plus( got )
+			state.Bank = state.Bank.Minus( got )
+			if got.Total() > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": map[ string ]any{ strconv.Itoa( seat ): got } } ) }
+		}
+		return
+	}
+	state.updateLongestRoad()
+	return
+}
+
+// nextSetup hands the setup to the next seat, or starts the first turn.
+func ( state *State ) nextSetup() {
+	state.SetupIndex++
+	state.SetupVertex = -1
+	if state.SetupIndex < len( state.SetupOrder ) {
+		state.Actor = state.SetupOrder[ state.SetupIndex ]
+		state.Phase = PhaseSetupSettlement
+		return
+	}
+	state.Turn = state.First
+	state.Actor = state.First
+	state.TurnNo = 1
+	state.Phase = PhaseRoll
+	state.log( state.Turn , "turn" , map[ string ]any{ "turn": state.TurnNo } )
+}
+
+func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
+	if err = state.mainPhase(); err != nil { return }
+	player := &state.Players[ seat ]
+	if player.Cities == 0 {
+		err = refuse( "you have no cities left" )
+		return
+	}
+	if !state.citySpot( seat , vertex ) {
+		err = refuse( "a city must replace one of your settlements" )
+		return
+	}
+	if err = state.pay( seat , CostCity ); err != nil { return }
+	state.Board.Vertices[ vertex ].City = true
+	player.Cities--
+	player.Settlements++
+	state.log( seat , "build_city" , map[ string ]any{ "vertex": vertex } )
+	return
+}
+
+func ( state *State ) buyCard( seat int ) ( err error ) {
+	if err = state.mainPhase(); err != nil { return }
+	if len( state.Deck ) == 0 {
+		err = refuse( "there are no development cards left" )
+		return
+	}
+	if err = state.pay( seat , CostCard ); err != nil { return }
+	kind := state.Deck[ 0 ]
+	state.Deck = state.Deck[ 1: ]
+	player := &state.Players[ seat ]
+	player.Dev = append( player.Dev , DevCard{ Kind: kind , Turn: state.TurnNo } )
+	entry := state.log( seat , "buy_card" , nil )
+	entry.Private = map[ string ]any{ "card": kind }
+	entry.Only = []int{ seat }
+	return
+}
+
+func ( state *State ) playCard( seat int , action Action ) ( err error ) {
+	allowed := false
+	for _ , kind := range state.playable( seat ) {
+		if kind == action.Card { allowed = true }
+	}
+	if !allowed {
+		err = refuse( "you cannot play that card now" )
+		return
+	}
+	player := &state.Players[ seat ]
+	args := map[ string ]any{ "card": action.Card }
+	switch action.Card {
+	case Knight:
+	case RoadBuilding:
+		if player.Roads == 0 || len( state.roadSpots( seat , -1 ) ) == 0 {
+			err = refuse( "you have nowhere to build a road" )
+			return
+		}
+	case YearOfPlenty:
+		first , second := Resource( action.Resource ) , Resource( action.Resource2 )
+		if first < 0 || second < 0 {
+			err = refuse( "choose two resources" )
+			return
+		}
+		got := one( first , 1 ).Plus( one( second , 1 ) )
+		if !state.Bank.Has( got ) {
+			err = refuse( "the bank does not have those resources" )
+			return
+		}
+		player.Hand = player.Hand.Plus( got )
+		state.Bank = state.Bank.Minus( got )
+		args[ "got" ] = got
+	case Monopoly:
+		resource := Resource( action.Resource )
+		if resource < 0 {
+			err = refuse( "choose a resource" )
+			return
+		}
+		taken := 0
+		for other := range state.Players {
+			if other == seat { continue }
+			taken += state.Players[ other ].Hand[ resource ]
+			state.Players[ other ].Hand[ resource ] = 0
+		}
+		player.Hand[ resource ] += taken
+		args[ "resource" ] = action.Resource
+		args[ "taken" ] = taken
+	default:
+		err = refuse( "you cannot play that card now" )
+		return
+	}
+	for i , card := range player.Dev {
+		if card.Kind == action.Card && card.Turn < state.TurnNo {
+			player.Dev = append( player.Dev[ :i ] , player.Dev[ i + 1: ]... )
+			break
+		}
+	}
+	state.DevPlayed = true
+	state.log( seat , "play_card" , args )
+	switch action.Card {
+	case Knight:
+		player.Knights++
+		state.updateLargestArmy( seat )
+		state.Resume = state.Phase
+		state.Phase = PhaseRobber
+	case RoadBuilding:
+		state.Resume = state.Phase
+		state.FreeRoads = 2
+		if player.Roads < 2 { state.FreeRoads = player.Roads }
+		state.Phase = PhaseRoadBuilding
+	}
+	return
+}
+
+func ( state *State ) discard( seat int , give Res ) ( err error ) {
+	player := &state.Players[ seat ]
+	if state.Phase != PhaseDiscard || player.Discard == 0 {
+		err = refuse( "you have nothing to discard" )
+		return
+	}
+	if !give.valid() || give.Total() != player.Discard || !player.Hand.Has( give ) {
+		err = refuse( "discard exactly the number of cards asked" )
+		return
+	}
+	player.Hand = player.Hand.Minus( give )
+	state.Bank = state.Bank.Plus( give )
+	state.log( seat , "discard" , map[ string ]any{ "count": player.Discard } )
+	player.Discard = 0
+	for _ , other := range state.Players {
+		if other.Discard > 0 { return }
+	}
+	state.Phase = PhaseRobber
+	return
+}
+
+func ( state *State ) moveRobber( rng *rand.Rand , seat int , hex int ) ( err error ) {
+	if state.Phase != PhaseRobber {
+		err = refuse( "you cannot move the bandit now" )
+		return
+	}
+	if hex < 0 || hex >= len( state.Board.Hexes ) || hex == state.Board.Robber {
+		err = refuse( "move the bandit to a different hex" )
+		return
+	}
+	if !state.robberSpot( hex ) {
+		err = refuse( "the friendly bandit cannot go next to a player with 2 points or fewer" )
+		return
+	}
+	state.Board.Robber = hex
+	state.log( seat , "move_robber" , map[ string ]any{ "hex": hex } )
+	victims := state.victims( hex )
+	switch len( victims ) {
+	case 0:
+		state.Phase = state.Resume
+	case 1:
+		state.Phase = PhaseSteal
+		err = state.steal( rng , seat , victims[ 0 ] )
+	default:
+		state.StealFrom = victims
+		state.Phase = PhaseSteal
+	}
+	return
+}
+
+func ( state *State ) steal( rng *rand.Rand , seat int , target int ) ( err error ) {
+	if state.Phase != PhaseSteal {
+		err = refuse( "there is nobody to rob now" )
+		return
+	}
+	allowed := false
+	for _ , victim := range state.victims( state.Board.Robber ) {
+		if victim == target { allowed = true }
+	}
+	if !allowed {
+		err = refuse( "you cannot rob that player" )
+		return
+	}
+	hand := &state.Players[ target ].Hand
+	pick := rng.IntN( hand.Total() )
+	resource := 0
+	for resource = 0; resource < NumResources; resource++ {
+		if pick < hand[ resource ] { break }
+		pick -= hand[ resource ]
+	}
+	hand[ resource ]--
+	state.Players[ seat ].Hand[ resource ]++
+	entry := state.log( seat , "steal" , map[ string ]any{ "target": target } )
+	entry.Private = map[ string ]any{ "resource": ResourceNames[ resource ] }
+	entry.Only = []int{ seat , target }
+	state.StealFrom = nil
+	state.Phase = state.Resume
+	return
+}
+
+func ( state *State ) bankTrade( seat int , give Res , want Res ) ( err error ) {
+	if err = state.mainPhase(); err != nil { return }
+	if !give.valid() || !want.valid() || want.Total() == 0 {
+		err = refuse( "choose what to trade" )
+		return
+	}
+	rates := state.Rates( seat )
+	credit := 0
+	for i := range give {
+		if give[ i ] > 0 && want[ i ] > 0 {
+			err = refuse( "you cannot trade a resource for itself" )
+			return
+		}
+		if give[ i ] % rates[ i ] != 0 {
+			err = refuse( "give the bank whole sets at your rate" )
+			return
+		}
+		credit += give[ i ] / rates[ i ]
+	}
+	if credit != want.Total() {
+		err = refuse( "what you give does not match what you ask for" )
+		return
+	}
+	if !state.Bank.Has( want ) {
+		err = refuse( "the bank does not have that" )
+		return
+	}
+	if err = state.pay( seat , give ); err != nil { return }
+	state.Bank = state.Bank.Minus( want )
+	state.Players[ seat ].Hand = state.Players[ seat ].Hand.Plus( want )
+	state.log( seat , "bank_trade" , map[ string ]any{ "give": give , "want": want } )
+	return
+}
+
+func ( state *State ) offerTrade( seat int , give Res , want Res ) ( err error ) {
+	if err = state.mainPhase(); err != nil { return }
+	if state.Paired {
+		err = refuse( "you cannot trade with players on a paired turn" )
+		return
+	}
+	if err = checkTerms( give , want ); err != nil { return }
+	if !state.Players[ seat ].Hand.Has( give ) {
+		err = refuse( "you do not have what you are offering" )
+		return
+	}
+	state.TradeSeq++
+	state.Trade = &Trade{ ID: state.TradeSeq , From: seat , Give: give , Want: want , Responses: make( []*TradeResponse , len( state.Players ) ) }
+	state.log( seat , "offer_trade" , map[ string ]any{ "give": give , "want": want } )
+	return
+}
+
+func checkTerms( give Res , want Res ) ( err error ) {
+	if !give.valid() || !want.valid() || give.Total() == 0 || want.Total() == 0 {
+		err = refuse( "a trade needs something on each side" )
+		return
+	}
+	for i := range give {
+		if give[ i ] > 0 && want[ i ] > 0 {
+			err = refuse( "you cannot trade a resource for itself" )
+			return
+		}
+	}
+	return
+}
+
+// respondTrade is another player answering the open offer: accept, decline,
+// or counter with terms of their own.
+func ( state *State ) respondTrade( seat int , action Action ) ( err error ) {
+	trade := state.Trade
+	if trade == nil || state.Phase != PhaseMain {
+		err = refuse( "there is no trade on offer" )
+		return
+	}
+	if seat == trade.From {
+		err = refuse( "you cannot answer your own offer" )
+		return
+	}
+	response := &TradeResponse{ Answer: action.Answer , Give: trade.Give , Want: trade.Want }
+	switch action.Answer {
+	case "accept":
+	case "decline":
+	case "counter":
+		if err = checkTerms( action.Give , action.Want ); err != nil { return }
+		response.Give , response.Want = action.Give , action.Want
+	default:
+		err = refuse( "answer accept, decline or counter" )
+		return
+	}
+	if action.Answer != "decline" && !state.Players[ seat ].Hand.Has( response.Want ) {
+		err = refuse( "you do not have what they want" )
+		return
+	}
+	trade.Responses[ seat ] = response
+	args := map[ string ]any{ "answer": action.Answer }
+	if action.Answer == "counter" {
+		args[ "give" ] = response.Give
+		args[ "want" ] = response.Want
+	}
+	state.log( seat , "respond_trade" , args )
+	return
+}
+
+// acceptTrade is the offering player closing with one who accepted or
+// countered.
+func ( state *State ) acceptTrade( seat int , target int ) ( err error ) {
+	trade := state.Trade
+	if trade == nil || trade.From != seat || state.Phase != PhaseMain {
+		err = refuse( "you have no trade on offer" )
+		return
+	}
+	if target < 0 || target >= len( trade.Responses ) || trade.Responses[ target ] == nil || trade.Responses[ target ].Answer == "decline" {
+		err = refuse( "that player has not agreed to trade" )
+		return
+	}
+	terms := trade.Responses[ target ]
+	mine , theirs := &state.Players[ seat ].Hand , &state.Players[ target ].Hand
+	if !mine.Has( terms.Give ) || !theirs.Has( terms.Want ) {
+		err = refuse( "one of you no longer has the cards for this trade" )
+		return
+	}
+	*mine = mine.Minus( terms.Give ).Plus( terms.Want )
+	*theirs = theirs.Minus( terms.Want ).Plus( terms.Give )
+	state.Trade = nil
+	state.log( seat , "trade" , map[ string ]any{ "target": target , "give": terms.Give , "want": terms.Want } )
+	return
+}
+
+func ( state *State ) cancelTrade( seat int ) ( err error ) {
+	if state.Trade == nil || state.Trade.From != seat {
+		err = refuse( "you have no trade on offer" )
+		return
+	}
+	state.Trade = nil
+	state.log( seat , "cancel_trade" , nil )
+	return
+}
+
+// endTurn passes play on: in a 5-6 game to the paired player for their
+// action phase first, then to the next seat.
+func ( state *State ) endTurn( seat int ) ( err error ) {
+	if err = state.mainPhase(); err != nil { return }
+	state.Trade = nil
+	state.DevPlayed = false
+	count := len( state.Players )
+	if state.Large() && !state.Paired {
+		state.Paired = true
+		state.Actor = ( state.Turn + 3 ) % count
+		state.log( state.Actor , "paired" , nil )
+		return
+	}
+	state.Paired = false
+	state.Turn = ( state.Turn + 1 ) % count
+	state.Actor = state.Turn
+	state.TurnNo++
+	state.Rolled = false
+	state.Dice = [ 2 ]int{}
+	state.Phase = PhaseRoll
+	state.log( state.Turn , "turn" , map[ string ]any{ "turn": state.TurnNo } )
+	return
+}

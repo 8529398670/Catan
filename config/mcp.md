@@ -53,8 +53,10 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`clear_avatar`](#clear_avatar) | [`POST /api/account/avatar/clear`](api.md#post-apiaccountavatarclear) | any key | Remove your avatar |
 | [`create_game`](#create_game) | [`POST /api/games`](api.md#post-apigames) | any key | Create a game |
 | [`create_my_login_link`](#create_my_login_link) | [`POST /api/account/login-link`](api.md#post-apiaccountlogin-link) | any key | A login link for yourself |
+| [`delete_game`](#delete_game) | [`POST /api/games/{game_id}/delete`](api.md#post-apigamesgame_iddelete) | any key | Delete a game |
 | [`delete_message`](#delete_message) | [`POST /api/chat/{channel}/messages/{seq}/delete`](api.md#post-apichatchannelmessagesseqdelete) | any key | Delete a message |
 | [`edit_message`](#edit_message) | [`POST /api/chat/{channel}/messages/{seq}/edit`](api.md#post-apichatchannelmessagesseqedit) | any key | Edit a message |
+| [`end_game`](#end_game) | [`POST /api/games/{game_id}/end`](api.md#post-apigamesgame_idend) | any key | End a game |
 | [`files_delete`](#files_delete) | [`POST /api/files/{file_id}/delete`](api.md#post-apifilesfile_iddelete) | any key | Delete a file |
 | [`files_delete_bulk`](#files_delete_bulk) | [`POST /api/bulk/files/delete`](api.md#post-apibulkfilesdelete) | any key | Delete a file, for many at once |
 | [`files_download_url`](#files_download_url) | [`GET /api/files/{file_id}/download`](api.md#get-apifilesfile_iddownload) | any key | Where to download a file |
@@ -65,7 +67,9 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`files_restore`](#files_restore) | [`POST /api/files/{file_id}/restore`](api.md#post-apifilesfile_idrestore) | any key | Restore a deleted file |
 | [`files_restore_bulk`](#files_restore_bulk) | [`POST /api/bulk/files/restore`](api.md#post-apibulkfilesrestore) | any key | Restore a deleted file, for many at once |
 | [`files_start_upload`](#files_start_upload) | [`POST /api/files`](api.md#post-apifiles) | any key | Start uploading a file |
+| [`game_move`](#game_move) | [`POST /api/games/{game_id}/act`](api.md#post-apigamesgame_idact) | any key | Make a move |
 | [`get_game`](#get_game) | [`GET /api/games/{game_id}`](api.md#get-apigamesgame_id) | any key | Get a game |
+| [`get_game_state`](#get_game_state) | [`GET /api/games/{game_id}/state`](api.md#get-apigamesgame_idstate) | any key | See a game being played |
 | [`join_game`](#join_game) | [`POST /api/games/{game_id}/join`](api.md#post-apigamesgame_idjoin) | any key | Join a game |
 | [`label_my_session`](#label_my_session) | [`POST /api/account/sessions/{session_id}/label`](api.md#post-apiaccountsessionssession_idlabel) | any key | Name one of your devices |
 | [`leave_game`](#leave_game) | [`POST /api/games/{game_id}/leave`](api.md#post-apigamesgame_idleave) | any key | Leave a game |
@@ -86,6 +90,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
+| [`start_game`](#start_game) | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) | any key | Start a game |
 | [`whoami`](#whoami) | [`GET /api/me`](api.md#get-apime) | any key | Who am I |
 
 ## admin_cancel_login_link
@@ -835,8 +840,13 @@ Opens a lobby with you in the first seat.
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
+| `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. |
+| `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
+| `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
+| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
+| `win_points` | integer | no | 8 to 15; default `10` | Points that win, 8-15. Default 10. |
 
 ## create_my_login_link
 
@@ -854,6 +864,22 @@ A link that signs your own account in on a browser or another device. An API key
 |---|---|---|---|---|
 | `expires_in_minutes` | integer or null | no | 0 to 525600 | 0 never expires. Default auth.login_token_ttl_seconds for a link that works once, auth.multi_use_login_token_ttl_seconds otherwise. |
 | `max_uses` | integer or null | no | 0 to 1000 | Sign-ins the link allows: 1-1000, or 0 for unlimited. Default 1. |
+
+## delete_game
+
+The host removes a finished game, and its chat, for everyone.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/delete`](api.md#post-apigamesgame_iddelete) |
+| Read only | no |
+| Destructive | yes |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## delete_message
 
@@ -889,6 +915,22 @@ Changes the text of a message you wrote. A deleted message cannot be edited.
 | `body` | string | yes | 1 to 2000 characters | The new text. |
 | `channel` | string | yes |  | global, game:<game_id> or dm:<lower user id>-<higher user id>. |
 | `seq` | integer | yes | at least 1 | The message's seq. |
+
+## end_game
+
+The host stops a game being played. It is kept as finished with no winner.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/end`](api.md#post-apigamesgame_idend) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## files_delete
 
@@ -1062,6 +1104,33 @@ Reserve room for a file and get where to send it. The bytes do not go through MC
 | `size` | integer | yes | at least 0 |  |
 | `type` | string | no |  | Shown in the list. Downloads are always application/octet-stream. |
 
+## game_move
+
+One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/act`](api.md#post-apigamesgame_idact) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. |
+| `card` | string | no | one of `knight`, `road_building`, `year_of_plenty`, `monopoly` | play_card: which card. |
+| `edge` | integer | no | at least 0 | build_road: a board.edges index. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give. |
+| `hex` | integer | no | at least 0 | move_robber: a board.hexes index. |
+| `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card monopoly or year_of_plenty: a resource. |
+| `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
+| `target` | integer | no | at least 0 | steal: the seat to rob. accept_trade: the seat whose answer you take. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn` | The move. |
+| `vertex` | integer | no | at least 0 | build_settlement, build_city: a board.vertices index. |
+| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get. |
+
 ## get_game
 
 One table: its seats, status and host.
@@ -1069,6 +1138,22 @@ One table: its seats, status and host.
 |  |  |
 |---|---|
 | Route | [`GET /api/games/{game_id}`](api.md#get-apigamesgame_id) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## get_game_state
+
+Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/games/{game_id}/state`](api.md#get-apigamesgame_idstate) |
 | Read only | yes |
 | Destructive | no |
 
@@ -1438,6 +1523,22 @@ Replace your whole list of color themes (1 to 40) and pick the one you use. them
 | `themes[].overrides` | map of string | no |  | Worked-out colors replaced by name: text, accent, accentFg, accentText, second, secondFg, secondText, link, navLink, background, surface, nested, chrome, bar (the bar across the top), barText, info, infoBorder, border, rowOdd and rowEven (alternating table rows), and for each button variant V (Secondary, Success, Danger, Warning, Info, Light, Dark) btnV, btnVFg and btnVText. Leaving one out puts the readable color back. |
 | `themes[].second` | string | yes |  | Says where you are: active nav item, headings, info. |
 | `themes[].surface` | string | no |  | Cards. Left out: the mode's own. |
+
+## start_game
+
+The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## whoami
 

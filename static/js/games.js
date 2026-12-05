@@ -8,6 +8,10 @@ const Games = {
   async init( me ) {
     this.me = me;
     Dom.onSubmit( Dom.get( "create-game-form" ) , this.onCreate.bind( this ) );
+    // Five or six seats suggest the large board and allow paired turns; the
+    // host can still pick any board.
+    Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged( true ) );
+    this.seatsChanged( false );
     window.addEventListener( "nav" , () => {
       if ( Nav.current() === "games" ) this.refresh();
     } );
@@ -27,6 +31,40 @@ const Games = {
       if ( Nav.current() === "games" ) this.refresh();
       window.dispatchEvent( new CustomEvent( "game-changed" , { detail: { id: event.data } } ) );
     } );
+  },
+
+  seatsChanged( suggest ) {
+    const many = Number( Dom.get( "game-players" ).value ) >= 5;
+    Dom.get( "game-paired" ).disabled = !many;
+    if ( !suggest ) return;
+    const board = Dom.get( "game-board" );
+    if ( many && board.value === "standard" ) board.value = "large";
+    if ( !many && board.value === "large" ) board.value = "standard";
+  },
+
+  // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
+  summary( game ) {
+    const options = game.options || {};
+    const parts = [ I18n.get( "games.summary_board_" + ( options.board || "standard" ) ) ,
+      I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
+    if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
+    if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
+    if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
+    return parts.join( I18n.get( "games.summary_separator" ) );
+  },
+
+  // The host removes a finished game for everyone, after asking.
+  async remove( game ) {
+    if ( !( await Dom.confirm( I18n.get( "games.delete_confirm" ).replace( "{name}" , () => game.name ) ) ) ) return false;
+    try {
+      await Api.deleteGame( game.id );
+    } catch ( error ) {
+      App.showError( error.message );
+      return false;
+    }
+    Dom.toast( I18n.get( "games.deleted_toast" ) , "ok" );
+    if ( Nav.current() === "games" ) await this.refresh();
+    return true;
   },
 
   seated( game ) {
@@ -50,6 +88,10 @@ const Games = {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "games.leave_button" ) , attrs: { type: "button" , "data-write": "" } ,
         on: { click: ( event ) => Dom.busy( event.currentTarget , () => this.leave( game ) ) } } ) );
     }
+    if ( game.status === "finished" && game.host_id === this.me.id ) {
+      buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-danger" , text: I18n.get( "games.delete_button" ) , attrs: { type: "button" , "data-write": "" } ,
+        on: { click: ( event ) => Dom.busy( event.currentTarget , () => this.remove( game ) ) } } ) );
+    }
     return Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } );
   },
 
@@ -58,7 +100,7 @@ const Games = {
       .replace( "{seated}" , String( game.seats.length ) )
       .replace( "{max}" , String( game.max_players ) );
     return Dom.el( "tr" , { attrs: { "data-key": "game-" + game.id } , children: [
-      Dom.el( "td" , { text: game.name } ),
+      Dom.el( "td" , { children: [ Dom.el( "div" , { text: game.name } ) , Dom.el( "div" , { class: "small text-body-secondary" , text: this.summary( game ) } ) ] } ),
       Dom.el( "td" , { children: [ Dom.el( "div" , { class: "d-flex align-items-center gap-2" , children: [
         Dom.el( "span" , { class: "avatar-stack" , children: game.seats.map( ( seat ) => Avatar.of( seat.user_id , seat.name , "sm" ) ) } ),
         Dom.el( "span" , { text: players } ),
@@ -79,12 +121,19 @@ const Games = {
     const form = Dom.get( "create-game-form" );
     const name = Dom.get( "game-name" ).value.trim();
     const players = Number( Dom.get( "game-players" ).value );
+    const options = {
+      board: Dom.get( "game-board" ).value,
+      win_points: Number( Dom.get( "game-points" ).value ),
+      discard_limit: Number( Dom.get( "game-discard" ).value ),
+      friendly_robber: Dom.get( "game-friendly" ).checked,
+      paired: Dom.get( "game-paired" ).checked,
+    };
     let game = null;
     try {
       await Undo.run( {
         label: I18n.get( "undo.game_create" ),
         do: async () => {
-          const reply = await Api.createGame( name , players );
+          const reply = await Api.createGame( name , players , options );
           game = reply.game;
         },
         undo: async () => { if ( game ) await Api.leaveGame( game.id ); },
@@ -94,6 +143,7 @@ const Games = {
       return;
     }
     form.reset();
+    this.seatsChanged( false );
     Undo.saved( form );
     Dom.toast( I18n.get( "games.created_toast" ) , "ok" );
     await this.refresh();

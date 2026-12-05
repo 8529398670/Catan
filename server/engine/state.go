@@ -1,0 +1,356 @@
+package engine
+
+import (
+	rand "math/rand/v2"
+)
+
+// Res counts resource cards, one count per resource in ResourceNames order.
+type Res [ NumResources ]int
+
+func ( r Res ) Total() ( total int ) {
+	for _ , n := range r { total += n }
+	return
+}
+
+// Has reports whether r holds at least every count in need.
+func ( r Res ) Has( need Res ) ( result bool ) {
+	for i := range r {
+		if r[ i ] < need[ i ] { return }
+	}
+	result = true
+	return
+}
+
+func ( r Res ) Plus( o Res ) ( result Res ) {
+	for i := range r { result[ i ] = r[ i ] + o[ i ] }
+	return
+}
+
+func ( r Res ) Minus( o Res ) ( result Res ) {
+	for i := range r { result[ i ] = r[ i ] - o[ i ] }
+	return
+}
+
+// valid is no negative counts.
+func ( r Res ) valid() ( result bool ) {
+	for _ , n := range r {
+		if n < 0 { return }
+	}
+	result = true
+	return
+}
+
+func one( resource int , count int ) ( result Res ) {
+	result[ resource ] = count
+	return
+}
+
+// Building costs.
+var (
+	CostRoad       = Res{ 1 , 1 , 0 , 0 , 0 }
+	CostSettlement = Res{ 1 , 1 , 1 , 1 , 0 }
+	CostCity       = Res{ 0 , 0 , 0 , 2 , 3 }
+	CostCard       = Res{ 0 , 0 , 1 , 1 , 1 }
+)
+
+// Development card kinds.
+const (
+	Knight       = "knight"
+	RoadBuilding = "road_building"
+	YearOfPlenty = "year_of_plenty"
+	Monopoly     = "monopoly"
+	VictoryPoint = "victory_point"
+)
+
+// Phases. A turn is roll, then main; a 7 goes through discard, robber and
+// steal first. Setup places two settlements and roads each, snake order.
+const (
+	PhaseSetupSettlement = "setup_settlement"
+	PhaseSetupRoad       = "setup_road"
+	PhaseRoll            = "roll"
+	PhaseDiscard         = "discard"
+	PhaseRobber          = "robber"
+	PhaseSteal           = "steal"
+	PhaseMain            = "main"
+	PhaseRoadBuilding    = "road_building"
+	PhaseFinished        = "finished"
+)
+
+const (
+	PiecesRoads       = 15
+	PiecesSettlements = 5
+	PiecesCities      = 4
+
+	WinningPoints = 10
+	HandLimit     = 7
+	WinMin        = 8
+	WinMax        = 15
+	HandLimitMax  = 12
+	LongestMin    = 5
+	ArmyMin       = 3
+	LogKeep       = 80
+)
+
+// Board sizes.
+const (
+	BoardStandard = "standard"
+	BoardLarge    = "large"
+	BoardHuge     = "huge"
+)
+
+// Options are the table's house settings, chosen when the game is created.
+// Board is the island size; WinPoints the points that win; DiscardLimit the
+// most cards a player may hold on a 7 without discarding half; a friendly
+// robber cannot be put next to, or rob, a player with 2 points or fewer;
+// Paired turns the 5-6 player paired phase on.
+type Options struct {
+	Board          string `json:"board"`
+	WinPoints      int    `json:"win_points"`
+	DiscardLimit   int    `json:"discard_limit"`
+	FriendlyRobber bool   `json:"friendly_robber"`
+	Paired         bool   `json:"paired"`
+}
+
+// FriendlyPoints is the most public points a player can have and still be
+// spared by a friendly robber.
+const FriendlyPoints = 2
+
+// DefaultOptions is the standard rules for this many seats.
+func DefaultOptions( seats int ) ( options Options ) {
+	options = Options{ Board: BoardStandard , WinPoints: WinningPoints , DiscardLimit: HandLimit , Paired: true }
+	if seats >= 5 { options.Board = BoardLarge }
+	return
+}
+
+// ValidBoard is whether size names a board.
+func ValidBoard( size string ) ( result bool ) {
+	_ , result = layouts[ size ]
+	return
+}
+
+// Normalize fills what is unset and clamps the numbers. Options with no
+// board at all (a game saved before options existed) become the defaults.
+func ( options Options ) Normalize( seats int ) ( result Options ) {
+	if options.Board == "" {
+		result = DefaultOptions( seats )
+		return
+	}
+	result = options
+	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
+	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
+	if result.WinPoints < WinMin { result.WinPoints = WinMin }
+	if result.WinPoints > WinMax { result.WinPoints = WinMax }
+	if result.DiscardLimit == 0 { result.DiscardLimit = HandLimit }
+	if result.DiscardLimit < HandLimit { result.DiscardLimit = HandLimit }
+	if result.DiscardLimit > HandLimitMax { result.DiscardLimit = HandLimitMax }
+	return
+}
+
+// DevCard is one development card in a hand. Turn is the turn it was bought
+// on: it can be played from the next turn on.
+type DevCard struct {
+	Kind string `json:"kind"`
+	Turn int    `json:"turn"`
+}
+
+// SeatInfo is who sits where when the game starts.
+type SeatInfo struct {
+	UserID uint64
+	Name   string
+	Color  int
+}
+
+type Player struct {
+	UserID      uint64    `json:"user_id"`
+	Name        string    `json:"name"`
+	Color       int       `json:"color"`
+	Hand        Res       `json:"hand"`
+	Dev         []DevCard `json:"dev"`
+	Knights     int       `json:"knights"`
+	Roads       int       `json:"roads"`
+	Settlements int       `json:"settlements"`
+	Cities      int       `json:"cities"`
+	RoadLength  int       `json:"road_length"`
+	Discard     int       `json:"discard"`
+}
+
+// TradeResponse is one other player's answer to an offer. A counter carries
+// its own terms, from the offering player's side like the offer's.
+type TradeResponse struct {
+	Answer string `json:"answer"`
+	Give   Res    `json:"give"`
+	Want   Res    `json:"want"`
+}
+
+// Trade is the turn player's open offer: they give Give and want Want.
+// Responses has one entry per seat (nil until that seat answers).
+type Trade struct {
+	ID        int              `json:"id"`
+	From      int              `json:"from"`
+	Give      Res              `json:"give"`
+	Want      Res              `json:"want"`
+	Responses []*TradeResponse `json:"responses"`
+}
+
+// LogEntry is one thing that happened. Args are public; Private is shown only
+// to the seats in Only (a stolen card, for one).
+type LogEntry struct {
+	N       int            `json:"n"`
+	Seat    int            `json:"seat"`
+	Kind    string         `json:"kind"`
+	Args    map[ string ]any `json:"args,omitempty"`
+	Private map[ string ]any `json:"private,omitempty"`
+	Only    []int          `json:"only,omitempty"`
+}
+
+// State is a whole game. Turn is the seat whose turn it is; Actor is who acts
+// now (the turn player, or in a 5-6 game the paired player after them).
+type State struct {
+	Board       Board    `json:"board"`
+	Players     []Player `json:"players"`
+	Bank        Res      `json:"bank"`
+	Deck        []string `json:"deck"`
+	First       int      `json:"first"`
+	Turn        int      `json:"turn"`
+	TurnNo      int      `json:"turn_no"`
+	Actor       int      `json:"actor"`
+	Paired      bool     `json:"paired"`
+	Phase       string   `json:"phase"`
+	SetupOrder  []int    `json:"setup_order"`
+	SetupIndex  int      `json:"setup_index"`
+	SetupVertex int      `json:"setup_vertex"`
+	Dice        [ 2 ]int `json:"dice"`
+	Rolled      bool     `json:"rolled"`
+	DevPlayed   bool     `json:"dev_played"`
+	FreeRoads   int      `json:"free_roads"`
+	Resume      string   `json:"resume"`
+	StealFrom   []int    `json:"steal_from"`
+	Trade       *Trade   `json:"trade"`
+	TradeSeq    int      `json:"trade_seq"`
+	LongestRoad int      `json:"longest_road"`
+	LargestArmy int      `json:"largest_army"`
+	Winner      int      `json:"winner"`
+	Log         []LogEntry `json:"log"`
+	LogSeq      int      `json:"log_seq"`
+	Version     int      `json:"version"`
+	Options     Options  `json:"options"`
+}
+
+// New starts a game for these seats, in this order: a random board, a
+// shuffled deck, a random first player, and the setup round. A bigger board
+// or five or more players get the bigger bank and deck.
+func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State ) {
+	options = options.Normalize( len( seats ) )
+	large := len( seats ) >= 5 || options.Board != BoardStandard
+	state = &State{
+		Options:     options,
+		Board:       NewBoard( rng , options.Board ),
+		LongestRoad: -1,
+		LargestArmy: -1,
+		Winner:      -1,
+		SetupVertex: -1,
+		Phase:       PhaseSetupSettlement,
+	}
+	bank := 19
+	deck := map[ string ]int{ Knight: 14 , VictoryPoint: 5 , RoadBuilding: 2 , YearOfPlenty: 2 , Monopoly: 2 }
+	if large {
+		bank = 24
+		deck = map[ string ]int{ Knight: 20 , VictoryPoint: 5 , RoadBuilding: 3 , YearOfPlenty: 3 , Monopoly: 3 }
+	}
+	for i := range state.Bank { state.Bank[ i ] = bank }
+	for _ , kind := range []string{ Knight , VictoryPoint , RoadBuilding , YearOfPlenty , Monopoly } {
+		for i := 0; i < deck[ kind ]; i++ { state.Deck = append( state.Deck , kind ) }
+	}
+	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
+	for _ , seat := range seats {
+		state.Players = append( state.Players , Player{
+			UserID: seat.UserID , Name: seat.Name , Color: seat.Color , Dev: []DevCard{} ,
+			Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities ,
+		} )
+	}
+	count := len( seats )
+	state.First = rng.IntN( count )
+	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
+	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
+	state.Turn = state.First
+	state.Actor = state.First
+	state.log( -1 , "start" , map[ string ]any{ "first": state.First } )
+	return
+}
+
+// Rules is the game's options, with defaults for a game saved before
+// options existed.
+func ( state *State ) Rules() ( options Options ) {
+	options = state.Options.Normalize( len( state.Players ) )
+	return
+}
+
+// Large is a five- or six-player game with paired turns on.
+func ( state *State ) Large() ( result bool ) {
+	result = len( state.Players ) >= 5 && state.Rules().Paired
+	return
+}
+
+// Spared is whether a friendly robber leaves seat alone.
+func ( state *State ) Spared( seat int ) ( result bool ) {
+	result = state.Rules().FriendlyRobber && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
+	return
+}
+
+// EndGame stops a game with no winner, as when the host ends it.
+func EndGame( state *State ) {
+	if state.Phase == PhaseFinished { return }
+	state.Phase = PhaseFinished
+	state.Winner = -1
+	state.Trade = nil
+	state.log( -1 , "ended" , nil )
+	state.Version++
+}
+
+func ( state *State ) log( seat int , kind string , args map[ string ]any ) ( entry *LogEntry ) {
+	state.LogSeq++
+	state.Log = append( state.Log , LogEntry{ N: state.LogSeq , Seat: seat , Kind: kind , Args: args } )
+	if len( state.Log ) > LogKeep { state.Log = append( []LogEntry{} , state.Log[ len( state.Log ) - LogKeep: ]... ) }
+	entry = &state.Log[ len( state.Log ) - 1 ]
+	return
+}
+
+// Points is a seat's victory points. Hidden victory point cards count only
+// when hidden is true (the seat itself, or the end of the game).
+func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
+	for _ , vertex := range state.Board.Vertices {
+		if vertex.Owner != seat { continue }
+		if vertex.City {
+			points += 2
+		} else {
+			points++
+		}
+	}
+	if state.LongestRoad == seat { points += 2 }
+	if state.LargestArmy == seat { points += 2 }
+	if hidden {
+		for _ , card := range state.Players[ seat ].Dev {
+			if card.Kind == VictoryPoint { points++ }
+		}
+	}
+	return
+}
+
+// Rates is what a seat pays the bank for one card of each resource.
+func ( state *State ) Rates( seat int ) ( rates Res ) {
+	general := 4
+	for i := range rates { rates[ i ] = 4 }
+	for _ , vertex := range state.Board.Vertices {
+		if vertex.Owner != seat || vertex.Harbor < 0 { continue }
+		resource := state.Board.Harbors[ vertex.Harbor ].Resource
+		if resource < 0 {
+			general = 3
+		} else {
+			rates[ resource ] = 2
+		}
+	}
+	for i := range rates {
+		if rates[ i ] > general { rates[ i ] = general }
+	}
+	return
+}

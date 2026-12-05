@@ -8,15 +8,18 @@ import (
 
 	apidoc "settlers/server/apidoc"
 	db "settlers/server/db"
+	engine "settlers/server/engine"
 	logs "settlers/server/logs"
 	models "settlers/server/models"
 	security "settlers/server/security"
 	stream "settlers/server/stream"
 )
 
-// The game tables: a lobby anyone signed in can open, join and leave, and a
-// stream that tells open pages a table changed. The rules engine itself is
-// browser-side state carried in Game.State; this file only seats people.
+// The game tables: a lobby anyone signed in can open, join and leave, the
+// host starting play, each seat's view of the game and its moves, and a
+// stream that tells open pages a table changed. The rules are in
+// server/engine; the state lives in Game.State and never leaves the server
+// whole, only as one seat's view.
 
 type gameIDPath struct {
 	GameID string `json:"game_id" path:"game_id" jsonschema_description:"The game's id, from GET /api/games."`
@@ -29,6 +32,7 @@ type gameRow struct {
 	MaxPlayers int           `json:"max_players"`
 	Status     string        `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Seats      []models.Seat `json:"seats"`
+	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), win_points, discard_limit, friendly_robber, paired."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
 }
@@ -38,7 +42,7 @@ func ( gameRow ) APIName() ( name string ) { name = "Game"; return }
 func newGameRow( game *models.Game ) ( row gameRow ) {
 	row = gameRow{
 		ID: game.ID , Name: game.Name , HostID: game.HostID , MaxPlayers: game.MaxPlayers ,
-		Status: game.Status , Seats: game.Seats , CreatedAt: game.CreatedAt , UpdatedAt: game.UpdatedAt ,
+		Status: game.Status , Seats: game.Seats , Options: game.Rules() , CreatedAt: game.CreatedAt , UpdatedAt: game.UpdatedAt ,
 	}
 	if row.Seats == nil { row.Seats = []models.Seat{} }
 	return
@@ -51,8 +55,12 @@ func gameRefusal( err error ) ( result error ) {
 		result = refuse( fiber.StatusNotFound , "no such game" )
 	case errors.Is( err , models.ErrGameFull ) , errors.Is( err , models.ErrGameStarted ) , errors.Is( err , models.ErrAlreadyInGame ):
 		result = refuse( fiber.StatusConflict , err.Error() )
-	case errors.Is( err , models.ErrNotInGame ):
+	case errors.Is( err , models.ErrNotInGame ) , errors.Is( err , models.ErrTooFewPlayers ):
 		result = refuse( fiber.StatusBadRequest , err.Error() )
+	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ):
+		result = refuse( fiber.StatusForbidden , err.Error() )
+	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrNotFinished ) , engine.IsRule( err ):
+		result = refuse( fiber.StatusConflict , err.Error() )
 	default:
 		result = err
 	}
@@ -87,6 +95,11 @@ func ( handlers *Handlers ) listGames( c fiber.Ctx , in *Page ) ( reply *listGam
 type createGameRequest struct {
 	Name       string `json:"name" jsonschema:"minLength=1,maxLength=80" jsonschema_description:"1-80 characters." error:"name must be 1-80 characters"`
 	MaxPlayers int    `json:"max_players,omitempty" jsonschema:"minimum=2,maximum=6,default=4" jsonschema_description:"Seats at the table, 2-6. Default 4." error:"max_players must be 2-6"`
+	Board          string `json:"board,omitempty" jsonschema:"enum=standard,enum=large,enum=huge" jsonschema_description:"Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats." error:"board must be standard, large or huge"`
+	WinPoints      int    `json:"win_points,omitempty" jsonschema:"minimum=8,maximum=15,default=10" jsonschema_description:"Points that win, 8-15. Default 10." error:"win_points must be 8-15"`
+	DiscardLimit   int    `json:"discard_limit,omitempty" jsonschema:"minimum=7,maximum=12,default=7" jsonschema_description:"Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7." error:"discard_limit must be 7-12"`
+	FriendlyRobber bool   `json:"friendly_robber,omitempty" jsonschema_description:"When true the bandit cannot be put next to, or rob, a player with 2 points or fewer."`
+	Paired         *bool  `json:"paired,omitempty" jsonschema_description:"5-6 player games: give the player three seats on an action phase after each turn. Default true."`
 }
 
 type gameReply struct {
@@ -106,7 +119,31 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 		return
 	}
 	user := security.UserFrom( c )
-	game , err := models.CreateGame( handlers.Store , in.Name , max_players , user.ID , user.DisplayName )
+	options := engine.DefaultOptions( max_players )
+	if in.Board != "" {
+		if !engine.ValidBoard( in.Board ) {
+			err = refuse( fiber.StatusBadRequest , "board must be standard, large or huge" )
+			return
+		}
+		options.Board = in.Board
+	}
+	if in.WinPoints != 0 {
+		if in.WinPoints < engine.WinMin || in.WinPoints > engine.WinMax {
+			err = refuse( fiber.StatusBadRequest , "win_points must be 8-15" )
+			return
+		}
+		options.WinPoints = in.WinPoints
+	}
+	if in.DiscardLimit != 0 {
+		if in.DiscardLimit < engine.HandLimit || in.DiscardLimit > engine.HandLimitMax {
+			err = refuse( fiber.StatusBadRequest , "discard_limit must be 7-12" )
+			return
+		}
+		options.DiscardLimit = in.DiscardLimit
+	}
+	options.FriendlyRobber = in.FriendlyRobber
+	if in.Paired != nil { options.Paired = *in.Paired }
+	game , err := models.CreateGame( handlers.Store , in.Name , max_players , options , user.ID , user.DisplayName )
 	if errors.Is( err , models.ErrBadGameName ) {
 		err = refuse( fiber.StatusBadRequest , err.Error() )
 		return
@@ -171,6 +208,128 @@ func ( handlers *Handlers ) leaveGame( c fiber.Ctx , in *gameIDPath ) ( reply *l
 	handlers.audit( c , logs.KindAdmin , "game left" , fiber.Map{ "game_id": in.GameID , "deleted": deleted } )
 	handlers.gameChanged( in.GameID )
 	reply = &leaveGameReply{ Ok: true , Deleted: deleted }
+	return
+}
+
+// @route("POST /api/games/{game_id}/start", summary="Start a game",
+//     tag="Games", errors=(400, 403, 404, 409),
+//     description="The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
+//     mcp="start_game",
+// )
+func ( handlers *Handlers ) startGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
+	user := security.UserFrom( c )
+	game , err := models.StartGame( handlers.Store , in.GameID , user.ID )
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	handlers.audit( c , logs.KindAdmin , "game started" , fiber.Map{ "game_id": game.ID , "players": len( game.Seats ) } )
+	handlers.gameChanged( game.ID )
+	reply = &gameReply{ Game: newGameRow( game ) }
+	return
+}
+
+type gameStateReply struct {
+	Game gameRow     `json:"game"`
+	View engine.View `json:"view" jsonschema_description:"The game as you may see it: the board, every player's public counts, your own hand and cards, the log, and under legal what you may do now (spots are indexes into board.vertices, board.edges and board.hexes). Resource counts are arrays in the order of resources."`
+}
+
+// @route("POST /api/games/{game_id}/end", summary="End a game",
+//     tag="Games", errors=(403, 404, 409),
+//     description="The host stops a game being played. It is kept as finished with no winner.",
+//     mcp="end_game",
+// )
+func ( handlers *Handlers ) endGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
+	user := security.UserFrom( c )
+	game , err := models.EndGame( handlers.Store , in.GameID , user.ID )
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	handlers.audit( c , logs.KindAdmin , "game ended" , fiber.Map{ "game_id": game.ID } )
+	handlers.gameChanged( game.ID )
+	reply = &gameReply{ Game: newGameRow( game ) }
+	return
+}
+
+type deleteGameReply struct {
+	Ok bool `json:"ok"`
+}
+
+// @route("POST /api/games/{game_id}/delete", summary="Delete a game",
+//     tag="Games", errors=(403, 404, 409),
+//     description="The host removes a finished game, and its chat, for everyone.",
+//     mcp="delete_game", destructive=True,
+// )
+func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
+	user := security.UserFrom( c )
+	if err = models.DeleteGame( handlers.Store , in.GameID , user.ID ); err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	handlers.audit( c , logs.KindAdmin , "game deleted" , fiber.Map{ "game_id": in.GameID } )
+	handlers.gameChanged( in.GameID )
+	reply = &deleteGameReply{ Ok: true }
+	return
+}
+
+// @route("GET /api/games/{game_id}/state", summary="See a game being played",
+//     tag="Games", errors=(404, 409),
+//     description="Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
+//     mcp="get_game_state", read_only=True,
+// )
+func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *gameStateReply , err error ) {
+	game , err := models.GetGame( handlers.Store , in.GameID )
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	state , err := game.Engine()
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	user := security.UserFrom( c )
+	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
+	return
+}
+
+type gameActionRequest struct {
+	gameIDPath
+	Type      string     `json:"type" jsonschema:"enum=roll,enum=build_road,enum=build_settlement,enum=build_city,enum=buy_card,enum=play_card,enum=discard,enum=move_robber,enum=steal,enum=bank_trade,enum=offer_trade,enum=respond_trade,enum=accept_trade,enum=cancel_trade,enum=end_turn" jsonschema_description:"The move." error:"unknown move"`
+	Vertex    int        `json:"vertex,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_settlement, build_city: a board.vertices index."`
+	Edge      int        `json:"edge,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_road: a board.edges index."`
+	Hex       int        `json:"hex,omitempty" jsonschema:"minimum=0" jsonschema_description:"move_robber: a board.hexes index."`
+	Target    int        `json:"target,omitempty" jsonschema:"minimum=0" jsonschema_description:"steal: the seat to rob. accept_trade: the seat whose answer you take."`
+	Card      string     `json:"card,omitempty" jsonschema:"enum=knight,enum=road_building,enum=year_of_plenty,enum=monopoly" jsonschema_description:"play_card: which card."`
+	Resource  string     `json:"resource,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore" jsonschema_description:"play_card monopoly or year_of_plenty: a resource."`
+	Resource2 string     `json:"resource2,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore" jsonschema_description:"play_card year_of_plenty: the second resource."`
+	Give      engine.Res `json:"give,omitempty" jsonschema_description:"discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give."`
+	Want      engine.Res `json:"want,omitempty" jsonschema_description:"bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get."`
+	Answer    string     `json:"answer,omitempty" jsonschema:"enum=accept,enum=decline,enum=counter" jsonschema_description:"respond_trade: your answer to the open offer."`
+}
+
+// @route("POST /api/games/{game_id}/act", summary="Make a move",
+//     tag="Games", errors=(400, 404, 409),
+//     description="One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+//     mcp="game_move",
+// )
+func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( reply *gameStateReply , err error ) {
+	user := security.UserFrom( c )
+	action := engine.Action{
+		Type: in.Type , Vertex: in.Vertex , Edge: in.Edge , Hex: in.Hex , Target: in.Target , Card: in.Card ,
+		Resource: in.Resource , Resource2: in.Resource2 , Give: in.Give , Want: in.Want , Answer: in.Answer ,
+	}
+	game , state , err := models.PlayGame( handlers.Store , in.GameID , user.ID , action )
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	if game.Status == models.GameFinished {
+		handlers.audit( c , logs.KindAdmin , "game finished" , fiber.Map{ "game_id": game.ID , "winner": state.Winner } )
+	}
+	handlers.gameChanged( game.ID )
+	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
 	return
 }
 

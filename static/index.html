@@ -249,14 +249,46 @@
                   <label for="game-name" class="form-label" data-i18n="games.name_label"></label>
                   <input id="game-name" class="form-control" type="text" maxlength="80" required data-i18n-attr="placeholder:games.name_placeholder" />
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-2">
                   <label for="game-players" class="form-label" data-i18n="games.players_label"></label>
                   <select id="game-players" class="form-select">
                     <option value="2">2</option><option value="3">3</option>
                     <option value="4" selected>4</option><option value="5">5</option><option value="6">6</option>
                   </select>
                 </div>
+                <div class="col-6 col-md-4">
+                  <label for="game-board" class="form-label" data-i18n="games.board_label"></label>
+                  <select id="game-board" class="form-select">
+                    <option value="standard" data-i18n="games.board_standard" selected></option>
+                    <option value="large" data-i18n="games.board_large"></option>
+                    <option value="huge" data-i18n="games.board_huge"></option>
+                  </select>
+                </div>
                 <div class="col-6 col-md-3">
+                  <label for="game-points" class="form-label" data-i18n="games.points_label"></label>
+                  <input id="game-points" class="form-control" type="number" min="8" max="15" step="1" value="10" required />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label for="game-discard" class="form-label" data-i18n="games.discard_label"></label>
+                  <input id="game-discard" class="form-control" type="number" min="7" max="12" step="1" value="7" required
+                         aria-describedby="game-discard-help" />
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="form-check form-switch">
+                    <input id="game-friendly" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-friendly-help" />
+                    <label for="game-friendly" class="form-check-label" data-i18n="games.friendly_label"></label>
+                  </div>
+                  <div class="form-check form-switch">
+                    <input id="game-paired" class="form-check-input" type="checkbox" role="switch" checked disabled aria-describedby="game-paired-help" />
+                    <label for="game-paired" class="form-check-label" data-i18n="games.paired_label"></label>
+                  </div>
+                </div>
+                <div class="col-12 small text-body-secondary">
+                  <span id="game-discard-help" data-i18n="games.discard_help"></span>
+                  <span id="game-friendly-help" data-i18n="games.friendly_help"></span>
+                  <span id="game-paired-help" data-i18n="games.paired_help"></span>
+                </div>
+                <div class="col-12 col-md-3 ms-md-auto">
                   <button type="submit" class="btn btn-primary w-100" data-i18n="games.create_button"></button>
                 </div>
               </form>
@@ -312,8 +344,44 @@
         <section class="view view-full play-view" data-view="play" data-path-prefix="/games/" data-nav-parent="games" id="play-panel">
           <h2 class="visually-hidden" id="play-heading" data-i18n="play.heading"></h2>
           <div class="play-layout">
-            <div id="board-stage" class="board-stage d-flex align-items-center justify-content-center" role="region" data-i18n-attr="aria-label:play.board_label">
-              <p id="board-placeholder" class="text-body-secondary mb-0" data-i18n="play.board_placeholder"></p>
+            <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label">
+              <!-- The table (js/table.js): the map (js/board.js) fills the
+                   stage; the status line, an open trade and the dock with
+                   your hand and moves float over it. -->
+              <div id="table-lobby" class="table-lobby" hidden>
+                <div class="card shadow-sm">
+                  <div class="card-body text-center d-flex flex-column gap-3">
+                    <p id="table-lobby-text" class="mb-0"></p>
+                    <p id="table-lobby-settings" class="small mb-0"></p>
+                    <p id="table-lobby-hint" class="text-body-secondary small mb-0"></p>
+                    <button id="table-start" type="button" class="btn btn-primary" data-write hidden>
+                      <i class="bi bi-play-fill" aria-hidden="true"></i> <span data-i18n="game.lobby.start"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <svg id="board-svg" class="board-svg" hidden role="group" data-i18n-attr="aria-label:game.board.label"></svg>
+              <div id="table-top" class="table-top" hidden>
+                <div id="table-status" class="table-status" role="status" aria-live="polite"></div>
+                <div id="table-dice" class="table-dice" hidden></div>
+              </div>
+              <div id="table-trade" class="table-trade card shadow" hidden></div>
+              <div id="table-zoom" class="table-zoom btn-group-vertical shadow-sm" role="group" data-i18n-attr="aria-label:game.zoom.label" hidden>
+                <button id="table-zoom-in" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.in,title:game.zoom.in">
+                  <i class="bi bi-zoom-in" aria-hidden="true"></i>
+                </button>
+                <button id="table-zoom-out" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.out,title:game.zoom.out">
+                  <i class="bi bi-zoom-out" aria-hidden="true"></i>
+                </button>
+                <button id="table-zoom-fit" type="button" class="btn btn-light btn-sm" data-i18n-attr="aria-label:game.zoom.fit,title:game.zoom.fit">
+                  <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div id="table-dock" class="table-dock" hidden>
+                <div id="table-hand" class="table-hand" data-i18n-attr="aria-label:game.dock.hand" role="group"></div>
+                <div id="table-cards" class="table-cards" data-i18n-attr="aria-label:game.dock.cards" role="group"></div>
+                <div id="table-actions" class="table-actions"></div>
+              </div>
             </div>
             <aside id="play-side" class="offcanvas-lg offcanvas-end play-side" tabindex="-1" aria-labelledby="play-side-title">
               <div class="offcanvas-header border-bottom">
@@ -338,6 +406,12 @@
                     </button>
                   </li>
                   <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="play-tab-log" type="button" role="tab" data-bs-toggle="tab"
+                            data-bs-target="#play-pane-log" aria-controls="play-pane-log" aria-selected="false">
+                      <i class="bi bi-journal-text" aria-hidden="true"></i> <span data-i18n="play.log_tab"></span>
+                    </button>
+                  </li>
+                  <li class="nav-item" role="presentation">
                     <button class="nav-link" id="play-tab-options" type="button" role="tab" data-bs-toggle="tab"
                             data-bs-target="#play-pane-options" aria-controls="play-pane-options" aria-selected="false">
                       <i class="bi bi-sliders" aria-hidden="true"></i> <span data-i18n="play.options_tab"></span>
@@ -351,6 +425,9 @@
                   <div class="tab-pane fade" id="play-pane-chat" role="tabpanel" aria-labelledby="play-tab-chat" tabindex="0">
                     <div id="play-chat"></div>
                   </div>
+                  <div class="tab-pane fade" id="play-pane-log" role="tabpanel" aria-labelledby="play-tab-log" tabindex="0">
+                    <ol id="play-log" class="game-log list-unstyled mb-0"></ol>
+                  </div>
                   <div class="tab-pane fade" id="play-pane-options" role="tabpanel" aria-labelledby="play-tab-options" tabindex="0">
                     <div class="d-flex flex-column gap-2">
                       <button id="play-autohide" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">
@@ -358,6 +435,13 @@
                       </button>
                       <button id="play-side-fullscreen" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false" hidden>
                         <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span id="play-fullscreen-label" data-i18n="play.fullscreen"></span>
+                      </button>
+                      <p id="play-settings" class="small text-body-secondary mb-0"></p>
+                      <button id="play-end" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
+                        <i class="bi bi-stop-circle" aria-hidden="true"></i> <span data-i18n="game.end.button"></span>
+                      </button>
+                      <button id="play-delete" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
+                        <i class="bi bi-trash" aria-hidden="true"></i> <span data-i18n="game.end.delete_button"></span>
                       </button>
                       <button id="play-leave" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
                         <i class="bi bi-box-arrow-left" aria-hidden="true"></i> <span data-i18n="play.leave"></span>
@@ -1447,6 +1531,21 @@
   </div>
 
   <!-- Asks before anything that cannot be taken back: see Dom.confirm. -->
+  <!-- The game's choices (js/table.js): trading, discarding, the cards
+       that ask for a resource, whom to rob. Built fresh each time. -->
+  <div id="game-modal" class="modal fade" tabindex="-1" aria-labelledby="game-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="game-modal-title" class="modal-title fs-5"></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" data-i18n-attr="aria-label:nav.close"></button>
+        </div>
+        <div id="game-modal-body" class="modal-body"></div>
+        <div id="game-modal-footer" class="modal-footer"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="confirm-modal" class="modal fade" tabindex="-1" aria-labelledby="confirm-text" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
@@ -1535,6 +1634,8 @@
   <script src="/js/avatar_picker.js"></script>
   <script src="/js/chat.js"></script>
   <script src="/js/games.js"></script>
+  <script src="/js/board.js"></script>
+  <script src="/js/table.js"></script>
   <script src="/js/play.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/themes_editor.js"></script>

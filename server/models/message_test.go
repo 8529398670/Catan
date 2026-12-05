@@ -1,6 +1,7 @@
 package models
 
 import (
+	engine "settlers/server/engine"
 	errors "errors"
 	fmt "fmt"
 	strings "strings"
@@ -133,7 +134,7 @@ func TestTrimAndDeleteChannel( t *testing.T ) {
 
 func TestLastPlayerLeavingDeletesTheTableChat( t *testing.T ) {
 	store := testStore( t )
-	game , _ := CreateGame( store , "Table" , 4 , 1 , "Alice" )
+	game , _ := CreateGame( store , "Table" , 4 , engine.Options{} , 1 , "Alice" )
 	PostMessage( store , mustChannel( t , GameChannel( game.ID ) ) , 1 , "Alice" , "gg" )
 	if _ , deleted , err := LeaveGame( store , game.ID , 1 ); err != nil || deleted == false { t.Fatal( err ) }
 	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 0 { t.Fatal( "chat outlived the game" ) }

@@ -1,0 +1,82 @@
+package models
+
+import (
+	json "encoding/json"
+	errors "errors"
+	testing "testing"
+
+	db "settlers/server/db"
+	engine "settlers/server/engine"
+)
+
+// startedGame is a two player game, host Alice (1) and Bob (2), already
+// started.
+func startedGame( t *testing.T , store *db.Store ) ( game *Game ) {
+	t.Helper()
+	game , err := CreateGame( store , "Table" , 4 , engine.Options{} , 1 , "Alice" )
+	if err != nil { t.Fatal( err ) }
+	if _ , err = JoinGame( store , game.ID , 2 , "Bob" ); err != nil { t.Fatal( err ) }
+	if game , err = StartGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	return
+}
+
+func TestCreateGameStoresNormalizedOptions( t *testing.T ) {
+	store := testStore( t )
+	game , err := CreateGame( store , "Table" , 3 , engine.Options{} , 1 , "Alice" )
+	if err != nil { t.Fatal( err ) }
+	want := engine.DefaultOptions( 3 )
+	if game.Options != want { t.Errorf( "options %+v want %+v" , game.Options , want ) }
+	big , _ := CreateGame( store , "Big" , 6 , engine.Options{} , 1 , "Alice" )
+	if big.Options.Board != engine.BoardLarge { t.Errorf( "6 seats board %q" , big.Options.Board ) }
+	odd , _ := CreateGame( store , "Odd" , 4 , engine.Options{ Board: engine.BoardHuge , WinPoints: 99 , DiscardLimit: 1 , FriendlyRobber: true } , 1 , "Alice" )
+	if odd.Options.Board != engine.BoardHuge || odd.Options.WinPoints != engine.WinMax || odd.Options.DiscardLimit != engine.HandLimit || !odd.Options.FriendlyRobber {
+		t.Errorf( "clamped options %+v" , odd.Options )
+	}
+	stored , _ := GetGame( store , odd.ID )
+	if stored.Options != odd.Options || stored.Rules() != odd.Options { t.Errorf( "stored %+v" , stored.Options ) }
+	if _ , err = StartGame( store , startedGame( t , store ).ID , 1 ); !errors.Is( err , ErrGameStarted ) { t.Errorf( "starting twice: %v" , err ) }
+}
+
+func TestStartedGameUsesOptions( t *testing.T ) {
+	store := testStore( t )
+	game , _ := CreateGame( store , "Table" , 3 , engine.Options{ Board: engine.BoardHuge , WinPoints: 12 } , 1 , "Alice" )
+	JoinGame( store , game.ID , 2 , "Bob" )
+	game , err := StartGame( store , game.ID , 1 )
+	if err != nil { t.Fatal( err ) }
+	state , err := game.Engine()
+	if err != nil { t.Fatal( err ) }
+	if len( state.Board.Hexes ) != 37 || state.Rules().WinPoints != 12 { t.Errorf( "hexes %d rules %+v" , len( state.Board.Hexes ) , state.Rules() ) }
+}
+
+func TestEndGame( t *testing.T ) {
+	store := testStore( t )
+	lobby , _ := CreateGame( store , "Lobby" , 4 , engine.Options{} , 1 , "Alice" )
+	if _ , err := EndGame( store , lobby.ID , 1 ); !errors.Is( err , ErrNotPlaying ) { t.Errorf( "lobby game: %v" , err ) }
+
+	game := startedGame( t , store )
+	if _ , err := EndGame( store , game.ID , 2 ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host: %v" , err ) }
+	if after , _ := GetGame( store , game.ID ); after.Status != GamePlaying { t.Errorf( "refused end changed status to %s" , after.Status ) }
+
+	ended , err := EndGame( store , game.ID , 1 )
+	if err != nil { t.Fatal( err ) }
+	if ended.Status != GameFinished { t.Errorf( "status %s" , ended.Status ) }
+	state := &engine.State{}
+	if err = json.Unmarshal( ended.State , state ); err != nil { t.Fatal( err ) }
+	if state.Phase != engine.PhaseFinished || state.Winner != -1 { t.Errorf( "phase %s winner %d" , state.Phase , state.Winner ) }
+	if _ , err = EndGame( store , game.ID , 1 ); !errors.Is( err , ErrNotPlaying ) { t.Errorf( "ending twice: %v" , err ) }
+}
+
+func TestDeleteGame( t *testing.T ) {
+	store := testStore( t )
+	game := startedGame( t , store )
+	if err := DeleteGame( store , game.ID , 1 ); !errors.Is( err , ErrNotFinished ) { t.Errorf( "playing game: %v" , err ) }
+	if err := DeleteGame( store , game.ID , 2 ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, playing: %v" , err ) }
+	if _ , err := EndGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	if err := DeleteGame( store , game.ID , 2 ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, finished: %v" , err ) }
+	if _ , err := GetGame( store , game.ID ); err != nil { t.Fatalf( "refused delete removed the game: %v" , err ) }
+	PostMessage( store , mustChannel( t , GameChannel( game.ID ) ) , 1 , "Alice" , "gg" )
+	if err := DeleteGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	if _ , err := GetGame( store , game.ID ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "after delete: %v" , err ) }
+	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 0 { t.Error( "chat outlived the game" ) }
+	if err := DeleteGame( store , game.ID , 1 ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "deleting a missing game: %v" , err ) }
+}

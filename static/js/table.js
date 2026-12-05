@@ -1,0 +1,735 @@
+// The game at a table: what play.js shows inside #board-stage once a game is
+// loaded. In the lobby it is the start card; once dealt it is the map
+// (js/board.js), the status line and dice, an open trade, and the dock with
+// your hand, your development cards and the moves you can make. It also
+// fills the panel's Players and Log tabs.
+//
+// The server holds the game. Every move is POST /api/games/<id>/act, which
+// answers with this seat's new view; everyone else hears "game-changed" from
+// the games stream and asks for theirs. Legal moves come from view.legal, so
+// nothing here decides the rules: it only offers what the server allows.
+const Table = {
+  me: null,
+  game: null,
+  view: null,
+  mode: null,
+  busy: false,
+  prompted: "",
+  modal: null,
+
+  init( me ) {
+    this.me = me;
+    Board.init( Dom.get( "board-svg" ) , ( kind , index ) => this.pick( kind , index ) );
+    Dom.get( "table-start" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.start() ) );
+    Dom.get( "table-zoom-in" ).addEventListener( "click" , () => Board.zoomBy( 1.25 ) );
+    Dom.get( "table-zoom-out" ).addEventListener( "click" , () => Board.zoomBy( 0.8 ) );
+    Dom.get( "table-zoom-fit" ).addEventListener( "click" , () => Board.fit() );
+    // + and - zoom, 0 fits, unless a field or dialog has the keys.
+    document.addEventListener( "keydown" , ( event ) => {
+      if ( Nav.current() !== "play" || !this.view || event.ctrlKey || event.metaKey || event.altKey ) return;
+      const target = event.target;
+      if ( target.closest && target.closest( "input, textarea, select, [contenteditable], .modal" ) ) return;
+      const factor = { "+": 1.25 , "=": 1.25 , "-": 0.8 , "_": 0.8 }[ event.key ];
+      if ( factor ) Board.zoomBy( factor );
+      else if ( event.key === "0" ) Board.fit();
+      else return;
+      event.preventDefault();
+    } );
+    document.addEventListener( "keydown" , ( event ) => {
+      if ( event.key === "Escape" && this.mode && Nav.current() === "play" ) this.setMode( null );
+    } );
+  },
+
+  resourceName( index ) { return this.view ? this.view.resources[ index ] : [ "wood" , "brick" , "wool" , "grain" , "ore" ][ index ]; },
+  resources() { return this.view ? this.view.resources : [ "wood" , "brick" , "wool" , "grain" , "ore" ]; },
+  icon( name ) { return I18n.get( "game.icons." + name ); },
+  word( name ) { return I18n.get( "game.resources." + name ); },
+  fill( key , values ) {
+    let text = I18n.get( key );
+    Object.entries( values || {} ).forEach( ( [ name , value ] ) => {
+      text = text.split( "{" + name + "}" ).join( String( value ) );
+    } );
+    return text;
+  },
+  player( seat ) { return this.view && seat >= 0 ? this.view.players[ seat ] : null; },
+  nameOf( seat ) {
+    const player = this.player( seat );
+    return player ? Avatar.name( player.user_id , player.name ) : "";
+  },
+  you() { return this.view ? this.view.you : -1; },
+  mine() { return this.player( this.you() ); },
+
+  // "2 Wood, 1 Brick" from five counts.
+  resText( counts ) {
+    const parts = [];
+    ( counts || [] ).forEach( ( n , i ) => {
+      if ( n > 0 ) parts.push( n + " " + this.word( this.resourceName( i ) ) );
+    } );
+    return parts.length ? parts.join( ", " ) : I18n.get( "game.trade.nothing" );
+  },
+
+  // Chips with an icon per resource, for offers and costs.
+  resChips( counts ) {
+    const chips = [];
+    ( counts || [] ).forEach( ( n , i ) => {
+      if ( n <= 0 ) return;
+      const name = this.resourceName( i );
+      chips.push( Dom.el( "span" , { class: "res-chip res-" + name , attrs: { title: this.word( name ) } , children: [
+        Dom.el( "span" , { text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
+        Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
+      ] } ) );
+    } );
+    if ( !chips.length ) chips.push( Dom.el( "span" , { class: "text-body-secondary" , text: I18n.get( "game.trade.nothing" ) } ) );
+    return Dom.el( "span" , { class: "res-chips" , children: chips } );
+  },
+
+  costText( cost ) {
+    return I18n.get( "game.dock.cost" ).replace( "{cost}" , () => this.resText( cost ) );
+  },
+
+  // ---- loading -------------------------------------------------------------
+
+  // play.js has the game row: a lobby shows the start card, a dealt game
+  // fetches this seat's view.
+  async show( game ) {
+    const changedGame = !this.game || this.game.id !== game.id;
+    this.game = game;
+    if ( changedGame ) {
+      Board.zoom = 1;
+      Board.center = null;
+      this.view = null;
+      this.mode = null;
+      this.prompted = "";
+    }
+    if ( game.status === "lobby" ) {
+      this.view = null;
+      this.renderLobby();
+      return;
+    }
+    let reply;
+    try {
+      reply = await Api.gameState( game.id );
+    } catch ( error ) {
+      App.showError( error.message );
+      return;
+    }
+    if ( !this.game || this.game.id !== game.id ) return;
+    this.take( reply.view );
+  },
+
+  // A newer view than the one showing (a slow reply never rolls it back).
+  take( view ) {
+    if ( this.view && view.version < this.view.version ) return;
+    this.view = view;
+    this.render();
+  },
+
+  async start() {
+    try {
+      const reply = await Api.startGame( this.game.id );
+      this.game = reply.game;
+      Dom.toast( I18n.get( "game.lobby.started_toast" ) , "ok" );
+      await this.show( reply.game );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+  },
+
+  async move( move ) {
+    if ( this.busy ) return false;
+    this.busy = true;
+    try {
+      const reply = await Api.gameMove( this.game.id , move );
+      this.game = reply.game;
+      this.mode = null;
+      this.take( reply.view );
+      return true;
+    } catch ( error ) {
+      App.showError( error.message );
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  // ---- drawing -------------------------------------------------------------
+
+  renderLobby() {
+    const game = this.game;
+    Dom.show( Dom.get( "table-lobby" ) , true );
+    [ "table-top" , "table-trade" , "table-dock" , "table-zoom" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
+    this.showMap( false );
+    Dom.text( Dom.get( "table-lobby-text" ) , this.fill( "game.lobby.waiting" , { seated: game.seats.length , max: game.max_players } ) );
+    const host = game.host_id === this.me.id;
+    const enough = game.seats.length >= 2;
+    Dom.show( Dom.get( "table-start" ) , host );
+    Dom.get( "table-start" ).disabled = !enough;
+    Dom.text( Dom.get( "table-lobby-hint" ) , I18n.get( host && !enough ? "game.lobby.need_more" : "game.lobby.host_starts" ) );
+    Dom.text( Dom.get( "table-lobby-settings" ) , Games.summary( game ) );
+    Dom.swap( Dom.get( "play-log" ) );
+  },
+
+  // An <svg> has no .hidden property, so Dom.show cannot fold it.
+  showMap( shown ) {
+    Dom.get( "board-svg" ).toggleAttribute( "hidden" , !shown );
+  },
+
+  render() {
+    Dom.show( Dom.get( "table-lobby" ) , false );
+    this.showMap( true );
+    Dom.show( Dom.get( "table-top" ) , true );
+    Dom.show( Dom.get( "table-zoom" ) , true );
+    if ( this.view.phase !== "main" && this.mode ) this.mode = null;
+    Board.draw( this.view , this.picks() );
+    this.renderStatus();
+    this.renderTrade();
+    this.renderDock();
+    this.renderPlayers();
+    this.renderLog();
+    this.prompt();
+  },
+
+  // Which spots on the map can be pressed now.
+  picks() {
+    const view = this.view;
+    const legal = view.legal;
+    if ( !legal || view.actor !== view.you ) return null;
+    switch ( view.phase ) {
+      case "setup_settlement": return { kind: "vertex" , spots: legal.settlements };
+      case "setup_road":
+      case "road_building": return { kind: "edge" , spots: legal.roads };
+      case "robber": return { kind: "hex" , spots: legal.robber };
+      case "main":
+        if ( this.mode === "road" ) return { kind: "edge" , spots: legal.roads };
+        if ( this.mode === "settlement" ) return { kind: "vertex" , spots: legal.settlements };
+        if ( this.mode === "city" ) return { kind: "vertex" , spots: legal.cities };
+        return null;
+      default: return null;
+    }
+  },
+
+  pick( kind , index ) {
+    const phase = this.view.phase;
+    if ( kind === "hex" ) {
+      this.move( { type: "move_robber" , hex: index } );
+    } else if ( kind === "edge" ) {
+      this.move( { type: "build_road" , edge: index } );
+    } else if ( phase === "setup_settlement" || this.mode === "settlement" ) {
+      this.move( { type: "build_settlement" , vertex: index } );
+    } else if ( this.mode === "city" ) {
+      this.move( { type: "build_city" , vertex: index } );
+    }
+  },
+
+  setMode( mode ) {
+    this.mode = this.mode === mode ? null : mode;
+    this.render();
+  },
+
+  statusText() {
+    const view = this.view;
+    const youAct = view.you >= 0 && view.actor === view.you;
+    const name = this.nameOf( view.actor );
+    if ( view.phase === "finished" ) {
+      if ( view.winner < 0 ) return I18n.get( "game.status.ended" );
+      return view.winner === view.you ? I18n.get( "game.status.finished_you" ) : this.fill( "game.status.finished" , { name: this.nameOf( view.winner ) } );
+    }
+    if ( view.phase === "discard" ) {
+      const owed = view.legal ? view.legal.discard : 0;
+      return owed > 0 ? this.fill( "game.status.discard_you" , { count: owed } ) : I18n.get( "game.status.discard" );
+    }
+    let key = view.phase;
+    if ( view.phase === "main" && view.paired ) key = "paired";
+    const values = { name: name , count: view.free_roads };
+    let text = this.fill( "game.status." + key + ( youAct ? "_you" : "" ) , values );
+    if ( youAct && this.mode ) text += " " + I18n.get( "game.dock.pick_spot" );
+    if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
+    return text;
+  },
+
+  renderStatus() {
+    const view = this.view;
+    const status = Dom.get( "table-status" );
+    const actor = this.player( view.phase === "finished" ? view.winner : view.actor );
+    Dom.swap( status ,
+      actor ? Dom.el( "span" , { class: "seat-swatch seat-color-" + actor.color , attrs: { "aria-hidden": "true" } } ) : Dom.el( "span" ),
+      Dom.el( "span" , { text: this.statusText() } ) );
+    const dice = Dom.get( "table-dice" );
+    const rolled = view.dice[ 0 ] > 0;
+    Dom.show( dice , rolled );
+    if ( rolled ) {
+      dice.setAttribute( "aria-label" , this.fill( "game.dock.dice" , { a: view.dice[ 0 ] , b: view.dice[ 1 ] } ) );
+      Dom.swap( dice , ...view.dice.map( ( n ) => Dom.el( "span" , { class: "die" + ( view.dice[ 0 ] + view.dice[ 1 ] === 7 ? " die-seven" : "" ) , text: String( n ) , attrs: { "aria-hidden": "true" } } ) ) );
+    }
+  },
+
+  // The open offer, for the one who made it (answers, and who to close
+  // with) and for everyone else (accept, decline, counter).
+  renderTrade() {
+    const view = this.view;
+    const holder = Dom.get( "table-trade" );
+    const trade = view.trade;
+    Dom.show( holder , Boolean( trade ) );
+    if ( !trade ) {
+      Dom.clear( holder );
+      return;
+    }
+    const mine = trade.from === view.you;
+    const rows = [];
+    const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
+    rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
+    rows.push( Dom.el( "div" , { class: "trade-terms" , children: [
+      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give ),
+      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want ),
+    ] } ) );
+    const answers = [];
+    trade.responses.forEach( ( response , seat ) => {
+      if ( seat === trade.from ) return;
+      const children = [
+        Dom.el( "span" , { class: "seat-swatch seat-color-" + this.player( seat ).color , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "text-truncate" , text: this.nameOf( seat ) } ),
+      ];
+      if ( response ) {
+        children.push( Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.answer_" + response.answer ) } ) );
+        if ( response.answer === "counter" ) {
+          children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want ) ] } ) );
+        }
+        if ( mine && response.answer !== "decline" ) {
+          children.push( Dom.el( "button" , { class: "btn btn-sm btn-success ms-auto" , text: this.fill( "game.trade.take" , { name: this.nameOf( seat ) } ) ,
+            attrs: { type: "button" } , on: { click: () => this.move( { type: "accept_trade" , target: seat } ) } } ) );
+        }
+      }
+      answers.push( Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: children } ) );
+    } );
+    rows.push( Dom.el( "ul" , { class: "list-unstyled mb-0 d-flex flex-column gap-1 small" , children: answers } ) );
+    const buttons = [];
+    if ( mine ) {
+      buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.cancel_offer" ) ,
+        attrs: { type: "button" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
+    } else if ( view.legal && view.legal.can_respond ) {
+      const hand = this.mine().hand;
+      const can = trade.want.every( ( n , i ) => hand[ i ] >= n );
+      const accept = Dom.el( "button" , { class: "btn btn-sm btn-success" , text: I18n.get( "game.trade.accept" ) ,
+        attrs: { type: "button" } , on: { click: () => this.move( { type: "respond_trade" , answer: "accept" } ) } } );
+      accept.disabled = !can;
+      buttons.push( accept );
+      buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.decline" ) ,
+        attrs: { type: "button" } , on: { click: () => this.move( { type: "respond_trade" , answer: "decline" } ) } } ) );
+      buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" , text: I18n.get( "game.trade.counter" ) ,
+        attrs: { type: "button" } , on: { click: () => this.counterDialog() } } ) );
+    }
+    if ( buttons.length ) rows.push( Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ) );
+    Dom.swap( holder , Dom.el( "div" , { class: "card-body p-2 d-flex flex-column gap-2" , children: rows } ) );
+  },
+
+  button( label , icon , options ) {
+    const settings = options || {};
+    const button = Dom.el( "button" , {
+      class: "btn btn-sm " + ( settings.tone || "btn-outline-primary" ) + ( settings.active ? " active" : "" ),
+      attrs: Object.assign( { type: "button" } , settings.title ? { title: settings.title } : {} , settings.active ? { "aria-pressed": "true" } : {} ),
+      children: [ Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { text: " " + label } ) ],
+      on: { click: settings.click },
+    } );
+    button.disabled = Boolean( settings.disabled );
+    return button;
+  },
+
+  renderDock() {
+    const view = this.view;
+    const me = this.mine();
+    const dock = Dom.get( "table-dock" );
+    Dom.show( dock , Boolean( me ) );
+    if ( !me ) return;
+    const legal = view.legal;
+
+    Dom.swap( Dom.get( "table-hand" ) , ...this.resources().map( ( name , i ) => Dom.el( "span" , {
+      class: "hand-card res-" + name + ( me.hand[ i ] === 0 ? " hand-empty" : "" ),
+      attrs: { title: this.word( name ) },
+      children: [
+        Dom.el( "span" , { class: "hand-icon" , text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "hand-count" , text: String( me.hand[ i ] ) } ),
+        Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
+      ],
+    } ) ) );
+
+    const counts = {};
+    const fresh = {};
+    ( me.dev || [] ).forEach( ( card ) => {
+      counts[ card.kind ] = ( counts[ card.kind ] || 0 ) + 1;
+      if ( card.turn >= view.turn_no ) fresh[ card.kind ] = ( fresh[ card.kind ] || 0 ) + 1;
+    } );
+    const cards = Object.keys( counts ).map( ( kind ) => {
+      const playable = legal && legal.playable.includes( kind );
+      const label = I18n.get( "game.cards." + kind ) + ( counts[ kind ] > 1 ? " ×" + counts[ kind ] : "" );
+      let help = I18n.get( "game.card_help." + kind );
+      if ( fresh[ kind ] === counts[ kind ] && kind !== "victory_point" ) help += " (" + I18n.get( "game.dock.new_card" ) + ")";
+      if ( playable ) {
+        return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , text: I18n.get( "game.dock.play" ) + ": " + label ,
+          attrs: { type: "button" , title: help } , on: { click: () => this.playCard( kind ) } } );
+      }
+      return Dom.el( "span" , { class: "dev-card badge text-bg-secondary" , text: label , attrs: { title: help } } );
+    } );
+    Dom.swap( Dom.get( "table-cards" ) , ...cards );
+
+    const actions = [];
+    const acting = legal && view.actor === view.you;
+    if ( legal && legal.discard > 0 ) {
+      actions.push( this.button( this.fill( "game.dock.discard" ) + " " + legal.discard , "bi-trash" , { tone: "btn-danger" , click: () => this.discardDialog() } ) );
+    }
+    if ( acting && view.phase === "steal" ) {
+      actions.push( this.button( I18n.get( "game.dialog.steal_heading" ) , "bi-person-fill-down" , { tone: "btn-danger" , click: () => this.stealDialog() } ) );
+    }
+    if ( acting && legal.can_roll ) actions.push( this.button( I18n.get( "game.dock.roll" ) , "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
+    if ( acting && view.phase === "main" ) {
+      actions.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( [ 1 , 1 , 0 , 0 , 0 ] ) , click: () => this.setMode( "road" ) } ) );
+      actions.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( [ 1 , 1 , 1 , 1 , 0 ] ) , click: () => this.setMode( "settlement" ) } ) );
+      actions.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( [ 0 , 0 , 0 , 2 , 3 ] ) , click: () => this.setMode( "city" ) } ) );
+      actions.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( [ 0 , 0 , 1 , 1 , 1 ] ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      actions.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
+      actions.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
+    }
+    if ( this.mode ) actions.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
+    Dom.swap( Dom.get( "table-actions" ) , ...actions );
+  },
+
+  renderPlayers() {
+    const view = this.view;
+    const list = Dom.get( "play-seats" );
+    Dom.swap( list , ...view.players.map( ( player , seat ) => {
+      const turn = view.phase !== "finished" && seat === view.actor;
+      const head = [
+        Dom.el( "i" , { class: "bi bi-caret-right-fill turn-marker" + ( turn ? "" : " invisible" ) , attrs: { "aria-hidden": "true" , title: I18n.get( "game.players.turn" ) } } ),
+        Dom.el( "span" , { class: "seat-swatch seat-color-" + player.color , attrs: { "aria-hidden": "true" } } ),
+        Avatar.of( player.user_id , player.name , "sm" ),
+        Dom.el( "span" , { class: "me-auto text-truncate fw-semibold" , text: this.nameOf( seat ) } ),
+        Dom.el( "span" , { class: "badge text-bg-primary" , text: this.fill( "game.players.points" , { n: player.points } ) } ),
+      ];
+      if ( view.winner === seat ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
+      if ( player.discard > 0 ) head.push( Dom.badge( I18n.get( "game.players.discarding" ) , "danger" ) );
+      if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
+      const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
+        Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ), Dom.el( "span" , { text: " " + text } ) ] } );
+      const stats = [
+        stat( "bi-stack" , this.fill( "game.players.cards" , { n: player.cards } ) ),
+        stat( "bi-postcard" , this.fill( "game.players.dev" , { n: player.dev_count } ) ),
+        stat( "bi-shield" , this.fill( "game.players.knights" , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        stat( "bi-signpost-split" , this.fill( "game.players.road" , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
+      ];
+      const awards = [];
+      if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( "game.awards.longest_road" ) , "warning" ) );
+      if ( view.largest_army === seat ) awards.push( Dom.badge( I18n.get( "game.awards.largest_army" ) , "warning" ) );
+      return Dom.el( "li" , { class: "list-group-item d-flex flex-column gap-1" + ( turn ? " player-turn" : "" ) , attrs: { "data-key": "player-" + seat } , children: [
+        Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: head } ),
+        Dom.el( "div" , { class: "d-flex flex-wrap gap-2 small text-body-secondary ps-4" , children: stats } ),
+        awards.length ? Dom.el( "div" , { class: "d-flex flex-wrap gap-1 ps-4" , children: awards } ) : Dom.el( "span" , { attrs: { hidden: "" } } ),
+      ] } );
+    } ) );
+  },
+
+  logLine( entry ) {
+    const args = entry.args || {};
+    const values = { name: this.nameOf( entry.seat ) };
+    switch ( entry.kind ) {
+      case "start": values.first = this.nameOf( args.first ); break;
+      case "ended": break;
+      case "roll": values.sum = args.sum; break;
+      case "produce":
+        return Object.entries( args.gains || {} ).map( ( [ seat , gains ] ) =>
+          this.fill( "game.log.produce" , { name: this.nameOf( Number( seat ) ) , cards: this.resText( gains ) } ) ).join( " " );
+      case "bank_short": values.resource = this.word( args.resource ); break;
+      case "buy_card":
+        if ( entry.private ) return this.fill( "game.log.buy_card_private" , { card: I18n.get( "game.cards." + entry.private.card ) } );
+        break;
+      case "play_card": values.card = I18n.get( "game.cards." + args.card ); break;
+      case "discard": values.count = args.count; break;
+      case "steal":
+        values.target = this.nameOf( args.target );
+        if ( entry.private ) {
+          values.resource = this.word( entry.private.resource );
+          return this.fill( "game.log.steal_private" , values );
+        }
+        break;
+      case "bank_trade":
+      case "offer_trade":
+        values.give = this.resText( args.give );
+        values.want = this.resText( args.want );
+        break;
+      case "trade":
+        values.give = this.resText( args.give );
+        values.want = this.resText( args.want );
+        values.target = this.nameOf( args.target );
+        break;
+      case "respond_trade": values.answer = I18n.get( "game.trade.answer_" + args.answer ); break;
+      case "longest_road":
+        if ( entry.seat < 0 ) return I18n.get( "game.log.longest_road_none" );
+        values.length = args.length;
+        break;
+      case "largest_army": values.knights = args.knights; break;
+      case "win": values.points = args.points; break;
+      default: break;
+    }
+    return this.fill( "game.log." + entry.kind , values );
+  },
+
+  renderLog() {
+    const list = Dom.get( "play-log" );
+    const entries = this.view.log;
+    if ( !entries.length ) {
+      Dom.swap( list , Dom.el( "li" , { class: "text-body-secondary" , text: I18n.get( "game.log.empty" ) } ) );
+      return;
+    }
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+    Dom.swap( list , ...entries.map( ( entry ) => {
+      const player = this.player( entry.seat );
+      return Dom.el( "li" , { class: "game-log-line" , attrs: { "data-key": "log-" + entry.n } , children: [
+        Dom.el( "span" , { class: "seat-swatch seat-swatch-sm " + ( player ? "seat-color-" + player.color : "seat-swatch-none" ) , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { text: this.logLine( entry ) } ),
+      ] } );
+    } ) );
+    if ( nearBottom ) list.scrollTop = list.scrollHeight;
+  },
+
+  // A discard or a robbery waiting on you opens its dialog once by itself;
+  // the dock button opens it again if it is closed.
+  prompt() {
+    const view = this.view;
+    const legal = view.legal;
+    if ( !legal ) return;
+    let kind = "";
+    let open = null;
+    if ( legal.discard > 0 ) {
+      kind = "discard";
+      open = () => this.discardDialog();
+    } else if ( view.phase === "steal" && view.actor === view.you ) {
+      kind = "steal";
+      open = () => this.stealDialog();
+    }
+    if ( !open ) return;
+    const key = kind + ":" + view.turn_no;
+    if ( this.prompted === key ) return;
+    this.prompted = key;
+    open();
+  },
+
+  // ---- dialogs -------------------------------------------------------------
+
+  // One modal for every choice: a title, a body, and buttons whose click
+  // returns true to close it.
+  dialog( title , body , buttons ) {
+    const element = Dom.get( "game-modal" );
+    Dom.text( Dom.get( "game-modal-title" ) , title );
+    Dom.swap( Dom.get( "game-modal-body" ) , ...body );
+    const modal = bootstrap.Modal.getOrCreateInstance( element );
+    Dom.swap( Dom.get( "game-modal-footer" ) , ...buttons.map( ( spec ) => {
+      const button = Dom.el( "button" , { class: "btn " + ( spec.tone || "btn-primary" ) , text: spec.label , attrs: { type: "button" } } );
+      button.addEventListener( "click" , async () => {
+        if ( !spec.click ) {
+          modal.hide();
+          return;
+        }
+        button.disabled = true;
+        const done = await spec.click();
+        button.disabled = false;
+        if ( done ) modal.hide();
+      } );
+      if ( spec.bind ) spec.bind( button );
+      return button;
+    } ) );
+    modal.show();
+    return modal;
+  },
+
+  close() {
+    const element = Dom.get( "game-modal" );
+    const modal = window.bootstrap && bootstrap.Modal.getInstance( element );
+    if ( modal ) modal.hide();
+  },
+
+  // Plus and minus for each resource. limits caps each count (null: no cap);
+  // onChange hears the counts after each press.
+  picker( limits , start , onChange , notes ) {
+    const counts = ( start || [ 0 , 0 , 0 , 0 , 0 ] ).slice();
+    const rows = this.resources().map( ( name , i ) => {
+      const value = Dom.el( "span" , { class: "picker-count" , text: String( counts[ i ] ) } );
+      const minus = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , attrs: { type: "button" , "aria-label": "− " + this.word( name ) } ,
+        children: [ Dom.el( "i" , { class: "bi bi-dash" , attrs: { "aria-hidden": "true" } } ) ] } );
+      const plus = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , attrs: { type: "button" , "aria-label": "+ " + this.word( name ) } ,
+        children: [ Dom.el( "i" , { class: "bi bi-plus" , attrs: { "aria-hidden": "true" } } ) ] } );
+      const sync = () => {
+        value.textContent = String( counts[ i ] );
+        minus.disabled = counts[ i ] <= 0;
+        plus.disabled = limits && limits[ i ] != null && counts[ i ] >= limits[ i ];
+      };
+      minus.addEventListener( "click" , () => { counts[ i ]--; sync(); onChange( counts ); } );
+      plus.addEventListener( "click" , () => { counts[ i ]++; sync(); onChange( counts ); } );
+      sync();
+      const label = [ Dom.el( "span" , { text: this.icon( name ) + " " + this.word( name ) } ) ];
+      if ( notes && notes[ i ] ) label.push( Dom.el( "span" , { class: "text-body-secondary small ms-1" , text: notes[ i ] } ) );
+      return Dom.el( "div" , { class: "picker-row" , children: [
+        Dom.el( "span" , { class: "me-auto" , children: label } ), minus, value, plus,
+      ] } );
+    } );
+    return { node: Dom.el( "div" , { class: "picker" , children: rows } ) , counts: counts };
+  },
+
+  discardDialog() {
+    const legal = this.view.legal;
+    const total = legal.discard;
+    const hand = this.mine().hand;
+    let send = null;
+    const counter = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
+    const update = ( counts ) => {
+      const chosen = counts.reduce( ( a , b ) => a + b , 0 );
+      counter.textContent = this.fill( "game.dialog.chosen" , { n: chosen , total: total } );
+      if ( send ) send.disabled = chosen !== total;
+    };
+    const picker = this.picker( hand , null , update );
+    update( picker.counts );
+    this.dialog( this.fill( "game.dialog.discard_heading" , { count: total } ) , [
+      Dom.el( "p" , { text: this.fill( "game.dialog.discard_hint" , { count: total } ) } ), picker.node, counter,
+    ] , [
+      { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
+      { label: I18n.get( "game.dialog.discard_button" ) , tone: "btn-danger" , bind: ( button ) => { send = button; update( picker.counts ); } ,
+        click: () => this.move( { type: "discard" , give: picker.counts } ) },
+    ] );
+  },
+
+  stealDialog() {
+    const seats = this.view.legal.steal;
+    const buttons = seats.map( ( seat ) => {
+      const player = this.player( seat );
+      return Dom.el( "button" , { class: "btn btn-outline-danger d-flex align-items-center gap-2" , attrs: { type: "button" } , children: [
+        Dom.el( "span" , { class: "seat-swatch seat-color-" + player.color , attrs: { "aria-hidden": "true" } } ),
+        Avatar.of( player.user_id , player.name , "sm" ),
+        Dom.el( "span" , { class: "me-auto" , text: this.nameOf( seat ) } ),
+        Dom.el( "span" , { class: "small" , text: this.fill( "game.players.cards" , { n: player.cards } ) } ),
+      ] , on: { click: async () => {
+        if ( await this.move( { type: "steal" , target: seat } ) ) this.close();
+      } } } );
+    } );
+    this.dialog( I18n.get( "game.dialog.steal_heading" ) , [
+      Dom.el( "p" , { text: I18n.get( "game.dialog.steal_hint" ) } ),
+      Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: buttons } ),
+    ] , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
+  },
+
+  playCard( kind ) {
+    if ( kind === "knight" || kind === "road_building" ) {
+      this.move( { type: "play_card" , card: kind } );
+      return;
+    }
+    if ( kind === "monopoly" ) {
+      const buttons = this.resources().map( ( name ) => Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } ,
+        text: this.icon( name ) + " " + this.word( name ) , on: { click: async () => {
+          if ( await this.move( { type: "play_card" , card: "monopoly" , resource: name } ) ) this.close();
+        } } } ) );
+      this.dialog( I18n.get( "game.dialog.monopoly_heading" ) , [
+        Dom.el( "p" , { text: I18n.get( "game.dialog.monopoly_hint" ) } ),
+        Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ),
+      ] , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
+      return;
+    }
+    // Year of plenty: two resources, the same one twice if wanted.
+    let send = null;
+    const counter = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
+    const update = ( counts ) => {
+      const chosen = counts.reduce( ( a , b ) => a + b , 0 );
+      counter.textContent = this.fill( "game.dialog.chosen" , { n: chosen , total: 2 } );
+      if ( send ) send.disabled = chosen !== 2;
+    };
+    const bank = this.view.bank.map( ( n ) => Math.min( n , 2 ) );
+    const picker = this.picker( bank , null , update );
+    update( picker.counts );
+    this.dialog( I18n.get( "game.dialog.plenty_heading" ) , [
+      Dom.el( "p" , { text: I18n.get( "game.dialog.plenty_hint" ) } ), picker.node, counter,
+    ] , [
+      { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
+      { label: I18n.get( "game.dialog.take_button" ) , bind: ( button ) => { send = button; update( picker.counts ); } , click: () => {
+        const names = [];
+        picker.counts.forEach( ( n , i ) => { for ( let k = 0; k < n; k++ ) names.push( this.resourceName( i ) ); } );
+        return this.move( { type: "play_card" , card: "year_of_plenty" , resource: names[ 0 ] , resource2: names[ 1 ] } );
+      } },
+    ] );
+  },
+
+  // Trading on your turn: an offer to the players, or a swap with the bank
+  // at your harbor rates.
+  tradeDialog() {
+    const legal = this.view.legal;
+    const hand = this.mine().hand;
+    const rates = legal.rates;
+    let withBank = !legal.can_offer;
+    let give = this.picker( hand , null , () => sync() );
+    let get = this.picker( null , null , () => sync() );
+    const body = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
+    const hint = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
+    let send = null;
+    const sync = () => {
+      if ( !send ) return;
+      const giving = give.counts.reduce( ( a , b ) => a + b , 0 );
+      const getting = get.counts.reduce( ( a , b ) => a + b , 0 );
+      let ok = giving > 0 && getting > 0 && !give.counts.some( ( n , i ) => n > 0 && get.counts[ i ] > 0 );
+      if ( withBank ) {
+        let credit = 0;
+        give.counts.forEach( ( n , i ) => {
+          if ( n % rates[ i ] !== 0 ) ok = false;
+          credit += Math.floor( n / rates[ i ] );
+        } );
+        ok = ok && credit === getting && get.counts.every( ( n , i ) => n <= this.view.bank[ i ] );
+      }
+      send.disabled = !ok;
+      send.textContent = I18n.get( withBank ? "game.trade.trade_button" : "game.trade.offer" );
+    };
+    const build = () => {
+      const notes = withBank ? rates.map( ( rate ) => this.fill( "game.trade.rate" , { rate: rate } ) ) : null;
+      give = this.picker( hand , give.counts , () => sync() , notes );
+      get = this.picker( withBank ? this.view.bank : null , get.counts , () => sync() );
+      hint.textContent = withBank ? I18n.get( "game.trade.bank_hint" ) : "";
+      const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [
+        Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank ? "" : " active" ) , text: I18n.get( "game.trade.with_players" ) ,
+          attrs: { type: "button" , "aria-pressed": String( !withBank ) } , on: { click: () => { withBank = false; build(); } } } ),
+        Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank ? " active" : "" ) , text: I18n.get( "game.trade.with_bank" ) ,
+          attrs: { type: "button" , "aria-pressed": String( withBank ) } , on: { click: () => { withBank = true; build(); } } } ),
+      ] } );
+      tabs.firstChild.disabled = !legal.can_offer;
+      Dom.swap( body , tabs ,
+        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_give" ) } ) , give.node ] } ),
+        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_get" ) } ) , get.node ] } ),
+        hint );
+      sync();
+    };
+    build();
+    this.dialog( I18n.get( "game.trade.heading" ) , [ body ] , [
+      { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
+      { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
+        this.move( { type: withBank ? "bank_trade" : "offer_trade" , give: give.counts , want: get.counts } ) },
+    ] );
+  },
+
+  // Answering an offer with other terms. The terms go to the server from the
+  // offering player's side, the same as their offer.
+  counterDialog() {
+    const trade = this.view.trade;
+    const hand = this.mine().hand;
+    const give = this.picker( hand , trade.want , () => sync() );
+    const get = this.picker( null , trade.give , () => sync() );
+    let send = null;
+    const sync = () => {
+      if ( !send ) return;
+      const giving = give.counts.reduce( ( a , b ) => a + b , 0 );
+      const getting = get.counts.reduce( ( a , b ) => a + b , 0 );
+      send.disabled = giving === 0 || getting === 0 || give.counts.some( ( n , i ) => n > 0 && get.counts[ i ] > 0 );
+    };
+    this.dialog( I18n.get( "game.trade.counter_heading" ) , [
+      Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: [
+        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_give" ) } ) , give.node ] } ),
+        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_get" ) } ) , get.node ] } ),
+      ] } ),
+    ] , [
+      { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
+      { label: I18n.get( "game.trade.send_counter" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
+        this.move( { type: "respond_trade" , answer: "counter" , give: get.counts , want: give.counts } ) },
+    ] );
+  },
+};

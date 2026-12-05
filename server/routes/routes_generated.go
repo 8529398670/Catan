@@ -723,6 +723,24 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 404 },
 	} , handlers.getGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/act" , apidoc.Op{
+		Summary: "Make a move",
+		Description: "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.gameAction , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/delete" , apidoc.Op{
+		Summary: "Delete a game",
+		Description: "The host removes a finished game, and its chat, for everyone.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.deleteGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/end" , apidoc.Op{
+		Summary: "End a game",
+		Description: "The host stops a game being played. It is kept as finished with no winner.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.endGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/join" , apidoc.Op{
 		Summary: "Join a game",
 		Description: "Takes a free seat in a game that has not started.",
@@ -735,6 +753,18 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/start" , apidoc.Op{
+		Summary: "Start a game",
+		Description: "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.startGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/state" , apidoc.Op{
+		Summary: "See a game being played",
+		Description: "Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 , 409 },
+	} , handlers.gameState , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "GET" , "/api/health" , apidoc.Op{
 		Summary: "Is the process up",
 		Tag: "Monitoring",
@@ -1526,6 +1556,12 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "A login link for yourself",
 		Description: "A link that signs your own account in on a browser or another device. An API key may ask only if your account let it, from a browser session (POST /api/keys/{key_id}/sign-in); its link works once, for at most 15 minutes. Only works if this key was allowed to make sign-in links, on the API keys card. Answers with login_url (open it to sign in; it works once, for at most 15 minutes), expires_at and max_uses. Any older link the account could still use stops working; its signed-in devices stay signed in. Revoking or deleting this API key voids the link while it is unused, and signs out every device it signed in.",
 	} , withLoginLinkURL ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/delete" , handlers.deleteGame , mcp.Tool{
+		Name: "delete_game",
+		Title: "Delete a game",
+		Description: "The host removes a finished game, and its chat, for everyone.",
+		Destructive: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages/{seq}/delete" , handlers.deleteMessage , mcp.Tool{
 		Name: "delete_message",
 		Title: "Delete a message",
@@ -1536,6 +1572,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "edit_message",
 		Title: "Edit a message",
 		Description: "Changes the text of a message you wrote. A deleted message cannot be edited.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/end" , handlers.endGame , mcp.Tool{
+		Name: "end_game",
+		Title: "End a game",
+		Description: "The host stops a game being played. It is kept as finished with no winner.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/files/{file_id}/delete" , handlers.deleteMyFile , mcp.Tool{
 		Name: "files_delete",
@@ -1602,10 +1643,21 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Reserve room for a file and get where to send it. The bytes do not go through MCP: POST each piece of chunk_bytes bytes (the last may be shorter), in order from index 0, as the raw body (Content-Type: application/octet-stream) to chunk_url with {index} filled in and the same Authorization: Bearer header this MCP connection uses. curl is a shell recipe that does all of it. Then call files_finish_upload.",
 		Enabled: handlers.filesOn,
 	} , handlers.startUploadTool ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/act" , handlers.gameAction , mcp.Tool{
+		Name: "game_move",
+		Title: "Make a move",
+		Description: "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/games/{game_id}" , handlers.getGame , mcp.Tool{
 		Name: "get_game",
 		Title: "Get a game",
 		Description: "One table: its seats, status and host.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/state" , handlers.gameState , mcp.Tool{
+		Name: "get_game_state",
+		Title: "See a game being played",
+		Description: "Your view of a started game. A spectator sees everything public; a player also sees their own cards and legal moves.",
 		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/join" , handlers.joinGame , mcp.Tool{
@@ -1718,6 +1770,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_themes",
 		Title: "Replace your own themes",
 		Description: "Replace your whole list of color themes (1 to 40) and pick the one you use. themes: null goes back to following the app's defaults. A theme is the Theme schema in the API reference (config/api.json): id, name, mode light|dark, accent, second, and optional colors as #rrggbb. whoami shows the current list.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/start" , handlers.startGame , mcp.Tool{
+		Name: "start_game",
+		Title: "Start a game",
+		Description: "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/me" , handlers.getMe , mcp.Tool{
 		Name: "whoami",
