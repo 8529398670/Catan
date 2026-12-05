@@ -1196,8 +1196,6 @@ chat:
 # edit to this section and nothing else.
 # Replaying a game's moves (js/replay.js).
 replay:
-  open: "Replay"
-  open_empty: "No history recorded for this game"
   open_hint: "Step back through the game's moves"
   label: "Game replay"
   banner: "Replay - move {n}"

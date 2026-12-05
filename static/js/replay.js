@@ -27,7 +27,6 @@ const Replay = {
 
   init( me ) {
     this.admin = me.role === "admin";
-    Dom.get( "replay-open" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.enter() ) );
     Dom.get( "replay-exit" ).addEventListener( "click" , () => this.leave() );
     Dom.get( "replay-first" ).addEventListener( "click" , () => this.step( 0 ) );
     Dom.get( "replay-prev" ).addEventListener( "click" , () => this.step( this.index - 1 ) );
@@ -57,7 +56,6 @@ const Replay = {
     window.addEventListener( "nav" , () => {
       if ( Nav.current() !== "play" ) this.forget();
     } );
-    this.syncOpen();
   },
 
   // ---- the game's steps ----------------------------------------------------
@@ -70,14 +68,6 @@ const Replay = {
     this.index = -1;
     this.views.clear();
     this.pending.clear();
-    this.syncOpen();
-  },
-
-  // Table has a new live view. A game with no steps yet is asked again, so
-  // the button wakes up once it has some; one with steps need not be.
-  noteLive() {
-    if ( this.active || this.steps.length || !Table.game ) return;
-    this.refresh();
   },
 
   async refresh() {
@@ -97,17 +87,7 @@ const Replay = {
     }
     if ( this.gameId !== id || this.active ) return true;
     this.steps = reply.steps || [];
-    this.syncOpen();
     return true;
-  },
-
-  // The Replay button: there is nothing to replay for a game from before
-  // history was kept. A disabled button shows no tooltip, so the wrapper has it.
-  syncOpen() {
-    const button = Dom.get( "replay-open" );
-    const empty = this.steps.length === 0;
-    button.disabled = empty;
-    Dom.get( "replay-open-wrap" ).setAttribute( "title" , I18n.get( empty ? "replay.open_empty" : "replay.open_hint" ) );
   },
 
   // The first step whose version has reached the one asked for, or the last.
@@ -155,7 +135,6 @@ const Replay = {
       Table.view = Table.live;
       Table.render();
     }
-    this.syncOpen();
   },
 
   // ---- moving through the steps -------------------------------------------

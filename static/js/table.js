@@ -130,7 +130,6 @@ const Table = {
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
     this.live = view;
-    Replay.noteLive();
     if ( Replay.active ) return;
     this.view = view;
     this.render();
