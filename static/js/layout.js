@@ -49,7 +49,10 @@
 // mode is "tabs" (one panel at a time) or "stack" (every panel at once, each
 // folding). items holds only what differs from itemDefaults: for a panel (and
 // the guide) open, side (a drawer's) and dir (which way a card opens); for a
-// piece orient (its own row or column, or auto: across its slot's flow). resizable lets the zone edges be dragged outside customizing.
+// piece orient (its own row or column, or auto: across its slot's flow) and
+// align (start, center or end, like a text alignment button, or auto: pulled
+// toward the edge of the window or board it sits against; see alignOf).
+// resizable lets the zone edges be dragged outside customizing.
 // saved holds the person's named layouts; from names the one in use (null:
 // a preset). A layout travels in a share link as #share=<id> (saved on the
 // server, see shareParts) or #layout=<base64url JSON> (see shareLink), and
@@ -120,7 +123,9 @@ const Layout = {
   sides: [ "auto" , "left" , "right" , "top" , "bottom" ],
   dirs: [ "auto" , "down" , "up" , "right" , "left" ],
   orients: [ "auto" , "row" , "column" ],
-  itemDefaults: { open: "card" , side: "auto" , dir: "auto" , orient: "auto" },
+  aligns: [ "auto" , "start" , "center" , "end" ],
+  alignIcons: { auto: "bi-magic" , start: "bi-align-start" , center: "bi-align-center" , end: "bi-align-end" },
+  itemDefaults: { open: "card" , side: "auto" , dir: "auto" , orient: "auto" , align: "auto" },
   guideDefaults: { open: "drawer" , side: "auto" },
   sized: { left: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            right: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
@@ -242,6 +247,7 @@ const Layout = {
         keep( "dir" , this.dirs );
       } else {
         keep( "orient" , this.orients );
+        keep( "align" , this.aligns );
       }
       if ( Object.keys( entry ).length > 0 ) out[ key ] = entry;
     } );
@@ -629,7 +635,7 @@ const Layout = {
     } );
   },
 
-  // One of an item's settings (open, side, dir, orient).
+  // One of an item's settings (open, side, dir, orient, align).
   setItem( key , name , value ) {
     this.change( "undo.layout" , () => {
       const items = Object.assign( {} , this.state.items );
@@ -969,6 +975,8 @@ const Layout = {
       const node = this.node( key );
       this.draggable( node , key , this.customizing );
       node.setAttribute( "data-orient" , this.item( key ).orient );
+      node.setAttribute( "data-align-mode" , this.item( key ).align === "auto" ? "auto" : "set" );
+      node.setAttribute( "data-align" , this.alignOf( key ) );
     } );
     // A drawer or dialog holding a panel that no longer opens that way (moved
     // off the board, or set to open otherwise) closes; float() takes it back.
@@ -1116,6 +1124,26 @@ const Layout = {
     if ( float.card ) float.card.hidden = !now;
     float.toggle.classList.toggle( "active" , now );
     float.toggle.setAttribute( "aria-expanded" , String( now ) );
+  },
+
+  // Where a piece's buttons gather: its own align, or, on auto, toward the
+  // edge its zone sits against. A slot on the board's left or right edge,
+  // the left aside and the navbar's left pull to the start; their right
+  // twins to the end; a slot along the top or bottom follows its place on
+  // that edge (left, center, right), and the navbar's center to the center.
+  alignOf( key ) {
+    const align = this.item( key ).align;
+    if ( align !== "auto" ) return align;
+    const zone = this.zoneOf( key );
+    if ( this.isBoard( zone ) ) {
+      const edge = this.slots[ zone ].edge;
+      if ( edge === "left" ) return "start";
+      if ( edge === "right" ) return "end";
+      if ( zone.endsWith( "_right" ) ) return "end";
+      if ( zone.endsWith( "_center" ) ) return "center";
+      return "start";
+    }
+    return { right: "end" , bar_right: "end" , bar_center: "center" }[ zone ] || "start";
   },
 
   // Which way a card opens from its button: its own dir, or away from the
@@ -1372,6 +1400,11 @@ const Layout = {
     } else {
       items.push( { label: I18n.get( "play.layout.orient_label" ) , icon: "bi-distribute-horizontal" , note: I18n.get( "play.layout.orients." + settings.orient ) ,
         submenu: () => this.choices( "play.layout.orients." , this.orients , settings.orient , set( "orient" ) ) } );
+      const note = settings.align === "auto"
+        ? I18n.get( "play.layout.aligns.auto_now" ).replace( "{align}" , () => I18n.get( "play.layout.aligns." + this.alignOf( key ) ) )
+        : I18n.get( "play.layout.aligns." + settings.align );
+      items.push( { label: I18n.get( "play.layout.align_label" ) , icon: this.alignIcons[ settings.align ] , note: note ,
+        submenu: () => this.choices( "play.layout.aligns." , this.aligns , settings.align , set( "align" ) ) } );
     }
     if ( this.isBoard( zone ) ) {
       const flow = this.state.zones[ zone ].flow;

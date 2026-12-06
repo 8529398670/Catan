@@ -1612,6 +1612,20 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-piece[data-orient="column"].table-hand { flex-direction: column; gap: 0.25rem; }
 .table-piece[data-orient="column"].table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
 .table-piece[data-orient="row"] { flex-direction: row; flex-wrap: wrap; }
+/* Where a piece's buttons gather (js/layout.js items: align, worked out in
+   alignOf): along a row, and across a column. On auto the main moves keep
+   their equal-width column; set by hand, they gather like the rest. */
+.table-piece[data-align="start"] { justify-content: flex-start; }
+.table-piece[data-align="center"] { justify-content: center; }
+.table-piece[data-align="end"] { justify-content: flex-end; }
+.table-piece[data-orient="column"][data-align="start"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: flex-start; }
+.table-piece[data-orient="column"][data-align="center"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: center; }
+.table-piece[data-orient="column"][data-align="end"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: flex-end; }
+/* Set by hand, the piece itself moves too: in a row it takes the rest of
+   the line (a center board slot opens to its whole cell) and gathers its
+   buttons at the chosen side, like justified text. */
+:is(.play-pieces, .play-tools-zone, .play-slot[data-flow^="row"]) > .table-piece[data-align-mode="set"] { flex-grow: 1; }
+.play-slot[data-flow^="row"][data-zone$="_center"]:has(> .table-piece[data-align-mode="set"]:not([hidden]):not(:empty)) { justify-self: stretch; }
 .table-hand { display: flex; gap: 0.35rem; }
 .hand-card {
   display: inline-flex;
@@ -1663,6 +1677,12 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .play-slot[data-flow^="column"] :is(.table-builds, .table-offer)[data-orient="auto"] { flex-direction: column; }
   .play-slot[data-flow^="column"] .table-hand[data-orient="auto"] { flex-direction: column; gap: 0.25rem; }
   .play-slot[data-flow^="column"] .table-cards[data-orient="auto"] { flex-direction: column; align-items: flex-start; max-width: 12rem; }
+  .play-slot[data-flow^="column"] .table-piece[data-orient="auto"][data-align="start"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: flex-start; }
+  .play-slot[data-flow^="column"] .table-piece[data-orient="auto"][data-align="center"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: center; }
+  .play-slot[data-flow^="column"] .table-piece[data-orient="auto"][data-align="end"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: flex-end; }
+  .play-slot[data-flow^="column"] > .table-piece[data-align-mode="set"][data-align="start"] { align-self: flex-start; }
+  .play-slot[data-flow^="column"] > .table-piece[data-align-mode="set"][data-align="center"] { align-self: center; }
+  .play-slot[data-flow^="column"] > .table-piece[data-align-mode="set"][data-align="end"] { align-self: flex-end; }
   .board-stage .table-builds .btn-label, .board-stage .table-offer .btn-label { display: none; }
   .board-stage .table-builds .btn, .board-stage .table-offer .btn { font-size: 1.05rem; padding: 0.3rem 0.55rem; }
   .board-stage .hand-card {

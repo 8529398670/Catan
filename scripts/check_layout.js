@@ -90,20 +90,43 @@ check( "item settings keep only known, non-default values" , () => {
   raw.items = {
     chat: { open: "drawer" , side: "left" , dir: "auto" , orient: "row" , color: "red" },
     log: { open: "sideways" },
-    hand: { orient: "column" , open: "modal" },
+    hand: { orient: "column" , open: "modal" , align: "end" },
+    cards: { align: "sideways" },
     guide: { open: "card" , side: "top" },
     nobody: { open: "modal" },
   };
   const layout = Layout.normalize( raw );
   assert.deepStrictEqual( plain( layout.items ) , {
     chat: { open: "drawer" , side: "left" },
-    hand: { orient: "column" },
+    hand: { orient: "column" , align: "end" },
     guide: { side: "top" },
   } );
   Layout.state = layout;
-  assert.deepStrictEqual( plain( Layout.item( "chat" ) ) , { open: "drawer" , side: "left" , dir: "auto" , orient: "auto" } );
+  assert.deepStrictEqual( plain( Layout.item( "chat" ) ) , { open: "drawer" , side: "left" , dir: "auto" , orient: "auto" , align: "auto" } );
   assert.strictEqual( Layout.item( "guide" ).open , "drawer" );
   assert.strictEqual( Layout.item( "players" ).open , "card" );
+} );
+
+check( "auto align pulls toward the zone's edge, a set one wins" , () => {
+  const layout = Layout.normalize( Layout.preset( "classic" ) );
+  Layout.state = layout;
+  const at = ( zone ) => {
+    Object.keys( layout.zones ).forEach( ( each ) => {
+      layout.zones[ each ].panels = layout.zones[ each ].panels.filter( ( key ) => key !== "builds" );
+    } );
+    layout.zones[ zone ].panels.push( "builds" );
+    return Layout.alignOf( "builds" );
+  };
+  assert.strictEqual( at( "board_right_middle" ) , "end" );
+  assert.strictEqual( at( "board_left_top" ) , "start" );
+  assert.strictEqual( at( "board_bottom_center" ) , "center" );
+  assert.strictEqual( at( "board_top_right" ) , "end" );
+  assert.strictEqual( at( "bar_right" ) , "end" );
+  assert.strictEqual( at( "bar_center" ) , "center" );
+  assert.strictEqual( at( "left" ) , "start" );
+  assert.strictEqual( at( "right" ) , "end" );
+  layout.items = { builds: { align: "start" } };
+  assert.strictEqual( Layout.alignOf( "builds" ) , "start" );
 } );
 
 check( "tooltips default on and stay off once turned off" , () => {

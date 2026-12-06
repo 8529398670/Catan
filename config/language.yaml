@@ -1237,6 +1237,14 @@ play:
       auto: "Follow the slot"
       row: "In a row"
       column: "In a column"
+    align_label: "Align"
+    aligns:
+      auto: "Toward its edge"
+      start: "Start (left or top)"
+      center: "Center"
+      end: "End (right or bottom)"
+      # {align} is one of the three names above, as it works out right now.
+      auto_now: "Auto: {align}"
     flows:
       row: "Left to right"
       column: "Top to bottom"
