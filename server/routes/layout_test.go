@@ -25,7 +25,7 @@ func TestSetMyLayout( t *testing.T ) {
 	_ , me = owner.get( t , "/api/me" )
 	if me[ "game_layout" ] != nil { t.Errorf( "layout leaked to another account: %v" , me[ "game_layout" ] ) }
 
-	big := fiber.Map{ "v": 1 , "pad": strings.Repeat( "x" , 9000 ) }
+	big := fiber.Map{ "v": 1 , "pad": strings.Repeat( "x" , 70000 ) }
 	if status , _ := send( t , alice , "/api/account/layout" , fiber.Map{ "layout": big } ); status != 400 { t.Errorf( "too big: %d" , status ) }
 	if status , _ := send( t , alice , "/api/account/layout" , fiber.Map{ "layout": []int{ 1 } } ); status == 200 { t.Errorf( "an array was accepted" ) }
 	_ , me = alice.get( t , "/api/me" )

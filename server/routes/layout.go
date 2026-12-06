@@ -10,7 +10,7 @@ import (
 )
 
 type setMyLayoutRequest struct {
-	Layout map[string]any `json:"layout" jsonschema:"nullable" jsonschema_description:"Your table layout: one JSON object of at most 8 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden. null puts the default arrangement back."`
+	Layout map[string]any `json:"layout" jsonschema:"nullable" jsonschema_description:"Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back."`
 }
 
 type setMyLayoutReply struct {
@@ -32,7 +32,7 @@ func myGameLayout( user *models.User ) ( layout map[string]any ) {
 // @route("POST /api/account/layout", summary="Save your table layout",
 //     tag="Account",
 //     description="Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the "
-//         "game screen: one JSON object of at most 8 KB. null puts the default arrangement back.",
+//         "game screen: one JSON object of at most 64 KB. null puts the default arrangement back.",
 //     mcp_note="whoami shows the current layout.",
 //     mcp="set_game_layout",
 // )

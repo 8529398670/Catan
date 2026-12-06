@@ -34,7 +34,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.uploadAvatar , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/layout" , apidoc.Op{
 		Summary: "Save your table layout",
-		Description: "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back.",
+		Description: "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back.",
 		Tag: "Account",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.setMyLayout , handlers.Guard.RequireLogin )
@@ -1904,7 +1904,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/account/layout" , handlers.setMyLayout , mcp.Tool{
 		Name: "set_game_layout",
 		Title: "Save your table layout",
-		Description: "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back. whoami shows the current layout.",
+		Description: "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back. whoami shows the current layout.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",

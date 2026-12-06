@@ -156,7 +156,7 @@ Raw bytes, as `application/octet-stream`.
 
 Save your table layout
 
-Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back.
+Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back.
 
 |  |  |
 |---|---|
@@ -169,7 +169,7 @@ Replace where your panels (players, chat, log, options, status, dock, trade) sit
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 8 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, toolbar, hidden, each with panels and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden. null puts the default arrangement back. |
+| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
 
 **Reply 200**: Success
 

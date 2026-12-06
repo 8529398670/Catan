@@ -525,6 +525,13 @@
                       <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="play.layout.reset"></span>
                     </button>
                   </div>
+                  <div class="form-check form-switch mb-0">
+                    <input id="play-layout-resizable" class="form-check-input" type="checkbox" role="switch">
+                    <label class="form-check-label small" for="play-layout-resizable" data-i18n="play.layout.resizable"></label>
+                  </div>
+                  <button id="play-layout-reset-sizes" type="button" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> <span data-i18n="play.layout.reset_sizes"></span>
+                  </button>
                   <a href="/table-layout" class="small" data-i18n="layout_page.open_link"></a>
                   <div id="play-layout-editor" class="d-flex flex-column gap-2" hidden>
                     <p class="small text-body-secondary mb-0" data-i18n="play.layout.hint"></p>
@@ -958,6 +965,16 @@
         <section class="view view-wide" data-view="table-layout" data-path="/table-layout" id="table-layout-panel">
           <h2 class="view-title" data-i18n="layout_page.heading"></h2>
           <p class="text-body-secondary" data-i18n="layout_page.description"></p>
+          <!-- A layout someone shared, shown in the sketch until it is kept or
+               dismissed. Filled by layout_page.js. -->
+          <div id="layout-page-import" class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+            <i class="bi bi-share" aria-hidden="true"></i>
+            <span id="layout-page-import-text" class="me-auto"></span>
+            <button id="layout-page-import-use" type="button" class="btn btn-sm btn-primary">
+              <i class="bi bi-check-lg" aria-hidden="true"></i> <span data-i18n="layout_page.import_use"></span>
+            </button>
+            <button id="layout-page-import-cancel" type="button" class="btn btn-sm btn-outline-secondary" data-i18n="layout_page.import_cancel"></button>
+          </div>
           <section class="card mb-3">
             <div class="card-body d-flex flex-wrap align-items-end gap-3">
               <div>
@@ -975,6 +992,31 @@
                 <input id="layout-page-side-hidden" class="form-check-input" type="checkbox" role="switch">
                 <label class="form-check-label small" for="layout-page-side-hidden" data-i18n="layout_page.side_hidden"></label>
               </div>
+              <div class="form-check form-switch mb-1">
+                <input id="layout-page-resizable" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label small" for="layout-page-resizable" data-i18n="play.layout.resizable"></label>
+              </div>
+              <button id="layout-page-reset-sizes" type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> <span data-i18n="play.layout.reset_sizes"></span>
+              </button>
+            </div>
+          </section>
+          <section class="card mb-3 lp-hide-previewing">
+            <div class="card-body">
+              <h3 class="h6" data-i18n="layout_page.saved_heading"></h3>
+              <p class="small text-body-secondary" data-i18n="layout_page.saved_hint"></p>
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                <button id="layout-page-save-as" type="button" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-bookmark-plus" aria-hidden="true"></i> <span data-i18n="layout_page.save_as"></span>
+                </button>
+                <button id="layout-page-update" type="button" class="btn btn-sm btn-primary" hidden>
+                  <i class="bi bi-save" aria-hidden="true"></i> <span id="layout-page-update-text"></span>
+                </button>
+                <button id="layout-page-share-current" type="button" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-link-45deg" aria-hidden="true"></i> <span data-i18n="layout_page.share_current"></span>
+                </button>
+              </div>
+              <ul id="layout-page-saved" class="list-group lp-saved"></ul>
             </div>
           </section>
           <section class="card mb-3">
@@ -999,7 +1041,7 @@
               </div>
             </div>
           </section>
-          <section class="card">
+          <section class="card lp-hide-previewing">
             <div class="card-body">
               <h3 class="h6" data-i18n="layout_page.list_heading"></h3>
               <ul id="layout-page-list" class="list-unstyled d-flex flex-column gap-1 mb-0 lp-list"></ul>

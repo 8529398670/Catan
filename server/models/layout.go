@@ -13,7 +13,7 @@ import (
 // zones (static/js/layout.js owns them, and cleans whatever it loads); it
 // keeps one JSON object and refuses anything that is not one or is too big.
 const (
-	MaxGameLayoutBytes = 8 * 1024
+	MaxGameLayoutBytes = 64 * 1024
 )
 
 // ValidGameLayout checks a layout as it arrives: empty or null clears it,

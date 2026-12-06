@@ -29,10 +29,18 @@
 //                "bar_center": { "panels": [] },
 //                "bar_right":  { "panels": [] },
 //                "hidden":     { "panels": [] } },
-//     "autohide": false, "side_hidden": false }
+//     "autohide": false, "side_hidden": false, "resizable": false,
+//     "saved": [ { "id": "k3x9", "name": "My phone", "layout": { ...the same, without saved... } } ],
+//     "from": "k3x9" }
 //
-// mode is "tabs" or "stack" (sections that fold). normalize() cleans anything
-// it is given. The elements are moved, never rebuilt, so table.js and play.js
+// mode is "tabs" (one panel at a time) or "stack" (every panel at once, each
+// folding). resizable lets the zone edges be dragged outside customizing.
+// saved holds the person's named layouts; from names the one in use (null:
+// a preset). A layout travels in a share link as #layout=<base64url JSON>
+// (see shareLink and LayoutPage). normalize() cleans anything it is given.
+//
+// Every change the person makes goes through change(), which records it with
+// Undo, so Ctrl+Z puts a moved panel back. The elements are moved, never rebuilt, so table.js and play.js
 // keep finding them by id.
 //
 // The Table layout screen (js/layout_page.js) edits this same layout away
@@ -54,6 +62,9 @@ const Layout = {
   oldKeys: [ "play-side-hidden" , "play-autohide" , "play-toolbar" ],
   saveDelay: 500,
   step: 16,
+  savedMax: 20,
+  nameMax: 60,
+  pendingSize: null,
 
   zoneNames: [ "left" , "right" , "bottom" , "board" , "bar_left" , "bar_center" , "bar_right" , "hidden" ],
   barZones: [ "bar_left" , "bar_center" , "bar_right" ],
@@ -147,6 +158,37 @@ const Layout = {
   // a panel nowhere (or somewhere it cannot go) put in its preset's zone.
   normalize( raw ) {
     const source = raw && typeof raw === "object" && !Array.isArray( raw ) ? raw : {};
+    const out = this.clean( source );
+    const ids = new Set();
+    out.saved = [];
+    ( Array.isArray( source.saved ) ? source.saved : [] ).forEach( ( entry ) => {
+      if ( !entry || typeof entry !== "object" || out.saved.length >= this.savedMax ) return;
+      const id = typeof entry.id === "string" && /^[a-z0-9]{1,16}$/.test( entry.id ) ? entry.id : this.newId();
+      if ( ids.has( id ) ) return;
+      ids.add( id );
+      out.saved.push( { id: id , name: this.cleanName( entry.name ) , layout: this.core( this.clean( entry.layout ) ) } );
+    } );
+    out.from = typeof source.from === "string" && ids.has( source.from ) ? source.from : null;
+    return out;
+  },
+
+  // A layout's own part, without the saved list or the person's switches:
+  // what a named save and a share link hold.
+  core( layout ) {
+    return { v: 2 , preset: layout.preset , custom: layout.custom , zones: layout.zones , autohide: layout.autohide };
+  },
+
+  cleanName( name ) {
+    const text = typeof name === "string" ? name.replace( /\s+/g , " " ).trim().slice( 0 , this.nameMax ) : "";
+    return text || I18n.get( "play.layout.unnamed" );
+  },
+
+  newId() {
+    return Math.random().toString( 36 ).slice( 2 , 10 ) || "x";
+  },
+
+  clean( raw ) {
+    const source = raw && typeof raw === "object" && !Array.isArray( raw ) ? raw : {};
     const name = this.presetNames.includes( source.preset ) ? source.preset : "classic";
     const base = this.preset( name );
     const given = source.zones && typeof source.zones === "object" ? source.zones : {};
@@ -179,6 +221,7 @@ const Layout = {
       zones: zones,
       autohide: source.autohide === true,
       side_hidden: source.side_hidden === true,
+      resizable: source.resizable === true,
     };
   },
 
@@ -320,6 +363,37 @@ const Layout = {
     return this.has( "right" ) || !this.has( "left" ) ? "play-side" : "play-left";
   },
 
+  // ---- Undo ----
+
+  snapshot() {
+    return JSON.parse( JSON.stringify( this.state ) );
+  },
+
+  // Runs a change the person made and records it, so Ctrl+Z puts the layout
+  // back as it was. Quick repeats of the same merge key are one step.
+  change( label , work , merge ) {
+    const before = this.snapshot();
+    work();
+    this.remember( before , label , merge );
+  },
+
+  remember( before , label , merge ) {
+    const after = this.snapshot();
+    if ( JSON.stringify( before ) === JSON.stringify( after ) ) return;
+    Undo.record( {
+      label: I18n.get( label || "undo.layout" ),
+      merge: merge,
+      undo: () => this.restore( before ),
+      redo: () => this.restore( after ),
+    } );
+  },
+
+  restore( snapshot ) {
+    this.state = this.normalize( snapshot );
+    this.apply();
+    this.save();
+  },
+
   // ---- Changing it ----
 
   touch() {
@@ -328,24 +402,45 @@ const Layout = {
     this.save();
   },
 
-  setPreset( name ) {
-    if ( !this.presetNames.includes( name ) ) return;
-    const keep = this.state.side_hidden;
-    this.state = this.normalize( this.preset( name ) );
-    this.state.side_hidden = keep;
+  // Puts a layout in place, keeping the person's own switches and saves.
+  adopt( layout , from ) {
+    const keep = this.state;
+    this.state = this.normalize( Object.assign( {} , layout , {
+      side_hidden: keep.side_hidden , resizable: keep.resizable , saved: keep.saved , from: from || null ,
+    } ) );
     this.active = {};
     this.apply();
     this.save();
   },
 
+  setPreset( name ) {
+    if ( !this.presetNames.includes( name ) ) return;
+    this.change( "undo.layout_preset" , () => this.adopt( this.preset( name ) , null ) );
+  },
+
+  // The value the preset menus use: a preset's name or "saved:<id>".
+  choose( value ) {
+    if ( value.startsWith( "saved:" ) ) this.useSaved( value.slice( 6 ) );
+    else this.setPreset( value );
+  },
+
+  chosen() {
+    return this.state.from ? "saved:" + this.state.from : this.state.preset;
+  },
+
+  // Back to the preset, or the named layout, it started from.
   reset() {
-    this.setPreset( this.state.preset );
+    const saved = this.savedOf( this.state.from );
+    if ( saved ) this.useSaved( saved.id );
+    else this.setPreset( this.state.preset );
   },
 
   move( key , zone , before ) {
     if ( !this.allowed( key , zone ) ) return;
-    this.relocate( key , zone , before );
-    this.touch();
+    this.change( "undo.layout_move" , () => {
+      this.relocate( key , zone , before );
+      this.touch();
+    } );
   },
 
   relocate( key , zone , before ) {
@@ -360,16 +455,46 @@ const Layout = {
   },
 
   setMode( zone , mode ) {
-    this.state.zones[ zone ].mode = mode;
-    this.touch();
+    this.change( "undo.layout" , () => {
+      this.state.zones[ zone ].mode = mode === "stack" ? "stack" : "tabs";
+      this.touch();
+    } );
   },
 
   // "Tools in the top bar": the status line and dice at the bar's left, the
   // moves at its right (or all of them back over the board).
   setToolbar( on ) {
-    [ "status" , "dice" ].forEach( ( key ) => this.relocate( key , on ? "bar_left" : "board" ) );
-    this.dockPieces.forEach( ( key ) => this.relocate( key , on ? "bar_right" : "board" ) );
-    this.touch();
+    this.change( "undo.layout" , () => {
+      [ "status" , "dice" ].forEach( ( key ) => this.relocate( key , on ? "bar_left" : "board" ) );
+      this.dockPieces.forEach( ( key ) => this.relocate( key , on ? "bar_right" : "board" ) );
+      this.touch();
+    } );
+  },
+
+  setResizable( on ) {
+    this.change( "undo.layout" , () => {
+      this.state.resizable = Boolean( on );
+      this.classes();
+      this.drawEditor();
+      this.announceLayout();
+      this.save();
+    } );
+  },
+
+  // Each sized zone (or just one) back to its preset's size.
+  resetSizes( only ) {
+    const base = this.preset( this.state.preset );
+    this.change( "undo.layout_size" , () => {
+      Object.keys( this.sized ).filter( ( zone ) => !only || zone === only ).forEach( ( zone ) => {
+        const key = this.sized[ zone ].key;
+        this.state.zones[ zone ][ key ] = base.zones[ zone ][ key ];
+        this.sizeStyle( zone );
+      } );
+      this.state.custom = true;
+      this.drawEditor();
+      this.announceLayout();
+      this.save();
+    } );
   },
 
   setAutohide( on ) {
@@ -391,20 +516,159 @@ const Layout = {
     this.apply();
   },
 
+  // Follows a drag or a slider as it moves; sizeDone() records the whole
+  // move as one step once it is let go.
   setSize( zone , value ) {
+    if ( !this.pendingSize ) this.pendingSize = this.snapshot();
     const rule = this.sized[ zone ];
     this.state.zones[ zone ][ rule.key ] = this.clamp( zone , value );
     this.sizeStyle( zone );
+  },
+
+  sizeDone( merge ) {
+    const before = this.pendingSize;
+    this.pendingSize = null;
+    this.state.custom = true;
+    this.drawEditor();
+    this.announceLayout();
+    this.save();
+    if ( before ) this.remember( before , "undo.layout_size" , merge );
   },
 
   // A size picked somewhere other than a zone's edge (the Table layout
   // screen): set, marked custom, and saved.
   resize( zone , value ) {
     this.setSize( zone , value );
-    this.state.custom = true;
-    this.drawEditor();
-    this.announceLayout();
-    this.save();
+    this.sizeDone();
+  },
+
+  // ---- Named layouts ----
+
+  savedOf( id ) {
+    return id ? this.state.saved.find( ( entry ) => entry.id === id ) || null : null;
+  },
+
+  useSaved( id ) {
+    const saved = this.savedOf( id );
+    if ( !saved ) return;
+    this.change( "undo.layout_preset" , () => {
+      this.adopt( Object.assign( {} , saved.layout , { custom: false } ) , saved.id );
+    } );
+  },
+
+  // Saves the layout as it is now under a new name, and makes it the one in use.
+  saveAs( name , layout ) {
+    if ( this.state.saved.length >= this.savedMax ) throw new Error( I18n.get( "play.layout.saved_full" ).replace( "{n}" , String( this.savedMax ) ) );
+    const entry = { id: this.newId() , name: this.freeName( this.cleanName( name ) ) , layout: this.core( this.clean( layout || this.state ) ) };
+    entry.layout.custom = false;
+    this.change( "undo.layout_saved" , () => {
+      this.state.saved.push( entry );
+      if ( layout ) this.adopt( entry.layout , entry.id );
+      else {
+        this.state.from = entry.id;
+        this.state.custom = false;
+        this.apply();
+        this.save();
+      }
+    } );
+    return entry;
+  },
+
+  // "Name", or "Name (2)" when that is taken already.
+  freeName( name ) {
+    const taken = new Set( this.state.saved.map( ( entry ) => entry.name ) );
+    let candidate = name;
+    for ( let n = 2 ; taken.has( candidate ) ; n++ ) candidate = name + " (" + n + ")";
+    return candidate;
+  },
+
+  // Writes the changes made since the named layout was picked back into it.
+  updateSaved() {
+    const saved = this.savedOf( this.state.from );
+    if ( !saved ) return;
+    this.change( "undo.layout_saved" , () => {
+      saved.layout = this.core( this.clean( this.state ) );
+      saved.layout.custom = false;
+      this.state.custom = false;
+      this.apply();
+      this.save();
+    } );
+  },
+
+  renameSaved( id , name ) {
+    const saved = this.savedOf( id );
+    if ( !saved ) return;
+    this.change( "undo.layout_saved" , () => {
+      saved.name = this.cleanName( name );
+      this.apply();
+      this.save();
+    } );
+  },
+
+  // The layout itself stays as it is; it just is not that named one any more.
+  deleteSaved( id ) {
+    if ( !this.savedOf( id ) ) return;
+    this.change( "undo.layout_deleted" , () => {
+      this.state.saved = this.state.saved.filter( ( entry ) => entry.id !== id );
+      if ( this.state.from === id ) {
+        this.state.from = null;
+        this.state.custom = true;
+      }
+      this.apply();
+      this.save();
+    } );
+  },
+
+  // ---- Share links ----
+
+  // A link to the Table layout screen that carries one layout (the one in
+  // use, or a named one) in its #fragment, which never reaches the server.
+  shareLink( id ) {
+    const saved = this.savedOf( id );
+    const name = saved ? saved.name : this.currentName();
+    const layout = saved ? saved.layout : this.core( this.state );
+    const json = JSON.stringify( { n: name , l: layout } );
+    const bytes = new TextEncoder().encode( json );
+    let binary = "";
+    bytes.forEach( ( byte ) => { binary += String.fromCharCode( byte ); } );
+    const code = btoa( binary ).replace( /\+/g , "-" ).replace( /\//g , "_" ).replace( /=+$/ , "" );
+    return window.location.origin + "/table-layout#layout=" + code;
+  },
+
+  // What a share link carries, cleaned: { name , layout }, or null.
+  readShared( code ) {
+    try {
+      const binary = atob( code.replace( /-/g , "+" ).replace( /_/g , "/" ) );
+      const bytes = Uint8Array.from( binary , ( char ) => char.charCodeAt( 0 ) );
+      const data = JSON.parse( new TextDecoder().decode( bytes ) );
+      if ( !data || typeof data !== "object" || !data.l || typeof data.l !== "object" ) return null;
+      return { name: this.cleanName( data.n ) , layout: this.core( this.clean( data.l ) ) };
+    } catch ( error ) {
+      return null;
+    }
+  },
+
+  currentName() {
+    const saved = this.savedOf( this.state.from );
+    return saved ? saved.name : I18n.get( "play.layout.presets." + this.state.preset );
+  },
+
+  // The preset menus: the presets, then the person's named layouts.
+  fillChooser( select ) {
+    const changed = " (" + I18n.get( "play.layout.custom" ).toLowerCase() + ")";
+    const chosen = this.chosen();
+    const option = ( value , text ) => {
+      const element = Dom.el( "option" , { text: text + ( value === chosen && this.state.custom ? changed : "" ) , attrs: { value: value } } );
+      element.selected = value === chosen;
+      return element;
+    };
+    const groups = [ Dom.el( "optgroup" , { attrs: { label: I18n.get( "play.layout.group_presets" ) } ,
+      children: this.presetNames.map( ( name ) => option( name , I18n.get( "play.layout.presets." + name ) ) ) } ) ];
+    if ( this.state.saved.length > 0 ) {
+      groups.push( Dom.el( "optgroup" , { attrs: { label: I18n.get( "play.layout.group_saved" ) } ,
+        children: this.state.saved.map( ( entry ) => option( "saved:" + entry.id , entry.name ) ) } ) );
+    }
+    select.replaceChildren( ...groups );
   },
 
   sizeStyle( zone ) {
@@ -449,6 +713,7 @@ const Layout = {
     root.classList.toggle( "play-toolbar-dock" , this.dockPieces.every( ( key ) => this.placeOf( key ) !== "board" ) );
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
     root.classList.toggle( "play-customizing" , this.customizing );
+    root.classList.toggle( "play-resizable" , this.state.resizable || this.customizing );
   },
 
   announceLayout() {
@@ -487,7 +752,18 @@ const Layout = {
     this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => this.draggable( this.node( key ) , key , this.customizing ) );
     this.listOf( "hidden" ).forEach( ( key ) => this.holder.appendChild( this.node( key ) ) );
     this.listOf( "board" ).forEach( ( key ) => Dom.get( this.panels[ key ].host ).appendChild( this.node( key ) ) );
-    this.barZones.forEach( ( zone ) => this.bars[ zone ].replaceChildren( ...this.listOf( zone ).map( ( key ) => this.node( key ) ) ) );
+    this.barZones.forEach( ( zone ) => {
+      const nodes = this.listOf( zone ).map( ( key ) => this.node( key ) );
+      if ( this.customizing ) nodes.push( this.addButton( zone ) );
+      this.bars[ zone ].replaceChildren( ...nodes );
+    } );
+    const old = this.stage.querySelector( ".play-board-add" );
+    if ( old ) old.remove();
+    if ( this.customizing ) {
+      const holder = this.addButton( "board" );
+      holder.classList.add( "play-board-add" );
+      this.stage.appendChild( holder );
+    }
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
     const left = this.has( "left" );
     const right = this.has( "right" );
@@ -635,30 +911,78 @@ const Layout = {
   },
 
   zoneHead( zone ) {
-    const config = this.state.zones[ zone ];
-    const group = Dom.el( "div" , { class: "btn-group btn-group-sm" , attrs: { role: "group" , "aria-label": I18n.get( "play.layout.zone_mode" ) + ": " + this.zoneLabel( zone ) } } );
-    [ "tabs" , "stack" ].forEach( ( mode ) => {
-      const on = config.mode === mode;
-      const button = Dom.el( "button" , { class: "btn btn-outline-primary" + ( on ? " active" : "" ) , text: I18n.get( "play.layout." + mode ) ,
-        attrs: { type: "button" , "aria-pressed": String( on ) } } );
-      button.addEventListener( "click" , () => { if ( !on ) this.setMode( zone , mode ); } );
-      group.appendChild( button );
+    const children = [ Dom.el( "span" , { class: "me-auto small fw-semibold text-uppercase" , text: this.zoneLabel( zone ) } ) ];
+    const mode = this.modeChooser( zone , this.state );
+    if ( mode ) children.push( mode );
+    children.push( this.addButton( zone ) );
+    return Dom.el( "div" , { class: "play-zone-head d-flex flex-wrap align-items-center gap-2" , children: children } );
+  },
+
+  // How a zone with two or more panels shows them: a menu, labelled, rather
+  // than a pair of buttons that look like tabs themselves. A zone with fewer
+  // panels has nothing to choose, so it gets none. state may be one being
+  // previewed (the Table layout screen), which is shown but not changed.
+  modeChooser( zone , state , readOnly ) {
+    const config = state.zones[ zone ];
+    if ( config.panels.filter( ( key ) => !this.isPiece( key ) ).length < 2 ) return null;
+    const id = "zone-mode-" + zone + "-" + Math.random().toString( 36 ).slice( 2 , 7 );
+    const select = Dom.el( "select" , { class: "form-select form-select-sm play-zone-mode" , attrs: { id: id } ,
+      children: [ "tabs" , "stack" ].map( ( mode ) => {
+        const option = Dom.el( "option" , { text: I18n.get( "play.layout." + mode ) , attrs: { value: mode } } );
+        option.selected = config.mode === mode;
+        return option;
+      } ) } );
+    select.disabled = Boolean( readOnly );
+    select.addEventListener( "change" , () => {
+      select.blur();
+      this.setMode( zone , select.value );
     } );
-    return Dom.el( "div" , { class: "play-zone-head d-flex align-items-center gap-2" ,
-      children: [ Dom.el( "span" , { class: "me-auto small fw-semibold text-uppercase" , text: this.zoneLabel( zone ) } ) , group ] } );
+    return Dom.el( "div" , { class: "d-flex align-items-center gap-1" , children: [
+      Dom.el( "label" , { class: "small text-body-secondary text-nowrap mb-0" , text: I18n.get( "play.layout.zone_mode" ) , attrs: { for: id } } ) ,
+      select ,
+    ] } );
+  },
+
+  // "+ Add": a menu of everything that may go in the zone and is not there
+  // yet, hidden ones first. Picking one moves it here from wherever it was.
+  addButton( zone , state , readOnly ) {
+    const from = state || this.state;
+    const here = from.zones[ zone ].panels;
+    const candidates = this.panelNames.filter( ( key ) => !here.includes( key ) && this.allowed( key , zone ) );
+    const zoneOf = ( key ) => this.zoneNames.find( ( each ) => from.zones[ each ].panels.includes( key ) );
+    const hidden = candidates.filter( ( key ) => zoneOf( key ) === "hidden" );
+    const placed = candidates.filter( ( key ) => zoneOf( key ) !== "hidden" );
+    const label = I18n.get( "play.layout.add_to" ).replace( "{zone}" , () => this.zoneLabel( zone ) );
+    const toggle = Dom.el( "button" , { class: "btn btn-sm btn-outline-primary play-add-toggle" ,
+      attrs: { type: "button" , "data-bs-toggle": "dropdown" , "aria-expanded": "false" , "aria-label": label , title: label } ,
+      children: [ Dom.el( "i" , { class: "bi bi-plus-lg" , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { text: " " + I18n.get( "play.layout.add" ) } ) ] } );
+    toggle.disabled = Boolean( readOnly ) || candidates.length === 0;
+    if ( candidates.length === 0 ) toggle.title = I18n.get( "play.layout.add_none" );
+    const items = [];
+    const item = ( key ) => {
+      const where = zoneOf( key );
+      const button = Dom.el( "button" , { class: "dropdown-item d-flex align-items-center gap-2" , attrs: { type: "button" } , children: [
+        this.icon( key ) ,
+        Dom.el( "span" , { class: "me-auto" , text: this.label( key ) } ) ,
+        where === "hidden" ? null : Dom.el( "span" , { class: "small text-body-secondary" , text: this.zoneLabel( where ) } ) ,
+      ].filter( Boolean ) } );
+      button.addEventListener( "click" , () => this.move( key , zone ) );
+      return Dom.el( "li" , { children: [ button ] } );
+    };
+    const heading = ( key ) => Dom.el( "li" , { children: [ Dom.el( "h6" , { class: "dropdown-header" , text: I18n.get( key ) } ) ] } );
+    if ( hidden.length > 0 ) items.push( heading( "play.layout.add_hidden" ) , ...hidden.map( item ) );
+    if ( placed.length > 0 ) items.push( heading( "play.layout.add_elsewhere" ) , ...placed.map( item ) );
+    const list = Dom.el( "ul" , { class: "dropdown-menu play-add-menu" , children: items } );
+    const holder = Dom.el( "div" , { class: "dropdown play-add" , children: [ toggle , list ] } );
+    if ( !toggle.disabled ) new bootstrap.Dropdown( toggle , { popperConfig: { strategy: "fixed" } } );
+    return holder;
   },
 
   // The Options tab's own part: the preset, the customize switch, and the
   // list that works without a mouse or on a phone.
   drawEditor() {
-    const select = Dom.get( "play-layout-preset" );
-    select.replaceChildren( ...this.presetNames.map( ( name ) => {
-      let text = I18n.get( "play.layout.presets." + name );
-      if ( name === this.state.preset && this.state.custom ) text += " (" + I18n.get( "play.layout.custom" ).toLowerCase() + ")";
-      const option = Dom.el( "option" , { text: text , attrs: { value: name } } );
-      option.selected = name === this.state.preset;
-      return option;
-    } ) );
+    this.fillChooser( Dom.get( "play-layout-preset" ) );
+    Dom.get( "play-layout-resizable" ).checked = this.state.resizable;
     const button = Dom.get( "play-layout-customize" );
     button.setAttribute( "aria-pressed" , String( this.customizing ) );
     button.classList.toggle( "active" , this.customizing );
@@ -690,7 +1014,12 @@ const Layout = {
   // ---- Events ----
 
   wire() {
-    Dom.get( "play-layout-preset" ).addEventListener( "change" , ( event ) => this.setPreset( event.target.value ) );
+    Dom.get( "play-layout-preset" ).addEventListener( "change" , ( event ) => {
+      event.target.blur();
+      this.choose( event.target.value );
+    } );
+    Dom.get( "play-layout-resizable" ).addEventListener( "change" , ( event ) => this.setResizable( event.target.checked ) );
+    Dom.get( "play-layout-reset-sizes" ).addEventListener( "click" , () => this.resetSizes() );
     Dom.get( "play-layout-customize" ).addEventListener( "click" , () => this.setCustomizing( !this.customizing ) );
     Dom.get( "play-layout-reset" ).addEventListener( "click" , () => this.reset() );
     Nav.wide.addEventListener( "change" , () => this.apply() );
@@ -762,9 +1091,7 @@ const Layout = {
         bar.removeEventListener( "pointermove" , drag );
         bar.removeEventListener( "pointerup" , stop );
         bar.removeEventListener( "pointercancel" , stop );
-        this.state.custom = true;
-        this.drawEditor();
-        this.save();
+        if ( this.pendingSize ) this.sizeDone();
       };
       bar.addEventListener( "pointermove" , drag );
       bar.addEventListener( "pointerup" , stop );
@@ -777,9 +1104,12 @@ const Layout = {
       event.preventDefault();
       const current = this.state.zones[ zone ][ this.sized[ zone ].key ];
       this.setSize( zone , current + ( event.key === grow ? this.step : -this.step ) );
-      this.state.custom = true;
-      this.drawEditor();
-      this.save();
+      this.sizeDone( "layout-size-" + zone );
+    } );
+    // A double click puts the zone back to its preset's size.
+    bar.addEventListener( "dblclick" , ( event ) => {
+      event.preventDefault();
+      this.resetSizes( zone );
     } );
   },
 };

@@ -2447,7 +2447,7 @@
     },
     "/api/account/layout": {
       "post": {
-        "description": "Replace where your panels (players, chat, log, options, status, dock, trade) sit on the game screen: one JSON object of at most 8 KB. null puts the default arrangement back.",
+        "description": "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back.",
         "operationId": "post_api_account_layout",
         "requestBody": {
           "content": {
@@ -2460,7 +2460,7 @@
                     "type": "string"
                   },
                   "layout": {
-                    "description": "Your table layout: one JSON object of at most 8 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, toolbar, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden. null puts the default arrangement back.",
+                    "description": "Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back.",
                     "oneOf": [
                       {
                         "type": "object"
