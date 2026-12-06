@@ -367,12 +367,15 @@ const LayoutPage = {
         element.classList.toggle( "lp-drop-no" , !Layout.allowed( this.dragging , element.getAttribute( "data-lp-zone" ) ) );
       } );
     } );
-    this.sketch.addEventListener( "dragend" , () => {
+    // A drop redraws the sketch, so the dragged chip is gone by dragend and
+    // its dragend never reaches here: the drop ends the drag itself too.
+    const end = () => {
       this.dragging = null;
       this.sketch.classList.remove( "lp-dragging" );
       Dom.all( ".lp-drop-no" , this.sketch ).forEach( ( element ) => element.classList.remove( "lp-drop-no" ) );
       clear();
-    } );
+    };
+    this.sketch.addEventListener( "dragend" , end );
     this.sketch.addEventListener( "dragover" , ( event ) => {
       if ( this.dragging === null ) return;
       clear();
@@ -388,10 +391,8 @@ const LayoutPage = {
       if ( !target ) return;
       event.preventDefault();
       const key = this.dragging;
-      const next = event.target.closest( "[data-lp-key]" );
-      const before = next && target.contains( next ) && next.getAttribute( "data-lp-key" ) !== key ? next.getAttribute( "data-lp-key" ) : null;
-      this.dragging = null;
-      clear();
+      const before = Layout.dropBefore( target , "data-lp-key" , "data-lp-zone" , key , event );
+      end();
       Layout.move( key , target.getAttribute( "data-lp-zone" ) , before );
     } );
   },

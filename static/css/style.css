@@ -992,7 +992,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-section-body { padding: 0.5rem; border-top: 1px solid var(--app-border); }
 /* Pieces placed in a side or bottom zone flow in a row above its panels. */
 .play-pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
-.play-pieces:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
+:root:not(.play-customizing) .play-pieces:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
 .play-zone .table-trade, .play-tools .table-trade {
   position: static;
   width: auto;
@@ -1017,11 +1017,17 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-resizer[data-edge="right"] { top: 0; bottom: 0; left: 0; width: 6px; cursor: col-resize; }
 .play-resizer[data-edge="bottom"] { top: 0; left: 0; right: 0; height: 6px; cursor: row-resize; }
 .play-customizing .play-zone-empty { border: 2px dashed var(--app-border); }
-.play-customizing .play-zone-bottom.play-zone-empty { flex-basis: 4rem; height: 4rem; }
+/* Empty while customizing, the bottom zone is just tall enough for its
+   heading and hint, so neither is cut off at the window's edge. */
+.play-customizing .play-zone-bottom.play-zone-empty { flex-basis: auto; height: auto; }
 .play-dragging [data-zone] { outline: 2px dashed var(--app-border); outline-offset: -2px; }
 .play-dragging .play-drop-over, .play-drop-over { outline: 2px solid var(--app-accent); outline-offset: -2px; }
 .play-customizing .play-tools { display: flex !important; visibility: visible !important; }
-.play-customizing .play-tools-zone { flex: 1 1 0; min-width: 4rem; min-height: 2rem; outline: 1px dashed var(--app-border); outline-offset: -1px; border-radius: 0.35rem; }
+/* Customizing, each navbar zone takes room by what it holds, so a full one
+   is not squeezed to the width of an empty one. */
+.play-customizing .play-tools-zone { flex: 1 1 auto; min-width: 4rem; min-height: 2rem; padding: 0.15rem 0.35rem; outline: 1px dashed var(--app-border); outline-offset: -1px; border-radius: 0.35rem; }
+.play-tools-hint { text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+.play-tools-center .play-tools-hint { margin-inline: auto; }
 .play-customizing .table-piece[draggable="true"] { cursor: grab; outline: 1px dashed var(--app-accent); outline-offset: 2px; border-radius: 0.35rem; }
 @media (max-width: 991.98px) {
   .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
@@ -1354,9 +1360,33 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-lobby { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .table-lobby[hidden], .table-piece[hidden], .board-svg[hidden], .table-zoom[hidden] { display: none !important; }
 .table-piece:empty { display: none !important; }
-/* The hosts over the board fold away when none of their pieces shows. */
-.table-top:not(:has(.table-piece:not([hidden]):not(:empty))),
-.table-dock:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
+/* The hosts over the board fold away when none of their pieces shows
+   (customizing, every piece shows, as a placeholder if it must). */
+:root:not(.play-customizing) .table-top:not(:has(.table-piece:not([hidden]):not(:empty))),
+:root:not(.play-customizing) .table-dock:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
+/* Customizing, a piece with nothing to show right now (the dice before a
+   roll, no open trade, ...) is a labelled placeholder, so it can be seen,
+   dragged and found wherever it sits. js/layout.js sets data-piece-label. */
+.play-customizing .table-piece[hidden],
+.play-customizing .table-piece:empty {
+  display: inline-flex !important;
+  align-items: center;
+  width: auto;
+  padding: 0.25rem 0.65rem;
+  border: 1px dashed var(--app-accent);
+  border-radius: 999px;
+  background: var(--app-chrome);
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  outline: none;
+  pointer-events: auto;
+}
+.play-customizing .table-piece[hidden] > * { display: none !important; }
+.play-customizing .table-piece[hidden]::before,
+.play-customizing .table-piece:empty::before { content: attr(data-piece-label); }
 /* Wheel, drag and pinch move the map, so the browser must not scroll it. */
 /* overflow: visible lets a zoomed map run under the bars; the stage clips it. */
 .board-svg { touch-action: none; cursor: grab; overflow: visible; }
@@ -1646,9 +1676,26 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-zone-mode { width: auto; max-width: 100%; }
 #table-layout-panel.view-wide { max-width: 96rem; }
 .play-add-menu .dropdown-header { font-size: 0.75rem; text-transform: uppercase; }
-.play-board-add { position: absolute; top: 50%; right: 0.5rem; transform: translateY( -50% ); z-index: 5; }
-.play-board-add .play-add-toggle { background: var( --bs-body-bg ); box-shadow: 0 2px 6px rgba( 0 , 0 , 0 , 0.25 ); }
-.play-tools-zone > .play-add { align-self: center; }
+/* The board's own Add, in its bottom-right corner (the status line and dice
+   sit along the top, the dock down the left). */
+.play-board-add { position: absolute; bottom: 0.75rem; right: 0.75rem; z-index: 5; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border-radius: 999px; background: var( --app-chrome ); color: var( --bs-body-color ); box-shadow: 0 2px 8px rgba( 0 , 0 , 0 , 0.3 ); }
+.play-board-add .play-add-toggle { border-radius: 999px; }
+.play-board-add .play-add-toggle:disabled { opacity: 0.55; }
+/* On a phone the dock is a bar along the bottom: the board's Add goes to the
+   middle of its right edge instead, as just its button. */
+@media (max-width: 991.98px) {
+  .play-board-add { bottom: auto; top: 50%; right: 0.5rem; transform: translateY( -50% ); padding: 0.2rem; }
+  .play-board-add > span { display: none; }
+}
+/* The Add menu stays inside a narrow screen, its notes wrapping. */
+.play-add-menu { max-width: calc( 100vw - 1rem ); }
+.play-add-menu .dropdown-item { white-space: normal; }
+.play-add-menu .dropdown-item > .small { white-space: nowrap; }
+.play-tools-zone > .play-add { align-self: center; flex: 0 0 auto; margin-inline-start: auto; }
+.play-tools-center > .play-add { margin-inline-start: 0; }
+/* In the navbar's narrow zones the Add button is its icon (its title and
+   aria-label still name the zone). */
+.play-add-compact .play-add-toggle > span { display: none; }
 @media ( max-width: 767.98px ) {
   .lp-bar, .lp-body { flex-direction: column; }
   .lp-zone-side { width: auto; }

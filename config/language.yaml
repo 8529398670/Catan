@@ -1196,6 +1196,7 @@ play:
     add_hidden: "Hidden"
     add_elsewhere: "Move from elsewhere"
     add_none: "Everything that can go here is here already"
+    add_bulky: "Shows over the board on a small screen"
     resizable: "Drag panel edges to resize any time"
     reset_sizes: "Reset sizes"
     group_presets: "Presets"

@@ -242,7 +242,9 @@ const Layout = {
     this.holder = Dom.get( "play-panels" );
     this.panelNames.forEach( ( key ) => {
       const node = this.node( key );
-      if ( this.isPiece( key ) ) node.setAttribute( "data-panel-key" , key );
+      if ( !this.isPiece( key ) ) return;
+      node.setAttribute( "data-panel-key" , key );
+      node.setAttribute( "data-piece-label" , this.label( key ) );
     } );
     this.dots.chat = Dom.el( "span" , { class: "chat-dot ms-1" , attrs: { id: "play-chat-dot" } } );
     this.dots.chat.hidden = true;
@@ -723,10 +725,13 @@ const Layout = {
     this.announce();
   },
 
+  // While customizing, every zone stays in view: auto-hide and folded side
+  // zones would put the navbar's zones and the asides out of reach.
   classes() {
     const root = document.documentElement;
-    root.classList.toggle( "play-side-hidden" , this.state.side_hidden );
-    root.classList.toggle( "play-autohide" , this.state.autohide && root.classList.contains( "play-mode" ) );
+    root.classList.toggle( "play-side-hidden" , this.state.side_hidden && !this.customizing );
+    root.classList.toggle( "play-autohide" , this.state.autohide && !this.customizing && root.classList.contains( "play-mode" ) );
+    if ( this.customizing ) root.classList.remove( "play-bars-shown" );
     root.classList.toggle( "play-toolbar" , [ "status" , "dice" ].every( ( key ) => this.placeOf( key ) !== "board" ) );
     root.classList.toggle( "play-toolbar-dock" , this.dockPieces.every( ( key ) => this.placeOf( key ) !== "board" ) );
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
@@ -770,16 +775,25 @@ const Layout = {
     this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => this.draggable( this.node( key ) , key , this.customizing ) );
     this.listOf( "hidden" ).forEach( ( key ) => this.holder.appendChild( this.node( key ) ) );
     this.listOf( "board" ).forEach( ( key ) => Dom.get( this.panels[ key ].host ).appendChild( this.node( key ) ) );
+    // Customizing, each navbar zone says which one it is (an empty dashed box
+    // tells nothing), and the board gets a labelled Add in its free corner.
     this.barZones.forEach( ( zone ) => {
       const nodes = this.listOf( zone ).map( ( key ) => this.node( key ) );
-      if ( this.customizing ) nodes.push( this.addButton( zone ) );
+      if ( this.customizing ) {
+        if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
+        const add = this.addButton( zone );
+        add.classList.add( "play-add-compact" );
+        nodes.push( add );
+      }
       this.bars[ zone ].replaceChildren( ...nodes );
     } );
     const old = this.stage.querySelector( ".play-board-add" );
     if ( old ) old.remove();
     if ( this.customizing ) {
-      const holder = this.addButton( "board" );
-      holder.classList.add( "play-board-add" );
+      const holder = Dom.el( "div" , { class: "play-board-add d-flex align-items-center gap-2" , children: [
+        Dom.el( "span" , { class: "small fw-semibold text-uppercase" , text: this.zoneLabel( "board" ) } ) ,
+        this.addButton( "board" ) ,
+      ] } );
       this.stage.appendChild( holder );
     }
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
@@ -978,11 +992,19 @@ const Layout = {
     toggle.disabled = Boolean( readOnly ) || candidates.length === 0;
     if ( candidates.length === 0 ) toggle.title = I18n.get( "play.layout.add_none" );
     const items = [];
+    // At a table on a narrow screen a bulky piece put in the navbar is drawn
+    // over the board instead (placeOf); the menu says so rather than seeming
+    // to do nothing.
+    const narrowBar = !state && this.isBar( zone ) && !Nav.wide.matches;
     const item = ( key ) => {
       const where = zoneOf( key );
+      const label = Dom.el( "span" , { class: "me-auto" , text: this.label( key ) } );
+      if ( narrowBar && this.panels[ key ].bulky ) {
+        label.appendChild( Dom.el( "span" , { class: "d-block small text-body-secondary" , text: I18n.get( "play.layout.add_bulky" ) } ) );
+      }
       const button = Dom.el( "button" , { class: "dropdown-item d-flex align-items-center gap-2" , attrs: { type: "button" } , children: [
         this.icon( key ) ,
-        Dom.el( "span" , { class: "me-auto" , text: this.label( key ) } ) ,
+        label ,
         where === "hidden" ? null : Dom.el( "span" , { class: "small text-body-secondary" , text: this.zoneLabel( where ) } ) ,
       ].filter( Boolean ) } );
       button.addEventListener( "click" , () => this.move( key , zone ) );
@@ -1052,6 +1074,24 @@ const Layout = {
     Dom.all( ".play-resizer" ).forEach( ( bar ) => this.wireResizer( bar ) );
   },
 
+  // Where a drop lands in a zone, by the pointer rather than by what is under
+  // it: before the first of the zone's items (each marked with attr) that the
+  // pointer is above, or left of the middle of on its row. null: at the end.
+  // zoneAttr keeps out items of a zone nested inside (the hidden tray).
+  dropBefore( zone , attr , zoneAttr , key , event ) {
+    const items = Dom.all( "[" + attr + "]" , zone ).filter( ( element ) => {
+      if ( element.getAttribute( attr ) === key || element.closest( "[" + zoneAttr + "]" ) !== zone ) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    } );
+    const found = items.find( ( element ) => {
+      const rect = element.getBoundingClientRect();
+      if ( event.clientY < rect.top ) return true;
+      return event.clientY <= rect.bottom && event.clientX < rect.left + rect.width / 2;
+    } );
+    return found ? found.getAttribute( attr ) : null;
+  },
+
   wireDrag() {
     const root = document.documentElement;
     const clear = () => Dom.all( ".play-drop-over" ).forEach( ( element ) => element.classList.remove( "play-drop-over" ) );
@@ -1085,8 +1125,7 @@ const Layout = {
       if ( !this.allowed( this.dragging , zone ) ) return;
       event.preventDefault();
       const key = this.dragging;
-      const next = event.target.closest( "[data-panel-key]" );
-      const before = next && target.contains( next ) && next.getAttribute( "data-panel-key" ) !== key ? next.getAttribute( "data-panel-key" ) : null;
+      const before = this.dropBefore( target , "data-panel-key" , "data-zone" , key , event );
       this.dragging = null;
       root.classList.remove( "play-dragging" );
       clear();
