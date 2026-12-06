@@ -49,14 +49,11 @@
       <!-- The game table's controls (js/play.js), shown only on /games/<id>,
            so the board below gets every pixel under the bar. -->
       <div id="play-bar" class="play-bar d-flex align-items-center gap-2 min-w-0" hidden>
-        <a href="/games" class="btn btn-sm app-icon-button text-nowrap" data-i18n-attr="title:play.back">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i><span class="d-none d-md-inline ms-1" data-i18n="play.back"></span>
-        </a>
-        <span id="play-title" class="play-bar-title fs-5 fw-semibold text-truncate"></span>
         <!-- The navbar's three layout zones (js/layout.js): any of the table's
              pieces (status, dice, roll, hand, ...) can sit at the bar's left,
-             center or right. On a narrow screen the bulky ones (hand, cards,
-             builds, an open trade) stay over the board. -->
+             center or right. The center zone lines up over the middle of the
+             board (Play.centerTools). On a narrow screen the bulky ones (hand,
+             cards, builds, an open trade) stay over the board. -->
         <div id="play-tools" class="play-tools">
           <div id="play-tools-left" class="play-tools-zone play-tools-left" data-zone="bar_left"></div>
           <div id="play-tools-center" class="play-tools-zone play-tools-center" data-zone="bar_center"></div>

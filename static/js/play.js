@@ -90,6 +90,10 @@ const Play = {
     const navbar = document.querySelector( ".app-navbar" );
     if ( window.ResizeObserver ) {
       new ResizeObserver( () => root.style.setProperty( "--play-navbar-height" , navbar.offsetHeight + "px" ) ).observe( navbar );
+      // The side panels open, close and resize, so the board's middle moves.
+      const center = new ResizeObserver( () => this.centerTools() );
+      center.observe( Dom.get( "board-stage" ) );
+      center.observe( Dom.get( "play-tools" ) );
     }
     this.syncLayout();
   },
@@ -103,6 +107,27 @@ const Play = {
     button.classList.toggle( "active" , on );
   },
 
+  // Lines the navbar's center zone up over the middle of the board: the
+  // brand and menu buttons on the bar's left and the side panels under it
+  // are not the same width, so the bar's own middle is off the board's.
+  // Padding one side of #play-tools moves the middle of its content box by
+  // half the padding; its border box, which is measured, does not move.
+  centerTools() {
+    const tools = Dom.get( "play-tools" );
+    const stage = Dom.get( "board-stage" );
+    tools.style.paddingLeft = "";
+    tools.style.paddingRight = "";
+    if ( !document.documentElement.classList.contains( "play-mode" ) ) return;
+    if ( !window.matchMedia( "(min-width: 992px)" ).matches ) return;
+    const board = stage.getBoundingClientRect();
+    const bar = tools.getBoundingClientRect();
+    if ( board.width === 0 || bar.width === 0 ) return;
+    const shift = Math.round( ( board.left + board.width / 2 ) - ( bar.left + bar.width / 2 ) );
+    const pad = Math.min( Math.abs( shift ) * 2 , bar.width / 2 );
+    if ( shift > 0 ) tools.style.paddingLeft = pad + "px";
+    else if ( shift < 0 ) tools.style.paddingRight = pad + "px";
+  },
+
   // Entering or leaving the table screen.
   setMode( on ) {
     const root = document.documentElement;
@@ -111,9 +136,11 @@ const Play = {
     if ( on ) {
       Layout.classes();
       this.syncAutohide();
+      this.centerTools();
       return;
     }
     root.classList.remove( "play-autohide" , "play-bars-shown" , "play-sidebar-open" );
+    this.centerTools();
     const panel = window.bootstrap && bootstrap.Offcanvas.getInstance( Dom.get( "play-side" ) );
     if ( panel ) panel.hide();
     if ( document.fullscreenElement ) document.exitFullscreen();
@@ -149,7 +176,6 @@ const Play = {
       return;
     }
     this.game = reply.game;
-    Dom.text( Dom.get( "play-title" ) , this.game.name );
     Dom.text( Dom.get( "play-heading" ) , this.game.name );
     const title = I18n.get( "nav.page_title" );
     if ( title !== "" ) document.title = title.replace( "{screen}" , this.game.name ).replace( "{app}" , I18n.get( "app.title" ) );

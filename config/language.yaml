@@ -1151,13 +1151,12 @@ games:
   summary_separator: " · "
 
 # One game's table: the board, the players panel on the right, and the table
-# controls: back and the panel button in the top bar, the rest in the panel.
+# controls: the panel button in the top bar, the rest in the panel.
 play:
   section:
     view: "View"
     game: "Game"
   heading: "Game"
-  back: "All games"
   fullscreen: "Fullscreen"
   exit_fullscreen: "Exit fullscreen"
   players_panel: "Players and options"

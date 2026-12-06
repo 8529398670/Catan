@@ -899,9 +899,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
    panel on the right. .play-autohide slides the navbar and the panel off
    screen until the pointer reaches an edge. */
 .play-bar { flex: 1 1 auto; min-width: 0; }
-.play-bar-title { flex: 0 1 auto; min-width: 0; max-width: 14rem; color: var(--app-bar-text); }
-/* The bar grows to a second row when the table's tools do not fit beside
-   the title; js/play.js measures it into --play-navbar-height. */
+/* The bar grows to a second row when the table's tools do not fit; js/play.js measures it into --play-navbar-height. */
 .play-mode .app-navbar { height: auto; min-height: var(--app-navbar-height); padding-block: 0.35rem; }
 /* The navbar's three zones (js/layout.js): left and right share the spare
    room equally, so the center zone sits in the middle of it. */
@@ -923,11 +921,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-tools-center { flex: 0 1 auto; justify-content: center; }
 .play-tools-right { flex: 1 1 0; justify-content: flex-end; }
 .play-tools:not(:has(.table-piece:not([hidden]):not(:empty))) { visibility: hidden; }
-/* On a narrow screen the tools take their own row under the title. */
+/* On a narrow screen the tools take their own row. */
 @media (max-width: 991.98px) {
   .play-mode .app-navbar > .container-fluid { flex-wrap: wrap; row-gap: 0.35rem; }
   .play-bar:not([hidden]) { display: contents !important; }
-  .play-bar-title { flex: 1 1 auto; max-width: none; }
   .play-tools { order: 1; flex-basis: 100%; flex-wrap: wrap; }
   .play-tools:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
 }
