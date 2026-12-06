@@ -530,19 +530,14 @@ const Table = {
     return Dom.el( "span" , { class: "res-chips" , children: chips } );
   },
 
+  // As a drawer or a dialog, as the person's layout says (js/layout.js).
   openGuide() {
-    const element = Dom.get( "build-guide" );
-    const phone = window.matchMedia( "(max-width: 767.98px)" ).matches;
-    element.classList.toggle( "offcanvas-bottom" , phone );
-    element.classList.toggle( "offcanvas-end" , !phone );
     this.renderGuide();
-    bootstrap.Offcanvas.getOrCreateInstance( element ).show();
+    Layout.openGuide();
   },
 
   closeGuide() {
-    const element = Dom.get( "build-guide" );
-    const sheet = window.bootstrap && bootstrap.Offcanvas.getInstance( element );
-    if ( sheet ) sheet.hide();
+    Layout.closeGuide();
   },
 
   guideBuild( item ) {

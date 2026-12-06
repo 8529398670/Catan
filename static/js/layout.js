@@ -8,19 +8,23 @@
 //
 //   left, right   asides beside the board (an offcanvas below lg)
 //   bottom        a strip under the board
-//   board_*       floating over the board, in one of its slots: top_left,
-//                 top_center, top_right, left (the dock's main column),
-//                 left_2 (the column beside it), left_foot (under both),
-//                 right, bottom_left, bottom (bottom center) and
-//                 bottom_right (see slotHosts)
+//   board_*       floating over the board, in one of its twelve slots: three
+//                 along each edge (board_top_left, board_top_center,
+//                 board_top_right, board_left_top, board_left_middle,
+//                 board_left_bottom, board_right_top, ..., board_bottom_right;
+//                 see slots). The slots are cells of one grid (#table-overlay),
+//                 so nothing in one can cover another. Each slot has a flow:
+//                 row, column, row-reverse or column-reverse.
 //   bar_left, bar_center, bar_right
 //                 the navbar's #play-tools, at its left, center or right
 //   hidden        out of the way (options never goes here, so the way back to
 //                 this screen's settings is always there)
 //
 // In a side or bottom zone the pieces flow in a row above the panels, which
-// show as tabs or as a stack. Over the board a panel is a button that opens
-// it as a floating card (see float), so a layout needs no side zone at all.
+// show as tabs or as a stack. Over the board a panel is a button; what it
+// opens is the panel's own setting (items, below): a card floating next to
+// the button, a drawer from a side of the window, a dialog, or the panel
+// expanded in place in its slot. The build guide has the same setting.
 // Panels never go in the navbar.
 // Each piece has a usual board slot (its slot below), where it goes in the
 // presets and where a bulky piece in the navbar floats on a narrow screen.
@@ -28,21 +32,24 @@
 // The layout is one JSON object, kept in the account (POST /api/account/layout,
 // read back in /api/me as game_layout) and cached in localStorage:
 //
-//   { "v": 3, "preset": "classic", "custom": false,
+//   { "v": 4, "preset": "classic", "custom": false,
 //     "zones": { "left":       { "mode": "tabs", "width": 288, "panels": [] },
 //                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
 //                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
-//                "board_top_left": { "panels": [ "status" ] }, ...one per board slot...
+//                "board_top_left": { "flow": "row", "panels": [ "status" ] }, ...one per board slot...
 //                "bar_left":   { "panels": [] },
 //                "bar_center": { "panels": [] },
 //                "bar_right":  { "panels": [] },
 //                "hidden":     { "panels": [] } },
-//     "autohide": false, "side_hidden": false, "resizable": false,
+//     "items": { "chat": { "open": "drawer", "side": "left" }, "hand": { "orient": "row" } },
+//     "autohide": false, "side_hidden": false, "resizable": false, "tooltips": true,
 //     "saved": [ { "id": "k3x9", "name": "My phone", "layout": { ...the same, without saved... } } ],
 //     "from": "k3x9" }
 //
 // mode is "tabs" (one panel at a time) or "stack" (every panel at once, each
-// folding). resizable lets the zone edges be dragged outside customizing.
+// folding). items holds only what differs from itemDefaults: for a panel (and
+// the guide) open, side (a drawer's) and dir (which way a card opens); for a
+// piece orient (its own row or column, or auto: across its slot's flow). resizable lets the zone edges be dragged outside customizing.
 // saved holds the person's named layouts; from names the one in use (null:
 // a preset). A layout travels in a share link as #share=<id> (saved on the
 // server, see shareParts) or #layout=<base64url JSON> (see shareLink), and
@@ -76,30 +83,45 @@ const Layout = {
   retryDelay: 10000,
   step: 16,
   savedMax: 20,
+  pressDelay: 550,
+  tips: null,
   nameMax: 60,
   pendingSize: null,
 
+  // The board's slots: the edge each sits on and how it flows unless the
+  // layout says otherwise. Their elements are #slot-<name>, in #table-overlay.
+  slots: {
+    board_top_left: { edge: "top" , flow: "row" },
+    board_top_center: { edge: "top" , flow: "row" },
+    board_top_right: { edge: "top" , flow: "row" },
+    board_left_top: { edge: "left" , flow: "column" },
+    board_left_middle: { edge: "left" , flow: "column" },
+    board_left_bottom: { edge: "left" , flow: "column" },
+    board_right_top: { edge: "right" , flow: "column" },
+    board_right_middle: { edge: "right" , flow: "column" },
+    board_right_bottom: { edge: "right" , flow: "column" },
+    board_bottom_left: { edge: "bottom" , flow: "row" },
+    board_bottom_center: { edge: "bottom" , flow: "row" },
+    board_bottom_right: { edge: "bottom" , flow: "row" },
+  },
+  edges: [ "top" , "left" , "right" , "bottom" ],
+  flows: [ "row" , "column" , "row-reverse" , "column-reverse" ],
   zoneNames: [ "left" , "right" , "bottom" ,
                "board_top_left" , "board_top_center" , "board_top_right" ,
-               "board_left" , "board_left_2" , "board_left_foot" , "board_right" ,
-               "board_bottom_left" , "board_bottom" , "board_bottom_right" ,
+               "board_left_top" , "board_left_middle" , "board_left_bottom" ,
+               "board_right_top" , "board_right_middle" , "board_right_bottom" ,
+               "board_bottom_left" , "board_bottom_center" , "board_bottom_right" ,
                "bar_left" , "bar_center" , "bar_right" , "hidden" ],
   barZones: [ "bar_left" , "bar_center" , "bar_right" ],
-  // The board's slots and the element over the board each one fills.
-  slotHosts: {
-    board_top_left: "table-top-start",
-    board_top_center: "table-top-center",
-    board_top_right: "table-top-end",
-    board_left: "table-dock-main",
-    board_left_2: "table-dock-side",
-    board_left_foot: "table-dock-foot",
-    board_right: "table-right",
-    board_bottom_left: "table-foot-start",
-    board_bottom: "table-foot-center",
-    board_bottom_right: "table-foot-end",
-  },
-  topSlots: [ "board_top_left" , "board_top_center" , "board_top_right" ],
-  dockSlots: [ "board_left" , "board_left_2" , "board_left_foot" ],
+  // Per item settings (see the top). The guide opens only as a drawer or a
+  // dialog: it has no button of its own in a slot to hang a card from.
+  openModes: [ "card" , "drawer" , "modal" , "expand" ],
+  guideModes: [ "drawer" , "modal" ],
+  sides: [ "auto" , "left" , "right" , "top" , "bottom" ],
+  dirs: [ "auto" , "down" , "up" , "right" , "left" ],
+  orients: [ "auto" , "row" , "column" ],
+  itemDefaults: { open: "card" , side: "auto" , dir: "auto" , orient: "auto" },
+  guideDefaults: { open: "drawer" , side: "auto" },
   sized: { left: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            right: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            bottom: { key: "height" , min: 120 , max: 480 , fallback: 220 } },
@@ -114,14 +136,14 @@ const Layout = {
     options: { icon: "bi-sliders" , node: "panel-options" , keep: true },
     status: { icon: "bi-info-circle" , node: "table-status" , piece: true , slot: "board_top_left" },
     dice: { icon: "bi-dice-5" , node: "table-dice" , piece: true , slot: "board_top_right" },
-    trade: { icon: "bi-card-text" , node: "table-trade" , piece: true , slot: "board_right" , bulky: true },
-    actions: { icon: "bi-exclamation-triangle" , node: "table-actions" , piece: true , slot: "board_left" },
-    roll: { icon: "bi-dice-3" , node: "table-roll" , piece: true , slot: "board_left" },
-    end_turn: { icon: "bi-skip-end" , node: "table-end" , piece: true , slot: "board_left" },
-    hand: { icon: "bi-hand-index" , node: "table-hand" , piece: true , slot: "board_left" , bulky: true },
-    builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , slot: "board_left_2" , bulky: true },
-    trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , slot: "board_left_2" },
-    cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , slot: "board_left_foot" , bulky: true },
+    trade: { icon: "bi-card-text" , node: "table-trade" , piece: true , slot: "board_right_top" , bulky: true },
+    actions: { icon: "bi-exclamation-triangle" , node: "table-actions" , piece: true , slot: "board_left_top" },
+    roll: { icon: "bi-dice-3" , node: "table-roll" , piece: true , slot: "board_left_top" },
+    end_turn: { icon: "bi-skip-end" , node: "table-end" , piece: true , slot: "board_left_top" },
+    hand: { icon: "bi-hand-index" , node: "table-hand" , piece: true , slot: "board_left_top" , bulky: true },
+    builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , slot: "board_left_middle" , bulky: true },
+    trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , slot: "board_left_middle" },
+    cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , slot: "board_left_bottom" , bulky: true },
   },
   // The pieces that make the old "dock" (everything but status, dice, trade).
   dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
@@ -139,7 +161,7 @@ const Layout = {
       bar_right: { panels: [] },
       hidden: { panels: [] },
     };
-    Object.keys( this.slotHosts ).forEach( ( slot ) => { zones[ slot ] = { panels: [] }; } );
+    Object.keys( this.slots ).forEach( ( slot ) => { zones[ slot ] = { flow: this.slots[ slot ].flow , panels: [] }; } );
     const onBoard = ( keys ) => keys.forEach( ( key ) => zones[ this.panels[ key ].slot ].panels.push( key ) );
     let autohide = false;
     if ( name === "compact" ) {
@@ -158,7 +180,7 @@ const Layout = {
       zones.right.panels = [];
       onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
       zones.board_top_right.panels.push( "players" );
-      zones.board_bottom_right.panels.push( "chat" , "log" , "options" );
+      zones.board_right_bottom.panels.push( "chat" , "log" , "options" );
     } else if ( name === "two_sided" ) {
       zones.left = side( [ "players" , "log" ] , "stack" );
       zones.right = side( [ "chat" , "options" ] );
@@ -167,7 +189,7 @@ const Layout = {
       name = "classic";
       onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
     }
-    return { v: 3 , preset: name , custom: false , zones: zones , autohide: autohide , side_hidden: false };
+    return { v: 4 , preset: name , custom: false , zones: zones , items: {} , autohide: autohide , side_hidden: false };
   },
 
   isPiece( key ) {
@@ -179,7 +201,51 @@ const Layout = {
   },
 
   isBoard( zone ) {
-    return Boolean( this.slotHosts[ zone ] );
+    return Boolean( this.slots[ zone ] );
+  },
+
+  // The board slots along one edge.
+  slotsOn( edge ) {
+    return Object.keys( this.slots ).filter( ( slot ) => this.slots[ slot ].edge === edge );
+  },
+
+  // Whether the item has an open setting (a panel, or the guide) and an
+  // orient one (a piece).
+  opens( key ) {
+    return key === "guide" || Boolean( this.panels[ key ] && !this.panels[ key ].piece );
+  },
+
+  // One item's settings, defaults filled in.
+  item( key , state ) {
+    const from = ( state || this.state ).items[ key ] || {};
+    return Object.assign( {} , key === "guide" ? this.guideDefaults : this.itemDefaults , from );
+  },
+
+  // Only the settings the item may have, with known values, that differ from
+  // its defaults.
+  cleanItems( given ) {
+    const source = given && typeof given === "object" && !Array.isArray( given ) ? given : {};
+    const out = {};
+    this.panelNames.concat( [ "guide" ] ).forEach( ( key ) => {
+      const from = source[ key ] && typeof source[ key ] === "object" ? source[ key ] : {};
+      const defaults = key === "guide" ? this.guideDefaults : this.itemDefaults;
+      const entry = {};
+      const keep = ( name , allowed ) => {
+        if ( allowed.includes( from[ name ] ) && from[ name ] !== defaults[ name ] ) entry[ name ] = from[ name ];
+      };
+      if ( key === "guide" ) {
+        keep( "open" , this.guideModes );
+        keep( "side" , this.sides );
+      } else if ( this.opens( key ) ) {
+        keep( "open" , this.openModes );
+        keep( "side" , this.sides );
+        keep( "dir" , this.dirs );
+      } else {
+        keep( "orient" , this.orients );
+      }
+      if ( Object.keys( entry ).length > 0 ) out[ key ] = entry;
+    } );
+    return out;
   },
 
   // Pieces go anywhere; panels beside or under the board or floating over
@@ -221,7 +287,7 @@ const Layout = {
   // A layout's own part, without the saved list or the person's switches:
   // what a named save and a share link hold.
   core( layout ) {
-    return { v: 3 , preset: layout.preset , custom: layout.custom , zones: layout.zones , autohide: layout.autohide };
+    return { v: 4 , preset: layout.preset , custom: layout.custom , zones: layout.zones , items: layout.items , autohide: layout.autohide };
   },
 
   cleanName( name ) {
@@ -233,8 +299,11 @@ const Layout = {
     return Math.random().toString( 36 ).slice( 2 , 10 ) || "x";
   },
 
+  // A layout from before v4 (other slots, no items) starts over from the
+  // default preset.
   clean( raw ) {
-    const source = raw && typeof raw === "object" && !Array.isArray( raw ) ? raw : {};
+    const loaded = raw && typeof raw === "object" && !Array.isArray( raw ) ? raw : {};
+    const source = loaded.v === 4 ? loaded : {};
     const name = this.presetNames.includes( source.preset ) ? source.preset : "classic";
     const base = this.preset( name );
     const given = source.zones && typeof source.zones === "object" ? source.zones : {};
@@ -248,6 +317,7 @@ const Layout = {
         out.mode = from.mode === "stack" ? "stack" : "tabs";
         out[ rule.key ] = this.clamp( zone , from[ rule.key ] === undefined ? base.zones[ zone ][ rule.key ] : from[ rule.key ] );
       }
+      if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
       ( Array.isArray( from.panels ) ? from.panels : [] ).forEach( ( key ) => {
         if ( !this.allowed( key , zone ) || seen.has( key ) ) return;
         seen.add( key );
@@ -261,13 +331,15 @@ const Layout = {
       zones[ zone ].panels.push( key );
     } );
     return {
-      v: 3,
+      v: 4,
       preset: name,
       custom: source.custom === true,
       zones: zones,
+      items: this.cleanItems( source.items ),
       autohide: source.autohide === true,
       side_hidden: source.side_hidden === true,
       resizable: source.resizable === true,
+      tooltips: source.tooltips !== false,
     };
   },
 
@@ -279,27 +351,16 @@ const Layout = {
       bottom: Dom.get( "play-bottom" ),
     };
     this.stage = Dom.get( "board-stage" );
-    this.slots = {};
-    Object.keys( this.slotHosts ).forEach( ( slot ) => {
-      const host = Dom.get( this.slotHosts[ slot ] );
+    this.slotNodes = {};
+    Object.keys( this.slots ).forEach( ( slot ) => {
+      const host = Dom.get( "slot-" + slot );
       host.setAttribute( "data-zone" , slot );
+      host.setAttribute( "data-edge" , this.slots[ slot ].edge );
       host.classList.add( "play-slot" );
-      this.slots[ slot ] = host;
+      this.slotNodes[ slot ] = host;
     } );
-    // On a phone the dock is a bar along the bottom, and the bottom slot
-    // sits just above it; the right side starts under the top row.
-    const dock = Dom.get( "table-dock" );
-    const top = Dom.get( "table-top" );
-    new ResizeObserver( () => {
-      this.stage.style.setProperty( "--dock-height" , dock.offsetHeight + "px" );
-      this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" );
-    } ).observe( dock );
-    new ResizeObserver( () => this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" ) ).observe( top );
-    // The bottom corners: the left column and the right side stop above them.
-    [ [ "table-foot-start" , "--foot-start-height" ] , [ "table-foot-end" , "--foot-end-height" ] ].forEach( ( [ id , name ] ) => {
-      const cell = Dom.get( id );
-      new ResizeObserver( () => this.stage.style.setProperty( name , cell.offsetHeight + "px" ) ).observe( cell );
-    } );
+    this.floats = {};
+    this.sheets = { drawer: null , modal: null };
     this.bars = {
       bar_left: Dom.get( "play-tools-left" ),
       bar_center: Dom.get( "play-tools-center" ),
@@ -450,7 +511,7 @@ const Layout = {
   isShown( key ) {
     const zone = this.placeOf( key );
     if ( this.isPiece( key ) ) return true;
-    if ( this.isBoard( zone ) ) return this.floatOpen.has( key );
+    if ( this.isBoard( zone ) ) return this.isOpen( key );
     if ( this.isBar( zone ) ) return true;
     if ( zone === "hidden" ) return false;
     if ( this.state.zones[ zone ].mode === "stack" ) return !this.collapsed.has( key );
@@ -505,7 +566,7 @@ const Layout = {
   adopt( layout , from ) {
     const keep = this.state;
     this.state = this.normalize( Object.assign( {} , layout , {
-      side_hidden: keep.side_hidden , resizable: keep.resizable , saved: keep.saved , from: from || null ,
+      side_hidden: keep.side_hidden , resizable: keep.resizable , tooltips: keep.tooltips , saved: keep.saved , from: from || null ,
     } ) );
     this.active = {};
     this.apply();
@@ -558,6 +619,31 @@ const Layout = {
       this.state.zones[ zone ].mode = mode === "stack" ? "stack" : "tabs";
       this.touch();
     } );
+  },
+
+  setFlow( zone , flow ) {
+    if ( !this.isBoard( zone ) || !this.flows.includes( flow ) ) return;
+    this.change( "undo.layout" , () => {
+      this.state.zones[ zone ].flow = flow;
+      this.touch();
+    } );
+  },
+
+  // One of an item's settings (open, side, dir, orient).
+  setItem( key , name , value ) {
+    this.change( "undo.layout" , () => {
+      const items = Object.assign( {} , this.state.items );
+      items[ key ] = Object.assign( {} , items[ key ] , { [ name ]: value } );
+      this.state.items = this.cleanItems( items );
+      this.touch();
+    } );
+  },
+
+  setTooltips( on ) {
+    this.state.tooltips = Boolean( on );
+    this.tooltips();
+    this.drawEditor();
+    this.save();
   },
 
   // "Tools in the top bar": the status line and dice at the bar's left, the
@@ -825,6 +911,7 @@ const Layout = {
   apply() {
     this.classes();
     this.place();
+    this.tooltips();
     this.drawEditor();
     this.announceLayout();
     this.announce();
@@ -837,8 +924,8 @@ const Layout = {
     root.classList.toggle( "play-side-hidden" , this.state.side_hidden && !this.customizing );
     root.classList.toggle( "play-autohide" , this.state.autohide && !this.customizing && root.classList.contains( "play-mode" ) );
     if ( this.customizing ) root.classList.remove( "play-bars-shown" );
-    root.classList.toggle( "play-toolbar" , !this.topSlots.some( ( slot ) => this.has( slot ) ) );
-    root.classList.toggle( "play-toolbar-dock" , !this.dockSlots.some( ( slot ) => this.has( slot ) ) );
+    // Which edges of the board hold something: the map keeps clear of them.
+    this.edges.forEach( ( edge ) => root.classList.toggle( "play-edge-" + edge , this.slotsOn( edge ).some( ( slot ) => this.has( slot ) ) ) );
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
     root.classList.toggle( "play-customizing" , this.customizing );
     root.classList.toggle( "play-resizable" , this.state.resizable || this.customizing );
@@ -877,14 +964,28 @@ const Layout = {
   },
 
   place() {
-    this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => this.draggable( this.node( key ) , key , this.customizing ) );
+    this.hideTips();
+    this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => {
+      const node = this.node( key );
+      this.draggable( node , key , this.customizing );
+      node.setAttribute( "data-orient" , this.item( key ).orient );
+    } );
+    // A drawer or dialog holding a panel that no longer opens that way (moved
+    // off the board, or set to open otherwise) closes; float() takes it back.
+    Object.keys( this.sheets ).forEach( ( mode ) => {
+      const key = this.sheets[ mode ];
+      if ( key && ( !this.isBoard( this.placeOf( key ) ) || this.item( key ).open !== mode ) ) this.hideSheet( mode );
+    } );
     this.listOf( "hidden" ).forEach( ( key ) => this.holder.appendChild( this.node( key ) ) );
+    this.floats = {};
     // Customizing, each navbar zone and board slot says which one it is (an
-    // empty dashed box tells nothing) and has its own Add.
+    // empty dashed box tells nothing) and has its own Add; a board slot also
+    // has its flow button.
     const fill = ( zone , element ) => {
       const nodes = this.listOf( zone ).map( ( key ) => this.isPiece( key ) ? this.node( key ) : this.float( key ) );
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
+        if ( this.isBoard( zone ) ) nodes.push( this.flowButton( zone ) );
         const add = this.addButton( zone );
         add.classList.add( "play-add-compact" );
         nodes.push( add );
@@ -892,23 +993,56 @@ const Layout = {
       element.replaceChildren( ...nodes );
     };
     this.barZones.forEach( ( zone ) => fill( zone , this.bars[ zone ] ) );
-    Object.keys( this.slots ).forEach( ( zone ) => fill( zone , this.slots[ zone ] ) );
+    Object.keys( this.slots ).forEach( ( zone ) => {
+      this.slotNodes[ zone ].setAttribute( "data-flow" , this.state.zones[ zone ].flow );
+      fill( zone , this.slotNodes[ zone ] );
+    } );
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
     const left = this.has( "left" );
     const right = this.has( "right" );
     Dom.show( Dom.get( "play-left-toggle" ) , left && right );
     Dom.show( Dom.get( "play-panel-toggle" ) , left || right );
     Dom.get( "play-panel-toggle" ).setAttribute( "aria-controls" , this.sideId() );
+    this.placeCards();
   },
 
-  // A panel over the board: a button that opens and closes its card. Open
-  // ones stay open across redraws (floatOpen).
+  // The arrow on a slot's flow button, and the next flow a press gives.
+  flowIcons: { "row": "bi-arrow-right" , "column": "bi-arrow-down" , "row-reverse": "bi-arrow-left" , "column-reverse": "bi-arrow-up" },
+
+  // state may be one being previewed (the Table layout screen): shown, not changed.
+  flowButton( zone , state , readOnly ) {
+    const flow = ( state || this.state ).zones[ zone ].flow;
+    const next = this.flows[ ( this.flows.indexOf( flow ) + 1 ) % this.flows.length ];
+    const label = I18n.get( "play.layout.flow_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) + ": " + I18n.get( "play.layout.flows." + flow );
+    const button = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary play-flow-toggle" ,
+      attrs: { type: "button" , title: label , "aria-label": label } ,
+      children: [ Dom.el( "i" , { class: "bi " + this.flowIcons[ flow ] , attrs: { "aria-hidden": "true" } } ) ] } );
+    button.disabled = Boolean( readOnly );
+    button.addEventListener( "click" , () => this.setFlow( zone , next ) );
+    return button;
+  },
+
+  // A panel over the board: a button that opens it the way its settings
+  // say. A card (floating) or an expanded panel (in the slot's flow) is
+  // built here and stays open across redraws (floatOpen); a drawer or a
+  // dialog is shared (see openSheet), so the panel waits in #play-panels.
   float( key ) {
-    const open = this.floatOpen.has( key );
+    const mode = this.item( key ).open;
+    const inline = mode === "card" || mode === "expand";
+    const open = this.isOpen( key );
     const id = "play-float-" + key;
     const toggle = Dom.el( "button" , { class: "btn play-float-toggle" + ( open ? " active" : "" ) ,
-      attrs: { type: "button" , title: this.label( key ) , "aria-label": this.label( key ) , "aria-expanded": String( open ) , "aria-controls": id } ,
+      attrs: { type: "button" , title: this.label( key ) , "aria-label": this.label( key ) , "aria-expanded": String( open ) } ,
       children: this.title( key ) } );
+    toggle.addEventListener( "click" , () => this.toggle( key ) );
+    const wrapper = Dom.el( "div" , { class: "play-float play-float-mode-" + mode , attrs: { "data-panel-key": key } , children: [ toggle ] } );
+    if ( this.customizing ) this.draggable( toggle , key );
+    if ( !inline ) {
+      if ( this.sheets[ mode ] !== key ) this.holder.appendChild( this.node( key ) );
+      this.floats[ key ] = { toggle: toggle , card: null , mode: mode };
+      return wrapper;
+    }
+    toggle.setAttribute( "aria-controls" , id );
     const close = Dom.el( "button" , { class: "btn-close btn-sm" , attrs: { type: "button" , "aria-label": I18n.get( "nav.close" ) } } );
     const head = Dom.el( "div" , { class: "play-float-head" } );
     if ( this.customizing ) this.moveControls( key ).forEach( ( control ) => head.appendChild( control ) );
@@ -917,24 +1051,194 @@ const Layout = {
     const card = Dom.el( "div" , { class: "play-float-card" , attrs: { id: id , role: "region" , "aria-label": this.label( key ) } ,
       children: [ head , Dom.el( "div" , { class: "play-float-body" , children: [ this.node( key ) ] } ) ] } );
     card.hidden = !open;
-    const wrapper = Dom.el( "div" , { class: "play-float" , attrs: { "data-panel-key": key } , children: [ toggle , card ] } );
-    if ( this.customizing ) this.draggable( toggle , key );
-    const set = ( now ) => {
-      if ( now ) this.floatOpen.add( key );
-      else this.floatOpen.delete( key );
-      card.hidden = !now;
-      toggle.classList.toggle( "active" , now );
-      toggle.setAttribute( "aria-expanded" , String( now ) );
-      if ( now ) window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
-    };
-    toggle.addEventListener( "click" , () => set( !this.floatOpen.has( key ) ) );
-    close.addEventListener( "click" , () => { set( false ); toggle.focus(); } );
+    wrapper.appendChild( card );
+    if ( mode === "card" ) this.cardWatch.observe( card );
+    this.floats[ key ] = { toggle: toggle , card: card , mode: mode , zone: this.placeOf( key ) };
+    close.addEventListener( "click" , () => { this.close( key ); toggle.focus(); } );
     card.addEventListener( "keydown" , ( event ) => {
       if ( event.key !== "Escape" ) return;
-      set( false );
+      this.close( key );
       toggle.focus();
     } );
     return wrapper;
+  },
+
+  // ---- Opening a panel ----
+
+  isOpen( key ) {
+    const mode = this.item( key ).open;
+    if ( mode === "drawer" || mode === "modal" ) return this.sheets[ mode ] === key;
+    return this.floatOpen.has( key );
+  },
+
+  toggle( key ) {
+    if ( this.isOpen( key ) ) this.close( key );
+    else this.open( key );
+  },
+
+  // Shows a panel wherever it is: its tab or section in a side zone, its
+  // card, drawer or dialog over the board.
+  open( key ) {
+    const zone = this.placeOf( key );
+    if ( this.sized[ zone ] ) {
+      if ( this.state.zones[ zone ].mode === "stack" ) {
+        this.collapsed.delete( key );
+        this.drawZone( zone );
+        window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
+      } else this.show( zone , key );
+      return;
+    }
+    if ( !this.isBoard( zone ) ) return;
+    const mode = this.item( key ).open;
+    if ( mode === "drawer" || mode === "modal" ) {
+      this.openSheet( key , mode );
+      return;
+    }
+    this.floatOpen.add( key );
+    this.markFloat( key , true );
+    this.placeCards();
+    window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
+  },
+
+  close( key ) {
+    const mode = this.item( key ).open;
+    if ( mode === "drawer" || mode === "modal" ) {
+      if ( this.sheets[ mode ] === key ) this.hideSheet( mode );
+      return;
+    }
+    this.floatOpen.delete( key );
+    this.markFloat( key , false );
+  },
+
+  markFloat( key , now ) {
+    const float = this.floats[ key ];
+    if ( !float ) return;
+    if ( float.card ) float.card.hidden = !now;
+    float.toggle.classList.toggle( "active" , now );
+    float.toggle.setAttribute( "aria-expanded" , String( now ) );
+  },
+
+  // Which way a card opens from its button: its own dir, or away from the
+  // slot's edge.
+  cardDir( key , zone ) {
+    const dir = this.item( key ).dir;
+    if ( dir !== "auto" ) return dir;
+    return { top: "down" , bottom: "up" , left: "right" , right: "left" }[ this.slots[ zone ].edge ];
+  },
+
+  // Cards are fixed to the window, next to their buttons, so no slot or
+  // column clips them, and kept inside the window.
+  placeCards() {
+    Object.keys( this.floats ).forEach( ( key ) => {
+      const float = this.floats[ key ];
+      if ( float.mode !== "card" || !float.card || float.card.hidden ) return;
+      const card = float.card;
+      card.style.left = "0px";
+      card.style.top = "0px";
+      const button = float.toggle.getBoundingClientRect();
+      const size = card.getBoundingClientRect();
+      const gap = 6;
+      const margin = 8;
+      const dir = this.cardDir( key , float.zone );
+      const zone = float.zone;
+      let x;
+      let y;
+      if ( dir === "down" || dir === "up" ) {
+        y = dir === "down" ? button.bottom + gap : button.top - gap - size.height;
+        if ( zone.includes( "_left" ) ) x = button.left;
+        else if ( zone.includes( "_right" ) ) x = button.right - size.width;
+        else x = button.left + button.width / 2 - size.width / 2;
+      } else {
+        x = dir === "right" ? button.right + gap : button.left - gap - size.width;
+        if ( zone.includes( "_top" ) ) y = button.top;
+        else if ( zone.includes( "_bottom" ) ) y = button.bottom - size.height;
+        else y = button.top + button.height / 2 - size.height / 2;
+      }
+      x = Math.max( margin , Math.min( x , window.innerWidth - size.width - margin ) );
+      y = Math.max( margin , Math.min( y , window.innerHeight - size.height - margin ) );
+      card.style.left = Math.round( x ) + "px";
+      card.style.top = Math.round( y ) + "px";
+    } );
+  },
+
+  // The shared drawer (#play-drawer, an offcanvas) and dialog
+  // (#play-modal): the panel moves in while it shows and back to
+  // #play-panels once it is hidden.
+  sheetParts( mode ) {
+    const root = Dom.get( mode === "modal" ? "play-modal" : "play-drawer" );
+    return { root: root , title: root.querySelector( ".play-sheet-title" ) , body: root.querySelector( ".play-sheet-body" ) ,
+      widget: mode === "modal" ? bootstrap.Modal.getOrCreateInstance( root ) : bootstrap.Offcanvas.getOrCreateInstance( root ) };
+  },
+
+  // A drawer's side: its own, or the right (the bottom on a phone).
+  drawerSide( key ) {
+    const side = this.item( key ).side;
+    if ( side !== "auto" ) return side;
+    return window.matchMedia( "(max-width: 767.98px)" ).matches ? "bottom" : "right";
+  },
+
+  setDrawerSide( element , side ) {
+    const classes = { left: "offcanvas-start" , right: "offcanvas-end" , top: "offcanvas-top" , bottom: "offcanvas-bottom" };
+    Object.keys( classes ).forEach( ( each ) => element.classList.toggle( classes[ each ] , each === side ) );
+  },
+
+  openSheet( key , mode ) {
+    const parts = this.sheetParts( mode );
+    const before = this.sheets[ mode ];
+    if ( before && before !== key ) {
+      this.holder.appendChild( this.node( before ) );
+      this.markFloat( before , false );
+    }
+    this.sheets[ mode ] = key;
+    if ( mode === "drawer" ) this.setDrawerSide( parts.root , this.drawerSide( key ) );
+    parts.title.replaceChildren( this.icon( key ) , document.createTextNode( " " + this.label( key ) ) );
+    parts.body.replaceChildren( this.node( key ) );
+    this.markFloat( key , true );
+    parts.widget.show();
+    window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
+  },
+
+  hideSheet( mode ) {
+    this.sheetParts( mode ).widget.hide();
+  },
+
+  // Once the drawer or dialog is hidden (its close button, Escape, a click
+  // outside, or hideSheet) its panel goes home.
+  sheetHidden( mode ) {
+    const key = this.sheets[ mode ];
+    if ( !key ) return;
+    this.sheets[ mode ] = null;
+    const node = this.node( key );
+    if ( node.parentElement === this.sheetParts( mode ).body ) this.holder.appendChild( node );
+    this.markFloat( key , false );
+  },
+
+  // The build guide (js/table.js renders it into #build-guide-body), as a
+  // drawer from its side or as a dialog.
+  openGuide() {
+    const settings = this.item( "guide" );
+    const body = Dom.get( "build-guide-body" );
+    if ( settings.open === "modal" ) {
+      body.classList.replace( "offcanvas-body" , "modal-body" );
+      Dom.get( "build-guide-modal" ).querySelector( ".modal-content" ).appendChild( body );
+      bootstrap.Modal.getOrCreateInstance( Dom.get( "build-guide-modal" ) ).show();
+      return;
+    }
+    const element = Dom.get( "build-guide" );
+    body.classList.replace( "modal-body" , "offcanvas-body" );
+    element.appendChild( body );
+    const side = settings.side !== "auto" ? settings.side
+      : window.matchMedia( "(max-width: 767.98px)" ).matches ? "bottom" : "right";
+    this.setDrawerSide( element , side );
+    bootstrap.Offcanvas.getOrCreateInstance( element ).show();
+  },
+
+  closeGuide() {
+    if ( !window.bootstrap ) return;
+    const sheet = bootstrap.Offcanvas.getInstance( Dom.get( "build-guide" ) );
+    if ( sheet ) sheet.hide();
+    const dialog = bootstrap.Modal.getInstance( Dom.get( "build-guide-modal" ) );
+    if ( dialog ) dialog.hide();
   },
 
   drawZone( zone ) {
@@ -959,7 +1263,8 @@ const Layout = {
   },
 
   icon( key ) {
-    return Dom.el( "i" , { class: "bi " + this.panels[ key ].icon , attrs: { "aria-hidden": "true" } } );
+    const icon = key === "guide" ? "bi-book" : this.panels[ key ].icon;
+    return Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } );
   },
 
   title( key ) {
@@ -1036,6 +1341,168 @@ const Layout = {
     return wrapper;
   },
 
+  // ---- Item menus and tooltips ----
+
+  // Choices for one setting: a checked row each.
+  choices( prefix , values , current , set ) {
+    return values.map( ( value ) => ( { label: I18n.get( prefix + value ) , checked: value === current , click: () => set( value ) } ) );
+  },
+
+  // One item's menu (right-click, a long press, or its gear in the editor):
+  // where it goes, how it opens or which way it runs, its slot's flow, hide.
+  menuFor( key ) {
+    const zone = this.zoneOf( key );
+    const settings = this.item( key );
+    const set = ( name ) => ( value ) => this.setItem( key , name , value );
+    const items = [ { header: this.label( key ) } ];
+    items.push( { label: I18n.get( "play.layout.move_to" ) , icon: "bi-arrows-move" , submenu: () =>
+      this.zoneNames.filter( ( each ) => this.allowed( key , each ) ).map( ( each ) => ( {
+        label: this.zoneLabel( each ) , checked: each === zone , click: () => this.move( key , each ) } ) ) } );
+    if ( this.opens( key ) ) {
+      items.push( { label: I18n.get( "play.layout.open_as" ) , icon: "bi-window-stack" , note: I18n.get( "play.layout.open." + settings.open ) ,
+        submenu: () => this.choices( "play.layout.open." , this.openModes , settings.open , set( "open" ) ) } );
+      if ( settings.open === "drawer" ) {
+        items.push( { label: I18n.get( "play.layout.side_label" ) , icon: "bi-layout-sidebar" , note: I18n.get( "play.layout.sides." + settings.side ) ,
+          submenu: () => this.choices( "play.layout.sides." , this.sides , settings.side , set( "side" ) ) } );
+      }
+      if ( settings.open === "card" ) {
+        items.push( { label: I18n.get( "play.layout.dir_label" ) , icon: "bi-box-arrow-up-right" , note: I18n.get( "play.layout.dirs." + settings.dir ) ,
+          submenu: () => this.choices( "play.layout.dirs." , this.dirs , settings.dir , set( "dir" ) ) } );
+      }
+    } else {
+      items.push( { label: I18n.get( "play.layout.orient_label" ) , icon: "bi-distribute-horizontal" , note: I18n.get( "play.layout.orients." + settings.orient ) ,
+        submenu: () => this.choices( "play.layout.orients." , this.orients , settings.orient , set( "orient" ) ) } );
+    }
+    if ( this.isBoard( zone ) ) {
+      const flow = this.state.zones[ zone ].flow;
+      items.push( { label: I18n.get( "play.layout.flow_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) , icon: this.flowIcons[ flow ] ,
+        note: I18n.get( "play.layout.flows." + flow ) ,
+        submenu: () => this.choices( "play.layout.flows." , this.flows , flow , ( value ) => this.setFlow( zone , value ) ) } );
+    }
+    if ( zone !== "hidden" && this.allowed( key , "hidden" ) ) {
+      items.push( { label: I18n.get( "play.layout.hide" ) , icon: "bi-eye-slash" , click: () => this.move( key , "hidden" ) } );
+    }
+    // Away from a table (the Table layout screen) there is no editor to open.
+    if ( Nav.current() !== "play" ) return items;
+    items.push( { divider: true } );
+    items.push( { label: I18n.get( this.customizing ? "play.layout.done" : "play.layout.customize" ) , icon: "bi-layout-sidebar-inset" , click: () => {
+      this.setCustomizing( !this.customizing );
+      if ( this.customizing ) this.open( "options" );
+    } } );
+    return items;
+  },
+
+  // The build guide's own menu: how it opens.
+  guideMenu() {
+    const settings = this.item( "guide" );
+    const set = ( name ) => ( value ) => this.setItem( "guide" , name , value );
+    const items = [ { header: this.label( "guide" ) } ,
+      { label: I18n.get( "play.layout.open_as" ) , icon: "bi-window-stack" , note: I18n.get( "play.layout.open." + settings.open ) ,
+        submenu: () => this.choices( "play.layout.open." , this.guideModes , settings.open , set( "open" ) ) } ];
+    if ( settings.open === "drawer" ) {
+      items.push( { label: I18n.get( "play.layout.side_label" ) , icon: "bi-layout-sidebar" , note: I18n.get( "play.layout.sides." + settings.side ) ,
+        submenu: () => this.choices( "play.layout.sides." , this.sides , settings.side , set( "side" ) ) } );
+    }
+    return items;
+  },
+
+  // Right-click, or a long press on a touch screen, on any panel button, tab
+  // or piece opens its menu. Shift+right-click keeps the browser's own menu,
+  // and so does anything inside an open panel (the chat box can still paste).
+  wireMenus() {
+    const target = ( event ) => {
+      if ( event.shiftKey || !event.target.closest ) return null;
+      if ( event.target.closest( "input, textarea, select, [contenteditable], .play-float-card, .play-pane, .play-section-body, .dropdown-menu, .context-menu" ) ) return null;
+      const element = event.target.closest( "[data-panel-key]" );
+      if ( !element || !element.closest( "#board-stage, #play-tools, .play-zone" ) ) return null;
+      return element;
+    };
+    const show = ( element , source , x , y ) => {
+      const key = element.getAttribute( "data-panel-key" );
+      const items = source.closest( ".guide-button" ) ? this.guideMenu().concat( [ { divider: true } ] , this.menuFor( key ) ) : this.menuFor( key );
+      Dom.contextMenu( x , y , items );
+    };
+    let timer = null;
+    let start = null;
+    const cancel = () => {
+      clearTimeout( timer );
+      timer = null;
+    };
+    document.addEventListener( "contextmenu" , ( event ) => {
+      const element = target( event );
+      if ( !element ) return;
+      event.preventDefault();
+      if ( timer === null && start && start.fired ) return;
+      cancel();
+      show( element , event.target , event.clientX , event.clientY );
+    } );
+    document.addEventListener( "pointerdown" , ( event ) => {
+      start = null;
+      if ( event.pointerType !== "touch" ) return;
+      const element = target( event );
+      if ( !element ) return;
+      start = { x: event.clientX , y: event.clientY , fired: false };
+      timer = setTimeout( () => {
+        timer = null;
+        start.fired = true;
+        show( element , event.target , start.x , start.y );
+      } , this.pressDelay );
+    } );
+    document.addEventListener( "pointermove" , ( event ) => {
+      if ( timer !== null && start && Math.hypot( event.clientX - start.x , event.clientY - start.y ) > 10 ) cancel();
+    } );
+    document.addEventListener( "pointerup" , cancel );
+    document.addEventListener( "pointercancel" , cancel );
+    // The press that opened the menu is not also a click on the piece.
+    document.addEventListener( "click" , ( event ) => {
+      if ( !start || !start.fired ) return;
+      start = null;
+      event.preventDefault();
+      event.stopPropagation();
+    } , true );
+  },
+
+  tipHosts: [ "board-stage" , "play-tools" , "play-left" , "play-side" , "play-bottom" , "play-drawer" ],
+
+  // Bootstrap tooltips over the table (where a mouse can hover), from each
+  // element's title, re-read on every show so a changed title is current.
+  tooltips() {
+    const on = this.state.tooltips && Boolean( window.bootstrap ) && window.matchMedia( "(hover: hover)" ).matches;
+    if ( on && !this.tips ) {
+      const title = ( element ) => {
+        const now = element.getAttribute( "title" );
+        if ( now ) {
+          element.setAttribute( "data-bs-original-title" , now );
+          element.removeAttribute( "title" );
+        }
+        return element.getAttribute( "data-bs-original-title" ) || "";
+      };
+      this.tips = this.tipHosts.map( ( id ) => new bootstrap.Tooltip( Dom.get( id ) , {
+        // A dropdown toggle keeps its plain title: one element takes one
+        // Bootstrap widget.
+        selector: "[title]:not([data-bs-toggle]), [data-bs-original-title]:not([data-bs-toggle])" ,
+        container: "body" , trigger: "hover" , title: title ,
+        fallbackPlacements: [ "bottom" , "right" , "left" , "top" ] ,
+      } ) );
+    } else if ( !on && this.tips ) {
+      Dom.all( "[data-bs-original-title]" ).forEach( ( element ) => {
+        const tip = bootstrap.Tooltip.getInstance( element );
+        if ( tip ) tip.dispose();
+      } );
+      this.tips.forEach( ( tip ) => tip.dispose() );
+      this.tips = null;
+    }
+  },
+
+  // A redraw moves elements away under the pointer: their tooltips go.
+  hideTips() {
+    if ( !this.tips ) return;
+    Dom.all( "[data-bs-original-title]" ).forEach( ( element ) => {
+      const tip = bootstrap.Tooltip.getInstance( element );
+      if ( tip ) tip.hide();
+    } );
+  },
+
   // ---- Customizing ----
 
   draggable( element , key , on ) {
@@ -1065,6 +1532,19 @@ const Layout = {
     } );
     select.addEventListener( "change" , () => this.move( key , select.value ) );
     return select;
+  },
+
+  // The gear beside an item in the editor: its menu (see menuFor).
+  settingsButton( key ) {
+    const label = I18n.get( "play.layout.settings_for" ).replace( "{item}" , () => this.label( key ) );
+    const button = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary play-item-settings" ,
+      attrs: { type: "button" , title: label , "aria-label": label , "aria-haspopup": "menu" } ,
+      children: [ Dom.el( "i" , { class: "bi bi-gear" , attrs: { "aria-hidden": "true" } } ) ] } );
+    button.addEventListener( "click" , () => {
+      const rect = button.getBoundingClientRect();
+      Dom.contextMenu( rect.left , rect.bottom + 4 , key === "guide" ? this.guideMenu() : this.menuFor( key ) , button );
+    } );
+    return button;
   },
 
   moveControls( key ) {
@@ -1170,6 +1650,7 @@ const Layout = {
   drawEditor() {
     this.fillChooser( Dom.get( "play-layout-preset" ) );
     Dom.get( "play-layout-resizable" ).checked = this.state.resizable;
+    Dom.get( "play-layout-tooltips" ).checked = this.state.tooltips;
     const button = Dom.get( "play-layout-customize" );
     button.setAttribute( "aria-pressed" , String( this.customizing ) );
     button.classList.toggle( "active" , this.customizing );
@@ -1179,14 +1660,16 @@ const Layout = {
     const row = ( key ) => Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [
       this.icon( key ) ,
       Dom.el( "span" , { class: "me-auto text-truncate small" , text: this.label( key ) } ) ,
-      this.select( key ) ,
-    ] } );
+      key === "guide" ? null : this.select( key ) ,
+      this.settingsButton( key ) ,
+    ].filter( Boolean ) } );
     const heading = ( key ) => Dom.el( "li" , { class: "small fw-semibold text-body-secondary text-uppercase mt-1" , text: I18n.get( key ) } );
     Dom.get( "play-layout-panels" ).replaceChildren(
       heading( "play.layout.group_panels" ) ,
       ...this.panelNames.filter( ( key ) => !this.isPiece( key ) ).map( row ) ,
       heading( "play.layout.group_pieces" ) ,
-      ...this.panelNames.filter( ( key ) => this.isPiece( key ) ).map( row ) );
+      ...this.panelNames.filter( ( key ) => this.isPiece( key ) ).map( row ) ,
+      row( "guide" ) );
     const tray = Dom.get( "play-layout-hidden" );
     const hidden = this.state.zones.hidden.panels;
     tray.replaceChildren( ...( hidden.length === 0
@@ -1206,6 +1689,14 @@ const Layout = {
       this.choose( event.target.value );
     } );
     Dom.get( "play-layout-resizable" ).addEventListener( "change" , ( event ) => this.setResizable( event.target.checked ) );
+    Dom.get( "play-layout-tooltips" ).addEventListener( "change" , ( event ) => this.setTooltips( event.target.checked ) );
+    Dom.get( "play-drawer" ).addEventListener( "hidden.bs.offcanvas" , () => this.sheetHidden( "drawer" ) );
+    Dom.get( "play-modal" ).addEventListener( "hidden.bs.modal" , () => this.sheetHidden( "modal" ) );
+    window.addEventListener( "resize" , () => this.placeCards() );
+    // A card follows its button when the button moves or the card grows.
+    this.cardWatch = new ResizeObserver( () => this.placeCards() );
+    Object.values( this.slotNodes ).forEach( ( slot ) => this.cardWatch.observe( slot ) );
+    this.wireMenus();
     Dom.get( "play-layout-reset-sizes" ).addEventListener( "click" , () => this.resetSizes() );
     Dom.get( "play-layout-customize" ).addEventListener( "click" , () => this.setCustomizing( !this.customizing ) );
     Dom.get( "play-layout-reset" ).addEventListener( "click" , () => this.reset() );

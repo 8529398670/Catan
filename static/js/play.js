@@ -14,9 +14,9 @@
 //   play-side-hidden   the side zones folded away on a wide screen
 //   play-autohide      navbar and side zones slide off screen
 //   play-bars-shown    auto-hidden bars brought back for now
-//   play-toolbar       nothing in the board's top slots
-//   play-toolbar-dock  nothing in the board's left columns (the dock)
-//                      over the board either
+//   play-edge-top, play-edge-left, play-edge-right, play-edge-bottom
+//                      that edge of the board holds something (the map keeps
+//                      clear of it)
 //   play-has-left      the left zone has panels
 //   play-customizing   the layout editor is open
 // The first four, and where every panel sits, are the person's layout

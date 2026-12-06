@@ -394,23 +394,32 @@
                 </div>
               </div>
               <svg id="board-svg" class="board-svg" hidden role="group" data-i18n-attr="aria-label:game.board.label"></svg>
-              <!-- The board's slots (js/layout.js slotHosts): where the pieces sit
-                   when they are over the board. Each folds away when empty. -->
-              <div id="table-top" class="table-top">
-                <div id="table-top-start" class="table-top-start"></div>
-                <div id="table-top-center" class="table-top-center"></div>
-                <div id="table-top-end" class="table-top-end"></div>
-              </div>
-              <div id="table-right" class="table-right"></div>
-              <div id="table-foot" class="table-foot">
-                <div id="table-foot-start" class="table-foot-start"></div>
-                <div id="table-foot-center" class="table-foot-center"></div>
-                <div id="table-foot-end" class="table-foot-end"></div>
-              </div>
-              <div id="table-dock" class="table-dock">
-                <div id="table-dock-main" class="table-dock-main"></div>
-                <div id="table-dock-side" class="table-dock-side"></div>
-                <div id="table-dock-foot" class="table-dock-foot"></div>
+              <!-- The board's twelve slots (js/layout.js slots): one grid over
+                   the map, three slots along each edge, so nothing in one slot
+                   can cover another. Each folds away when empty. -->
+              <div id="table-overlay" class="table-overlay">
+                <div class="table-edge table-edge-top">
+                  <div id="slot-board_top_left"></div>
+                  <div id="slot-board_top_center"></div>
+                  <div id="slot-board_top_right"></div>
+                </div>
+                <div class="table-mid">
+                  <div class="table-edge table-edge-left">
+                    <div id="slot-board_left_top"></div>
+                    <div id="slot-board_left_middle"></div>
+                    <div id="slot-board_left_bottom"></div>
+                  </div>
+                  <div class="table-edge table-edge-right">
+                    <div id="slot-board_right_top"></div>
+                    <div id="slot-board_right_middle"></div>
+                    <div id="slot-board_right_bottom"></div>
+                  </div>
+                </div>
+                <div class="table-edge table-edge-bottom">
+                  <div id="slot-board_bottom_left"></div>
+                  <div id="slot-board_bottom_center"></div>
+                  <div id="slot-board_bottom_right"></div>
+                </div>
               </div>
               <!-- The pieces themselves (js/table.js fills them), each placed on
                    its own by js/layout.js. -->
@@ -535,6 +544,10 @@
                   <div class="form-check form-switch mb-0">
                     <input id="play-layout-resizable" class="form-check-input" type="checkbox" role="switch">
                     <label class="form-check-label small" for="play-layout-resizable" data-i18n="play.layout.resizable"></label>
+                  </div>
+                  <div class="form-check form-switch mb-0">
+                    <input id="play-layout-tooltips" class="form-check-input" type="checkbox" role="switch">
+                    <label class="form-check-label small" for="play-layout-tooltips" data-i18n="play.layout.tooltips"></label>
                   </div>
                   <button id="play-layout-reset-sizes" type="button" class="btn btn-sm btn-outline-secondary">
                     <i class="bi bi-arrows-angle-contract" aria-hidden="true"></i> <span data-i18n="play.layout.reset_sizes"></span>
@@ -1043,12 +1056,14 @@
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_left"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_center"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_right"></div>
-                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left"></div>
-                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_2"></div>
-                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_foot"></div>
-                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_right"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_top"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_middle"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_bottom"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_right_top"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_right_middle"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_right_bottom"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom_left"></div>
-                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom_center"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom_right"></div>
                     </div>
                     <div class="lp-zone lp-zone-bottom" data-lp-zone="bottom"></div>
@@ -1775,6 +1790,40 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-i18n-attr="aria-label:nav.close"></button>
     </div>
     <div id="build-guide-body" class="offcanvas-body"></div>
+  </div>
+
+  <!-- The guide as a dialog (js/layout.js openGuide moves #build-guide-body
+       in here when the guide is set to open that way). -->
+  <div id="build-guide-modal" class="modal fade" tabindex="-1" aria-labelledby="build-guide-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="build-guide-modal-title" data-i18n="game.guide.title"></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" data-i18n-attr="aria-label:nav.close"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A panel over the board set to open as a drawer or a dialog (js/layout.js
+       openSheet): the panel moves in while it shows. -->
+  <div id="play-drawer" class="offcanvas offcanvas-end play-sheet" tabindex="-1" aria-labelledby="play-drawer-title">
+    <div class="offcanvas-header border-bottom">
+      <h2 class="offcanvas-title h5 play-sheet-title" id="play-drawer-title"></h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-i18n-attr="aria-label:nav.close"></button>
+    </div>
+    <div class="offcanvas-body play-sheet-body"></div>
+  </div>
+  <div id="play-modal" class="modal fade play-sheet" tabindex="-1" aria-labelledby="play-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5 play-sheet-title" id="play-modal-title"></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" data-i18n-attr="aria-label:nav.close"></button>
+        </div>
+        <div class="modal-body play-sheet-body"></div>
+      </div>
+    </div>
   </div>
 
   <div id="game-modal" class="modal fade" tabindex="-1" aria-labelledby="game-modal-title" aria-hidden="true">

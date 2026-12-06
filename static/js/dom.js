@@ -766,6 +766,107 @@ const Dom = {
     return holder;
   },
 
+  // A menu at a point of the window (a right-click, a long press, or under a
+  // button). Each of items is { label , icon , note , checked , click }, a
+  // { label , icon , note , submenu } whose submenu() gives the items that
+  // replace the list (with a Back row first), { header } or { divider }.
+  // checked true or false makes the row a choice, ticked or not. It closes on
+  // a pick, Escape, a press outside, a resize or a scroll; the focus goes
+  // back to returnTo (or to whatever had it).
+  contextMenu( x , y , items , returnTo ) {
+    this.closeContextMenu();
+    const back = returnTo || document.activeElement;
+    const menu = this.el( "ul" , { class: "dropdown-menu show context-menu" , attrs: { role: "menu" } } );
+    const trail = [];
+    const close = ( refocus ) => {
+      this.closeContextMenu();
+      if ( refocus && back && back.focus ) back.focus( { preventScroll: true } );
+    };
+    const row = ( item , list ) => {
+      if ( item.divider ) return this.el( "li" , { children: [ this.el( "hr" , { class: "dropdown-divider" } ) ] } );
+      if ( item.header ) return this.el( "li" , { children: [ this.el( "h6" , { class: "dropdown-header" , text: item.header } ) ] } );
+      const choice = item.checked === true || item.checked === false;
+      const mark = choice ? ( item.checked ? "bi-check2" : "context-menu-blank" ) : item.icon;
+      const children = [
+        this.el( "i" , { class: "bi " + ( mark || "context-menu-blank" ) , attrs: { "aria-hidden": "true" } } ),
+        this.el( "span" , { class: "me-auto" , text: item.label } ),
+      ];
+      if ( item.note ) children.push( this.el( "span" , { class: "small text-body-secondary" , text: item.note } ) );
+      if ( item.submenu ) children.push( this.el( "i" , { class: "bi bi-chevron-right small" , attrs: { "aria-hidden": "true" } } ) );
+      const button = this.el( "button" , { class: "dropdown-item d-flex align-items-center gap-2" + ( item.checked ? " active" : "" ) ,
+        attrs: { type: "button" , role: choice ? "menuitemradio" : "menuitem" , tabindex: "-1" } , children: children } );
+      if ( choice ) button.setAttribute( "aria-checked" , String( item.checked ) );
+      if ( item.submenu ) button.setAttribute( "aria-haspopup" , "menu" );
+      button.disabled = Boolean( item.disabled );
+      button.addEventListener( "click" , () => {
+        if ( item.submenu ) {
+          trail.push( list );
+          fill( item.submenu() );
+          return;
+        }
+        if ( item.back ) {
+          fill( trail.pop() );
+          return;
+        }
+        close( true );
+        if ( item.click ) item.click();
+      } );
+      return this.el( "li" , { children: [ button ] } );
+    };
+    const fill = ( list ) => {
+      const rows = [];
+      if ( trail.length > 0 ) rows.push( row( { label: I18n.get( "ui.back" ) , icon: "bi-chevron-left" , back: true } , list ) );
+      list.forEach( ( item ) => rows.push( row( item , list ) ) );
+      menu.replaceChildren( ...rows );
+      const size = menu.getBoundingClientRect();
+      menu.style.left = Math.max( 4 , Math.min( x , window.innerWidth - size.width - 4 ) ) + "px";
+      menu.style.top = Math.max( 4 , Math.min( y , window.innerHeight - size.height - 4 ) ) + "px";
+      const first = menu.querySelector( ".dropdown-item:not(:disabled)" );
+      if ( first ) first.focus( { preventScroll: true } );
+    };
+    const outside = ( event ) => {
+      if ( !menu.contains( event.target ) ) close( false );
+    };
+    const keys = ( event ) => {
+      const buttons = Array.from( menu.querySelectorAll( ".dropdown-item:not(:disabled)" ) );
+      const at = buttons.indexOf( document.activeElement );
+      if ( event.key === "Escape" ) close( true );
+      else if ( event.key === "Tab" ) close( false );
+      else if ( event.key === "ArrowDown" || event.key === "ArrowUp" ) {
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        const next = buttons[ ( at + step + buttons.length ) % buttons.length ];
+        if ( next ) next.focus();
+      } else if ( event.key === "ArrowLeft" && trail.length > 0 ) fill( trail.pop() );
+      else if ( event.key === "ArrowRight" && at >= 0 && buttons[ at ].hasAttribute( "aria-haspopup" ) ) buttons[ at ].click();
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const away = () => close( false );
+    menu.addEventListener( "keydown" , keys );
+    document.addEventListener( "pointerdown" , outside , true );
+    window.addEventListener( "resize" , away );
+    window.addEventListener( "blur" , away );
+    document.addEventListener( "scroll" , away , true );
+    menu.addEventListener( "scroll" , ( event ) => event.stopPropagation() );
+    this.contextMenuOpen = { menu: menu , cleanup: () => {
+      document.removeEventListener( "pointerdown" , outside , true );
+      window.removeEventListener( "resize" , away );
+      window.removeEventListener( "blur" , away );
+      document.removeEventListener( "scroll" , away , true );
+    } };
+    document.body.appendChild( menu );
+    fill( items );
+    return menu;
+  },
+
+  closeContextMenu() {
+    if ( !this.contextMenuOpen ) return;
+    this.contextMenuOpen.cleanup();
+    this.contextMenuOpen.menu.remove();
+    this.contextMenuOpen = null;
+  },
+
   // A status pill for a table cell. tone is a Bootstrap color name:
   // "success", "secondary", "warning", "danger".
   badge( text , tone ) {

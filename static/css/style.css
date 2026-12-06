@@ -1032,7 +1032,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-customizing .table-piece[draggable="true"] { cursor: grab; outline: 1px dashed var(--app-accent); outline-offset: 2px; border-radius: 0.35rem; }
 /* Customizing, each board slot is a labelled box with its own Add, so every
    spot over the board can take a piece. */
-.play-customizing .table-dock { overflow: visible; }
 .play-customizing .play-slot {
   display: flex !important;
   flex-wrap: wrap;
@@ -1048,15 +1047,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   pointer-events: auto;
 }
 .play-customizing .play-slot > .play-add { margin-inline-start: auto; }
-/* Customizing, the top row's three boxes wrap rather than overlap when the
-   board is narrow. */
-.play-customizing :is(.table-top, .table-foot) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; }
 .play-customizing .play-slot .play-tools-hint { white-space: nowrap; }
-/* The slot boxes are taller than the pieces, so the columns start under the
-   top row however tall it is. */
-@media (min-width: 768px) {
-  .play-customizing .board-stage > .table-dock { top: calc(var(--top-height, 2.5rem) + 1rem); max-height: calc(100% - var(--top-height, 2.5rem) - var(--foot-start-height, 0px) - 2rem); }
-}
+.play-flow-toggle { padding: 0.1rem 0.4rem; }
 @media (max-width: 991.98px) {
   .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
 }
@@ -1333,9 +1325,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   width: calc(100% - 1rem);
   height: calc(100% - var(--board-top, 3rem) - var(--board-bottom, 6.5rem));
 }
-/* The bars that moved to the navbar leave the board their room. */
-.play-toolbar { --board-top: 0.25rem; }
-.play-toolbar-dock { --board-bottom: 0.25rem; }
+/* The map keeps clear of the board's edges that hold something
+   (js/layout.js classes: play-edge-top, -left, -right, -bottom). */
+:root:not(.play-edge-top) .board-stage { --board-top: 0.25rem; }
 .sea { fill: var(--board-sea); stroke: var(--board-sea); stroke-width: 6; stroke-linejoin: round; }
 .terrain { stroke: var(--board-ink); stroke-opacity: 0.35; stroke-width: 2; }
 .terrain-forest { fill: var(--terrain-forest); }
@@ -1390,10 +1382,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-piece:empty { display: none !important; }
 /* The hosts over the board fold away when none of their pieces shows
    (customizing, every piece shows, as a placeholder if it must). */
-:root:not(.play-customizing) .table-top:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
-:root:not(.play-customizing) .table-right:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
-:root:not(.play-customizing) .table-foot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
-:root:not(.play-customizing) .table-dock:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: none; }
+:root:not(.play-customizing) .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root:not(.play-customizing) .table-edge:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: none; }
 /* Customizing, a piece with nothing to show right now (the dice before a
    roll, no open trade, ...) is a labelled placeholder, so it can be seen,
    dragged and found wherever it sits. js/layout.js sets data-piece-label. */
@@ -1423,64 +1413,77 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .board-svg.board-dragging { cursor: grabbing; }
 .board-svg .pick { cursor: pointer; }
 .table-lobby .card { max-width: 24rem; }
-.table-top {
+/* The board's slots (js/layout.js slots): one grid over the map, a row of
+   three along the top and the bottom and a column of three down each side,
+   so the cells push each other aside instead of overlapping. Only what is in
+   a slot takes clicks; the rest falls through to the map. */
+.table-overlay {
   position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  right: 0.5rem;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.5rem;
-  pointer-events: none;
-}
-.table-top-center { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; justify-self: center; }
-/* The board's right side and bottom slots (js/layout.js slotHosts). */
-.table-right {
-  position: absolute;
-  /* Under the top row and above the bottom right corner, however tall they
-     are (js/layout.js measures both). */
-  top: calc(var(--top-height, 2.5rem) + 1rem);
-  right: 0.5rem;
+  inset: 0.5rem;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.4rem;
-  max-width: calc(100% - 1rem);
-  max-height: calc(100% - var(--top-height, 2.5rem) - var(--foot-end-height, 0px) - 2rem);
-  overflow-y: auto;
-  pointer-events: none;
-}
-/* The bottom row: left corner, center, right corner, like the top row. */
-.table-foot {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  z-index: 3;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.5rem;
   pointer-events: none;
 }
-.table-foot-start, .table-foot-center, .table-foot-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem; min-width: 0; }
-.table-foot-start { justify-self: start; }
-.table-foot-center { justify-self: center; justify-content: center; }
-.table-foot-end { justify-self: end; justify-content: flex-end; }
-.board-stage .table-right > *, .board-stage .table-foot > * > * { pointer-events: auto; }
-/* On a phone the dock is a bar along the bottom: the bottom row sits above it. */
-@media (max-width: 767.98px) {
-  .table-foot { bottom: calc(var(--dock-height, 0px) + 1rem); }
+.table-edge-top, .table-edge-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  gap: 0.5rem;
+  min-width: 0;
 }
-.play-replay .board-stage > .table-foot { display: none; }
+.table-edge-top { align-items: start; }
+.table-edge-bottom { grid-row: 3; align-items: end; }
+.table-mid { grid-row: 2; display: flex; justify-content: space-between; gap: 0.5rem; min-height: 0; }
+.table-edge-left, .table-edge-right {
+  display: grid;
+  /* Top, middle and bottom spread down the edge; rows never shrink below
+     what they hold, so a tall column scrolls instead of its slots running
+     into each other. */
+  grid-template-rows: auto auto auto;
+  align-content: space-between;
+  gap: 0.5rem;
+  min-height: 0;
+  max-width: 45%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.table-edge-left { justify-items: start; }
+.table-edge-right { justify-items: end; margin-inline-start: auto; }
+/* An empty top slot still holds its cell, so the middle one stays centered. */
+:root:not(.play-customizing) .table-edge-top > .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root:not(.play-customizing) .table-edge-bottom > .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: flex; visibility: hidden; }
+.play-slot { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
+.play-slot > * { pointer-events: auto; }
+.play-slot[data-flow="row"] { flex-direction: row; }
+.play-slot[data-flow="row-reverse"] { flex-direction: row-reverse; }
+.play-slot[data-flow="column"] { flex-direction: column; flex-wrap: nowrap; }
+.play-slot[data-flow="column-reverse"] { flex-direction: column-reverse; flex-wrap: nowrap; }
+/* Each slot leans toward its corner or edge. */
+.play-slot[data-zone$="_top_left"], .play-slot[data-zone$="_bottom_left"], .play-slot[data-edge="left"] { align-items: flex-start; }
+.play-slot[data-zone$="_top_right"], .play-slot[data-zone$="_bottom_right"], .play-slot[data-edge="right"] { align-items: flex-end; }
+.play-slot[data-zone$="_center"] { align-items: center; }
+.play-slot[data-flow^="row"][data-zone$="_top_left"], .play-slot[data-flow^="row"][data-zone$="_bottom_left"] { justify-self: start; align-items: center; }
+.play-slot[data-flow^="row"][data-zone$="_top_right"], .play-slot[data-flow^="row"][data-zone$="_bottom_right"] { justify-self: end; justify-content: flex-end; align-items: center; }
+.play-slot[data-flow^="row"][data-zone$="_center"] { justify-self: center; justify-content: center; }
+.play-slot[data-flow="row-reverse"][data-zone$="_right"] { justify-content: flex-start; }
+.table-edge-top > .play-slot[data-flow^="column"] { align-self: start; }
+.table-edge-bottom > .play-slot[data-flow^="column"] { align-self: end; }
+.play-slot[data-zone$="_top_center"][data-flow^="column"], .play-slot[data-zone$="_bottom_center"][data-flow^="column"] { justify-self: center; }
+.play-slot[data-zone$="_top_right"][data-flow^="column"], .play-slot[data-zone$="_bottom_right"][data-flow^="column"] { justify-self: end; }
+.play-slot[data-zone$="_middle"] { align-self: center; }
+.play-slot[data-zone$="_bottom"][data-edge] { align-self: end; }
+.table-edge-left > .play-slot[data-zone$="_bottom"], .table-edge-right > .play-slot[data-zone$="_bottom"] { grid-row: 3; }
+.table-edge-left > .play-slot[data-zone$="_middle"], .table-edge-right > .play-slot[data-zone$="_middle"] { grid-row: 2; }
+.play-slot[data-edge][data-flow^="row"]:is([data-zone^="board_left"], [data-zone^="board_right"]) { align-items: center; }
+.play-replay .board-stage .table-edge-bottom { display: none; }
 
-/* A panel over the board (js/layout.js float): a round button, and the card
-   it opens. In the top and bottom rows the card hangs off the button over
-   the board; in the columns it opens in line, under the button. */
-.play-float { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
-[data-zone$="_right"] .play-float { align-items: flex-end; }
+/* A panel over the board (js/layout.js float): a round button, and what it
+   opens. A card is fixed to the window next to its button (js/layout.js
+   placeCards puts it there), so no slot clips it; an expanded panel opens
+   in line, pushing the rest of its slot along. */
+.play-float { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
+.play-slot[data-edge="right"] .play-float, .play-slot[data-zone$="_right"] .play-float { align-items: flex-end; }
 .play-float-toggle {
   display: inline-flex;
   align-items: center;
@@ -1518,16 +1521,21 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-float-body { min-height: 0; overflow: auto; padding: 0.5rem; }
 .play-float .chat-panel { height: min(45dvh, 26rem); }
 .play-float .game-log { max-height: none; }
-/* Anchored to its slot rather than its button, so a card opened from the
-   middle button of a corner still lines up with that corner's edge. */
-:is(.table-top, .table-foot) > * { position: relative; }
-:is(.table-top, .table-foot) .play-float { position: static; }
-:is(.table-top, .table-foot) .play-float-card { position: absolute; z-index: 5; }
-.table-top .play-float-card { top: calc(100% + 0.4rem); }
-.table-foot .play-float-card { bottom: calc(100% + 0.4rem); }
-:is(.table-top, .table-foot) [data-zone$="_left"] .play-float-card { left: 0; }
-:is(.table-top, .table-foot) [data-zone$="_right"] .play-float-card { right: 0; }
-:is(.table-top-center, .table-foot-center) .play-float-card { left: 50%; transform: translateX(-50%); }
+.play-float-card .play-float-body > * { max-width: 100%; }
+.play-float-card { position: fixed; z-index: 1040; }
+.play-float-mode-expand .play-float-card { position: static; z-index: auto; }
+.play-sheet.offcanvas-start, .play-sheet.offcanvas-end { --bs-offcanvas-width: 24rem; }
+.play-sheet.offcanvas-top, .play-sheet.offcanvas-bottom { --bs-offcanvas-height: min(70dvh, 32rem); }
+.play-sheet .chat-panel { height: 100%; min-height: 20rem; }
+.play-sheet .game-log { max-height: none; }
+.build-guide.offcanvas-start { --bs-offcanvas-width: 24rem; }
+.build-guide.offcanvas-top { --bs-offcanvas-height: auto; max-height: 85dvh; }
+/* Right-click menus (Dom.contextMenu). */
+.context-menu { position: fixed; z-index: 1090; min-width: 13rem; max-width: calc(100vw - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; }
+.context-menu .dropdown-item { white-space: nowrap; }
+.context-menu .dropdown-item.active { color: var(--bs-dropdown-link-color); background: color-mix(in srgb, var(--app-accent) 15%, transparent); }
+.context-menu .context-menu-blank { display: inline-block; width: 1em; }
+.play-item-settings { padding: 0.15rem 0.4rem; }
 .table-status {
   display: flex;
   align-items: center;
@@ -1541,8 +1549,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-weight: 600;
   min-width: 0;
 }
-.table-top-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; justify-self: start; }
-.board-stage .table-top > * > * { pointer-events: auto; }
 /* In the navbar (#play-tools) the pieces are a little smaller. */
 .play-tools .table-status { padding: 0.25rem 0.75rem; box-shadow: none; font-size: 0.9rem; line-height: 1.2; }
 .play-tools .die { width: 2rem; height: 2rem; }
@@ -1577,25 +1583,35 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-size: 0.85rem;
 }
 .res-count { font-weight: 700; }
-.table-dock {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
-  background: var(--app-chrome);
-  border: 1px solid var(--app-border);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-  z-index: 1;
+/* On a phone the side columns are one bar along the bottom of the board:
+   their slots are only wrappers, and the pieces flow in it. */
+@media (max-width: 767.98px) {
+  .table-overlay { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .table-mid {
+    grid-row: 4;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    background: var(--app-chrome);
+    border: 1px solid var(--app-border);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    pointer-events: auto;
+  }
+  .table-edge-left, .table-edge-right, :root:not(.play-customizing) .table-mid .play-slot { display: contents !important; }
+  :root:not(.play-customizing) .table-mid:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: none; }
+  :root:not(.play-edge-left):not(.play-edge-right) .board-stage { --board-bottom: 0.5rem; }
+  .play-replay .board-stage .table-mid { display: none; }
 }
-/* Over the board on a phone the dock is one bar: its groups are only
-   wrappers, and their pieces flow in it. */
-.table-dock-main, .table-dock-side, .table-dock-foot { display: contents; }
+/* A piece runs across its slot's flow unless it is set to a row or a column
+   of its own (js/layout.js items: orient). */
+.table-piece[data-orient="column"]:is(.table-actions, .table-roll, .table-end) { flex-direction: column; align-items: stretch; }
+.table-piece[data-orient="column"]:is(.table-builds, .table-offer) { flex-direction: column; }
+.table-piece[data-orient="column"].table-hand { flex-direction: column; gap: 0.25rem; }
+.table-piece[data-orient="column"].table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
+.table-piece[data-orient="row"] { flex-direction: row; flex-wrap: wrap; }
 .table-hand { display: flex; gap: 0.35rem; }
 .hand-card {
   display: inline-flex;
@@ -1630,51 +1646,25 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
    the tooltip); the main move keeps its words. */
 @media (max-width: 1599.98px) { .play-tools .table-builds .btn-label { display: none; } }
 
-/* From a tablet up there is no bottom bar: the dock floats down the left
-   side of the board, the main move (roll, end turn) at the top with your
-   hand stacked under it and the builds in a column beside them. */
+/* From a tablet up there is no bottom bar: the side columns float down the
+   board's edges, and a piece in a column slot is a column itself. */
 @media (min-width: 768px) {
   .board-stage { --board-bottom: 0.5rem; }
+  .play-edge-bottom .board-stage { --board-bottom: 3rem; }
   /* In landscape the map is as tall as the stage, so it keeps clear of the
-     column on both sides (staying centered); in portrait there is open sea
-     above it and the column sits there. */
+     side columns (staying centered); in portrait there is open sea above
+     it and the columns sit there. */
   @media (orientation: landscape) {
     .board-stage { --board-side: 9rem; }
-    .play-toolbar-dock .board-stage { --board-side: 0.5rem; }
+    :root:not(.play-edge-left):not(.play-edge-right) .board-stage { --board-side: 0.5rem; }
     .board-stage .board-svg { left: var(--board-side); width: calc(100% - 2 * var(--board-side)); }
   }
-  .board-stage > .table-dock {
-    top: 3rem;
-    right: auto;
-    bottom: auto;
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-areas: "main side" "foot foot";
-    align-items: start;
-    justify-items: start;
-    gap: 0.4rem;
-    max-height: calc(100% - 3.5rem - var(--foot-start-height, 0px));
-    overflow-y: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    pointer-events: none;
-  }
-  /* The main moves and your hand in one column, the builds and the trade
-     button beside them, the development cards under both. */
-  .table-dock-main, .table-dock-side, .table-dock-foot { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-  .table-dock-main { grid-area: main; align-items: stretch; }
-  .table-dock-side { grid-area: side; align-items: flex-start; }
-  .table-dock-foot { grid-area: foot; align-items: flex-start; }
-  .board-stage > .table-dock .table-piece { pointer-events: auto; margin: 0; }
-  :is(.table-dock, .table-right) .table-actions, :is(.table-dock, .table-right) .table-roll, :is(.table-dock, .table-right) .table-end { flex-direction: column; align-items: stretch; }
-  :is(.table-dock, .table-right) .table-builds, :is(.table-dock, .table-right) .table-offer { flex-direction: column; }
+  .play-slot[data-flow^="column"] :is(.table-actions, .table-roll, .table-end)[data-orient="auto"] { flex-direction: column; align-items: stretch; }
+  .play-slot[data-flow^="column"] :is(.table-builds, .table-offer)[data-orient="auto"] { flex-direction: column; }
+  .play-slot[data-flow^="column"] .table-hand[data-orient="auto"] { flex-direction: column; gap: 0.25rem; }
+  .play-slot[data-flow^="column"] .table-cards[data-orient="auto"] { flex-direction: column; align-items: flex-start; max-width: 12rem; }
   .board-stage .table-builds .btn-label, .board-stage .table-offer .btn-label { display: none; }
   .board-stage .table-builds .btn, .board-stage .table-offer .btn { font-size: 1.05rem; padding: 0.3rem 0.55rem; }
-  :is(.table-dock, .table-right) .table-hand { flex-direction: column; gap: 0.25rem; }
-  :is(.table-dock, .table-right) .table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
   .board-stage .hand-card {
     flex-direction: row;
     justify-content: space-between;
@@ -1685,14 +1675,13 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     background: var(--app-chrome);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
   }
-  .board-stage .table-dock .btn { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+  .board-stage .play-slot .btn { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
   /* An outline button would be see-through over the sea. */
-  .board-stage .table-dock .btn[class*="btn-outline-"] { --bs-btn-bg: var(--app-chrome); --bs-btn-disabled-bg: var(--app-chrome); }
+  .board-stage .play-slot .btn[class*="btn-outline-"] { --bs-btn-bg: var(--app-chrome); --bs-btn-disabled-bg: var(--app-chrome); }
 }
 
 /* Replay (js/replay.js): the banner across the top of the map and the bar over
    its bottom. The move controls are folded away while it shows. */
-.table-top-end { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 0; justify-self: end; }
 .replay-banner[hidden], .replay-bar[hidden] { display: none; }
 .replay-banner {
   position: absolute;
@@ -1709,7 +1698,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   border-bottom: 1px solid var(--app-info-border);
   pointer-events: none;
 }
-.play-replay .board-stage > .table-top { top: 2rem; }
+.play-replay .board-stage > .table-overlay { top: 2rem; }
 .play-replay .board-stage { --board-bottom: 8rem; --board-top: 4.5rem; }
 .replay-bar {
   position: absolute;
@@ -1737,7 +1726,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .replay-range { flex: 1 1 10rem; min-width: 8rem; margin: 0; height: 40px; }
 @media (max-width: 767.98px) {
   .play-replay .board-stage { --board-bottom: 11rem; }
-  .play-replay .board-stage > .table-dock { display: none; }
   .replay-range { flex-basis: 100%; order: 3; }
 }
 /* A line of the log opens the replay at its move. */
@@ -1776,7 +1764,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat( 3 , minmax( 0 , 1fr ) );
-  grid-template-areas: "tl tc tr" "l1 l2 r" "lf lf r" "bl b br";
+  grid-template-areas: "tl tc tr" "lt . rt" "lm . rm" "lb . rb" "bl bc br";
   gap: 0.4rem;
   padding: 0.5rem;
   border: 1px solid var( --app-border );
@@ -1787,12 +1775,14 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-zone-slot[data-lp-zone="board_top_left"] { grid-area: tl; }
 .lp-zone-slot[data-lp-zone="board_top_center"] { grid-area: tc; }
 .lp-zone-slot[data-lp-zone="board_top_right"] { grid-area: tr; }
-.lp-zone-slot[data-lp-zone="board_left"] { grid-area: l1; }
-.lp-zone-slot[data-lp-zone="board_left_2"] { grid-area: l2; }
-.lp-zone-slot[data-lp-zone="board_left_foot"] { grid-area: lf; }
-.lp-zone-slot[data-lp-zone="board_right"] { grid-area: r; }
+.lp-zone-slot[data-lp-zone="board_left_top"] { grid-area: lt; }
+.lp-zone-slot[data-lp-zone="board_left_middle"] { grid-area: lm; }
+.lp-zone-slot[data-lp-zone="board_left_bottom"] { grid-area: lb; }
+.lp-zone-slot[data-lp-zone="board_right_top"] { grid-area: rt; }
+.lp-zone-slot[data-lp-zone="board_right_middle"] { grid-area: rm; }
+.lp-zone-slot[data-lp-zone="board_right_bottom"] { grid-area: rb; }
 .lp-zone-slot[data-lp-zone="board_bottom_left"] { grid-area: bl; }
-.lp-zone-slot[data-lp-zone="board_bottom"] { grid-area: b; }
+.lp-zone-slot[data-lp-zone="board_bottom_center"] { grid-area: bc; }
 .lp-zone-slot[data-lp-zone="board_bottom_right"] { grid-area: br; }
 .lp-zone-bottom { flex: 0 0 auto; min-height: calc( var( --lp-size , 220px ) * 0.45 ); }
 .lp-zone-hidden { border-style: dashed; }
@@ -1827,7 +1817,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .lp-bar, .lp-body { flex-direction: column; }
   .lp-zone-side { width: auto; }
   .lp-body { min-height: 0; }
-  .lp-zone-board { grid-template-columns: minmax( 0 , 1fr ); grid-template-areas: "tl" "tc" "tr" "l1" "l2" "lf" "r" "b"; }
+  .lp-zone-board { grid-template-columns: minmax( 0 , 1fr ); grid-template-areas: "tl" "tc" "tr" "lt" "lm" "lb" "rt" "rm" "rb" "bl" "bc" "br"; }
 }
 
 /* Build guide (js/table.js renderGuide). */

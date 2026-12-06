@@ -294,6 +294,7 @@ const LayoutPage = {
       const mode = Layout.modeChooser( zone , state , readOnly );
       if ( mode ) head.appendChild( mode );
     }
+    if ( Layout.isBoard( zone ) ) head.appendChild( Layout.flowButton( zone , state , readOnly ) );
     head.appendChild( Layout.addButton( zone , state , readOnly ) );
     const children = [ head ];
     const body = Dom.el( "div" , { class: "lp-zone-body d-flex flex-wrap gap-1" } );
@@ -336,14 +337,16 @@ const LayoutPage = {
     const row = ( key ) => Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [
       Layout.icon( key ) ,
       Dom.el( "span" , { class: "me-auto text-truncate small" , text: Layout.label( key ) } ) ,
-      Layout.select( key ) ,
-    ] } );
+      key === "guide" ? null : Layout.select( key ) ,
+      Layout.settingsButton( key ) ,
+    ].filter( Boolean ) } );
     const heading = ( key ) => Dom.el( "li" , { class: "small fw-semibold text-body-secondary text-uppercase mt-2" , text: I18n.get( key ) } );
     Dom.get( "layout-page-list" ).replaceChildren(
       heading( "play.layout.group_panels" ) ,
       ...Layout.panelNames.filter( ( key ) => !Layout.isPiece( key ) ).map( row ) ,
       heading( "play.layout.group_pieces" ) ,
-      ...Layout.panelNames.filter( ( key ) => Layout.isPiece( key ) ).map( row ) );
+      ...Layout.panelNames.filter( ( key ) => Layout.isPiece( key ) ).map( row ) ,
+      row( "guide" ) );
   },
 
   // Its own attributes (data-lp-*), so the table's drag and drop in

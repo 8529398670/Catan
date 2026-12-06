@@ -51,6 +51,7 @@ nav:
 
 # Short confirmations shown as a toast at the bottom of the screen.
 ui:
+  back: "Back"
   saved: "Saved."
   copied: "Copied."
   copy: "Copy"
@@ -1178,7 +1179,7 @@ play:
     customize: "Customize"
     done: "Done customizing"
     reset: "Reset to preset"
-    hint: "Drag a panel or piece to another zone, use a zone's Add button, or pick a zone for it below. Pieces can go anywhere, including the top bar's left, center or right. Drag a zone's edge to resize it; double-click the edge to put its size back."
+    hint: "Drag a panel or piece to another zone, use a zone's Add button, or pick a zone for it below. Pieces can go anywhere, including the top bar's left, center or right. The arrow on each board slot sets which way it runs; the gear beside an item (or a right-click on it) sets how it opens. Drag a zone's edge to resize it; double-click the edge to put its size back."
     group_panels: "Panels"
     group_pieces: "Pieces"
     custom: "Custom"
@@ -1205,6 +1206,42 @@ play:
     # {n} is how many named layouts an account may keep.
     saved_full: "You can keep {n} layouts. Delete one first."
     empty_zone: "Drop a panel here"
+    tooltips: "Show tooltips"
+    hide: "Hide"
+    # {item} is a panel's or piece's name.
+    settings_for: "Settings for {item}"
+    open_as: "Opens as"
+    side_label: "Drawer side"
+    dir_label: "Card opens toward"
+    orient_label: "Arrange"
+    # {zone} is a board slot's name.
+    flow_label: "Direction of {zone}"
+    open:
+      card: "Card by its button"
+      drawer: "Drawer"
+      modal: "Dialog"
+      expand: "Expanded in place"
+    sides:
+      auto: "Automatic"
+      left: "Left"
+      right: "Right"
+      top: "Top"
+      bottom: "Bottom"
+    dirs:
+      auto: "Away from the edge"
+      down: "Down"
+      up: "Up"
+      right: "Right"
+      left: "Left"
+    orients:
+      auto: "Follow the slot"
+      row: "In a row"
+      column: "In a column"
+    flows:
+      row: "Left to right"
+      column: "Top to bottom"
+      row-reverse: "Right to left"
+      column-reverse: "Bottom to top"
     presets:
       classic: "Classic"
       compact: "Compact"
@@ -1218,12 +1255,14 @@ play:
       board_top_left: "Board, top left"
       board_top_center: "Board, top center"
       board_top_right: "Board, top right"
-      board_left: "Board, left column"
-      board_left_2: "Board, second column"
-      board_left_foot: "Board, under the columns"
-      board_right: "Board, right side"
+      board_left_top: "Board, left side, top"
+      board_left_middle: "Board, left side, middle"
+      board_left_bottom: "Board, left side, bottom"
+      board_right_top: "Board, right side, top"
+      board_right_middle: "Board, right side, middle"
+      board_right_bottom: "Board, right side, bottom"
       board_bottom_left: "Board, bottom left"
-      board_bottom: "Board, bottom center"
+      board_bottom_center: "Board, bottom center"
       board_bottom_right: "Board, bottom right"
       bar_left: "Top bar, left"
       bar_center: "Top bar, center"
@@ -1243,6 +1282,7 @@ play:
       hand: "Hand"
       builds: "Build buttons"
       trade_button: "Trade button"
+      guide: "Build guide"
       cards: "Development cards"
 
 # Chat: the global room, a table's chat and conversations between two people
