@@ -1182,9 +1182,9 @@ play:
     drag: "Drag to move"
     hide_here: "Drop here to hide a panel"
     save_failed: "Could not save the layout."
-    tabs: "Tabs, one at a time"
-    stack: "List, all at once"
-    zone_mode: "Panels:"
+    tabs: "As tabs"
+    stack: "All at once"
+    zone_mode: "How the panels show"
     add: "Add"
     # {zone} is a zone's name.
     add_to: "Add to {zone}"

@@ -918,8 +918,9 @@ const Layout = {
     return Dom.el( "div" , { class: "play-zone-head d-flex flex-wrap align-items-center gap-2" , children: children } );
   },
 
-  // How a zone with two or more panels shows them: a menu, labelled, rather
-  // than a pair of buttons that look like tabs themselves. A zone with fewer
+  // How a zone with two or more panels shows them: a menu rather than a pair
+  // of buttons that look like tabs themselves. Its label is for screen readers
+  // only: the options say what they are, and a side column has no room for it. A zone with fewer
   // panels has nothing to choose, so it gets none. state may be one being
   // previewed (the Table layout screen), which is shown but not changed.
   modeChooser( zone , state , readOnly ) {
@@ -937,8 +938,8 @@ const Layout = {
       select.blur();
       this.setMode( zone , select.value );
     } );
-    return Dom.el( "div" , { class: "d-flex align-items-center gap-1" , children: [
-      Dom.el( "label" , { class: "small text-body-secondary text-nowrap mb-0" , text: I18n.get( "play.layout.zone_mode" ) , attrs: { for: id } } ) ,
+    return Dom.el( "div" , { class: "play-zone-mode-field" , children: [
+      Dom.el( "label" , { class: "visually-hidden" , text: I18n.get( "play.layout.zone_mode" ) , attrs: { for: id } } ) ,
       select ,
     ] } );
   },
