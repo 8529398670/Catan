@@ -56,12 +56,15 @@ const (
 	BucketChatReads   = "chat_reads"
 	// BucketAvatars holds avatar pictures, keyed by user id. See models/avatar.go.
 	BucketAvatars     = "avatars"
+	// BucketSharedLayouts holds table layouts saved for sharing, keyed by
+	// their random id. See models/shared_layout.go.
+	BucketSharedLayouts = "shared_layouts"
 	BucketMeta        = "meta"
 	// BucketSchema holds the schema version, unencrypted. See migrate.go.
 	BucketSchema      = "schema"
 )
 
-var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketGameHistory , BucketMessages , BucketChatReads , BucketAvatars , BucketMeta , BucketSchema }
+var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketGameHistory , BucketMessages , BucketChatReads , BucketAvatars , BucketSharedLayouts , BucketMeta , BucketSchema }
 
 type Store struct {
 	bolt          *bolt.DB

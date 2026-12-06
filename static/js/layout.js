@@ -36,8 +36,9 @@
 // mode is "tabs" (one panel at a time) or "stack" (every panel at once, each
 // folding). resizable lets the zone edges be dragged outside customizing.
 // saved holds the person's named layouts; from names the one in use (null:
-// a preset). A layout travels in a share link as #layout=<base64url JSON>
-// (see shareLink and LayoutPage). normalize() cleans anything it is given.
+// a preset). A layout travels in a share link as #share=<id> (saved on the
+// server, see shareParts) or #layout=<base64url JSON> (see shareLink), and
+// LayoutPage opens both. normalize() cleans anything it is given.
 //
 // Every change the person makes goes through change(), which records it with
 // Undo, so Ctrl+Z puts a moved panel back. The elements are moved, never rebuilt, so table.js and play.js
@@ -621,13 +622,24 @@ const Layout = {
 
   // ---- Share links ----
 
-  // A link to the Table layout screen that carries one layout (the one in
-  // use, or a named one) in its #fragment, which never reaches the server.
-  shareLink( id ) {
+  // What sharing one layout (the one in use, or a named one) sends:
+  // { name , layout }.
+  shareParts( id ) {
     const saved = this.savedOf( id );
-    const name = saved ? saved.name : this.currentName();
-    const layout = saved ? saved.layout : this.core( this.state );
-    const json = JSON.stringify( { n: name , l: layout } );
+    return { name: saved ? saved.name : this.currentName() , layout: saved ? saved.layout : this.core( this.state ) };
+  },
+
+  // A short link to the Table layout screen, to a layout saved on the server
+  // under id (POST /api/layouts/shared).
+  shortShareLink( id ) {
+    return window.location.origin + "/table-layout#share=" + id;
+  },
+
+  // A link to the Table layout screen that carries one layout in its
+  // #fragment, which never reaches the server.
+  shareLink( id ) {
+    const parts = this.shareParts( id );
+    const json = JSON.stringify( { n: parts.name , l: parts.layout } );
     const bytes = new TextEncoder().encode( json );
     let binary = "";
     bytes.forEach( ( byte ) => { binary += String.fromCharCode( byte ); } );
@@ -635,14 +647,20 @@ const Layout = {
     return window.location.origin + "/table-layout#layout=" + code;
   },
 
-  // What a share link carries, cleaned: { name , layout }, or null.
+  // A shared name and layout, cleaned: { name , layout }, or null.
+  cleanShared( name , layout ) {
+    if ( !layout || typeof layout !== "object" ) return null;
+    return { name: this.cleanName( name ) , layout: this.core( this.clean( layout ) ) };
+  },
+
+  // What a #layout= link carries, cleaned: { name , layout }, or null.
   readShared( code ) {
     try {
       const binary = atob( code.replace( /-/g , "+" ).replace( /_/g , "/" ) );
       const bytes = Uint8Array.from( binary , ( char ) => char.charCodeAt( 0 ) );
       const data = JSON.parse( new TextDecoder().decode( bytes ) );
-      if ( !data || typeof data !== "object" || !data.l || typeof data.l !== "object" ) return null;
-      return { name: this.cleanName( data.n ) , layout: this.core( this.clean( data.l ) ) };
+      if ( !data || typeof data !== "object" ) return null;
+      return this.cleanShared( data.n , data.l );
     } catch ( error ) {
       return null;
     }

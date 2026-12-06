@@ -10,10 +10,13 @@
 // does the same with a menu per panel, for a keyboard or a phone.
 //
 // Named layouts are kept, renamed, shared and deleted in the card above the
-// sketch. A share link (/table-layout#layout=...) is held in localStorage as
-// soon as the page loads, so it survives signing in first; the next time this
-// screen opens it shows the shared layout in the sketch until the person
-// keeps it (it joins their named layouts and is put in use) or dismisses it.
+// sketch. Sharing saves the layout on the server under a random id and gives
+// a short link (/table-layout#share=<id>); the dialog also offers the long
+// link that carries the whole layout (/table-layout#layout=...) and needs
+// nothing saved. Either is held in localStorage as soon as the page loads, so
+// it survives signing in first; the next time this screen opens it shows the
+// shared layout in the sketch until the person keeps it (it joins their named
+// layouts and is put in use) or dismisses it.
 const LayoutPage = {
   view: "table-layout",
   dragging: null,
@@ -48,7 +51,7 @@ const LayoutPage = {
       else {
         Layout.flush();
         // Signed in from a share link that landed somewhere else: come here.
-        if ( this.pending() ) Nav.show( this.view );
+        if ( this.pendingRef() ) Nav.show( this.view );
       }
     } );
     this.wireDrag();
@@ -56,33 +59,69 @@ const LayoutPage = {
 
   // ---- Share links ----
 
-  // Runs as the file loads, before Nav reads the address: the #layout= part
-  // is put away and taken off the address bar.
+  // Runs as the file loads, before Nav reads the address: the #share= or
+  // #layout= part is put away and taken off the address bar.
   catchLink() {
-    const match = /^#layout=([A-Za-z0-9_-]+)$/.exec( window.location.hash );
+    const match = /^#(share|layout)=([A-Za-z0-9_-]+)$/.exec( window.location.hash );
     if ( !match ) return;
+    const ref = match[ 1 ] === "share" ? { share: match[ 2 ] } : { code: match[ 2 ] };
     try {
-      window.localStorage.setItem( this.importKey , JSON.stringify( { code: match[ 1 ] , at: Date.now() } ) );
+      window.localStorage.setItem( this.importKey , JSON.stringify( Object.assign( { at: Date.now() } , ref ) ) );
     } catch ( error ) { /* storage blocked: it is still read below, this once */ }
-    this.linkCode = match[ 1 ];
+    this.linkRef = ref;
     window.history.replaceState( null , "" , window.location.pathname + window.location.search );
   },
 
-  pending() {
-    let code = this.linkCode || null;
+  // The share link waiting to be looked at: { share: id } or { code }, or null.
+  pendingRef() {
+    let ref = this.linkRef || null;
     try {
       const saved = JSON.parse( window.localStorage.getItem( this.importKey ) );
-      if ( saved && saved.code && Date.now() - saved.at < this.importMaxAge ) code = saved.code;
+      if ( saved && ( saved.code || saved.share ) && Date.now() - saved.at < this.importMaxAge ) ref = saved.share ? { share: saved.share } : { code: saved.code };
       else if ( saved ) window.localStorage.removeItem( this.importKey );
     } catch ( error ) { /* storage blocked or not JSON */ }
-    if ( !code ) return null;
-    const shared = Layout.readShared( code );
+    return ref;
+  },
+
+  // The shared layout waiting, cleaned: { name , layout }, or null. A short
+  // link's layout is fetched the first time; this screen redraws when it comes.
+  pending() {
+    const ref = this.pendingRef();
+    if ( !ref ) return null;
+    if ( ref.share ) {
+      if ( this.fetched && this.fetched.id === ref.share ) return this.fetched.shared;
+      this.fetchShared( ref.share );
+      return null;
+    }
+    const shared = Layout.readShared( ref.code );
     if ( !shared ) this.forgetImport();
     return shared;
   },
 
+  async fetchShared( id ) {
+    if ( this.fetching === id ) return;
+    this.fetching = id;
+    try {
+      const reply = await Api.request( "/api/layouts/shared/" + encodeURIComponent( id ) );
+      const shared = Layout.cleanShared( reply.name , reply.layout );
+      if ( shared ) this.fetched = { id: id , shared: shared };
+      else this.forgetImport();
+      this.renderIfShown();
+    } catch ( error ) {
+      // Signed out: it stays waiting for after signing in.
+      if ( error.status === 404 ) {
+        this.forgetImport();
+        Dom.toast( I18n.get( "layout_page.share_missing" ) , "error" );
+        this.renderIfShown();
+      } else if ( error.status !== 401 ) Dom.toast( error.message , "error" );
+    } finally {
+      this.fetching = null;
+    }
+  },
+
   forgetImport() {
-    this.linkCode = null;
+    this.linkRef = null;
+    this.fetched = null;
     this.preview = null;
     try {
       window.localStorage.removeItem( this.importKey );
@@ -110,20 +149,31 @@ const LayoutPage = {
     this.render();
   },
 
+  // Saves the layout on the server for a short link, copies that, and shows
+  // both it and the long link that carries the layout itself.
   async share( id ) {
-    const link = Layout.shareLink( id );
+    const parts = Layout.shareParts( id );
+    const fields = [];
     try {
-      await navigator.clipboard.writeText( link );
-      Dom.toast( I18n.get( "layout_page.share_copied" ) , "ok" );
+      const reply = await Api.post( "/api/layouts/shared" , parts );
+      const short = Layout.shortShareLink( reply.id );
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText( short );
+        copied = true;
+      } catch ( error ) { /* no clipboard (not https, or refused): copy it from the box */ }
+      if ( copied ) Dom.toast( I18n.get( "layout_page.share_copied" ) , "ok" );
+      fields.push( { name: "short" , label: I18n.get( "layout_page.share_short_label" ) , value: short , help: I18n.get( "layout_page.share_short_help" ) } );
     } catch ( error ) {
-      // No clipboard (not https, or refused): show the link to copy by hand.
-      await Dom.form( {
-        title: I18n.get( "layout_page.share_title" ),
-        fields: [ { name: "link" , label: I18n.get( "layout_page.share_label" ) , value: link } ],
-        submit: I18n.get( "layout_page.share_done" ),
-        save: () => true,
-      } );
+      Dom.toast( I18n.get( "layout_page.share_failed" ) , "error" );
     }
+    fields.push( { name: "long" , label: I18n.get( "layout_page.share_long_label" ) , value: Layout.shareLink( id ) , help: I18n.get( "layout_page.share_long_help" ) } );
+    await Dom.form( {
+      title: I18n.get( "layout_page.share_title" ),
+      fields: fields,
+      submit: I18n.get( "layout_page.share_done" ),
+      save: () => true,
+    } );
   },
 
   // ---- Named layouts ----

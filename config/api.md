@@ -67,6 +67,8 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/two-factor/start`](#post-apiaccounttwo-factorstart) | Begin two-factor setup | browser session only, anyone signed in |
 | POST | [`/api/bulk/account/sessions/revoke`](#post-apibulkaccountsessionsrevoke) | Sign out one of your devices, for many at once | browser session or API key, anyone signed in |
 | GET | [`/api/language`](#get-apilanguage) | The UI's text | anyone |
+| POST | [`/api/layouts/shared`](#post-apilayoutsshared) | Share a table layout | browser session or API key, anyone signed in |
+| GET | [`/api/layouts/shared/{layout_id}`](#get-apilayoutssharedlayout_id) | Open a shared table layout | browser session or API key, anyone signed in |
 | POST | [`/api/logout`](#post-apilogout) | Sign out | browser session or API key, anyone signed in |
 | POST | [`/api/logs/events`](#post-apilogsevents) | Record what happened on the page | browser session or API key, anyone signed in |
 | GET | [`/api/me`](#get-apime) | Who am I | browser session or API key, anyone signed in |
@@ -606,6 +608,60 @@ The UI's text
 **Reply 200**: Success
 
 An empty object.
+
+### POST /api/layouts/shared
+
+Share a table layout
+
+Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`share_game_layout`](mcp.md#share_game_layout) |
+| Errors | 400, 401, 403, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `layout` | object | yes |  | The layout to share: one JSON object of at most 64 KB, the core of a table layout (v, preset, zones, autohide, side_hidden). The browser cleans it when it is opened. |
+| `name` | string | yes |  | What the layout is called; at most 60 characters. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `id` | string | yes |  | The layout's share id. The link is /table-layout#share=<id>. |
+| `layout` | object | yes |  |  |
+| `name` | string | yes |  |  |
+
+### GET /api/layouts/shared/{layout_id}
+
+Open a shared table layout
+
+The name and layout saved under a share id, for anyone signed in who has the link.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`get_shared_game_layout`](mcp.md#get_shared_game_layout) |
+| Errors | 400, 401, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `layout_id` | path | string | yes |  | A shared layout's id, from a share link. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `id` | string | yes |  | The layout's share id. The link is /table-layout#share=<id>. |
+| `layout` | object | yes |  |  |
+| `name` | string | yes |  |  |
 
 ### POST /api/logout
 

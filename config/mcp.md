@@ -80,6 +80,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`get_game_history`](#get_game_history) | [`GET /api/games/{game_id}/history`](api.md#get-apigamesgame_idhistory) | any key | List a game's moves |
 | [`get_game_state`](#get_game_state) | [`GET /api/games/{game_id}/state`](api.md#get-apigamesgame_idstate) | any key | See a game being played |
 | [`get_game_version`](#get_game_version) | [`GET /api/games/{game_id}/history/{version}`](api.md#get-apigamesgame_idhistoryversion) | any key | See a game as it was |
+| [`get_shared_game_layout`](#get_shared_game_layout) | [`GET /api/layouts/shared/{layout_id}`](api.md#get-apilayoutssharedlayout_id) | any key | Open a shared table layout |
 | [`join_game`](#join_game) | [`POST /api/games/{game_id}/join`](api.md#post-apigamesgame_idjoin) | any key | Join a game |
 | [`label_my_session`](#label_my_session) | [`POST /api/account/sessions/{session_id}/label`](api.md#post-apiaccountsessionssession_idlabel) | any key | Name one of your devices |
 | [`leave_game`](#leave_game) | [`POST /api/games/{game_id}/leave`](api.md#post-apigamesgame_idleave) | any key | Leave a game |
@@ -103,6 +104,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
+| [`share_game_layout`](#share_game_layout) | [`POST /api/layouts/shared`](api.md#post-apilayoutsshared) | any key | Share a table layout |
 | [`start_game`](#start_game) | [`POST /api/games/{game_id}/start`](api.md#post-apigamesgame_idstart) | any key | Start a game |
 | [`whoami`](#whoami) | [`GET /api/me`](api.md#get-apime) | any key | Who am I |
 
@@ -1345,6 +1347,22 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 | `version` | integer | yes | at least 0 | A version from GET /api/games/{game_id}/history. |
 
+## get_shared_game_layout
+
+The name and layout saved under a share id, for anyone signed in who has the link.
+
+|  |  |
+|---|---|
+| Route | [`GET /api/layouts/shared/{layout_id}`](api.md#get-apilayoutssharedlayout_id) |
+| Read only | yes |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `layout_id` | string | yes |  | A shared layout's id, from a share link. |
+
 ## join_game
 
 Takes a free seat in a game that has not started.
@@ -1755,6 +1773,23 @@ Replace your whole list of color themes (1 to 40) and pick the one you use. them
 | `themes[].overrides` | map of string | no |  | Worked-out colors replaced by name: text, accent, accentFg, accentText, second, secondFg, secondText, link, navLink, background, surface, nested, chrome, bar (the bar across the top), barText, info, infoBorder, border, rowOdd and rowEven (alternating table rows), and for each button variant V (Secondary, Success, Danger, Warning, Info, Light, Dark) btnV, btnVFg and btnVText. Leaving one out puts the readable color back. |
 | `themes[].second` | string | yes |  | Says where you are: active nav item, headings, info. |
 | `themes[].surface` | string | no |  | Cards. Left out: the mode's own. |
+
+## share_game_layout
+
+Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/layouts/shared`](api.md#post-apilayoutsshared) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `layout` | object | yes |  | The layout to share: one JSON object of at most 64 KB, the core of a table layout (v, preset, zones, autohide, side_hidden). The browser cleans it when it is opened. |
+| `name` | string | yes |  | What the layout is called; at most 60 characters. |
 
 ## start_game
 

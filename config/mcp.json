@@ -3040,6 +3040,32 @@
       "annotations": {
         "destructiveHint": false,
         "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Open a shared table layout"
+      },
+      "description": "The name and layout saved under a share id, for anyone signed in who has the link.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "layout_id": {
+            "description": "A shared layout's id, from a share link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "layout_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_shared_game_layout",
+      "route": "GET /api/layouts/shared/{layout_id}",
+      "title": "Open a shared table layout"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
         "readOnlyHint": false,
         "title": "Join a game"
       },
@@ -3927,6 +3953,37 @@
       "name": "set_themes",
       "route": "POST /api/account/themes",
       "title": "Replace your own themes"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Share a table layout"
+      },
+      "description": "Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "layout": {
+            "description": "The layout to share: one JSON object of at most 64 KB, the core of a table layout (v, preset, zones, autohide, side_hidden). The browser cleans it when it is opened.",
+            "type": "object"
+          },
+          "name": {
+            "description": "What the layout is called; at most 60 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "layout",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "share_game_layout",
+      "route": "POST /api/layouts/shared",
+      "title": "Share a table layout"
     },
     {
       "adminOnly": false,

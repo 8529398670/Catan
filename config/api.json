@@ -18233,6 +18233,170 @@
         ]
       }
     },
+    "/api/layouts/shared": {
+      "post": {
+        "description": "Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",
+        "operationId": "post_api_layouts_shared",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "layout": {
+                    "description": "The layout to share: one JSON object of at most 64 KB, the core of a table layout (v, preset, zones, autohide, side_hidden). The browser cleans it when it is opened.",
+                    "type": "object"
+                  },
+                  "name": {
+                    "description": "What the layout is called; at most 60 characters.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "layout",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "description": "The layout's share id. The link is /table-layout#share=<id>.",
+                      "type": "string"
+                    },
+                    "layout": {
+                      "type": "object"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "layout",
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Share a table layout",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/layouts/shared/{layout_id}": {
+      "get": {
+        "description": "The name and layout saved under a share id, for anyone signed in who has the link.",
+        "operationId": "get_api_layouts_shared_layout_id",
+        "parameters": [
+          {
+            "description": "A shared layout's id, from a share link.",
+            "in": "path",
+            "name": "layout_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "description": "The layout's share id. The link is /table-layout#share=<id>.",
+                      "type": "string"
+                    },
+                    "layout": {
+                      "type": "object"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "layout",
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Open a shared table layout",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
     "/api/login": {
       "post": {
         "operationId": "post_api_login",

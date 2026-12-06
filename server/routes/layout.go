@@ -2,6 +2,7 @@ package routes
 
 import (
 	json "encoding/json"
+	errors "errors"
 
 	fiber "github.com/gofiber/fiber/v3"
 
@@ -52,5 +53,71 @@ func ( handlers *Handlers ) setMyLayout( c fiber.Ctx , in *setMyLayoutRequest ) 
 	user := security.UserFrom( c )
 	if err = models.SetGameLayout( handlers.Store , user.ID , raw ); err != nil { return }
 	reply = &setMyLayoutReply{ Ok: true , Layout: in.Layout }
+	return
+}
+
+type shareLayoutRequest struct {
+	Name   string         `json:"name" jsonschema_description:"What the layout is called; at most 60 characters."`
+	Layout map[string]any `json:"layout" jsonschema_description:"The layout to share: one JSON object of at most 64 KB, the core of a table layout (v, preset, zones, autohide, side_hidden). The browser cleans it when it is opened."`
+}
+
+type sharedLayoutReply struct {
+	ID     string         `json:"id" jsonschema_description:"The layout's share id. The link is /table-layout#share=<id>."`
+	Name   string         `json:"name"`
+	Layout map[string]any `json:"layout"`
+}
+
+type sharedLayoutIDPath struct {
+	LayoutID string `json:"layout_id" path:"layout_id" jsonschema_description:"A shared layout's id, from a share link."`
+}
+
+// shareLayout saves one layout under a random id for a short share link.
+//
+// @route("POST /api/layouts/shared", summary="Share a table layout",
+//     tag="Account",
+//     description="Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. "
+//         "Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",
+//     mcp="share_game_layout",
+// )
+func ( handlers *Handlers ) shareLayout( c fiber.Ctx , in *shareLayoutRequest ) ( reply *sharedLayoutReply , err error ) {
+	if in.Layout == nil {
+		err = refuse( fiber.StatusBadRequest , "the layout must be a JSON object" )
+		return
+	}
+	raw , marshal_err := json.Marshal( in.Layout )
+	if marshal_err != nil {
+		err = refuse( fiber.StatusBadRequest , marshal_err.Error() )
+		return
+	}
+	if invalid := models.ValidGameLayout( raw ); invalid != nil {
+		err = refuse( fiber.StatusBadRequest , invalid.Error() )
+		return
+	}
+	user := security.UserFrom( c )
+	shared , err := models.SaveSharedLayout( handlers.Store , user.ID , in.Name , raw )
+	if err != nil { return }
+	reply = &sharedLayoutReply{ ID: shared.ID , Name: shared.Name , Layout: in.Layout }
+	return
+}
+
+// getSharedLayout reads a layout someone shared.
+//
+// @route("GET /api/layouts/shared/{layout_id}", summary="Open a shared table layout",
+//     tag="Account", errors=(404,),
+//     description="The name and layout saved under a share id, for anyone signed in who has the link.",
+//     mcp="get_shared_game_layout", read_only=True,
+// )
+func ( handlers *Handlers ) getSharedLayout( c fiber.Ctx , in *sharedLayoutIDPath ) ( reply *sharedLayoutReply , err error ) {
+	shared , err := models.GetSharedLayout( handlers.Store , in.LayoutID )
+	if errors.Is( err , models.ErrSharedLayoutNotFound ) {
+		err = refuse( fiber.StatusNotFound , err.Error() )
+		return
+	}
+	if err != nil { return }
+	reply = &sharedLayoutReply{ ID: shared.ID , Name: shared.Name }
+	if json.Unmarshal( shared.Layout , &reply.Layout ) != nil {
+		err = refuse( fiber.StatusNotFound , models.ErrSharedLayoutNotFound.Error() )
+		reply = nil
+	}
 	return
 }

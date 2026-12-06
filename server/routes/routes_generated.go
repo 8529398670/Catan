@@ -973,6 +973,18 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Access: apidoc.Public,
 		ReplyType: "application/json",
 	} , handlers.getLanguage )
+	apidoc.Mount( app , "POST" , "/api/layouts/shared" , apidoc.Op{
+		Summary: "Share a table layout",
+		Description: "Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.shareLayout , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/layouts/shared/{layout_id}" , apidoc.Op{
+		Summary: "Open a shared table layout",
+		Description: "The name and layout saved under a share id, for anyone signed in who has the link.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.getSharedLayout , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/login" , apidoc.Op{
 		Summary: "Redeem a login link",
 		Tag: "Sign-in",
@@ -1806,6 +1818,12 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Your view of the game at an earlier version, the same shape as GET /api/games/{game_id}/state. legal is what the seat could do then; nothing here can be played.",
 		ReadOnly: true,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/layouts/shared/{layout_id}" , handlers.getSharedLayout , mcp.Tool{
+		Name: "get_shared_game_layout",
+		Title: "Open a shared table layout",
+		Description: "The name and layout saved under a share id, for anyone signed in who has the link.",
+		ReadOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/join" , handlers.joinGame , mcp.Tool{
 		Name: "join_game",
 		Title: "Join a game",
@@ -1931,6 +1949,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_themes",
 		Title: "Replace your own themes",
 		Description: "Replace your whole list of color themes (1 to 40) and pick the one you use. themes: null goes back to following the app's defaults. A theme is the Theme schema in the API reference (config/api.json): id, name, mode light|dark, accent, second, and optional colors as #rrggbb. whoami shows the current list.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/layouts/shared" , handlers.shareLayout , mcp.Tool{
+		Name: "share_game_layout",
+		Title: "Share a table layout",
+		Description: "Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/start" , handlers.startGame , mcp.Tool{
 		Name: "start_game",
