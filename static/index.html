@@ -402,7 +402,11 @@
                 <div id="table-top-end" class="table-top-end"></div>
               </div>
               <div id="table-right" class="table-right"></div>
-              <div id="table-bottom" class="table-bottom"></div>
+              <div id="table-foot" class="table-foot">
+                <div id="table-foot-start" class="table-foot-start"></div>
+                <div id="table-foot-center" class="table-foot-center"></div>
+                <div id="table-foot-end" class="table-foot-end"></div>
+              </div>
               <div id="table-dock" class="table-dock">
                 <div id="table-dock-main" class="table-dock-main"></div>
                 <div id="table-dock-side" class="table-dock-side"></div>
@@ -1043,7 +1047,9 @@
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_2"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_foot"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_right"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom_left"></div>
                       <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom_right"></div>
                     </div>
                     <div class="lp-zone lp-zone-bottom" data-lp-zone="bottom"></div>
                   </div>
@@ -1761,6 +1767,16 @@
   <!-- Asks before anything that cannot be taken back: see Dom.confirm. -->
   <!-- The game's choices (js/table.js): trading, discarding, the cards
        that ask for a resource, whom to rob. Built fresh each time. -->
+  <!-- The build guide (js/table.js renderGuide): what each build costs
+       against your hand, pieces left, and the development cards. -->
+  <div id="build-guide" class="offcanvas offcanvas-end build-guide" tabindex="-1" aria-labelledby="build-guide-title">
+    <div class="offcanvas-header border-bottom">
+      <h2 class="offcanvas-title h5" id="build-guide-title" data-i18n="game.guide.title"></h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-i18n-attr="aria-label:nav.close"></button>
+    </div>
+    <div id="build-guide-body" class="offcanvas-body"></div>
+  </div>
+
   <div id="game-modal" class="modal fade" tabindex="-1" aria-labelledby="game-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">

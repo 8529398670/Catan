@@ -1697,7 +1697,7 @@ Replace where your panels (players, chat, log, options) and pieces (status, dice
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
+| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, the board slots board_top_left, board_top_center, board_top_right, board_left, board_left_2, board_left_foot, board_right, board_bottom_left, board_bottom and board_bottom_right, bar_left, bar_center, bar_right, hidden, each with panels (players, chat, log and options may also float in a board slot) and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
 
 ## set_shortcuts
 

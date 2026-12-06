@@ -2460,7 +2460,7 @@
                     "type": "string"
                   },
                   "layout": {
-                    "description": "Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back.",
+                    "description": "Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, the board slots board_top_left, board_top_center, board_top_right, board_left, board_left_2, board_left_foot, board_right, board_bottom_left, board_bottom and board_bottom_right, bar_left, bar_center, bar_right, hidden, each with panels (players, chat, log and options may also float in a board slot) and, for the first three, mode tabs|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back.",
                     "oneOf": [
                       {
                         "type": "object"
@@ -4852,6 +4852,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -5047,6 +5090,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -5249,6 +5311,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -5258,6 +5321,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -5610,6 +5674,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -5805,6 +5912,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -6007,6 +6133,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -6016,6 +6143,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -6288,6 +6416,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -6483,6 +6654,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -6685,6 +6875,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -6694,6 +6885,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -6978,6 +7170,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -7173,6 +7408,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -7375,6 +7629,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -7384,6 +7639,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -14310,6 +14566,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -14505,6 +14804,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -14707,6 +15025,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -14716,6 +15035,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -15447,6 +15767,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -15642,6 +16005,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -15844,6 +16226,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -15853,6 +16236,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",
@@ -16452,6 +16836,49 @@
                           ],
                           "type": "object"
                         },
+                        "costs": {
+                          "properties": {
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "card",
+                            "city",
+                            "road",
+                            "settlement"
+                          ],
+                          "type": "object"
+                        },
                         "deck_count": {
                           "type": "integer"
                         },
@@ -16647,6 +17074,25 @@
                         },
                         "phase": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements"
+                          ],
+                          "type": "object"
                         },
                         "players": {
                           "items": {
@@ -16849,6 +17295,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "costs",
                         "deck_count",
                         "dice",
                         "free_roads",
@@ -16858,6 +17305,7 @@
                         "options",
                         "paired",
                         "phase",
+                        "pieces",
                         "players",
                         "resources",
                         "rolled",

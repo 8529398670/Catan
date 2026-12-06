@@ -1050,12 +1050,12 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-customizing .play-slot > .play-add { margin-inline-start: auto; }
 /* Customizing, the top row's three boxes wrap rather than overlap when the
    board is narrow. */
-.play-customizing .table-top { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.play-customizing :is(.table-top, .table-foot) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; }
 .play-customizing .play-slot .play-tools-hint { white-space: nowrap; }
 /* The slot boxes are taller than the pieces, so the columns start under the
    top row however tall it is. */
 @media (min-width: 768px) {
-  .play-customizing .board-stage > .table-dock { top: calc(var(--top-height, 2.5rem) + 1rem); max-height: calc(100% - var(--top-height, 2.5rem) - 1.5rem); }
+  .play-customizing .board-stage > .table-dock { top: calc(var(--top-height, 2.5rem) + 1rem); max-height: calc(100% - var(--top-height, 2.5rem) - var(--foot-start-height, 0px) - 2rem); }
 }
 @media (max-width: 991.98px) {
   .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
@@ -1390,10 +1390,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-piece:empty { display: none !important; }
 /* The hosts over the board fold away when none of their pieces shows
    (customizing, every piece shows, as a placeholder if it must). */
-:root:not(.play-customizing) .table-top:not(:has(.table-piece:not([hidden]):not(:empty))),
-:root:not(.play-customizing) .table-right:not(:has(.table-piece:not([hidden]):not(:empty))),
-:root:not(.play-customizing) .table-bottom:not(:has(.table-piece:not([hidden]):not(:empty))),
-:root:not(.play-customizing) .table-dock:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
+:root:not(.play-customizing) .table-top:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root:not(.play-customizing) .table-right:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root:not(.play-customizing) .table-foot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root:not(.play-customizing) .table-dock:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: none; }
 /* Customizing, a piece with nothing to show right now (the dice before a
    roll, no open trade, ...) is a labelled placeholder, so it can be seen,
    dragged and found wherever it sits. js/layout.js sets data-piece-label. */
@@ -1438,7 +1438,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* The board's right side and bottom slots (js/layout.js slotHosts). */
 .table-right {
   position: absolute;
-  /* Under the top row, however tall it is (js/layout.js measures it). */
+  /* Under the top row and above the bottom right corner, however tall they
+     are (js/layout.js measures both). */
   top: calc(var(--top-height, 2.5rem) + 1rem);
   right: 0.5rem;
   z-index: 2;
@@ -1447,30 +1448,86 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   align-items: flex-end;
   gap: 0.4rem;
   max-width: calc(100% - 1rem);
-  max-height: calc(100% - 4rem);
+  max-height: calc(100% - var(--top-height, 2.5rem) - var(--foot-end-height, 0px) - 2rem);
   overflow-y: auto;
   pointer-events: none;
 }
-.table-bottom {
+/* The bottom row: left corner, center, right corner, like the top row. */
+.table-foot {
   position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
   bottom: 0.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  max-width: calc(100% - 1rem);
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
   pointer-events: none;
 }
-.board-stage .table-right > *, .board-stage .table-bottom > * { pointer-events: auto; }
-/* On a phone the dock is a bar along the bottom: the bottom slot sits above it. */
+.table-foot-start, .table-foot-center, .table-foot-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem; min-width: 0; }
+.table-foot-start { justify-self: start; }
+.table-foot-center { justify-self: center; justify-content: center; }
+.table-foot-end { justify-self: end; justify-content: flex-end; }
+.board-stage .table-right > *, .board-stage .table-foot > * > * { pointer-events: auto; }
+/* On a phone the dock is a bar along the bottom: the bottom row sits above it. */
 @media (max-width: 767.98px) {
-  .table-bottom { bottom: calc(var(--dock-height, 0px) + 1rem); }
+  .table-foot { bottom: calc(var(--dock-height, 0px) + 1rem); }
 }
-.play-replay .board-stage > .table-bottom { display: none; }
+.play-replay .board-stage > .table-foot { display: none; }
+
+/* A panel over the board (js/layout.js float): a round button, and the card
+   it opens. In the top and bottom rows the card hangs off the button over
+   the board; in the columns it opens in line, under the button. */
+.play-float { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
+[data-zone$="_right"] .play-float { align-items: flex-end; }
+.play-float-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--app-chrome);
+  color: var(--bs-body-color);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font-weight: 600;
+}
+.play-float-toggle:hover, .play-float-toggle.active { background: var(--app-chrome); border-color: var(--app-accent); color: var(--bs-body-color); }
+.play-float-toggle.active { box-shadow: 0 0 0 2px var(--app-accent); }
+.play-float-toggle .bi { font-size: 1.15rem; }
+/* Short of a wide screen the buttons are icons (the name is the tooltip). */
+@media (max-width: 1199.98px) { .play-float-toggle .play-tab-label { display: none; } }
+.play-float-card {
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(60dvh, 34rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.75rem;
+  background: var(--app-chrome);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.play-float-card[hidden] { display: none; }
+.play-float-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--app-border); }
+.play-float-head .btn-close { margin-inline-start: auto; padding: 0.6rem; }
+.play-float-body { min-height: 0; overflow: auto; padding: 0.5rem; }
+.play-float .chat-panel { height: min(45dvh, 26rem); }
+.play-float .game-log { max-height: none; }
+/* Anchored to its slot rather than its button, so a card opened from the
+   middle button of a corner still lines up with that corner's edge. */
+:is(.table-top, .table-foot) > * { position: relative; }
+:is(.table-top, .table-foot) .play-float { position: static; }
+:is(.table-top, .table-foot) .play-float-card { position: absolute; z-index: 5; }
+.table-top .play-float-card { top: calc(100% + 0.4rem); }
+.table-foot .play-float-card { bottom: calc(100% + 0.4rem); }
+:is(.table-top, .table-foot) [data-zone$="_left"] .play-float-card { left: 0; }
+:is(.table-top, .table-foot) [data-zone$="_right"] .play-float-card { right: 0; }
+:is(.table-top-center, .table-foot-center) .play-float-card { left: 50%; transform: translateX(-50%); }
 .table-status {
   display: flex;
   align-items: center;
@@ -1596,7 +1653,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     align-items: start;
     justify-items: start;
     gap: 0.4rem;
-    max-height: calc(100% - 3.5rem);
+    max-height: calc(100% - 3.5rem - var(--foot-start-height, 0px));
     overflow-y: auto;
     padding: 0;
     border: 0;
@@ -1719,7 +1776,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat( 3 , minmax( 0 , 1fr ) );
-  grid-template-areas: "tl tc tr" "l1 l2 r" "lf b r";
+  grid-template-areas: "tl tc tr" "l1 l2 r" "lf lf r" "bl b br";
   gap: 0.4rem;
   padding: 0.5rem;
   border: 1px solid var( --app-border );
@@ -1734,7 +1791,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-zone-slot[data-lp-zone="board_left_2"] { grid-area: l2; }
 .lp-zone-slot[data-lp-zone="board_left_foot"] { grid-area: lf; }
 .lp-zone-slot[data-lp-zone="board_right"] { grid-area: r; }
+.lp-zone-slot[data-lp-zone="board_bottom_left"] { grid-area: bl; }
 .lp-zone-slot[data-lp-zone="board_bottom"] { grid-area: b; }
+.lp-zone-slot[data-lp-zone="board_bottom_right"] { grid-area: br; }
 .lp-zone-bottom { flex: 0 0 auto; min-height: calc( var( --lp-size , 220px ) * 0.45 ); }
 .lp-zone-hidden { border-style: dashed; }
 .lp-zone-empty { border-style: dashed; }
@@ -1770,3 +1829,18 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .lp-body { min-height: 0; }
   .lp-zone-board { grid-template-columns: minmax( 0 , 1fr ); grid-template-areas: "tl" "tc" "tr" "l1" "l2" "lf" "r" "b"; }
 }
+
+/* Build guide (js/table.js renderGuide). */
+.guide-button { position: relative; }
+.guide-badge { margin-left: 0.3rem; font-size: 0.7rem; }
+.build-guide.offcanvas-end { --bs-offcanvas-width: 24rem; }
+.build-guide.offcanvas-bottom { --bs-offcanvas-height: auto; max-height: 85dvh; border-radius: 1rem 1rem 0 0; }
+.guide-item { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 0.6rem; align-items: center; }
+.guide-item.guide-ready { border-left: 4px solid var(--bs-success); }
+.guide-item.guide-affordable { border-left: 4px solid var(--bs-success-border-subtle); }
+.guide-icon { font-size: 1.5rem; text-align: center; }
+.guide-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.5rem; }
+.guide-cost { margin: 0.25rem 0; }
+.res-chip.res-short { opacity: 0.45; border-style: dashed; }
+.guide-build { min-width: 4.5rem; min-height: 44px; }
+.guide-ready .guide-status { color: var(--bs-success-text-emphasis); font-weight: 600; }

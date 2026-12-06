@@ -171,7 +171,7 @@ Replace where your panels (players, chat, log, options) and pieces (status, dice
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, board, bar_left, bar_center, bar_right, hidden, each with panels and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
+| `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, the board slots board_top_left, board_top_center, board_top_right, board_left, board_left_2, board_left_foot, board_right, board_bottom_left, board_bottom and board_bottom_right, bar_left, bar_center, bar_right, hidden, each with panels (players, chat, log and options may also float in a board slot) and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
 
 **Reply 200**: Success
 
@@ -2075,6 +2075,11 @@ Sets a seat's hand and development cards, and the bandit's hex, in a game being 
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -2114,6 +2119,10 @@ Sets a seat's hand and development cards, and the bandit's hex, in a game being 
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -2238,6 +2247,11 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -2277,6 +2291,10 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -2372,6 +2390,11 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -2411,6 +2434,10 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -2507,6 +2534,11 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -2546,6 +2578,10 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -5075,6 +5111,11 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -5114,6 +5155,10 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -5358,6 +5403,11 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -5397,6 +5447,10 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
@@ -5607,6 +5661,11 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
@@ -5646,6 +5705,10 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |

@@ -231,6 +231,7 @@ const Table = {
     this.renderStatus();
     this.renderTrade();
     this.renderDock();
+    this.renderGuide();
     this.renderPlayers();
     this.renderLog();
     this.prompt();
@@ -441,11 +442,15 @@ const Table = {
     const builds = [];
     const offer = [];
     const end = [];
+    // The guide is there on every turn, so what could be built is never
+    // hidden behind whose turn it is.
+    builds.push( this.guideButton() );
     if ( acting && view.phase === "main" ) {
-      builds.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( [ 1 , 1 , 0 , 0 , 0 ] ) , click: () => this.setMode( "road" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( [ 1 , 1 , 1 , 1 , 0 ] ) , click: () => this.setMode( "settlement" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( [ 0 , 0 , 0 , 2 , 3 ] ) , click: () => this.setMode( "city" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( [ 0 , 0 , 1 , 1 , 1 ] ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      const costs = view.costs;
+      builds.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
       end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
@@ -455,6 +460,140 @@ const Table = {
     Dom.swap( Dom.get( "table-end" ) , ...end );
     Dom.swap( Dom.get( "table-builds" ) , ...builds );
     Dom.swap( Dom.get( "table-offer" ) , ...offer );
+  },
+
+  // ---- build guide ---------------------------------------------------------
+
+  // Everything a player can build, with its cost against their hand, the
+  // pieces they have left and why it can or can't be built now. It opens
+  // from the builds piece as a sheet: from the bottom on a phone, the side
+  // otherwise.
+  guideItems: [
+    { key: "road" , icon: "bi-slash-lg" , pieces: "roads" , can: "can_road" },
+    { key: "settlement" , icon: "bi-house" , pieces: "settlements" , can: "can_settlement" },
+    { key: "city" , icon: "bi-buildings" , pieces: "cities" , can: "can_city" },
+    { key: "card" , icon: "bi-postcard" , can: "can_buy" },
+  ],
+  guideCards: [ "knight" , "road_building" , "year_of_plenty" , "monopoly" , "victory_point" ],
+
+  // What hand lacks of cost, per resource.
+  shortOf( cost , hand ) {
+    return cost.map( ( n , i ) => Math.max( 0 , n - ( hand[ i ] || 0 ) ) );
+  },
+
+  // One guide row's facts for the viewing seat.
+  guideState( item ) {
+    const view = this.view;
+    const me = this.mine();
+    const legal = Replay.active ? null : view.legal;
+    const cost = view.costs[ item.key ];
+    const left = item.pieces ? me[ item.pieces ] : view.deck_count;
+    const short = this.shortOf( cost , me.hand || [] );
+    const missing = short.some( ( n ) => n > 0 );
+    const ready = Boolean( legal && legal[ item.can ] );
+    let status;
+    if ( ready ) status = I18n.get( "game.guide.ready" );
+    else if ( left <= 0 ) status = I18n.get( item.pieces ? "game.guide.none_left" : "game.guide.deck_empty" );
+    else if ( missing ) status = this.fill( "game.guide.need" , { list: this.resText( short ) } );
+    else if ( view.phase === "finished" ) status = I18n.get( "game.guide.finished" );
+    else if ( view.actor !== view.you ) status = I18n.get( "game.guide.not_your_turn" );
+    else if ( view.phase === "roll" ) status = I18n.get( "game.guide.roll_first" );
+    else if ( view.phase !== "main" ) status = I18n.get( "game.guide.not_now" );
+    else status = I18n.get( "game.guide.no_spot" );
+    return { cost: cost , left: left , short: short , affordable: !missing && left > 0 , ready: ready , status: status };
+  },
+
+  guideButton() {
+    const count = this.guideItems.filter( ( item ) => this.guideState( item ).affordable ).length;
+    const label = I18n.get( "game.dock.guide" );
+    const button = this.button( label , "bi-book" , { tone: "btn-outline-success guide-button" , click: () => this.openGuide() } );
+    if ( count > 0 ) {
+      button.append( Dom.el( "span" , { class: "badge rounded-pill text-bg-success guide-badge" , text: String( count ) ,
+        attrs: { title: this.fill( "game.guide.affordable" , { count: count } ) } } ) );
+      button.setAttribute( "aria-label" , label + ", " + this.fill( "game.guide.affordable" , { count: count } ) );
+    }
+    return button;
+  },
+
+  // Cost chips, each marked when the hand is short of it.
+  guideChips( cost , short ) {
+    const chips = [];
+    cost.forEach( ( n , i ) => {
+      if ( n <= 0 ) return;
+      const name = this.resourceName( i );
+      chips.push( Dom.el( "span" , { class: "res-chip res-" + name + ( short[ i ] > 0 ? " res-short" : "" ) , attrs: { title: this.word( name ) } , children: [
+        Dom.el( "span" , { text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
+        Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
+      ] } ) );
+    } );
+    return Dom.el( "span" , { class: "res-chips" , children: chips } );
+  },
+
+  openGuide() {
+    const element = Dom.get( "build-guide" );
+    const phone = window.matchMedia( "(max-width: 767.98px)" ).matches;
+    element.classList.toggle( "offcanvas-bottom" , phone );
+    element.classList.toggle( "offcanvas-end" , !phone );
+    this.renderGuide();
+    bootstrap.Offcanvas.getOrCreateInstance( element ).show();
+  },
+
+  closeGuide() {
+    const element = Dom.get( "build-guide" );
+    const sheet = window.bootstrap && bootstrap.Offcanvas.getInstance( element );
+    if ( sheet ) sheet.hide();
+  },
+
+  guideBuild( item ) {
+    this.closeGuide();
+    if ( item.key === "card" ) this.move( { type: "buy_card" } );
+    else if ( this.mode !== item.key ) this.setMode( item.key );
+  },
+
+  renderGuide() {
+    const body = Dom.get( "build-guide-body" );
+    const me = this.view && this.mine();
+    if ( !body || !me ) return;
+    const rows = this.guideItems.map( ( item ) => {
+      const state = this.guideState( item );
+      const name = I18n.get( item.key === "card" ? "game.cards.development" : "game.dock." + item.key );
+      const left = item.pieces
+        ? this.fill( "game.guide.left" , { count: state.left , total: this.view.pieces[ item.pieces ] } )
+        : this.fill( "game.guide.deck_left" , { count: state.left } );
+      const build = Dom.el( "button" , { class: "btn " + ( state.ready ? "btn-success" : "btn-outline-secondary" ) + " guide-build" ,
+        text: I18n.get( item.key === "card" ? "game.guide.buy" : "game.guide.build" ) ,
+        attrs: { type: "button" , "aria-label": I18n.get( item.key === "card" ? "game.guide.buy" : "game.guide.build" ) + " " + name } ,
+        on: { click: () => this.guideBuild( item ) } } );
+      build.disabled = !state.ready;
+      return Dom.el( "li" , { class: "guide-item list-group-item" + ( state.ready ? " guide-ready" : state.affordable ? " guide-affordable" : "" ) , children: [
+        Dom.el( "div" , { class: "guide-icon" , children: [ Dom.el( "i" , { class: "bi " + item.icon , attrs: { "aria-hidden": "true" } } ) ] } ),
+        Dom.el( "div" , { class: "guide-main" , children: [
+          Dom.el( "div" , { class: "guide-head" , children: [
+            Dom.el( "strong" , { text: name } ),
+            Dom.el( "span" , { class: "guide-left text-body-secondary small" , text: left } ),
+          ] } ),
+          Dom.el( "div" , { class: "guide-effect small text-body-secondary" , text: I18n.get( "game.guide.effect." + item.key ) } ),
+          Dom.el( "div" , { class: "guide-cost" , children: [ this.guideChips( state.cost , state.short ) ] } ),
+          Dom.el( "div" , { class: "guide-status small" , text: state.status } ),
+        ] } ),
+        build,
+      ] } );
+    } );
+    const held = {};
+    ( me.dev || [] ).forEach( ( card ) => { held[ card.kind ] = ( held[ card.kind ] || 0 ) + 1; } );
+    const cards = this.guideCards.map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
+      Dom.el( "div" , { class: "guide-head" , children: [
+        Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
+        held[ kind ] ? Dom.el( "span" , { class: "badge text-bg-warning" , text: this.fill( "game.guide.held" , { count: held[ kind ] } ) } ) : null,
+      ].filter( Boolean ) } ),
+      Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.card_help." + kind ) } ),
+    ] } ) );
+    Dom.swap( body ,
+      Dom.el( "ul" , { class: "list-group guide-list" , children: rows } ),
+      Dom.el( "h3" , { class: "h6 mt-3 mb-2" , text: I18n.get( "game.guide.cards_heading" ) } ),
+      Dom.el( "ul" , { class: "list-group list-group-flush guide-cards" , children: cards } ),
+    );
   },
 
   renderPlayers() {

@@ -68,6 +68,23 @@ type View struct {
 	Version     int          `json:"version"`
 	Options     Options      `json:"options"`
 	Legal       *Legal       `json:"legal,omitempty"`
+	Costs       Costs        `json:"costs"`
+	Pieces      Pieces       `json:"pieces"`
+}
+
+// Costs is what each build takes, in resource order.
+type Costs struct {
+	Road       Res `json:"road"`
+	Settlement Res `json:"settlement"`
+	City       Res `json:"city"`
+	Card       Res `json:"card"`
+}
+
+// Pieces is how many of each a player starts with.
+type Pieces struct {
+	Roads       int `json:"roads"`
+	Settlements int `json:"settlements"`
+	Cities      int `json:"cities"`
 }
 
 // SeatOf is the seat of user_id, or -1 for a spectator.
@@ -90,6 +107,8 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard } ,
+		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities } ,
 	}
 	for i , player := range state.Players {
 		row := PlayerView{

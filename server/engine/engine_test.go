@@ -947,6 +947,8 @@ func TestViewHidesOthers( t *testing.T ) {
 	}
 	if spectator.Legal != nil { t.Error( "spectator has legal moves" ) }
 	if view.DeckCount != len( state.Deck ) || view.Version != state.Version { t.Error( "view header wrong" ) }
+	if view.Costs.City != CostCity || spectator.Costs.Road != CostRoad { t.Error( "view costs wrong" ) }
+	if view.Pieces.Roads != PiecesRoads || view.Pieces.Cities != PiecesCities { t.Error( "view piece limits wrong" ) }
 
 	state.Phase = PhaseFinished
 	state.Winner = 0

@@ -11,14 +11,17 @@
 //   board_*       floating over the board, in one of its slots: top_left,
 //                 top_center, top_right, left (the dock's main column),
 //                 left_2 (the column beside it), left_foot (under both),
-//                 right and bottom (see slotHosts)
+//                 right, bottom_left, bottom (bottom center) and
+//                 bottom_right (see slotHosts)
 //   bar_left, bar_center, bar_right
 //                 the navbar's #play-tools, at its left, center or right
 //   hidden        out of the way (options never goes here, so the way back to
 //                 this screen's settings is always there)
 //
 // In a side or bottom zone the pieces flow in a row above the panels, which
-// show as tabs or as a stack. Panels never go in the navbar or over the board.
+// show as tabs or as a stack. Over the board a panel is a button that opens
+// it as a floating card (see float), so a layout needs no side zone at all.
+// Panels never go in the navbar.
 // Each piece has a usual board slot (its slot below), where it goes in the
 // presets and where a bulky piece in the navbar floats on a narrow screen.
 //
@@ -62,6 +65,7 @@ const Layout = {
   customizing: false,
   active: {},
   collapsed: new Set(),
+  floatOpen: new Set(),
   dots: {},
   nodes: {},
   saveTimer: null,
@@ -77,7 +81,8 @@ const Layout = {
 
   zoneNames: [ "left" , "right" , "bottom" ,
                "board_top_left" , "board_top_center" , "board_top_right" ,
-               "board_left" , "board_left_2" , "board_left_foot" , "board_right" , "board_bottom" ,
+               "board_left" , "board_left_2" , "board_left_foot" , "board_right" ,
+               "board_bottom_left" , "board_bottom" , "board_bottom_right" ,
                "bar_left" , "bar_center" , "bar_right" , "hidden" ],
   barZones: [ "bar_left" , "bar_center" , "bar_right" ],
   // The board's slots and the element over the board each one fills.
@@ -89,7 +94,9 @@ const Layout = {
     board_left_2: "table-dock-side",
     board_left_foot: "table-dock-foot",
     board_right: "table-right",
-    board_bottom: "table-bottom",
+    board_bottom_left: "table-foot-start",
+    board_bottom: "table-foot-center",
+    board_bottom_right: "table-foot-end",
   },
   topSlots: [ "board_top_left" , "board_top_center" , "board_top_right" ],
   dockSlots: [ "board_left" , "board_left_2" , "board_left_foot" ],
@@ -118,7 +125,7 @@ const Layout = {
   },
   // The pieces that make the old "dock" (everything but status, dice, trade).
   dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
-  presetNames: [ "classic" , "compact" , "board_focus" , "two_sided" ],
+  presetNames: [ "classic" , "compact" , "board_focus" , "two_sided" , "overlay" ],
 
   // A fresh copy of a preset: every zone, in the shape normalize() keeps.
   preset( name ) {
@@ -145,6 +152,13 @@ const Layout = {
       zones.bar_left.panels = [ "status" , "dice" ];
       zones.bar_center.panels = [ "actions" , "roll" , "end_turn" ];
       zones.bar_right.panels = [ "hand" , "cards" , "builds" , "trade_button" ];
+    } else if ( name === "overlay" ) {
+      // Nothing beside or under the board: every panel floats over it.
+      autohide = true;
+      zones.right.panels = [];
+      onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
+      zones.board_top_right.panels.push( "players" );
+      zones.board_bottom_right.panels.push( "chat" , "log" , "options" );
     } else if ( name === "two_sided" ) {
       zones.left = side( [ "players" , "log" ] , "stack" );
       zones.right = side( [ "chat" , "options" ] );
@@ -168,14 +182,14 @@ const Layout = {
     return Boolean( this.slotHosts[ zone ] );
   },
 
-  // Pieces go anywhere; panels only beside or under the board (and options
-  // is never hidden).
+  // Pieces go anywhere; panels beside or under the board or floating over
+  // it, never in the navbar (and options is never hidden).
   allowed( key , zone ) {
     const panel = this.panels[ key ];
     if ( !panel || !this.zoneNames.includes( zone ) ) return false;
     if ( panel.piece ) return true;
     if ( zone === "hidden" ) return !panel.keep;
-    return Boolean( this.sized[ zone ] );
+    return Boolean( this.sized[ zone ] ) || this.isBoard( zone );
   },
 
   clamp( zone , value ) {
@@ -281,6 +295,11 @@ const Layout = {
       this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" );
     } ).observe( dock );
     new ResizeObserver( () => this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" ) ).observe( top );
+    // The bottom corners: the left column and the right side stop above them.
+    [ [ "table-foot-start" , "--foot-start-height" ] , [ "table-foot-end" , "--foot-end-height" ] ].forEach( ( [ id , name ] ) => {
+      const cell = Dom.get( id );
+      new ResizeObserver( () => this.stage.style.setProperty( name , cell.offsetHeight + "px" ) ).observe( cell );
+    } );
     this.bars = {
       bar_left: Dom.get( "play-tools-left" ),
       bar_center: Dom.get( "play-tools-center" ),
@@ -430,7 +449,9 @@ const Layout = {
   // Whether the person can see the panel now (the unread dot, marking chat read).
   isShown( key ) {
     const zone = this.placeOf( key );
-    if ( this.isBoard( zone ) || this.isBar( zone ) || this.isPiece( key ) ) return true;
+    if ( this.isPiece( key ) ) return true;
+    if ( this.isBoard( zone ) ) return this.floatOpen.has( key );
+    if ( this.isBar( zone ) ) return true;
     if ( zone === "hidden" ) return false;
     if ( this.state.zones[ zone ].mode === "stack" ) return !this.collapsed.has( key );
     return this.active[ zone ] === key;
@@ -861,7 +882,7 @@ const Layout = {
     // Customizing, each navbar zone and board slot says which one it is (an
     // empty dashed box tells nothing) and has its own Add.
     const fill = ( zone , element ) => {
-      const nodes = this.listOf( zone ).map( ( key ) => this.node( key ) );
+      const nodes = this.listOf( zone ).map( ( key ) => this.isPiece( key ) ? this.node( key ) : this.float( key ) );
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
         const add = this.addButton( zone );
@@ -878,6 +899,42 @@ const Layout = {
     Dom.show( Dom.get( "play-left-toggle" ) , left && right );
     Dom.show( Dom.get( "play-panel-toggle" ) , left || right );
     Dom.get( "play-panel-toggle" ).setAttribute( "aria-controls" , this.sideId() );
+  },
+
+  // A panel over the board: a button that opens and closes its card. Open
+  // ones stay open across redraws (floatOpen).
+  float( key ) {
+    const open = this.floatOpen.has( key );
+    const id = "play-float-" + key;
+    const toggle = Dom.el( "button" , { class: "btn play-float-toggle" + ( open ? " active" : "" ) ,
+      attrs: { type: "button" , title: this.label( key ) , "aria-label": this.label( key ) , "aria-expanded": String( open ) , "aria-controls": id } ,
+      children: this.title( key ) } );
+    const close = Dom.el( "button" , { class: "btn-close btn-sm" , attrs: { type: "button" , "aria-label": I18n.get( "nav.close" ) } } );
+    const head = Dom.el( "div" , { class: "play-float-head" } );
+    if ( this.customizing ) this.moveControls( key ).forEach( ( control ) => head.appendChild( control ) );
+    else head.appendChild( Dom.el( "span" , { class: "me-auto fw-semibold" , children: [ this.icon( key ) , document.createTextNode( " " + this.label( key ) ) ] } ) );
+    head.appendChild( close );
+    const card = Dom.el( "div" , { class: "play-float-card" , attrs: { id: id , role: "region" , "aria-label": this.label( key ) } ,
+      children: [ head , Dom.el( "div" , { class: "play-float-body" , children: [ this.node( key ) ] } ) ] } );
+    card.hidden = !open;
+    const wrapper = Dom.el( "div" , { class: "play-float" , attrs: { "data-panel-key": key } , children: [ toggle , card ] } );
+    if ( this.customizing ) this.draggable( toggle , key );
+    const set = ( now ) => {
+      if ( now ) this.floatOpen.add( key );
+      else this.floatOpen.delete( key );
+      card.hidden = !now;
+      toggle.classList.toggle( "active" , now );
+      toggle.setAttribute( "aria-expanded" , String( now ) );
+      if ( now ) window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
+    };
+    toggle.addEventListener( "click" , () => set( !this.floatOpen.has( key ) ) );
+    close.addEventListener( "click" , () => { set( false ); toggle.focus(); } );
+    card.addEventListener( "keydown" , ( event ) => {
+      if ( event.key !== "Escape" ) return;
+      set( false );
+      toggle.focus();
+    } );
+    return wrapper;
   },
 
   drawZone( zone ) {
