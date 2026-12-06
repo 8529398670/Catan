@@ -903,23 +903,33 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* The bar grows to a second row when the table's tools do not fit beside
    the title; js/play.js measures it into --play-navbar-height. */
 .play-mode .app-navbar { height: auto; min-height: var(--app-navbar-height); padding-block: 0.35rem; }
+/* The navbar's three zones (js/layout.js): left and right share the spare
+   room equally, so the center zone sits in the middle of it. */
 .play-tools {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.35rem 0.75rem;
 }
-.play-tools:not(:has(> :not([hidden]))) { display: none; }
+.play-tools-zone {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+.play-tools-left { flex: 1 1 0; justify-content: flex-start; }
+.play-tools-center { flex: 0 1 auto; justify-content: center; }
+.play-tools-right { flex: 1 1 0; justify-content: flex-end; }
+.play-tools:not(:has(.table-piece:not([hidden]):not(:empty))) { visibility: hidden; }
 /* On a narrow screen the tools take their own row under the title. */
 @media (max-width: 991.98px) {
   .play-mode .app-navbar > .container-fluid { flex-wrap: wrap; row-gap: 0.35rem; }
   .play-bar:not([hidden]) { display: contents !important; }
   .play-bar-title { flex: 1 1 auto; max-width: none; }
-  .play-tools { order: 1; flex-basis: 100%; justify-content: flex-start; }
-  .play-tools .table-top { flex-basis: 100%; }
+  .play-tools { order: 1; flex-basis: 100%; flex-wrap: wrap; }
+  .play-tools:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
 }
 .play-mode .app-brand .text-truncate { display: none; }
 .play-mode .app-brand { margin-right: 0 !important; }
@@ -980,16 +990,16 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-section-head { padding: 0.15rem 0.25rem; }
 .play-section-toggle { font-weight: 600; border: 0; }
 .play-section-body { padding: 0.5rem; border-top: 1px solid var(--app-border); }
-/* Panels that float over the board, placed in a zone, sit in the flow. */
-.play-zone .table-top, .play-zone .table-dock, .play-zone .table-trade {
+/* Pieces placed in a side or bottom zone flow in a row above its panels. */
+.play-pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
+.play-pieces:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
+.play-zone .table-trade, .play-tools .table-trade {
   position: static;
   width: auto;
   max-width: 100%;
   box-shadow: none;
-  pointer-events: auto;
 }
-.play-zone .table-top { flex-wrap: wrap; justify-content: flex-start; }
-.play-zone .table-dock { background: none; border: 0; padding: 0; }
+.play-zone .table-trade { flex: 1 1 100%; }
 .play-panel-node { min-width: 0; }
 .play-hidden-tray, .play-layout-options select { min-width: 0; }
 .play-hidden-tray { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.4rem; border: 1px dashed var(--app-border); border-radius: var(--bs-border-radius); }
@@ -1010,7 +1020,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-customizing .play-zone-bottom.play-zone-empty { flex-basis: 4rem; height: 4rem; }
 .play-dragging [data-zone] { outline: 2px dashed var(--app-border); outline-offset: -2px; }
 .play-dragging .play-drop-over, .play-drop-over { outline: 2px solid var(--app-accent); outline-offset: -2px; }
-.play-customizing .play-tools { display: flex !important; min-width: 6rem; min-height: 2rem; outline: 1px dashed var(--app-border); }
+.play-customizing .play-tools { display: flex !important; visibility: visible !important; }
+.play-customizing .play-tools-zone { flex: 1 1 0; min-width: 4rem; min-height: 2rem; outline: 1px dashed var(--app-border); outline-offset: -1px; border-radius: 0.35rem; }
+.play-customizing .table-piece[draggable="true"] { cursor: grab; outline: 1px dashed var(--app-accent); outline-offset: 2px; border-radius: 0.35rem; }
 @media (max-width: 991.98px) {
   .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
 }
@@ -1340,7 +1352,11 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 
 /* Lobby card, status line, dice, open trade, dock. */
 .table-lobby { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-.table-lobby[hidden], .table-top[hidden], .table-dock[hidden], .table-trade[hidden], .board-svg[hidden], .table-zoom[hidden] { display: none; }
+.table-lobby[hidden], .table-piece[hidden], .board-svg[hidden], .table-zoom[hidden] { display: none !important; }
+.table-piece:empty { display: none !important; }
+/* The hosts over the board fold away when none of their pieces shows. */
+.table-top:not(:has(.table-piece:not([hidden]):not(:empty))),
+.table-dock:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
 /* Wheel, drag and pinch move the map, so the browser must not scroll it. */
 /* overflow: visible lets a zoomed map run under the bars; the stage clips it. */
 .board-svg { touch-action: none; cursor: grab; overflow: visible; }
@@ -1371,14 +1387,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-weight: 600;
   min-width: 0;
 }
-/* With the tools in the navbar (#play-tools): status and dice first, then
-   the dock, all flowing in the bar. */
-.play-tools .table-top {
-  position: static;
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-right: auto;
-}
+.table-top-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.board-stage .table-top > * > * { pointer-events: auto; }
+/* In the navbar (#play-tools) the pieces are a little smaller. */
 .play-tools .table-status { padding: 0.25rem 0.75rem; box-shadow: none; font-size: 0.9rem; line-height: 1.2; }
 .play-tools .die { width: 2rem; height: 2rem; }
 .table-dice { display: flex; gap: 0.35rem; }
@@ -1435,16 +1446,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   z-index: 1;
 }
-.play-tools .table-dock {
-  position: static;
-  flex: 0 1 auto;
-  min-width: 0;
-  gap: 0.35rem 0.75rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 0.6rem;
-  color: var(--bs-body-color);
-  box-shadow: none;
-}
+/* Over the board on a phone the dock is one bar: its groups are only
+   wrappers, and their pieces flow in it. */
+.table-dock-main, .table-dock-side, .table-dock-foot { display: contents; }
 .table-hand { display: flex; gap: 0.35rem; }
 .hand-card {
   display: inline-flex;
@@ -1463,16 +1467,18 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-tools .hand-icon { font-size: 1rem; }
 .hand-count { font-weight: 700; }
 .table-cards { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.table-cards:empty { display: none; }
-.table-actions, .table-builds { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.table-actions:empty, .table-builds:empty { display: none; }
-/* As a row (the bottom bar on a phone, or the navbar): hand and cards on the
-   left, then the builds and the main move. */
-.table-hand { order: 1; }
-.table-cards { order: 2; }
-.table-builds { order: 3; }
-.table-actions { order: 4; }
-.board-stage .table-cards, .board-stage .table-hand:has(+ .table-cards:empty) { margin-right: auto; }
+.table-actions, .table-builds, .table-roll, .table-end, .table-offer { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+/* The bottom bar over the board on a phone: hand and cards on the left, then
+   the builds and the main moves. Elsewhere the layout's order rules. */
+@media (max-width: 767.98px) {
+  .board-stage .table-hand { order: 1; }
+  .board-stage .table-cards { order: 2; margin-right: auto; }
+  .board-stage .table-builds { order: 3; }
+  .board-stage .table-offer { order: 4; }
+  .board-stage .table-actions { order: 5; }
+  .board-stage .table-roll { order: 6; }
+  .board-stage .table-end { order: 7; }
+}
 /* In the navbar, short of a wide screen, the builds are icons (the name is
    the tooltip); the main move keeps its words. */
 @media (max-width: 1599.98px) { .play-tools .table-builds .btn-label { display: none; } }
@@ -1496,7 +1502,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     bottom: auto;
     display: grid;
     grid-template-columns: auto auto;
-    grid-template-areas: "actions builds" "hand builds" "cards cards";
+    grid-template-areas: "main side" "foot foot";
     align-items: start;
     justify-items: start;
     gap: 0.4rem;
@@ -1509,13 +1515,19 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     box-shadow: none;
     pointer-events: none;
   }
-  .board-stage > .table-dock > * { pointer-events: auto; margin: 0; }
-  .board-stage .table-actions { grid-area: actions; flex-direction: column; align-items: stretch; }
-  .board-stage .table-builds { grid-area: builds; flex-direction: column; }
-  .board-stage .table-builds .btn-label { display: none; }
-  .board-stage .table-builds .btn { font-size: 1.05rem; padding: 0.3rem 0.55rem; }
-  .board-stage .table-hand { grid-area: hand; flex-direction: column; gap: 0.25rem; }
-  .board-stage .table-cards { grid-area: cards; flex-direction: column; align-items: flex-start; max-width: 12rem; }
+  /* The main moves and your hand in one column, the builds and the trade
+     button beside them, the development cards under both. */
+  .table-dock-main, .table-dock-side, .table-dock-foot { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+  .table-dock-main { grid-area: main; align-items: stretch; }
+  .table-dock-side { grid-area: side; align-items: flex-start; }
+  .table-dock-foot { grid-area: foot; align-items: flex-start; }
+  .board-stage > .table-dock .table-piece { pointer-events: auto; margin: 0; }
+  .board-stage .table-actions, .board-stage .table-roll, .board-stage .table-end { flex-direction: column; align-items: stretch; }
+  .board-stage .table-builds, .board-stage .table-offer { flex-direction: column; }
+  .board-stage .table-builds .btn-label, .board-stage .table-offer .btn-label { display: none; }
+  .board-stage .table-builds .btn, .board-stage .table-offer .btn { font-size: 1.05rem; padding: 0.3rem 0.55rem; }
+  .board-stage .table-hand { flex-direction: column; gap: 0.25rem; }
+  .board-stage .table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
   .board-stage .hand-card {
     flex-direction: row;
     justify-content: space-between;
@@ -1601,3 +1613,35 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .picker { display: flex; flex-direction: column; gap: 0.35rem; }
 .picker-row { display: flex; align-items: center; gap: 0.5rem; }
 .picker-count { min-width: 1.5rem; text-align: center; font-weight: 700; }
+
+/* ---- Table layout screen (js/layout_page.js) ----
+   A sketch of the game table: the navbar's three zones on top, the side
+   zones, the board with the bottom strip under it, and the hidden tray. Side
+   widths and the bottom height follow the saved sizes, scaled down. */
+.lp-sketch { display: flex; flex-direction: column; gap: 0.5rem; }
+.lp-bar { display: flex; gap: 0.5rem; padding: 0.4rem; border-radius: 0.5rem; background: var(--bs-tertiary-bg); }
+.lp-body { display: flex; gap: 0.5rem; min-height: 22rem; }
+.lp-center { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.lp-zone { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--bs-body-bg); transition: background-color 0.15s, border-color 0.15s, opacity 0.15s; }
+.lp-zone-bar { flex: 1 1 0; min-width: 0; }
+.lp-zone-side { flex: 0 0 auto; width: max( 12rem , calc( var( --lp-size , 288px ) * 0.6 ) ); }
+.lp-zone-board { flex: 1 1 auto; background: color-mix( in srgb , var( --app-accent ) 6% , var( --bs-body-bg ) ); }
+.lp-zone-bottom { flex: 0 0 auto; min-height: calc( var( --lp-size , 220px ) * 0.45 ); }
+.lp-zone-hidden { border-style: dashed; }
+.lp-zone-empty { border-style: dashed; }
+.lp-zone-body { align-content: flex-start; min-height: 1.75rem; }
+.lp-zone-label { letter-spacing: 0.03em; }
+.lp-chip { cursor: grab; font-weight: 500; font-size: 0.8rem; padding: 0.4em 0.7em; user-select: none; }
+.lp-chip-panel { background: var( --app-accent ); color: var( --bs-body-bg ); }
+.lp-chip-piece { background: var( --bs-secondary-bg ); color: var( --bs-body-color ); border: 1px solid var( --app-border ); }
+.lp-size-row .form-range { flex: 1 1 auto; min-width: 4rem; }
+.lp-size-row span { white-space: nowrap; }
+.lp-dragging .lp-drop-no { opacity: 0.4; }
+.lp-drop-over { border-color: var( --app-accent ); border-style: solid; background: color-mix( in srgb , var( --app-accent ) 15% , var( --bs-body-bg ) ); }
+.lp-list .play-move { width: auto; min-width: 9rem; }
+@media ( max-width: 767.98px ) {
+  .lp-bar, .lp-body { flex-direction: column; }
+  .lp-zone-side { width: auto; }
+  .lp-body { min-height: 0; }
+  .lp-zone-board { min-height: 8rem; }
+}

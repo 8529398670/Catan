@@ -182,10 +182,13 @@ const Table = {
 
   // ---- drawing -------------------------------------------------------------
 
+  // Every piece of the table's controls (js/layout.js places each one).
+  pieceIds: [ "table-status" , "table-dice" , "table-trade" , "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" ],
+
   renderLobby() {
     const game = this.game;
     Dom.show( Dom.get( "table-lobby" ) , true );
-    [ "table-top" , "table-trade" , "table-dock" , "table-zoom" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
+    this.pieceIds.concat( [ "table-zoom" ] ).forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
     this.showMap( false );
     Dom.text( Dom.get( "table-lobby-text" ) , this.fill( "game.lobby.waiting" , { seated: game.seats.length , max: game.max_players } ) );
     AdminGames.renderTable();
@@ -221,7 +224,7 @@ const Table = {
   render() {
     Dom.show( Dom.get( "table-lobby" ) , false );
     this.showMap( true );
-    Dom.show( Dom.get( "table-top" ) , true );
+    Dom.show( Dom.get( "table-status" ) , true );
     Dom.show( Dom.get( "table-zoom" ) , true );
     if ( this.view.phase !== "main" && this.mode ) this.mode = null;
     Board.draw( this.view , this.picks() );
@@ -382,11 +385,14 @@ const Table = {
     return button;
   },
 
+  // The pieces of the dock, each one placed on its own by js/layout.js. An
+  // empty one folds away (style.css).
+  dockIds: [ "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" ],
+
   renderDock() {
     const view = this.view;
     const me = this.mine();
-    const dock = Dom.get( "table-dock" );
-    Dom.show( dock , Boolean( me ) );
+    this.dockIds.forEach( ( id ) => Dom.show( Dom.get( id ) , Boolean( me ) ) );
     if ( !me ) return;
     // An earlier version has nothing to play: the hand shows, no moves.
     const legal = Replay.active ? null : view.legal;
@@ -428,21 +434,27 @@ const Table = {
     if ( acting && view.phase === "steal" ) {
       actions.push( this.button( I18n.get( "game.dialog.steal_heading" ) , "bi-person-fill-down" , { tone: "btn-danger" , click: () => this.stealDialog() } ) );
     }
-    if ( acting && legal.can_roll ) actions.push( this.button( I18n.get( "game.dock.roll" ) , "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
-    // The main move (roll, end turn, discard, steal) and the builds are two
-    // groups, so the overlay can set the builds beside the main move.
+    const roll = [];
+    if ( acting && legal.can_roll ) roll.push( this.button( I18n.get( "game.dock.roll" ) , "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
+    // Discard and steal, roll, end turn, the builds and the trade button are
+    // separate pieces, so each can sit where the person wants it.
     const builds = [];
+    const offer = [];
+    const end = [];
     if ( acting && view.phase === "main" ) {
       builds.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( [ 1 , 1 , 0 , 0 , 0 ] ) , click: () => this.setMode( "road" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( [ 1 , 1 , 1 , 1 , 0 ] ) , click: () => this.setMode( "settlement" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( [ 0 , 0 , 0 , 2 , 3 ] ) , click: () => this.setMode( "city" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( [ 0 , 0 , 1 , 1 , 1 ] ) , click: () => this.move( { type: "buy_card" } ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
-      actions.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
+      offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
+      end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
     if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
     Dom.swap( Dom.get( "table-actions" ) , ...actions );
+    Dom.swap( Dom.get( "table-roll" ) , ...roll );
+    Dom.swap( Dom.get( "table-end" ) , ...end );
     Dom.swap( Dom.get( "table-builds" ) , ...builds );
+    Dom.swap( Dom.get( "table-offer" ) , ...offer );
   },
 
   renderPlayers() {

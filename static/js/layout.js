@@ -1,32 +1,42 @@
-// Where the table screen's panels sit, per person (js/play.js starts it).
+// Where the table screen's panels and pieces sit, per person (js/play.js
+// starts it).
 //
-// A panel is one thing you can move: players, chat, log, options (the four
-// that used to be tabs in the right-hand panel), and the three that float over
-// the board: status (the status line and dice), dock (your hand and moves) and
-// trade. Each lives in a zone:
+// A panel is one of the big things: players, chat, log and options. A piece
+// is one of the table's small controls, each movable on its own: status (the
+// status line), dice, trade (an open offer), actions (discard and steal),
+// roll, end_turn, hand, builds, trade_button and cards. Each lives in a zone:
 //
 //   left, right   asides beside the board (an offcanvas below lg)
 //   bottom        a strip under the board
-//   board         floating over the board, as status, trade and dock always did
-//   toolbar       the navbar's #play-tools
+//   board         floating over the board, each piece in its usual spot
+//   bar_left, bar_center, bar_right
+//                 the navbar's #play-tools, at its left, center or right
 //   hidden        out of the way (options never goes here, so the way back to
 //                 this screen's settings is always there)
+//
+// In a side or bottom zone the pieces flow in a row above the panels, which
+// show as tabs or as a stack. Panels never go in the navbar or over the board.
 //
 // The layout is one JSON object, kept in the account (POST /api/account/layout,
 // read back in /api/me as game_layout) and cached in localStorage:
 //
-//   { "v": 1, "preset": "classic", "custom": false,
-//     "zones": { "left":    { "mode": "tabs", "width": 288, "panels": [] },
-//                "right":   { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
-//                "bottom":  { "mode": "tabs", "height": 220, "panels": [] },
-//                "board":   { "panels": [ "status" , "trade" , "dock" ] },
-//                "toolbar": { "panels": [] },
-//                "hidden":  { "panels": [] } },
+//   { "v": 2, "preset": "classic", "custom": false,
+//     "zones": { "left":       { "mode": "tabs", "width": 288, "panels": [] },
+//                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
+//                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
+//                "board":      { "panels": [ "status" , "dice" , "trade" , "actions" , "roll" , ... ] },
+//                "bar_left":   { "panels": [] },
+//                "bar_center": { "panels": [] },
+//                "bar_right":  { "panels": [] },
+//                "hidden":     { "panels": [] } },
 //     "autohide": false, "side_hidden": false }
 //
 // mode is "tabs" or "stack" (sections that fold). normalize() cleans anything
-// it is given. The panels' elements are moved, never rebuilt, so table.js and
-// play.js keep finding them by id.
+// it is given. The elements are moved, never rebuilt, so table.js and play.js
+// keep finding them by id.
+//
+// The Table layout screen (js/layout_page.js) edits this same layout away
+// from any game, through the methods below.
 //
 // Events on window: "play-layout" (the layout was applied) and
 // "play-panel-shown" ( detail.key: a panel became visible to the person).
@@ -45,20 +55,33 @@ const Layout = {
   saveDelay: 500,
   step: 16,
 
-  zoneNames: [ "left" , "right" , "bottom" , "board" , "toolbar" , "hidden" ],
+  zoneNames: [ "left" , "right" , "bottom" , "board" , "bar_left" , "bar_center" , "bar_right" , "hidden" ],
+  barZones: [ "bar_left" , "bar_center" , "bar_right" ],
   sized: { left: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            right: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            bottom: { key: "height" , min: 120 , max: 480 , fallback: 220 } },
-  panelNames: [ "players" , "chat" , "log" , "options" , "status" , "dock" , "trade" ],
+  panelNames: [ "players" , "chat" , "log" , "options" ,
+                "status" , "dice" , "trade" , "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
+  // host: where a piece sits over the board. bulky: too big for the navbar on
+  // a narrow screen, so it floats over the board there.
   panels: {
-    players: { icon: "bi-people" , node: "panel-players" , zones: [ "left" , "right" , "bottom" , "hidden" ] },
-    chat: { icon: "bi-chat-dots" , node: "panel-chat" , zones: [ "left" , "right" , "bottom" , "hidden" ] , dot: true },
-    log: { icon: "bi-journal-text" , node: "panel-log" , zones: [ "left" , "right" , "bottom" , "hidden" ] },
-    options: { icon: "bi-sliders" , node: "panel-options" , zones: [ "left" , "right" , "bottom" ] },
-    status: { icon: "bi-info-circle" , node: "table-top" , zones: [ "left" , "right" , "bottom" , "board" , "toolbar" , "hidden" ] },
-    dock: { icon: "bi-hand-index" , node: "table-dock" , zones: [ "left" , "right" , "bottom" , "board" , "toolbar" , "hidden" ] },
-    trade: { icon: "bi-arrow-left-right" , node: "table-trade" , zones: [ "left" , "right" , "bottom" , "board" , "toolbar" , "hidden" ] },
+    players: { icon: "bi-people" , node: "panel-players" },
+    chat: { icon: "bi-chat-dots" , node: "panel-chat" , dot: true },
+    log: { icon: "bi-journal-text" , node: "panel-log" },
+    options: { icon: "bi-sliders" , node: "panel-options" , keep: true },
+    status: { icon: "bi-info-circle" , node: "table-status" , piece: true , host: "table-top-start" },
+    dice: { icon: "bi-dice-5" , node: "table-dice" , piece: true , host: "table-top-end" },
+    trade: { icon: "bi-card-text" , node: "table-trade" , piece: true , host: "board-stage" , bulky: true },
+    actions: { icon: "bi-exclamation-triangle" , node: "table-actions" , piece: true , host: "table-dock-main" },
+    roll: { icon: "bi-dice-3" , node: "table-roll" , piece: true , host: "table-dock-main" },
+    end_turn: { icon: "bi-skip-end" , node: "table-end" , piece: true , host: "table-dock-main" },
+    hand: { icon: "bi-hand-index" , node: "table-hand" , piece: true , host: "table-dock-main" , bulky: true },
+    builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , host: "table-dock-side" , bulky: true },
+    trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , host: "table-dock-side" },
+    cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , host: "table-dock-foot" , bulky: true },
   },
+  // The pieces that make the old "dock" (everything but status, dice, trade).
+  dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
   presetNames: [ "classic" , "compact" , "board_focus" , "two_sided" ],
 
   // A fresh copy of a preset: every zone, in the shape normalize() keeps.
@@ -68,29 +91,48 @@ const Layout = {
       left: side( [] ),
       right: side( [ "players" , "chat" , "log" , "options" ] ),
       bottom: { mode: "tabs" , height: 220 , panels: [] },
-      board: { panels: [ "status" , "trade" , "dock" ] },
-      toolbar: { panels: [] },
+      board: { panels: [ "status" , "dice" , "trade" ].concat( this.dockPieces ) },
+      bar_left: { panels: [] },
+      bar_center: { panels: [] },
+      bar_right: { panels: [] },
       hidden: { panels: [] },
     };
     let autohide = false;
     if ( name === "compact" ) {
-      zones.bottom.panels = [ "dock" ];
-      zones.board.panels = [ "status" , "trade" ];
+      zones.bottom.panels = [ "hand" , "cards" , "builds" , "trade_button" , "actions" , "roll" , "end_turn" ];
+      zones.bottom.height = 140;
+      zones.board.panels = [ "status" , "dice" , "trade" ];
     } else if ( name === "board_focus" ) {
       autohide = true;
       zones.board.panels = [ "trade" ];
-      zones.toolbar.panels = [ "status" , "dock" ];
+      zones.bar_left.panels = [ "status" , "dice" ];
+      zones.bar_center.panels = [ "actions" , "roll" , "end_turn" ];
+      zones.bar_right.panels = [ "hand" , "cards" , "builds" , "trade_button" ];
     } else if ( name === "two_sided" ) {
       zones.left = side( [ "players" , "log" ] , "stack" );
       zones.right = side( [ "chat" , "options" ] );
     } else {
       name = "classic";
     }
-    return { v: 1 , preset: name , custom: false , zones: zones , autohide: autohide , side_hidden: false };
+    return { v: 2 , preset: name , custom: false , zones: zones , autohide: autohide , side_hidden: false };
   },
 
+  isPiece( key ) {
+    return Boolean( this.panels[ key ] && this.panels[ key ].piece );
+  },
+
+  isBar( zone ) {
+    return this.barZones.includes( zone );
+  },
+
+  // Pieces go anywhere; panels only beside or under the board (and options
+  // is never hidden).
   allowed( key , zone ) {
-    return Boolean( this.panels[ key ] ) && this.panels[ key ].zones.includes( zone );
+    const panel = this.panels[ key ];
+    if ( !panel || !this.zoneNames.includes( zone ) ) return false;
+    if ( panel.piece ) return true;
+    if ( zone === "hidden" ) return !panel.keep;
+    return Boolean( this.sized[ zone ] );
   },
 
   clamp( zone , value ) {
@@ -131,7 +173,7 @@ const Layout = {
       zones[ zone ].panels.push( key );
     } );
     return {
-      v: 1,
+      v: 2,
       preset: name,
       custom: source.custom === true,
       zones: zones,
@@ -148,10 +190,16 @@ const Layout = {
       bottom: Dom.get( "play-bottom" ),
     };
     this.stage = Dom.get( "board-stage" );
-    this.tools = Dom.get( "play-tools" );
+    this.bars = {
+      bar_left: Dom.get( "play-tools-left" ),
+      bar_center: Dom.get( "play-tools-center" ),
+      bar_right: Dom.get( "play-tools-right" ),
+    };
     this.holder = Dom.get( "play-panels" );
-    this.tools.setAttribute( "data-zone" , "toolbar" );
-    this.panelNames.forEach( ( key ) => this.node( key ) );
+    this.panelNames.forEach( ( key ) => {
+      const node = this.node( key );
+      if ( this.isPiece( key ) ) node.setAttribute( "data-panel-key" , key );
+    } );
     this.dots.chat = Dom.el( "span" , { class: "chat-dot ms-1" , attrs: { id: "play-chat-dot" } } );
     this.dots.chat.hidden = true;
 
@@ -204,7 +252,8 @@ const Layout = {
     if ( toolbar ) {
       layout.custom = true;
       layout.zones.board.panels = [ "trade" ];
-      layout.zones.toolbar.panels = [ "status" , "dock" ];
+      layout.zones.bar_left.panels = [ "status" , "dice" ];
+      layout.zones.bar_right.panels = this.dockPieces.slice();
     }
     return layout;
   },
@@ -221,20 +270,24 @@ const Layout = {
     return this.zoneNames.find( ( zone ) => this.state.zones[ zone ].panels.includes( key ) );
   },
 
-  // The zone a panel is drawn in now: the dock cannot sit in the navbar on a
-  // narrow screen (it has no room), so it floats over the board there.
+  // The zone a panel is drawn in now: a bulky piece cannot sit in the navbar
+  // on a narrow screen (it has no room), so it floats over the board there.
   placeOf( key ) {
     const zone = this.zoneOf( key );
-    if ( key === "dock" && zone === "toolbar" && !Nav.wide.matches ) return "board";
+    if ( this.isBar( zone ) && this.panels[ key ].bulky && !Nav.wide.matches ) return "board";
     return zone;
   },
 
-  // The panels drawn in a zone, in order (the dock sent down from the navbar
-  // on a narrow screen comes last on the board).
+  // The panels drawn in a zone, in order (bulky pieces sent down from the
+  // navbar on a narrow screen come last on the board).
   listOf( zone ) {
     const own = this.state.zones[ zone ].panels.filter( ( key ) => this.placeOf( key ) === zone );
     if ( zone !== "board" ) return own;
-    return own.concat( this.state.zones.toolbar.panels.filter( ( key ) => this.placeOf( key ) === "board" ) );
+    const sent = [];
+    this.barZones.forEach( ( bar ) => this.state.zones[ bar ].panels.forEach( ( key ) => {
+      if ( this.placeOf( key ) === "board" ) sent.push( key );
+    } ) );
+    return own.concat( sent );
   },
 
   has( zone ) {
@@ -242,7 +295,7 @@ const Layout = {
   },
 
   toolbarOn() {
-    return this.zoneOf( "status" ) === "toolbar";
+    return this.isBar( this.zoneOf( "status" ) );
   },
 
   autohide() {
@@ -256,7 +309,7 @@ const Layout = {
   // Whether the person can see the panel now (the unread dot, marking chat read).
   isShown( key ) {
     const zone = this.placeOf( key );
-    if ( zone === "board" || zone === "toolbar" ) return true;
+    if ( zone === "board" || this.isBar( zone ) || this.isPiece( key ) ) return true;
     if ( zone === "hidden" ) return false;
     if ( this.state.zones[ zone ].mode === "stack" ) return !this.collapsed.has( key );
     return this.active[ zone ] === key;
@@ -311,9 +364,11 @@ const Layout = {
     this.touch();
   },
 
-  // "Tools in the top bar": the status line and the dock together.
+  // "Tools in the top bar": the status line and dice at the bar's left, the
+  // moves at its right (or all of them back over the board).
   setToolbar( on ) {
-    [ "status" , "dock" ].forEach( ( key ) => this.relocate( key , on ? "toolbar" : "board" ) );
+    [ "status" , "dice" ].forEach( ( key ) => this.relocate( key , on ? "bar_left" : "board" ) );
+    this.dockPieces.forEach( ( key ) => this.relocate( key , on ? "bar_right" : "board" ) );
     this.touch();
   },
 
@@ -340,6 +395,16 @@ const Layout = {
     const rule = this.sized[ zone ];
     this.state.zones[ zone ][ rule.key ] = this.clamp( zone , value );
     this.sizeStyle( zone );
+  },
+
+  // A size picked somewhere other than a zone's edge (the Table layout
+  // screen): set, marked custom, and saved.
+  resize( zone , value ) {
+    this.setSize( zone , value );
+    this.state.custom = true;
+    this.drawEditor();
+    this.announceLayout();
+    this.save();
   },
 
   sizeStyle( zone ) {
@@ -380,8 +445,8 @@ const Layout = {
     const root = document.documentElement;
     root.classList.toggle( "play-side-hidden" , this.state.side_hidden );
     root.classList.toggle( "play-autohide" , this.state.autohide && root.classList.contains( "play-mode" ) );
-    root.classList.toggle( "play-toolbar" , this.placeOf( "status" ) !== "board" );
-    root.classList.toggle( "play-toolbar-dock" , this.placeOf( "dock" ) !== "board" );
+    root.classList.toggle( "play-toolbar" , [ "status" , "dice" ].every( ( key ) => this.placeOf( key ) !== "board" ) );
+    root.classList.toggle( "play-toolbar-dock" , this.dockPieces.every( ( key ) => this.placeOf( key ) !== "board" ) );
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
     root.classList.toggle( "play-customizing" , this.customizing );
   },
@@ -392,6 +457,9 @@ const Layout = {
 
   // Tells the screen which panels the person can see now.
   announce() {
+    // Away from a table (the Table layout screen changing it), nothing is
+    // in front of the person, and an unread chat must stay unread.
+    if ( Nav.current() !== "play" ) return;
     this.panelNames.filter( ( key ) => this.isShown( key ) ).forEach( ( key ) => {
       window.dispatchEvent( new CustomEvent( "play-panel-shown" , { detail: { key: key } } ) );
     } );
@@ -416,9 +484,10 @@ const Layout = {
   },
 
   place() {
+    this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => this.draggable( this.node( key ) , key , this.customizing ) );
     this.listOf( "hidden" ).forEach( ( key ) => this.holder.appendChild( this.node( key ) ) );
-    this.listOf( "board" ).forEach( ( key ) => this.stage.appendChild( this.node( key ) ) );
-    this.listOf( "toolbar" ).forEach( ( key ) => this.tools.appendChild( this.node( key ) ) );
+    this.listOf( "board" ).forEach( ( key ) => Dom.get( this.panels[ key ].host ).appendChild( this.node( key ) ) );
+    this.barZones.forEach( ( zone ) => this.bars[ zone ].replaceChildren( ...this.listOf( zone ).map( ( key ) => this.node( key ) ) ) );
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
     const left = this.has( "left" );
     const right = this.has( "right" );
@@ -428,16 +497,19 @@ const Layout = {
   },
 
   drawZone( zone ) {
-    const keys = this.listOf( zone );
+    const all = this.listOf( zone );
+    const pieces = all.filter( ( key ) => this.isPiece( key ) );
+    const keys = all.filter( ( key ) => !this.isPiece( key ) );
     const shell = this.shell[ zone ];
     const config = this.state.zones[ zone ];
-    shell.hidden = keys.length === 0 && !this.customizing;
-    shell.classList.toggle( "play-zone-empty" , keys.length === 0 );
+    shell.hidden = all.length === 0 && !this.customizing;
+    shell.classList.toggle( "play-zone-empty" , all.length === 0 );
     this.sizeStyle( zone );
     const children = [];
     if ( this.customizing ) children.push( this.zoneHead( zone ) );
-    if ( keys.length === 0 ) children.push( Dom.el( "p" , { class: "play-zone-hint text-body-secondary small mb-0" , text: I18n.get( "play.layout.empty_zone" ) } ) );
-    else children.push( config.mode === "stack" ? this.stack( zone , keys ) : this.tabs( zone , keys ) );
+    if ( all.length === 0 ) children.push( Dom.el( "p" , { class: "play-zone-hint text-body-secondary small mb-0" , text: I18n.get( "play.layout.empty_zone" ) } ) );
+    if ( pieces.length > 0 ) children.push( Dom.el( "div" , { class: "play-pieces" , children: pieces.map( ( key ) => this.node( key ) ) } ) );
+    if ( keys.length > 0 ) children.push( config.mode === "stack" ? this.stack( zone , keys ) : this.tabs( zone , keys ) );
     shell.querySelector( ".play-zone-body" ).replaceChildren( ...children );
   },
 
@@ -521,7 +593,12 @@ const Layout = {
 
   // ---- Customizing ----
 
-  draggable( element , key ) {
+  draggable( element , key , on ) {
+    if ( on === false ) {
+      element.removeAttribute( "draggable" );
+      element.removeAttribute( "data-drag-panel" );
+      return;
+    }
     element.setAttribute( "draggable" , "true" );
     element.setAttribute( "data-drag-panel" , key );
   },
@@ -588,11 +665,17 @@ const Layout = {
     Dom.text( button.querySelector( "span" ) , I18n.get( this.customizing ? "play.layout.done" : "play.layout.customize" ) );
     Dom.show( Dom.get( "play-layout-editor" ) , this.customizing );
     if ( !this.customizing ) return;
-    Dom.get( "play-layout-panels" ).replaceChildren( ...this.panelNames.map( ( key ) => Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [
+    const row = ( key ) => Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [
       this.icon( key ) ,
       Dom.el( "span" , { class: "me-auto text-truncate small" , text: this.label( key ) } ) ,
       this.select( key ) ,
-    ] } ) ) );
+    ] } );
+    const heading = ( key ) => Dom.el( "li" , { class: "small fw-semibold text-body-secondary text-uppercase mt-1" , text: I18n.get( key ) } );
+    Dom.get( "play-layout-panels" ).replaceChildren(
+      heading( "play.layout.group_panels" ) ,
+      ...this.panelNames.filter( ( key ) => !this.isPiece( key ) ).map( row ) ,
+      heading( "play.layout.group_pieces" ) ,
+      ...this.panelNames.filter( ( key ) => this.isPiece( key ) ).map( row ) );
     const tray = Dom.get( "play-layout-hidden" );
     const hidden = this.state.zones.hidden.panels;
     tray.replaceChildren( ...( hidden.length === 0

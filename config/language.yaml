@@ -36,6 +36,7 @@ nav:
   account: "Account"
   appearance: "Appearance"
   shortcuts: "Shortcuts"
+  table_layout: "Table layout"
   files: "Files"
   about: "About"
   admin_heading: "Admin"
@@ -75,6 +76,20 @@ ui:
 # The Shortcuts screen, and the list ? opens (static/js/shortcuts.js). Empty
 # heading to leave both out; the keys still work. An action's label set to ""
 # leaves it off the lists but keeps it working.
+# The Table layout screen (layout_page.js): the game table's layout, edited
+# away from any game. The panel, zone and preset names are play.layout's.
+layout_page:
+  heading: "Table layout"
+  description: "Choose where the game table's panels and pieces sit. It is saved to your account, so every game and every device you sign in on uses it, and changes made at a table show here too."
+  side_hidden: "Fold the side panels away"
+  sketch_heading: "Your table"
+  sketch_hint: "Drag a panel or piece to another zone. Panels go beside or under the board; pieces go anywhere, including the top bar. Hidden ones wait in the tray at the bottom."
+  list_heading: "Every panel and piece"
+  drop_here: "Drop here"
+  width: "Width"
+  height: "Height"
+  open_link: "Edit on the Table layout page"
+
 shortcuts:
   heading: "Keyboard shortcuts"
   description: "Change any key to suit you. Your choices are saved to your account, so they work on every device you sign in on."
@@ -1127,7 +1142,9 @@ play:
     customize: "Customize"
     done: "Done customizing"
     reset: "Reset to preset"
-    hint: "Drag a panel to another zone, or pick a zone for it below. Drag a zone's edge to resize it."
+    hint: "Drag a panel or piece to another zone, or pick a zone for it below. Pieces can go anywhere, including the top bar's left, center or right. Drag a zone's edge to resize it."
+    group_panels: "Panels"
+    group_pieces: "Pieces"
     custom: "Custom"
     resize: "Resize"
     move_to: "Move to"
@@ -1148,16 +1165,25 @@ play:
       right: "Right"
       bottom: "Bottom"
       board: "Over the board"
-      toolbar: "Top bar"
+      bar_left: "Top left"
+      bar_center: "Top center"
+      bar_right: "Top right"
       hidden: "Hidden"
     panels:
       players: "Players"
       chat: "Chat"
       log: "Log"
       options: "Options"
-      status: "Status"
-      dock: "Hand and moves"
-      trade: "Trade"
+      status: "Status line"
+      dice: "Dice"
+      trade: "Open trade"
+      actions: "Discard and steal"
+      roll: "Roll button"
+      end_turn: "End turn button"
+      hand: "Hand"
+      builds: "Build buttons"
+      trade_button: "Trade button"
+      cards: "Development cards"
 
 # Chat: the global room, a table's chat and conversations between two people
 # (chat.js).

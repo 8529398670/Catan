@@ -52,11 +52,16 @@
         <a href="/games" class="btn btn-sm app-icon-button text-nowrap" data-i18n-attr="title:play.back">
           <i class="bi bi-arrow-left" aria-hidden="true"></i><span class="d-none d-md-inline ms-1" data-i18n="play.back"></span>
         </a>
-        <span id="play-title" class="play-bar-title fs-5 fw-semibold text-truncate me-auto"></span>
-        <!-- With "Tools in the top bar" on (js/play.js), the status line and the
-             dock (js/table.js) move in here from over the board; on a narrow
-             screen the dock stays at the bottom. -->
-        <div id="play-tools" class="play-tools"></div>
+        <span id="play-title" class="play-bar-title fs-5 fw-semibold text-truncate"></span>
+        <!-- The navbar's three layout zones (js/layout.js): any of the table's
+             pieces (status, dice, roll, hand, ...) can sit at the bar's left,
+             center or right. On a narrow screen the bulky ones (hand, cards,
+             builds, an open trade) stay over the board. -->
+        <div id="play-tools" class="play-tools">
+          <div id="play-tools-left" class="play-tools-zone play-tools-left" data-zone="bar_left"></div>
+          <div id="play-tools-center" class="play-tools-zone play-tools-center" data-zone="bar_center"></div>
+          <div id="play-tools-right" class="play-tools-zone play-tools-right" data-zone="bar_right"></div>
+        </div>
         <button id="play-left-toggle" type="button" class="btn btn-sm app-icon-button d-lg-none" aria-controls="play-left" hidden
                 data-i18n-attr="aria-label:play.left_panel,title:play.left_panel">
           <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
@@ -91,6 +96,7 @@
           <a class="nav-link" href="/account" data-nav="account"><i class="bi bi-person-circle" aria-hidden="true"></i><span class="nav-link-text"><span data-i18n="nav.account"></span><span id="sidebar-user" class="nav-link-sub"></span></span></a>
           <a class="nav-link" href="/appearance" data-nav="appearance" data-write><i class="bi bi-palette" aria-hidden="true"></i><span data-i18n="nav.appearance"></span></a>
           <a class="nav-link" href="/shortcuts" data-nav="shortcuts" data-write><i class="bi bi-keyboard" aria-hidden="true"></i><span data-i18n="nav.shortcuts"></span></a>
+          <a class="nav-link" href="/table-layout" data-nav="table-layout" data-write><i class="bi bi-layout-wtf" aria-hidden="true"></i><span data-i18n="nav.table_layout"></span></a>
           <a class="nav-link" href="/files" data-nav="files"><i class="bi bi-folder" aria-hidden="true"></i><span data-i18n="nav.files"></span></a>
           <a class="nav-link" href="/about" data-nav="about"><i class="bi bi-info-circle" aria-hidden="true"></i><span data-i18n="nav.about"></span></a>
 
@@ -388,18 +394,30 @@
                 </div>
               </div>
               <svg id="board-svg" class="board-svg" hidden role="group" data-i18n-attr="aria-label:game.board.label"></svg>
-              <div id="table-top" class="table-top" hidden>
-                <div id="table-status" class="table-status" role="status" aria-live="polite"></div>
-                <div class="table-top-end">
-                  <div id="table-dice" class="table-dice" hidden></div>
-                </div>
+              <!-- Where the pieces sit when they are over the board (js/layout.js
+                   puts each one in its host). The hosts fold away when empty. -->
+              <div id="table-top" class="table-top">
+                <div id="table-top-start" class="table-top-start"></div>
+                <div id="table-top-end" class="table-top-end"></div>
               </div>
-              <div id="table-trade" class="table-trade card shadow" hidden></div>
-              <div id="table-dock" class="table-dock" hidden>
-                <div id="table-actions" class="table-actions"></div>
-                <div id="table-builds" class="table-builds"></div>
-                <div id="table-hand" class="table-hand" data-i18n-attr="aria-label:game.dock.hand" role="group"></div>
-                <div id="table-cards" class="table-cards" data-i18n-attr="aria-label:game.dock.cards" role="group"></div>
+              <div id="table-dock" class="table-dock">
+                <div id="table-dock-main" class="table-dock-main"></div>
+                <div id="table-dock-side" class="table-dock-side"></div>
+                <div id="table-dock-foot" class="table-dock-foot"></div>
+              </div>
+              <!-- The pieces themselves (js/table.js fills them), each placed on
+                   its own by js/layout.js. -->
+              <div id="table-pieces" hidden>
+                <div id="table-status" class="table-status table-piece" role="status" aria-live="polite" hidden></div>
+                <div id="table-dice" class="table-dice table-piece" hidden></div>
+                <div id="table-trade" class="table-trade table-piece card shadow" hidden></div>
+                <div id="table-actions" class="table-actions table-piece" hidden></div>
+                <div id="table-roll" class="table-roll table-piece" hidden></div>
+                <div id="table-end" class="table-end table-piece" hidden></div>
+                <div id="table-hand" class="table-hand table-piece" data-i18n-attr="aria-label:game.dock.hand" role="group" hidden></div>
+                <div id="table-builds" class="table-builds table-piece" hidden></div>
+                <div id="table-offer" class="table-offer table-piece" hidden></div>
+                <div id="table-cards" class="table-cards table-piece" data-i18n-attr="aria-label:game.dock.cards" role="group" hidden></div>
               </div>
               <!-- Replay (js/replay.js): a banner across the top and a bar over
                    the bottom of the map while stepping back through the moves. -->
@@ -507,6 +525,7 @@
                       <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="play.layout.reset"></span>
                     </button>
                   </div>
+                  <a href="/table-layout" class="small" data-i18n="layout_page.open_link"></a>
                   <div id="play-layout-editor" class="d-flex flex-column gap-2" hidden>
                     <p class="small text-body-secondary mb-0" data-i18n="play.layout.hint"></p>
                     <ul id="play-layout-panels" class="list-unstyled d-flex flex-column gap-1 mb-0"></ul>
@@ -932,6 +951,60 @@
               <div id="theme-editor-defaults"></div>
             </div>
           </div>
+        </section>
+
+        <!-- Where the game table's panels and pieces sit, edited away from any
+             game and saved to the account. See layout_page.js. -->
+        <section class="view view-wide" data-view="table-layout" data-path="/table-layout" id="table-layout-panel">
+          <h2 class="view-title" data-i18n="layout_page.heading"></h2>
+          <p class="text-body-secondary" data-i18n="layout_page.description"></p>
+          <section class="card mb-3">
+            <div class="card-body d-flex flex-wrap align-items-end gap-3">
+              <div>
+                <label class="form-label small mb-1" for="layout-page-preset" data-i18n="play.layout.preset"></label>
+                <select id="layout-page-preset" class="form-select form-select-sm"></select>
+              </div>
+              <button id="layout-page-reset" type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="play.layout.reset"></span>
+              </button>
+              <div class="form-check form-switch mb-1">
+                <input id="layout-page-autohide" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label small" for="layout-page-autohide" data-i18n="play.autohide"></label>
+              </div>
+              <div class="form-check form-switch mb-1">
+                <input id="layout-page-side-hidden" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label small" for="layout-page-side-hidden" data-i18n="layout_page.side_hidden"></label>
+              </div>
+            </div>
+          </section>
+          <section class="card mb-3">
+            <div class="card-body">
+              <h3 class="h6" data-i18n="layout_page.sketch_heading"></h3>
+              <p class="small text-body-secondary" data-i18n="layout_page.sketch_hint"></p>
+              <div id="layout-page-sketch" class="lp-sketch">
+                <div class="lp-bar">
+                  <div class="lp-zone lp-zone-bar" data-lp-zone="bar_left"></div>
+                  <div class="lp-zone lp-zone-bar" data-lp-zone="bar_center"></div>
+                  <div class="lp-zone lp-zone-bar" data-lp-zone="bar_right"></div>
+                </div>
+                <div class="lp-body">
+                  <div class="lp-zone lp-zone-side" data-lp-zone="left"></div>
+                  <div class="lp-center">
+                    <div class="lp-zone lp-zone-board" data-lp-zone="board"></div>
+                    <div class="lp-zone lp-zone-bottom" data-lp-zone="bottom"></div>
+                  </div>
+                  <div class="lp-zone lp-zone-side" data-lp-zone="right"></div>
+                </div>
+                <div class="lp-zone lp-zone-hidden" data-lp-zone="hidden"></div>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-body">
+              <h3 class="h6" data-i18n="layout_page.list_heading"></h3>
+              <ul id="layout-page-list" class="list-unstyled d-flex flex-column gap-1 mb-0 lp-list"></ul>
+            </div>
+          </section>
         </section>
 
         <!-- Each person's own keys, saved to their account. See shortcuts.js. -->
@@ -1741,6 +1814,7 @@
   <script src="/js/replay.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/play.js"></script>
+  <script src="/js/layout_page.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/themes_editor.js"></script>
   <script src="/js/fresh.js"></script>

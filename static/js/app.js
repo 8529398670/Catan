@@ -205,6 +205,7 @@ const App = {
     loading.push( Chat.init( me ) );
     loading.push( Games.init( me ) );
     Play.init( me );
+    LayoutPage.init();
     About.init( me );
 
     if ( me.role === "admin" ) {

@@ -1,8 +1,9 @@
 // One game's table, at /games/<id>. The board fills the window under the
 // navbar; the back link and the "..." panel button sit in the navbar
 // (#play-bar), and everything else in panels (Players, Chat, Log, Options, and
-// the status line, hand and trade) that js/layout.js places in zones: left and
-// right (offcanvases below lg), bottom, over the board or in the navbar. The game
+// the table's pieces: status, dice, roll, hand, ...) that js/layout.js places in
+// zones: left and right (offcanvases below lg), bottom, over the board or at
+// the navbar's left, center or right. The game
 // itself (the map, your hand, your moves) is js/table.js, inside
 // #board-stage; this file owns loading the game, keeping it current from the
 // games stream (games.js sends "game-changed"), the panel, auto-hide and
@@ -13,8 +14,9 @@
 //   play-side-hidden   the side zones folded away on a wide screen
 //   play-autohide      navbar and side zones slide off screen
 //   play-bars-shown    auto-hidden bars brought back for now
-//   play-toolbar       the status line not over the board (the navbar, or a zone)
-//   play-toolbar-dock  the dock not over the board either
+//   play-toolbar       neither the status line nor the dice over the board
+//   play-toolbar-dock  none of the dock's pieces (moves, hand, builds, cards)
+//                      over the board either
 //   play-has-left      the left zone has panels
 //   play-customizing   the layout editor is open
 // The first four, and where every panel sits, are the person's layout
