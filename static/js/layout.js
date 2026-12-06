@@ -814,10 +814,14 @@ const Layout = {
     shell.classList.toggle( "play-zone-empty" , all.length === 0 );
     this.sizeStyle( zone );
     const children = [];
-    if ( this.customizing ) children.push( this.zoneHead( zone ) );
+    // The bottom strip is short, so it skips the labelled heading row and
+    // puts its controls in a slim row under its panels instead.
+    const bottom = zone === "bottom";
+    if ( this.customizing && !bottom ) children.push( this.zoneHead( zone ) );
     if ( all.length === 0 ) children.push( Dom.el( "p" , { class: "play-zone-hint text-body-secondary small mb-0" , text: I18n.get( "play.layout.empty_zone" ) } ) );
     if ( pieces.length > 0 ) children.push( Dom.el( "div" , { class: "play-pieces" , children: pieces.map( ( key ) => this.node( key ) ) } ) );
     if ( keys.length > 0 ) children.push( config.mode === "stack" ? this.stack( zone , keys ) : this.tabs( zone , keys ) );
+    if ( this.customizing && bottom ) children.push( this.zoneFoot( zone ) );
     shell.querySelector( ".play-zone-body" ).replaceChildren( ...children );
   },
 
@@ -948,6 +952,15 @@ const Layout = {
     if ( mode ) children.push( mode );
     children.push( this.addButton( zone ) );
     return Dom.el( "div" , { class: "play-zone-head d-flex flex-wrap align-items-center gap-2" , children: children } );
+  },
+
+  // The bottom strip's controls without a label: its place says which it is.
+  zoneFoot( zone ) {
+    const children = [];
+    const mode = this.modeChooser( zone , this.state );
+    if ( mode ) children.push( mode );
+    children.push( this.addButton( zone ) );
+    return Dom.el( "div" , { class: "play-zone-foot d-flex flex-wrap align-items-center gap-2" , children: children } );
   },
 
   // How a zone with two or more panels shows them: a menu rather than a pair

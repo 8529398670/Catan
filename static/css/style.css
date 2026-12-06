@@ -1009,6 +1009,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-move { width: auto; max-width: 8.5rem; flex: 0 0 auto; }
 .play-customizing .nav-item[draggable="true"] { cursor: grab; }
 .play-zone-head { padding-bottom: 0.25rem; border-bottom: 1px solid var(--app-border); }
+.play-zone-foot { padding-top: 0.35rem; }
 .play-zone-hint { padding: 0.5rem; text-align: center; }
 .play-resizer { display: none; position: absolute; z-index: 3; touch-action: none; background: transparent; }
 .play-resizer:hover, .play-resizer:focus-visible { background: var(--app-accent); outline: 0; }
@@ -1018,7 +1019,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-resizer[data-edge="bottom"] { top: 0; left: 0; right: 0; height: 6px; cursor: row-resize; }
 .play-customizing .play-zone-empty { border: 2px dashed var(--app-border); }
 /* Empty while customizing, the bottom zone is just tall enough for its
-   heading and hint, so neither is cut off at the window's edge. */
+   hint and Add row, so neither is cut off at the window's edge. */
 .play-customizing .play-zone-bottom.play-zone-empty { flex-basis: auto; height: auto; }
 .play-dragging [data-zone] { outline: 2px dashed var(--app-border); outline-offset: -2px; }
 .play-dragging .play-drop-over, .play-drop-over { outline: 2px solid var(--app-accent); outline-offset: -2px; }
