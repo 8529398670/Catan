@@ -8,7 +8,10 @@
 //
 //   left, right   asides beside the board (an offcanvas below lg)
 //   bottom        a strip under the board
-//   board         floating over the board, each piece in its usual spot
+//   board_*       floating over the board, in one of its slots: top_left,
+//                 top_center, top_right, left (the dock's main column),
+//                 left_2 (the column beside it), left_foot (under both),
+//                 right and bottom (see slotHosts)
 //   bar_left, bar_center, bar_right
 //                 the navbar's #play-tools, at its left, center or right
 //   hidden        out of the way (options never goes here, so the way back to
@@ -16,15 +19,17 @@
 //
 // In a side or bottom zone the pieces flow in a row above the panels, which
 // show as tabs or as a stack. Panels never go in the navbar or over the board.
+// Each piece has a usual board slot (its slot below), where it goes in the
+// presets and where a bulky piece in the navbar floats on a narrow screen.
 //
 // The layout is one JSON object, kept in the account (POST /api/account/layout,
 // read back in /api/me as game_layout) and cached in localStorage:
 //
-//   { "v": 2, "preset": "classic", "custom": false,
+//   { "v": 3, "preset": "classic", "custom": false,
 //     "zones": { "left":       { "mode": "tabs", "width": 288, "panels": [] },
 //                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
 //                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
-//                "board":      { "panels": [ "status" , "dice" , "trade" , "actions" , "roll" , ... ] },
+//                "board_top_left": { "panels": [ "status" ] }, ...one per board slot...
 //                "bar_left":   { "panels": [] },
 //                "bar_center": { "panels": [] },
 //                "bar_right":  { "panels": [] },
@@ -41,7 +46,9 @@
 // LayoutPage opens both. normalize() cleans anything it is given.
 //
 // Every change the person makes goes through change(), which records it with
-// Undo, so Ctrl+Z puts a moved panel back. The elements are moved, never rebuilt, so table.js and play.js
+// Undo, so Ctrl+Z puts a moved panel back. save() caches each change at once
+// (marked pending until the server has it, so a reload before then keeps it),
+// and other tabs pick the change up from that cache. The elements are moved, never rebuilt, so table.js and play.js
 // keep finding them by id.
 //
 // The Table layout screen (js/layout_page.js) edits this same layout away
@@ -62,35 +69,52 @@ const Layout = {
   cacheKey: "play-layout",
   oldKeys: [ "play-side-hidden" , "play-autohide" , "play-toolbar" ],
   saveDelay: 500,
+  retryDelay: 10000,
   step: 16,
   savedMax: 20,
   nameMax: 60,
   pendingSize: null,
 
-  zoneNames: [ "left" , "right" , "bottom" , "board" , "bar_left" , "bar_center" , "bar_right" , "hidden" ],
+  zoneNames: [ "left" , "right" , "bottom" ,
+               "board_top_left" , "board_top_center" , "board_top_right" ,
+               "board_left" , "board_left_2" , "board_left_foot" , "board_right" , "board_bottom" ,
+               "bar_left" , "bar_center" , "bar_right" , "hidden" ],
   barZones: [ "bar_left" , "bar_center" , "bar_right" ],
+  // The board's slots and the element over the board each one fills.
+  slotHosts: {
+    board_top_left: "table-top-start",
+    board_top_center: "table-top-center",
+    board_top_right: "table-top-end",
+    board_left: "table-dock-main",
+    board_left_2: "table-dock-side",
+    board_left_foot: "table-dock-foot",
+    board_right: "table-right",
+    board_bottom: "table-bottom",
+  },
+  topSlots: [ "board_top_left" , "board_top_center" , "board_top_right" ],
+  dockSlots: [ "board_left" , "board_left_2" , "board_left_foot" ],
   sized: { left: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            right: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            bottom: { key: "height" , min: 120 , max: 480 , fallback: 220 } },
   panelNames: [ "players" , "chat" , "log" , "options" ,
                 "status" , "dice" , "trade" , "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
-  // host: where a piece sits over the board. bulky: too big for the navbar on
-  // a narrow screen, so it floats over the board there.
+  // slot: the piece's usual place over the board. bulky: too big for the
+  // navbar on a narrow screen, so it floats in its slot there.
   panels: {
     players: { icon: "bi-people" , node: "panel-players" },
     chat: { icon: "bi-chat-dots" , node: "panel-chat" , dot: true },
     log: { icon: "bi-journal-text" , node: "panel-log" },
     options: { icon: "bi-sliders" , node: "panel-options" , keep: true },
-    status: { icon: "bi-info-circle" , node: "table-status" , piece: true , host: "table-top-start" },
-    dice: { icon: "bi-dice-5" , node: "table-dice" , piece: true , host: "table-top-end" },
-    trade: { icon: "bi-card-text" , node: "table-trade" , piece: true , host: "board-stage" , bulky: true },
-    actions: { icon: "bi-exclamation-triangle" , node: "table-actions" , piece: true , host: "table-dock-main" },
-    roll: { icon: "bi-dice-3" , node: "table-roll" , piece: true , host: "table-dock-main" },
-    end_turn: { icon: "bi-skip-end" , node: "table-end" , piece: true , host: "table-dock-main" },
-    hand: { icon: "bi-hand-index" , node: "table-hand" , piece: true , host: "table-dock-main" , bulky: true },
-    builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , host: "table-dock-side" , bulky: true },
-    trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , host: "table-dock-side" },
-    cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , host: "table-dock-foot" , bulky: true },
+    status: { icon: "bi-info-circle" , node: "table-status" , piece: true , slot: "board_top_left" },
+    dice: { icon: "bi-dice-5" , node: "table-dice" , piece: true , slot: "board_top_right" },
+    trade: { icon: "bi-card-text" , node: "table-trade" , piece: true , slot: "board_right" , bulky: true },
+    actions: { icon: "bi-exclamation-triangle" , node: "table-actions" , piece: true , slot: "board_left" },
+    roll: { icon: "bi-dice-3" , node: "table-roll" , piece: true , slot: "board_left" },
+    end_turn: { icon: "bi-skip-end" , node: "table-end" , piece: true , slot: "board_left" },
+    hand: { icon: "bi-hand-index" , node: "table-hand" , piece: true , slot: "board_left" , bulky: true },
+    builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , slot: "board_left_2" , bulky: true },
+    trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , slot: "board_left_2" },
+    cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , slot: "board_left_foot" , bulky: true },
   },
   // The pieces that make the old "dock" (everything but status, dice, trade).
   dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
@@ -103,30 +127,33 @@ const Layout = {
       left: side( [] ),
       right: side( [ "players" , "chat" , "log" , "options" ] ),
       bottom: { mode: "tabs" , height: 220 , panels: [] },
-      board: { panels: [ "status" , "dice" , "trade" ].concat( this.dockPieces ) },
       bar_left: { panels: [] },
       bar_center: { panels: [] },
       bar_right: { panels: [] },
       hidden: { panels: [] },
     };
+    Object.keys( this.slotHosts ).forEach( ( slot ) => { zones[ slot ] = { panels: [] }; } );
+    const onBoard = ( keys ) => keys.forEach( ( key ) => zones[ this.panels[ key ].slot ].panels.push( key ) );
     let autohide = false;
     if ( name === "compact" ) {
       zones.bottom.panels = [ "hand" , "cards" , "builds" , "trade_button" , "actions" , "roll" , "end_turn" ];
       zones.bottom.height = 140;
-      zones.board.panels = [ "status" , "dice" , "trade" ];
+      onBoard( [ "status" , "dice" , "trade" ] );
     } else if ( name === "board_focus" ) {
       autohide = true;
-      zones.board.panels = [ "trade" ];
+      onBoard( [ "trade" ] );
       zones.bar_left.panels = [ "status" , "dice" ];
       zones.bar_center.panels = [ "actions" , "roll" , "end_turn" ];
       zones.bar_right.panels = [ "hand" , "cards" , "builds" , "trade_button" ];
     } else if ( name === "two_sided" ) {
       zones.left = side( [ "players" , "log" ] , "stack" );
       zones.right = side( [ "chat" , "options" ] );
+      onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
     } else {
       name = "classic";
+      onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
     }
-    return { v: 2 , preset: name , custom: false , zones: zones , autohide: autohide , side_hidden: false };
+    return { v: 3 , preset: name , custom: false , zones: zones , autohide: autohide , side_hidden: false };
   },
 
   isPiece( key ) {
@@ -135,6 +162,10 @@ const Layout = {
 
   isBar( zone ) {
     return this.barZones.includes( zone );
+  },
+
+  isBoard( zone ) {
+    return Boolean( this.slotHosts[ zone ] );
   },
 
   // Pieces go anywhere; panels only beside or under the board (and options
@@ -176,7 +207,7 @@ const Layout = {
   // A layout's own part, without the saved list or the person's switches:
   // what a named save and a share link hold.
   core( layout ) {
-    return { v: 2 , preset: layout.preset , custom: layout.custom , zones: layout.zones , autohide: layout.autohide };
+    return { v: 3 , preset: layout.preset , custom: layout.custom , zones: layout.zones , autohide: layout.autohide };
   },
 
   cleanName( name ) {
@@ -216,7 +247,7 @@ const Layout = {
       zones[ zone ].panels.push( key );
     } );
     return {
-      v: 2,
+      v: 3,
       preset: name,
       custom: source.custom === true,
       zones: zones,
@@ -234,6 +265,22 @@ const Layout = {
       bottom: Dom.get( "play-bottom" ),
     };
     this.stage = Dom.get( "board-stage" );
+    this.slots = {};
+    Object.keys( this.slotHosts ).forEach( ( slot ) => {
+      const host = Dom.get( this.slotHosts[ slot ] );
+      host.setAttribute( "data-zone" , slot );
+      host.classList.add( "play-slot" );
+      this.slots[ slot ] = host;
+    } );
+    // On a phone the dock is a bar along the bottom, and the bottom slot
+    // sits just above it; the right side starts under the top row.
+    const dock = Dom.get( "table-dock" );
+    const top = Dom.get( "table-top" );
+    new ResizeObserver( () => {
+      this.stage.style.setProperty( "--dock-height" , dock.offsetHeight + "px" );
+      this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" );
+    } ).observe( dock );
+    new ResizeObserver( () => this.stage.style.setProperty( "--top-height" , top.offsetHeight + "px" ) ).observe( top );
     this.bars = {
       bar_left: Dom.get( "play-tools-left" ),
       bar_center: Dom.get( "play-tools-center" ),
@@ -249,11 +296,16 @@ const Layout = {
     this.dots.chat = Dom.el( "span" , { class: "chat-dot ms-1" , attrs: { id: "play-chat-dot" } } );
     this.dots.chat.hidden = true;
 
+    // A change this device made that the server never confirmed (the page
+    // closed or reloaded first) is newer than what the server has.
     let raw = me.game_layout;
     let upload = false;
-    if ( !raw ) {
-      raw = this.cached();
-      if ( !raw ) raw = this.migrate();
+    const cached = this.cachedEntry();
+    if ( cached && ( cached.pending || !raw ) ) {
+      raw = cached.layout;
+      upload = true;
+    } else if ( !raw ) {
+      raw = this.migrate();
       upload = Boolean( raw );
     }
     this.dropOldKeys();
@@ -264,18 +316,41 @@ const Layout = {
     if ( upload ) this.save();
   },
 
-  cached() {
+  // The cached layout, { layout , pending }, when it is this account's.
+  cachedEntry() {
     try {
-      const saved = JSON.parse( window.localStorage.getItem( this.cacheKey ) );
-      if ( saved && saved.u === this.me.id && saved.layout ) return saved.layout;
-    } catch ( error ) { /* storage blocked or not JSON: no cache */ }
+      return this.readCache( window.localStorage.getItem( this.cacheKey ) );
+    } catch ( error ) { /* storage blocked: no cache */ }
     return null;
   },
 
-  cache() {
+  readCache( text ) {
     try {
-      window.localStorage.setItem( this.cacheKey , JSON.stringify( { u: this.me.id , layout: this.state } ) );
+      const saved = JSON.parse( text );
+      if ( saved && saved.u === this.me.id && saved.layout ) return { layout: saved.layout , pending: saved.pending === true };
+    } catch ( error ) { /* not JSON: no cache */ }
+    return null;
+  },
+
+  // pending: not on the server yet.
+  cache( pending ) {
+    try {
+      window.localStorage.setItem( this.cacheKey , JSON.stringify( { u: this.me.id , layout: this.state , pending: pending } ) );
     } catch ( error ) { /* storage blocked: it just is not cached */ }
+  },
+
+  // Another tab changed the layout: follow it here, so this tab's older copy
+  // never goes back to the server over it. That tab saves it.
+  fromOtherTab( event ) {
+    if ( event.key !== this.cacheKey || event.newValue === null ) return;
+    const entry = this.readCache( event.newValue );
+    if ( !entry ) return;
+    const next = this.normalize( entry.layout );
+    if ( JSON.stringify( next ) === JSON.stringify( this.state ) ) return;
+    clearTimeout( this.saveTimer );
+    this.saveTimer = null;
+    this.state = next;
+    this.apply();
   },
 
   // Before layouts there were three remembered switches; they become the
@@ -292,13 +367,13 @@ const Layout = {
     const autohide = on( "play-autohide" );
     const toolbar = on( "play-toolbar" );
     if ( !hidden && !autohide && !toolbar ) return null;
-    const layout = this.preset( "classic" );
+    const layout = this.preset( toolbar ? "board_focus" : "classic" );
     layout.side_hidden = hidden;
     layout.autohide = autohide;
     if ( toolbar ) {
+      layout.preset = "classic";
       layout.custom = true;
-      layout.zones.board.panels = [ "trade" ];
-      layout.zones.bar_left.panels = [ "status" , "dice" ];
+      layout.zones.bar_center.panels = [];
       layout.zones.bar_right.panels = this.dockPieces.slice();
     }
     return layout;
@@ -317,21 +392,21 @@ const Layout = {
   },
 
   // The zone a panel is drawn in now: a bulky piece cannot sit in the navbar
-  // on a narrow screen (it has no room), so it floats over the board there.
+  // on a narrow screen (it has no room), so it floats in its board slot there.
   placeOf( key ) {
     const zone = this.zoneOf( key );
-    if ( this.isBar( zone ) && this.panels[ key ].bulky && !Nav.wide.matches ) return "board";
+    if ( this.isBar( zone ) && this.panels[ key ].bulky && !Nav.wide.matches ) return this.panels[ key ].slot;
     return zone;
   },
 
   // The panels drawn in a zone, in order (bulky pieces sent down from the
-  // navbar on a narrow screen come last on the board).
+  // navbar on a narrow screen come last in their board slot).
   listOf( zone ) {
     const own = this.state.zones[ zone ].panels.filter( ( key ) => this.placeOf( key ) === zone );
-    if ( zone !== "board" ) return own;
+    if ( !this.isBoard( zone ) ) return own;
     const sent = [];
     this.barZones.forEach( ( bar ) => this.state.zones[ bar ].panels.forEach( ( key ) => {
-      if ( this.placeOf( key ) === "board" ) sent.push( key );
+      if ( this.placeOf( key ) === zone ) sent.push( key );
     } ) );
     return own.concat( sent );
   },
@@ -355,7 +430,7 @@ const Layout = {
   // Whether the person can see the panel now (the unread dot, marking chat read).
   isShown( key ) {
     const zone = this.placeOf( key );
-    if ( zone === "board" || this.isBar( zone ) || this.isPiece( key ) ) return true;
+    if ( this.isBoard( zone ) || this.isBar( zone ) || this.isPiece( key ) ) return true;
     if ( zone === "hidden" ) return false;
     if ( this.state.zones[ zone ].mode === "stack" ) return !this.collapsed.has( key );
     return this.active[ zone ] === key;
@@ -465,11 +540,11 @@ const Layout = {
   },
 
   // "Tools in the top bar": the status line and dice at the bar's left, the
-  // moves at its right (or all of them back over the board).
+  // moves at its right (or all of them back to their usual board slots).
   setToolbar( on ) {
     this.change( "undo.layout" , () => {
-      [ "status" , "dice" ].forEach( ( key ) => this.relocate( key , on ? "bar_left" : "board" ) );
-      this.dockPieces.forEach( ( key ) => this.relocate( key , on ? "bar_right" : "board" ) );
+      [ "status" , "dice" ].forEach( ( key ) => this.relocate( key , on ? "bar_left" : this.panels[ key ].slot ) );
+      this.dockPieces.forEach( ( key ) => this.relocate( key , on ? "bar_right" : this.panels[ key ].slot ) );
       this.touch();
     } );
   },
@@ -699,19 +774,28 @@ const Layout = {
   // ---- Saving ----
 
   save() {
-    this.cache();
+    this.saveCount = ( this.saveCount || 0 ) + 1;
+    this.cache( true );
     clearTimeout( this.saveTimer );
     this.saveTimer = setTimeout( () => this.flush() , this.saveDelay );
   },
 
-  async flush() {
+  // leaving: the page is going away, so the request must outlive it.
+  async flush( leaving ) {
     if ( this.saveTimer === null ) return;
     clearTimeout( this.saveTimer );
     this.saveTimer = null;
+    const count = this.saveCount;
     try {
-      await Api.setLayout( this.state );
+      await Api.setLayout( this.state , leaving === true );
+      // Nothing changed while it was on its way: the server has it all.
+      if ( count === this.saveCount ) this.cache( false );
     } catch ( error ) {
+      if ( leaving === true ) return;
       App.showError( I18n.get( "play.layout.save_failed" ) + " " + error.message );
+      // Busy or offline, not refused: try again shortly (it stays pending in
+      // the cache meanwhile, so a reload sends it too).
+      if ( error.status !== 400 && this.saveTimer === null ) this.saveTimer = setTimeout( () => this.flush() , this.retryDelay );
     }
   },
 
@@ -732,8 +816,8 @@ const Layout = {
     root.classList.toggle( "play-side-hidden" , this.state.side_hidden && !this.customizing );
     root.classList.toggle( "play-autohide" , this.state.autohide && !this.customizing && root.classList.contains( "play-mode" ) );
     if ( this.customizing ) root.classList.remove( "play-bars-shown" );
-    root.classList.toggle( "play-toolbar" , [ "status" , "dice" ].every( ( key ) => this.placeOf( key ) !== "board" ) );
-    root.classList.toggle( "play-toolbar-dock" , this.dockPieces.every( ( key ) => this.placeOf( key ) !== "board" ) );
+    root.classList.toggle( "play-toolbar" , !this.topSlots.some( ( slot ) => this.has( slot ) ) );
+    root.classList.toggle( "play-toolbar-dock" , !this.dockSlots.some( ( slot ) => this.has( slot ) ) );
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
     root.classList.toggle( "play-customizing" , this.customizing );
     root.classList.toggle( "play-resizable" , this.state.resizable || this.customizing );
@@ -774,10 +858,9 @@ const Layout = {
   place() {
     this.panelNames.filter( ( key ) => this.isPiece( key ) ).forEach( ( key ) => this.draggable( this.node( key ) , key , this.customizing ) );
     this.listOf( "hidden" ).forEach( ( key ) => this.holder.appendChild( this.node( key ) ) );
-    this.listOf( "board" ).forEach( ( key ) => Dom.get( this.panels[ key ].host ).appendChild( this.node( key ) ) );
-    // Customizing, each navbar zone says which one it is (an empty dashed box
-    // tells nothing), and the board gets a labelled Add in its free corner.
-    this.barZones.forEach( ( zone ) => {
+    // Customizing, each navbar zone and board slot says which one it is (an
+    // empty dashed box tells nothing) and has its own Add.
+    const fill = ( zone , element ) => {
       const nodes = this.listOf( zone ).map( ( key ) => this.node( key ) );
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
@@ -785,17 +868,10 @@ const Layout = {
         add.classList.add( "play-add-compact" );
         nodes.push( add );
       }
-      this.bars[ zone ].replaceChildren( ...nodes );
-    } );
-    const old = this.stage.querySelector( ".play-board-add" );
-    if ( old ) old.remove();
-    if ( this.customizing ) {
-      const holder = Dom.el( "div" , { class: "play-board-add d-flex align-items-center gap-2" , children: [
-        Dom.el( "span" , { class: "small fw-semibold text-uppercase" , text: this.zoneLabel( "board" ) } ) ,
-        this.addButton( "board" ) ,
-      ] } );
-      this.stage.appendChild( holder );
-    }
+      element.replaceChildren( ...nodes );
+    };
+    this.barZones.forEach( ( zone ) => fill( zone , this.bars[ zone ] ) );
+    Object.keys( this.slots ).forEach( ( zone ) => fill( zone , this.slots[ zone ] ) );
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
     const left = this.has( "left" );
     const right = this.has( "right" );
@@ -1082,7 +1158,8 @@ const Layout = {
       if ( this.customizing ) this.setCustomizing( false );
       this.flush();
     } );
-    window.addEventListener( "pagehide" , () => this.flush() );
+    window.addEventListener( "pagehide" , () => this.flush( true ) );
+    window.addEventListener( "storage" , ( event ) => this.fromOtherTab( event ) );
     this.wireDrag();
     Dom.all( ".play-resizer" ).forEach( ( bar ) => this.wireResizer( bar ) );
   },

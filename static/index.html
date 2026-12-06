@@ -371,7 +371,7 @@
                    data-i18n-attr="aria-label:play.layout.resize"></div>
             </aside>
             <div class="play-center">
-              <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label" data-zone="board">
+              <div id="board-stage" class="board-stage" role="region" data-i18n-attr="aria-label:play.board_label">
               <!-- The table (js/table.js): the map (js/board.js) fills the
                    stage; the status line, an open trade and the dock (your
                    moves, builds and hand, down the left side; a bottom row
@@ -394,12 +394,15 @@
                 </div>
               </div>
               <svg id="board-svg" class="board-svg" hidden role="group" data-i18n-attr="aria-label:game.board.label"></svg>
-              <!-- Where the pieces sit when they are over the board (js/layout.js
-                   puts each one in its host). The hosts fold away when empty. -->
+              <!-- The board's slots (js/layout.js slotHosts): where the pieces sit
+                   when they are over the board. Each folds away when empty. -->
               <div id="table-top" class="table-top">
                 <div id="table-top-start" class="table-top-start"></div>
+                <div id="table-top-center" class="table-top-center"></div>
                 <div id="table-top-end" class="table-top-end"></div>
               </div>
+              <div id="table-right" class="table-right"></div>
+              <div id="table-bottom" class="table-bottom"></div>
               <div id="table-dock" class="table-dock">
                 <div id="table-dock-main" class="table-dock-main"></div>
                 <div id="table-dock-side" class="table-dock-side"></div>
@@ -1032,7 +1035,16 @@
                 <div class="lp-body">
                   <div class="lp-zone lp-zone-side" data-lp-zone="left"></div>
                   <div class="lp-center">
-                    <div class="lp-zone lp-zone-board" data-lp-zone="board"></div>
+                    <div class="lp-zone-board">
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_left"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_center"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_top_right"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_2"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_left_foot"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_right"></div>
+                      <div class="lp-zone lp-zone-slot" data-lp-zone="board_bottom"></div>
+                    </div>
                     <div class="lp-zone lp-zone-bottom" data-lp-zone="bottom"></div>
                   </div>
                   <div class="lp-zone lp-zone-side" data-lp-zone="right"></div>

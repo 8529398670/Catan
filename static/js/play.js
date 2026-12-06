@@ -14,8 +14,8 @@
 //   play-side-hidden   the side zones folded away on a wide screen
 //   play-autohide      navbar and side zones slide off screen
 //   play-bars-shown    auto-hidden bars brought back for now
-//   play-toolbar       neither the status line nor the dice over the board
-//   play-toolbar-dock  none of the dock's pieces (moves, hand, builds, cards)
+//   play-toolbar       nothing in the board's top slots
+//   play-toolbar-dock  nothing in the board's left columns (the dock)
 //                      over the board either
 //   play-has-left      the left zone has panels
 //   play-customizing   the layout editor is open

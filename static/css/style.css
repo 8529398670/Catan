@@ -1030,6 +1030,33 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-tools-hint { text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
 .play-tools-center .play-tools-hint { margin-inline: auto; }
 .play-customizing .table-piece[draggable="true"] { cursor: grab; outline: 1px dashed var(--app-accent); outline-offset: 2px; border-radius: 0.35rem; }
+/* Customizing, each board slot is a labelled box with its own Add, so every
+   spot over the board can take a piece. */
+.play-customizing .table-dock { overflow: visible; }
+.play-customizing .play-slot {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 7rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--app-chrome) 70%, transparent);
+  outline: 1px dashed var(--app-border);
+  outline-offset: -1px;
+  pointer-events: auto;
+}
+.play-customizing .play-slot > .play-add { margin-inline-start: auto; }
+/* Customizing, the top row's three boxes wrap rather than overlap when the
+   board is narrow. */
+.play-customizing .table-top { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.play-customizing .play-slot .play-tools-hint { white-space: nowrap; }
+/* The slot boxes are taller than the pieces, so the columns start under the
+   top row however tall it is. */
+@media (min-width: 768px) {
+  .play-customizing .board-stage > .table-dock { top: calc(var(--top-height, 2.5rem) + 1rem); max-height: calc(100% - var(--top-height, 2.5rem) - 1.5rem); }
+}
 @media (max-width: 991.98px) {
   .play-resizer[data-edge="left"], .play-resizer[data-edge="right"] { display: none !important; }
 }
@@ -1364,6 +1391,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* The hosts over the board fold away when none of their pieces shows
    (customizing, every piece shows, as a placeholder if it must). */
 :root:not(.play-customizing) .table-top:not(:has(.table-piece:not([hidden]):not(:empty))),
+:root:not(.play-customizing) .table-right:not(:has(.table-piece:not([hidden]):not(:empty))),
+:root:not(.play-customizing) .table-bottom:not(:has(.table-piece:not([hidden]):not(:empty))),
 :root:not(.play-customizing) .table-dock:not(:has(.table-piece:not([hidden]):not(:empty))) { display: none; }
 /* Customizing, a piece with nothing to show right now (the dice before a
    roll, no open trade, ...) is a labelled placeholder, so it can be seen,
@@ -1399,12 +1428,49 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   top: 0.5rem;
   left: 0.5rem;
   right: 0.5rem;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
   pointer-events: none;
 }
+.table-top-center { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; justify-self: center; }
+/* The board's right side and bottom slots (js/layout.js slotHosts). */
+.table-right {
+  position: absolute;
+  /* Under the top row, however tall it is (js/layout.js measures it). */
+  top: calc(var(--top-height, 2.5rem) + 1rem);
+  right: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+  max-width: calc(100% - 1rem);
+  max-height: calc(100% - 4rem);
+  overflow-y: auto;
+  pointer-events: none;
+}
+.table-bottom {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: calc(100% - 1rem);
+  pointer-events: none;
+}
+.board-stage .table-right > *, .board-stage .table-bottom > * { pointer-events: auto; }
+/* On a phone the dock is a bar along the bottom: the bottom slot sits above it. */
+@media (max-width: 767.98px) {
+  .table-bottom { bottom: calc(var(--dock-height, 0px) + 1rem); }
+}
+.play-replay .board-stage > .table-bottom { display: none; }
 .table-status {
   display: flex;
   align-items: center;
@@ -1418,7 +1484,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-weight: 600;
   min-width: 0;
 }
-.table-top-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.table-top-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; justify-self: start; }
 .board-stage .table-top > * > * { pointer-events: auto; }
 /* In the navbar (#play-tools) the pieces are a little smaller. */
 .play-tools .table-status { padding: 0.25rem 0.75rem; box-shadow: none; font-size: 0.9rem; line-height: 1.2; }
@@ -1439,14 +1505,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-size: 1.15rem;
 }
 .die.die-seven { border-color: var(--board-red); color: var(--board-red); }
-.play-toolbar .table-trade { top: 0.5rem; }
-.table-trade {
-  position: absolute;
-  top: 3.5rem;
-  right: 0.5rem;
-  width: min(22rem, calc(100% - 1rem));
-  z-index: 2;
-}
+.board-stage .table-trade { width: min(22rem, calc(100vw - 2rem)); max-width: 100%; }
 .trade-terms { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.5rem; align-items: center; }
 .trade-counter { display: inline-flex; align-items: center; gap: 0.25rem; }
 .res-chips { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -1553,12 +1612,12 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .table-dock-side { grid-area: side; align-items: flex-start; }
   .table-dock-foot { grid-area: foot; align-items: flex-start; }
   .board-stage > .table-dock .table-piece { pointer-events: auto; margin: 0; }
-  .board-stage .table-actions, .board-stage .table-roll, .board-stage .table-end { flex-direction: column; align-items: stretch; }
-  .board-stage .table-builds, .board-stage .table-offer { flex-direction: column; }
+  :is(.table-dock, .table-right) .table-actions, :is(.table-dock, .table-right) .table-roll, :is(.table-dock, .table-right) .table-end { flex-direction: column; align-items: stretch; }
+  :is(.table-dock, .table-right) .table-builds, :is(.table-dock, .table-right) .table-offer { flex-direction: column; }
   .board-stage .table-builds .btn-label, .board-stage .table-offer .btn-label { display: none; }
   .board-stage .table-builds .btn, .board-stage .table-offer .btn { font-size: 1.05rem; padding: 0.3rem 0.55rem; }
-  .board-stage .table-hand { flex-direction: column; gap: 0.25rem; }
-  .board-stage .table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
+  :is(.table-dock, .table-right) .table-hand { flex-direction: column; gap: 0.25rem; }
+  :is(.table-dock, .table-right) .table-cards { flex-direction: column; align-items: flex-start; max-width: 12rem; }
   .board-stage .hand-card {
     flex-direction: row;
     justify-content: space-between;
@@ -1576,7 +1635,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 
 /* Replay (js/replay.js): the banner across the top of the map and the bar over
    its bottom. The move controls are folded away while it shows. */
-.table-top-end { display: flex; align-items: center; gap: 0.5rem; }
+.table-top-end { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 0; justify-self: end; }
 .replay-banner[hidden], .replay-bar[hidden] { display: none; }
 .replay-banner {
   position: absolute;
@@ -1656,7 +1715,26 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-zone { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--bs-body-bg); transition: background-color 0.15s, border-color 0.15s, opacity 0.15s; }
 .lp-zone-bar { flex: 1 1 0; min-width: 0; }
 .lp-zone-side { flex: 0 0 auto; width: max( 12rem , calc( var( --lp-size , 288px ) * 0.6 ) ); }
-.lp-zone-board { flex: 1 1 auto; background: color-mix( in srgb , var( --app-accent ) 6% , var( --bs-body-bg ) ); }
+.lp-zone-board {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat( 3 , minmax( 0 , 1fr ) );
+  grid-template-areas: "tl tc tr" "l1 l2 r" "lf b r";
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var( --app-border );
+  border-radius: 0.5rem;
+  background: color-mix( in srgb , var( --app-accent ) 6% , var( --bs-body-bg ) );
+}
+.lp-zone-slot { min-width: 0; padding: 0.35rem; }
+.lp-zone-slot[data-lp-zone="board_top_left"] { grid-area: tl; }
+.lp-zone-slot[data-lp-zone="board_top_center"] { grid-area: tc; }
+.lp-zone-slot[data-lp-zone="board_top_right"] { grid-area: tr; }
+.lp-zone-slot[data-lp-zone="board_left"] { grid-area: l1; }
+.lp-zone-slot[data-lp-zone="board_left_2"] { grid-area: l2; }
+.lp-zone-slot[data-lp-zone="board_left_foot"] { grid-area: lf; }
+.lp-zone-slot[data-lp-zone="board_right"] { grid-area: r; }
+.lp-zone-slot[data-lp-zone="board_bottom"] { grid-area: b; }
 .lp-zone-bottom { flex: 0 0 auto; min-height: calc( var( --lp-size , 220px ) * 0.45 ); }
 .lp-zone-hidden { border-style: dashed; }
 .lp-zone-empty { border-style: dashed; }
@@ -1669,7 +1747,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-size-row span { white-space: nowrap; }
 .lp-dragging .lp-drop-no { opacity: 0.4; }
 .lp-drop-over { border-color: var( --app-accent ); border-style: solid; background: color-mix( in srgb , var( --app-accent ) 15% , var( --bs-body-bg ) ); }
-.lp-list .play-move { width: auto; min-width: 9rem; }
+.lp-list .play-move { width: auto; min-width: 13rem; }
 .lp-previewing .lp-hide-previewing { display: none; }
 .lp-previewing .lp-sketch { outline: 2px dashed var( --app-accent ); outline-offset: 0.35rem; border-radius: 0.5rem; }
 .lp-saved-current { background: color-mix( in srgb , var( --app-accent ) 8% , var( --bs-body-bg ) ); }
@@ -1677,17 +1755,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-zone-mode { width: auto; max-width: 100%; }
 #table-layout-panel.view-wide { max-width: 96rem; }
 .play-add-menu .dropdown-header { font-size: 0.75rem; text-transform: uppercase; }
-/* The board's own Add, in its bottom-right corner (the status line and dice
-   sit along the top, the dock down the left). */
-.play-board-add { position: absolute; bottom: 0.75rem; right: 0.75rem; z-index: 5; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border-radius: 999px; background: var( --app-chrome ); color: var( --bs-body-color ); box-shadow: 0 2px 8px rgba( 0 , 0 , 0 , 0.3 ); }
-.play-board-add .play-add-toggle { border-radius: 999px; }
-.play-board-add .play-add-toggle:disabled { opacity: 0.55; }
-/* On a phone the dock is a bar along the bottom: the board's Add goes to the
-   middle of its right edge instead, as just its button. */
-@media (max-width: 991.98px) {
-  .play-board-add { bottom: auto; top: 50%; right: 0.5rem; transform: translateY( -50% ); padding: 0.2rem; }
-  .play-board-add > span { display: none; }
-}
 /* The Add menu stays inside a narrow screen, its notes wrapping. */
 .play-add-menu { max-width: calc( 100vw - 1rem ); }
 .play-add-menu .dropdown-item { white-space: normal; }
@@ -1701,5 +1768,5 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .lp-bar, .lp-body { flex-direction: column; }
   .lp-zone-side { width: auto; }
   .lp-body { min-height: 0; }
-  .lp-zone-board { min-height: 8rem; }
+  .lp-zone-board { grid-template-columns: minmax( 0 , 1fr ); grid-template-areas: "tl" "tc" "tr" "l1" "l2" "lf" "r" "b"; }
 }

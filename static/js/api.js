@@ -15,6 +15,8 @@ const Api = {
         credentials: "same-origin",
         headers: settings.headers || { "Content-Type": "application/json" },
         body: settings.raw || ( settings.body ? JSON.stringify( settings.body ) : undefined ),
+        // Lets a save sent as the page closes still reach the server.
+        keepalive: settings.keepalive === true,
       } );
     } catch ( networkError ) {
       // Never reached the server, so only the browser can log it. Its own
@@ -67,10 +69,11 @@ const Api = {
 
   // Any state-changing call carries the per-session CSRF token in the body.
   // Wrapping it here means a new endpoint cannot forget it.
-  async post( path , body ) {
+  async post( path , body , keepalive ) {
     return this.request( path , {
       method: "POST",
       body: Object.assign( {} , body || {} , { csrf_token: this.csrfToken } ),
+      keepalive: keepalive === true,
     } );
   },
 
@@ -129,7 +132,8 @@ const Api = {
   setThemes( themes , id , builtins ) { return this.post( "/api/account/themes" , { themes: themes , theme_id: id , builtins: builtins || 0 } ); },
   setTheme( id )               { return this.post( "/api/account/theme" , { theme_id: id } ); },
   // Where the table screen's panels sit; null puts the default back. See layout.js.
-  setLayout( layout )          { return this.post( "/api/account/layout" , { layout: layout } ); },
+  // keepalive: sent as the page closes.
+  setLayout( layout , keepalive ) { return this.post( "/api/account/layout" , { layout: layout } , keepalive ); },
   // The themes everyone without their own list sees; null is the built-in ones.
   themeDefaults()              { return this.request( "/api/admin/theme-defaults" ); },
   setThemeDefaults( themes , builtins ) { return this.post( "/api/admin/theme-defaults" , { themes: themes , builtins: builtins || 0 } ); },
