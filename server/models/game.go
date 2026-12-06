@@ -37,8 +37,7 @@ var (
 	ErrNotHost       = errors.New( "only the host can start the game" )
 	ErrTooFewPlayers = errors.New( "a game needs at least 2 players" )
 	ErrNotPlaying    = errors.New( "this game is not being played" )
-	ErrNotFinished   = errors.New( "only a finished game can be deleted" )
-	ErrNotHostEnd    = errors.New( "only the host can end or delete the game" )
+	ErrNotHostEnd    = errors.New( "only the host can end, rename or delete the game" )
 	ErrNotHostBots   = errors.New( "only the host can add or remove bots" )
 	ErrNoSuchBot     = errors.New( "there is no such bot at this table" )
 	ErrNoSuchSeat    = errors.New( "there is no such seat at this table" )
@@ -425,18 +424,38 @@ func EndGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game ,
 	return
 }
 
-// DeleteGame is the host removing a finished game, and its chat.
-func DeleteGame( store *db.Store , game_id string , user_id uint64 ) ( err error ) {
+// DeleteGame is the host, or an admin, removing a game in any status, with
+// its history and its chat.
+func DeleteGame( store *db.Store , game_id string , user_id uint64 , admin bool ) ( err error ) {
 	game , err := GetGame( store , game_id )
 	if err != nil { return }
-	switch {
-	case game.HostID != user_id:
+	if !admin && game.HostID != user_id {
 		err = ErrNotHostEnd
 		return
-	case game.Status != GameFinished:
-		err = ErrNotFinished
+	}
+	err = removeGame( store , game_id )
+	return
+}
+
+// RenameGame is the host, or an admin, giving a table a new name.
+func RenameGame( store *db.Store , game_id string , user_id uint64 , admin bool , name string ) ( game *Game , err error ) {
+	if ValidGameName( name ) == false {
+		err = ErrBadGameName
 		return
 	}
+	game , err = UpdateGame( store , game_id , func( found *Game ) ( rename_err error ) {
+		if !admin && found.HostID != user_id {
+			rename_err = ErrNotHostEnd
+			return
+		}
+		found.Name = strings.TrimSpace( name )
+		return
+	} )
+	return
+}
+
+// removeGame drops a game, its history and its chat.
+func removeGame( store *db.Store , game_id string ) ( err error ) {
 	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
 	if err = deleteHistory( store , game_id ); err != nil { return }
 	err = DeleteChannel( store , GameChannel( game_id ) )
@@ -464,9 +483,7 @@ func AdminEndGame( store *db.Store , game_id string ) ( game *Game , err error )
 // history and its chat.
 func AdminDeleteGame( store *db.Store , game_id string ) ( err error ) {
 	if _ , err = GetGame( store , game_id ); err != nil { return }
-	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
-	if err = deleteHistory( store , game_id ); err != nil { return }
-	err = DeleteChannel( store , GameChannel( game_id ) )
+	err = removeGame( store , game_id )
 	return
 }
 

@@ -59,7 +59,7 @@ func gameRefusal( err error ) ( result error ) {
 		result = refuse( fiber.StatusBadRequest , err.Error() )
 	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ) , errors.Is( err , models.ErrNotHostBots ):
 		result = refuse( fiber.StatusForbidden , err.Error() )
-	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrNotFinished ) , errors.Is( err , models.ErrSeatIsBot ) ,
+	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrSeatIsBot ) ,
 		errors.Is( err , models.ErrSeatIsHuman ) , errors.Is( err , models.ErrNoHuman ) , engine.IsRule( err ):
 		result = refuse( fiber.StatusConflict , err.Error() )
 	default:
@@ -259,19 +259,46 @@ type deleteGameReply struct {
 }
 
 // @route("POST /api/games/{game_id}/delete", summary="Delete a game",
-//     tag="Games", errors=(403, 404, 409),
-//     description="The host removes a finished game, and its chat, for everyone.",
+//     tag="Games", errors=(403, 404),
+//     description="The host, or an admin, removes a game and its chat for everyone, in any status.",
 //     mcp="delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
-	user := security.UserFrom( c )
-	if err = models.DeleteGame( handlers.Store , in.GameID , user.ID ); err != nil {
+	actor := security.ActorFrom( c )
+	if err = models.DeleteGame( handlers.Store , in.GameID , actor.User.ID , actor.IsAdmin() ); err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game deleted" , fiber.Map{ "game_id": in.GameID } )
 	handlers.gameChanged( in.GameID )
 	reply = &deleteGameReply{ Ok: true }
+	return
+}
+
+type renameGameRequest struct {
+	gameIDPath
+	Name string `json:"name" jsonschema:"minLength=1,maxLength=80" jsonschema_description:"The table's new name, 1-80 characters." error:"name must be 1-80 characters"`
+}
+
+// @route("POST /api/games/{game_id}/rename", summary="Rename a game",
+//     tag="Games", errors=(400, 403, 404),
+//     description="The host, or an admin, gives a table a new name.",
+//     mcp="rename_game",
+// )
+func ( handlers *Handlers ) renameGame( c fiber.Ctx , in *renameGameRequest ) ( reply *gameReply , err error ) {
+	actor := security.ActorFrom( c )
+	game , err := models.RenameGame( handlers.Store , in.GameID , actor.User.ID , actor.IsAdmin() , in.Name )
+	if errors.Is( err , models.ErrBadGameName ) {
+		err = refuse( fiber.StatusBadRequest , err.Error() )
+		return
+	}
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	handlers.audit( c , logs.KindAdmin , "game renamed" , fiber.Map{ "game_id": game.ID , "name": game.Name } )
+	handlers.gameChanged( game.ID )
+	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }
 

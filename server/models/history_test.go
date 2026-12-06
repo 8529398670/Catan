@@ -63,6 +63,6 @@ func TestHistoryRecordsEveryVersion( t *testing.T ) {
 
 	// Deleting the game removes its history.
 	EndGame( store , game.ID , 1 )
-	if err = DeleteGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	if err = DeleteGame( store , game.ID , 1 , false ); err != nil { t.Fatal( err ) }
 	if steps , _ = GameHistory( store , game.ID ); len( steps ) != 0 { t.Errorf( "%d versions left after delete" , len( steps ) ) }
 }

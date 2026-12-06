@@ -2335,7 +2335,7 @@
         "readOnlyHint": false,
         "title": "Delete a game"
       },
-      "description": "The host removes a finished game, and its chat, for everyone.",
+      "description": "The host, or an admin, removes a game and its chat for everyone, in any status.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3424,6 +3424,39 @@
       "name": "rename_account",
       "route": "POST /api/account/rename",
       "title": "Rename your account"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Rename a game"
+      },
+      "description": "The host, or an admin, gives a table a new name.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The table's new name, 1-80 characters.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "rename_game",
+      "route": "POST /api/games/{game_id}/rename",
+      "title": "Rename a game"
     },
     {
       "adminOnly": false,

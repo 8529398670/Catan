@@ -93,6 +93,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`my_storage`](#my_storage) | [`GET /api/account/storage`](api.md#get-apiaccountstorage) | any key | Your storage |
 | [`remove_bot`](#remove_bot) | [`POST /api/games/{game_id}/bots/remove`](api.md#post-apigamesgame_idbotsremove) | any key | Remove a bot |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
+| [`rename_game`](#rename_game) | [`POST /api/games/{game_id}/rename`](api.md#post-apigamesgame_idrename) | any key | Rename a game |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
@@ -1015,7 +1016,7 @@ A link that signs your own account in on a browser or another device. An API key
 
 ## delete_game
 
-The host removes a finished game, and its chat, for everyone.
+The host, or an admin, removes a game and its chat for everyone, in any status.
 
 |  |  |
 |---|---|
@@ -1561,6 +1562,23 @@ Change your own display name (1-80 characters). expect, when given, is the name 
 |---|---|---|---|---|
 | `display_name` | string | yes | 1 to 80 characters |  |
 | `expect` | string or null | no |  |  |
+
+## rename_game
+
+The host, or an admin, gives a table a new name.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/rename`](api.md#post-apigamesgame_idrename) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `name` | string | yes | 1 to 80 characters | The table's new name, 1-80 characters. |
 
 ## revoke_my_other_sessions
 

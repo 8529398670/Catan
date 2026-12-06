@@ -69,14 +69,24 @@ func TestEndGame( t *testing.T ) {
 func TestDeleteGame( t *testing.T ) {
 	store := testStore( t )
 	game := startedGame( t , store )
-	if err := DeleteGame( store , game.ID , 1 ); !errors.Is( err , ErrNotFinished ) { t.Errorf( "playing game: %v" , err ) }
-	if err := DeleteGame( store , game.ID , 2 ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, playing: %v" , err ) }
+	if err := DeleteGame( store , game.ID , 2 , false ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, playing: %v" , err ) }
 	if _ , err := EndGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
-	if err := DeleteGame( store , game.ID , 2 ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, finished: %v" , err ) }
+	if err := DeleteGame( store , game.ID , 2 , false ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host, finished: %v" , err ) }
 	if _ , err := GetGame( store , game.ID ); err != nil { t.Fatalf( "refused delete removed the game: %v" , err ) }
 	PostMessage( store , mustChannel( t , GameChannel( game.ID ) ) , 1 , "Alice" , "gg" )
-	if err := DeleteGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	if err := DeleteGame( store , game.ID , 1 , false ); err != nil { t.Fatal( err ) }
 	if _ , err := GetGame( store , game.ID ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "after delete: %v" , err ) }
 	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 0 { t.Error( "chat outlived the game" ) }
-	if err := DeleteGame( store , game.ID , 1 ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "deleting a missing game: %v" , err ) }
+	if err := DeleteGame( store , game.ID , 1 , false ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "deleting a missing game: %v" , err ) }
+}
+
+func TestDeleteAndRenameAnyStatus( t *testing.T ) {
+	store := testStore( t )
+	game := startedGame( t , store )
+	if _ , err := RenameGame( store , game.ID , 2 , false , "Mine" ); !errors.Is( err , ErrNotHostEnd ) { t.Errorf( "non host rename: %v" , err ) }
+	if _ , err := RenameGame( store , game.ID , 1 , false , " " ); !errors.Is( err , ErrBadGameName ) { t.Errorf( "blank rename: %v" , err ) }
+	renamed , err := RenameGame( store , game.ID , 2 , true , " Later " )
+	if err != nil || renamed.Name != "Later" { t.Fatalf( "admin rename: %v %v" , renamed , err ) }
+	if err := DeleteGame( store , game.ID , 2 , true ); err != nil { t.Errorf( "admin delete while playing: %v" , err ) }
+	if _ , err := GetGame( store , game.ID ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "after delete: %v" , err ) }
 }

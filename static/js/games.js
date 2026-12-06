@@ -53,9 +53,17 @@ const Games = {
     return parts.join( I18n.get( "games.summary_separator" ) );
   },
 
-  // The host removes a finished game for everyone, after asking.
+  // The host, or an admin, may rename or delete a table, in any status.
+  canManage( game ) {
+    if ( document.documentElement.hasAttribute( "data-view-only" ) ) return false;
+    return game.host_id === this.me.id || this.me.role === "admin";
+  },
+
+  // The host or an admin removes a game for everyone, after asking. A table
+  // still open or in play gets the stronger question.
   async remove( game ) {
-    if ( !( await Dom.confirm( I18n.get( "games.delete_confirm" ).replace( "{name}" , () => game.name ) ) ) ) return false;
+    const question = game.status === "finished" ? "games.delete_confirm" : "games.delete_confirm_active";
+    if ( !( await Dom.confirm( I18n.get( question ).replace( "{name}" , () => game.name ) ) ) ) return false;
     try {
       await Api.deleteGame( game.id );
     } catch ( error ) {
@@ -88,11 +96,35 @@ const Games = {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "games.leave_button" ) , attrs: { type: "button" , "data-write": "" } ,
         on: { click: ( event ) => Dom.busy( event.currentTarget , () => this.leave( game ) ) } } ) );
     }
-    if ( game.status === "finished" && game.host_id === this.me.id ) {
+    if ( this.canManage( game ) ) {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-danger" , text: I18n.get( "games.delete_button" ) , attrs: { type: "button" , "data-write": "" } ,
         on: { click: ( event ) => Dom.busy( event.currentTarget , () => this.remove( game ) ) } } ) );
     }
     return Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } );
+  },
+
+  // The name edits in place for the host or an admin, with undo. It is
+  // someone's own text, and Dom.editable builds with textContent.
+  nameCell( game ) {
+    if ( !this.canManage( game ) ) return Dom.el( "div" , { text: game.name } );
+    return Dom.editable( game.name , {
+      label: I18n.get( "games.rename_label" ),
+      maxLength: 80,
+      save: async ( value ) => {
+        const previous = game.name;
+        const reply = await Api.renameGame( game.id , value );
+        const renamed = reply.game.name;
+        if ( renamed === previous ) return previous;
+        game.name = renamed;
+        Undo.record( {
+          label: I18n.get( "undo.game_rename" ),
+          toast: true,
+          undo: async () => { await Api.renameGame( game.id , previous ); await this.refresh(); },
+          redo: async () => { await Api.renameGame( game.id , renamed ); await this.refresh(); },
+        } );
+        return renamed;
+      },
+    } );
   },
 
   row( game ) {
@@ -100,7 +132,7 @@ const Games = {
       .replace( "{seated}" , String( game.seats.length ) )
       .replace( "{max}" , String( game.max_players ) );
     return Dom.el( "tr" , { attrs: { "data-key": "game-" + game.id } , children: [
-      Dom.el( "td" , { children: [ Dom.el( "div" , { text: game.name } ) , Dom.el( "div" , { class: "small text-body-secondary" , text: this.summary( game ) } ) ] } ),
+      Dom.el( "td" , { children: [ Dom.el( "div" , { children: [ this.nameCell( game ) ] } ) , Dom.el( "div" , { class: "small text-body-secondary" , text: this.summary( game ) } ) ] } ),
       Dom.el( "td" , { children: [ Dom.el( "div" , { class: "d-flex align-items-center gap-2" , children: [
         Dom.el( "span" , { class: "avatar-stack" , children: game.seats.map( ( seat ) => Avatar.of( seat.user_id , seat.name , "sm" ) ) } ),
         Dom.el( "span" , { text: players } ),

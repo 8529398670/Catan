@@ -798,9 +798,9 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.removeBot , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/delete" , apidoc.Op{
 		Summary: "Delete a game",
-		Description: "The host removes a finished game, and its chat, for everyone.",
+		Description: "The host, or an admin, removes a game and its chat for everyone, in any status.",
 		Tag: "Games",
-		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.deleteGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/end" , apidoc.Op{
 		Summary: "End a game",
@@ -832,6 +832,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/rename" , apidoc.Op{
+		Summary: "Rename a game",
+		Description: "The host, or an admin, gives a table a new name.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.renameGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/start" , apidoc.Op{
 		Summary: "Start a game",
 		Description: "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
@@ -1687,7 +1693,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/delete" , handlers.deleteGame , mcp.Tool{
 		Name: "delete_game",
 		Title: "Delete a game",
-		Description: "The host removes a finished game, and its chat, for everyone.",
+		Description: "The host, or an admin, removes a game and its chat for everyone, in any status.",
 		Destructive: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages/{seq}/delete" , handlers.deleteMessage , mcp.Tool{
@@ -1872,6 +1878,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "rename_account",
 		Title: "Rename your account",
 		Description: "Change your own display name (1-80 characters). expect, when given, is the name you think it has now; if someone changed it meanwhile the rename is refused with the current name, so nothing is overwritten unseen.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/rename" , handlers.renameGame , mcp.Tool{
+		Name: "rename_game",
+		Title: "Rename a game",
+		Description: "The host, or an admin, gives a table a new name.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/sessions/revoke-others" , handlers.revokeMyOtherSessions , mcp.Tool{
 		Name: "revoke_my_other_sessions",
