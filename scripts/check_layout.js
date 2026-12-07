@@ -85,6 +85,19 @@ check( "a bad flow falls back to the slot's own" , () => {
   assert.strictEqual( layout.zones.left.flow , undefined );
 } );
 
+check( "a board slot keeps one or two lanes, and only a slot has them" , () => {
+  const raw = Layout.preset( "classic" );
+  raw.zones.board_left_top.lanes = 2;
+  raw.zones.board_right_top.lanes = 3;
+  raw.zones.board_top_left.lanes = "2";
+  raw.zones.left.lanes = 2;
+  const layout = Layout.normalize( raw );
+  assert.strictEqual( layout.zones.board_left_top.lanes , 2 );
+  assert.strictEqual( layout.zones.board_right_top.lanes , 1 );
+  assert.strictEqual( layout.zones.board_top_left.lanes , 1 );
+  assert.strictEqual( layout.zones.left.lanes , undefined );
+} );
+
 check( "item settings keep only known, non-default values" , () => {
   const raw = Layout.preset( "classic" );
   raw.items = {

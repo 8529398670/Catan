@@ -296,7 +296,7 @@ const LayoutPage = {
       const mode = Layout.modeChooser( zone , state , readOnly );
       if ( mode ) head.appendChild( mode );
     }
-    if ( Layout.isBoard( zone ) ) head.appendChild( Layout.flowButton( zone , state , readOnly ) );
+    if ( Layout.isBoard( zone ) ) head.append( Layout.flowButton( zone , state , readOnly ) , Layout.lanesButton( zone , state , readOnly ) );
     if ( Layout.pullDefaults[ zone ] ) head.appendChild( Layout.pullButton( zone , state , readOnly ) );
     head.appendChild( Layout.addButton( zone , state , readOnly ) );
     const children = [ head ];

@@ -1487,6 +1487,19 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-edge-left > .play-slot[data-zone$="_bottom"], .table-edge-right > .play-slot[data-zone$="_bottom"] { grid-row: 3; }
 .table-edge-left > .play-slot[data-zone$="_middle"], .table-edge-right > .play-slot[data-zone$="_middle"] { grid-row: 2; }
 .play-slot[data-edge][data-flow^="row"]:is([data-zone^="board_left"], [data-zone^="board_right"]) { align-items: center; }
+/* Split in two (js/layout.js lanes): a grid whose pieces take turns between
+   two columns (a column flow) or two rows (a row flow). js/layout.js puts a
+   reverse flow's pieces in backward. The customizing controls span both. */
+.play-slot[data-lanes="2"][data-flow^="column"] { display: grid; grid-template-columns: repeat(2, auto); grid-auto-flow: row; align-content: start; align-items: start; }
+.play-slot[data-lanes="2"][data-flow^="row"] { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; justify-content: start; align-items: center; }
+.play-slot[data-lanes="2"][data-flow="column-reverse"] { align-content: end; align-items: end; }
+.play-slot[data-lanes="2"][data-flow="row-reverse"], .play-slot[data-lanes="2"][data-flow^="row"]:is([data-zone$="_right"], [data-zone^="board_right"]) { justify-content: end; }
+.play-slot[data-lanes="2"][data-flow^="row"][data-zone$="_center"] { justify-content: center; }
+.play-slot[data-lanes="2"]:is([data-zone$="_left"], [data-edge="left"]) { justify-items: start; }
+.play-slot[data-lanes="2"]:is([data-zone$="_right"], [data-edge="right"]) { justify-items: end; }
+.play-slot[data-lanes="2"][data-zone$="_center"] { justify-items: center; }
+.play-slot[data-lanes="2"][data-flow^="column"] > :is(.play-tools-hint, .play-flow-toggle, .play-add-compact) { grid-column: 1 / -1; justify-self: start; }
+.play-slot[data-lanes="2"][data-flow^="row"] > :is(.play-tools-hint, .play-flow-toggle, .play-add-compact) { grid-row: 1 / -1; }
 .play-replay .board-stage .table-edge-bottom { display: none; }
 
 /* A panel over the board (js/layout.js float): a round button, and what it

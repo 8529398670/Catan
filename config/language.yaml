@@ -1217,6 +1217,12 @@ play:
     # {zone} is a board slot's name.
     flow_label: "Direction of {zone}"
     pull_label: "Where {zone} gathers its pieces"
+    lanes_label: "Columns or rows in {zone}"
+    lanes:
+      column_1: "One column"
+      column_2: "Two columns"
+      row_1: "One row"
+      row_2: "Two rows"
     pulls:
       start: "Left"
       center: "Center"
