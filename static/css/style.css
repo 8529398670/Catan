@@ -1443,10 +1443,13 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   display: grid;
   /* Top, middle and bottom spread down the edge; rows never shrink below
      what they hold, so a tall column scrolls instead of its slots running
-     into each other. */
+     into each other. Two columns: the outer one against the edge and the
+     inner one beside it, which takes no room while it is empty (its slots
+     carry their own gap, so an empty column leaves none). */
   grid-template-rows: auto auto auto;
+  grid-template-columns: auto auto;
   align-content: space-between;
-  gap: 0.5rem;
+  gap: 0.5rem 0;
   min-height: 0;
   max-width: 45%;
   overflow-y: auto;
@@ -1484,22 +1487,14 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-slot[data-zone$="_top_right"][data-flow^="column"], .play-slot[data-zone$="_bottom_right"][data-flow^="column"] { justify-self: end; }
 .play-slot[data-zone$="_middle"] { align-self: center; }
 .play-slot[data-zone$="_bottom"][data-edge] { align-self: end; }
+.table-edge-left > .play-slot[data-zone$="_top"], .table-edge-right > .play-slot[data-zone$="_top"] { grid-row: 1; }
 .table-edge-left > .play-slot[data-zone$="_bottom"], .table-edge-right > .play-slot[data-zone$="_bottom"] { grid-row: 3; }
 .table-edge-left > .play-slot[data-zone$="_middle"], .table-edge-right > .play-slot[data-zone$="_middle"] { grid-row: 2; }
+.table-edge-left > .play-slot:not([data-zone*="_inner_"]), .table-edge-right > .play-slot[data-zone*="_inner_"] { grid-column: 1; }
+.table-edge-left > .play-slot[data-zone*="_inner_"], .table-edge-right > .play-slot:not([data-zone*="_inner_"]) { grid-column: 2; }
+.table-edge-left > .play-slot[data-zone*="_inner_"]:not(:empty) { margin-inline-start: 0.5rem; }
+.table-edge-right > .play-slot[data-zone*="_inner_"]:not(:empty) { margin-inline-end: 0.5rem; }
 .play-slot[data-edge][data-flow^="row"]:is([data-zone^="board_left"], [data-zone^="board_right"]) { align-items: center; }
-/* Split in two (js/layout.js lanes): a grid whose pieces take turns between
-   two columns (a column flow) or two rows (a row flow). js/layout.js puts a
-   reverse flow's pieces in backward. The customizing controls span both. */
-.play-slot[data-lanes="2"][data-flow^="column"] { display: grid; grid-template-columns: repeat(2, auto); grid-auto-flow: row; align-content: start; align-items: start; }
-.play-slot[data-lanes="2"][data-flow^="row"] { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; justify-content: start; align-items: center; }
-.play-slot[data-lanes="2"][data-flow="column-reverse"] { align-content: end; align-items: end; }
-.play-slot[data-lanes="2"][data-flow="row-reverse"], .play-slot[data-lanes="2"][data-flow^="row"]:is([data-zone$="_right"], [data-zone^="board_right"]) { justify-content: end; }
-.play-slot[data-lanes="2"][data-flow^="row"][data-zone$="_center"] { justify-content: center; }
-.play-slot[data-lanes="2"]:is([data-zone$="_left"], [data-edge="left"]) { justify-items: start; }
-.play-slot[data-lanes="2"]:is([data-zone$="_right"], [data-edge="right"]) { justify-items: end; }
-.play-slot[data-lanes="2"][data-zone$="_center"] { justify-items: center; }
-.play-slot[data-lanes="2"][data-flow^="column"] > :is(.play-tools-hint, .play-flow-toggle, .play-add-compact) { grid-column: 1 / -1; justify-self: start; }
-.play-slot[data-lanes="2"][data-flow^="row"] > :is(.play-tools-hint, .play-flow-toggle, .play-add-compact) { grid-row: 1 / -1; }
 .play-replay .board-stage .table-edge-bottom { display: none; }
 
 /* A panel over the board (js/layout.js float): a round button, and what it
@@ -1807,8 +1802,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-zone-board {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: repeat( 3 , minmax( 0 , 1fr ) );
-  grid-template-areas: "tl tc tr" "lt . rt" "lm . rm" "lb . rb" "bl bc br";
+  grid-template-columns: repeat( 4 , minmax( 0 , 1fr ) );
+  grid-template-areas: "tl tc tc tr" "lt lit rit rt" "lm lim rim rm" "lb lib rib rb" "bl bc bc br";
   gap: 0.4rem;
   padding: 0.5rem;
   border: 1px solid var( --app-border );
@@ -1822,6 +1817,12 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lp-zone-slot[data-lp-zone="board_left_top"] { grid-area: lt; }
 .lp-zone-slot[data-lp-zone="board_left_middle"] { grid-area: lm; }
 .lp-zone-slot[data-lp-zone="board_left_bottom"] { grid-area: lb; }
+.lp-zone-slot[data-lp-zone="board_left_inner_top"] { grid-area: lit; }
+.lp-zone-slot[data-lp-zone="board_left_inner_middle"] { grid-area: lim; }
+.lp-zone-slot[data-lp-zone="board_left_inner_bottom"] { grid-area: lib; }
+.lp-zone-slot[data-lp-zone="board_right_inner_top"] { grid-area: rit; }
+.lp-zone-slot[data-lp-zone="board_right_inner_middle"] { grid-area: rim; }
+.lp-zone-slot[data-lp-zone="board_right_inner_bottom"] { grid-area: rib; }
 .lp-zone-slot[data-lp-zone="board_right_top"] { grid-area: rt; }
 .lp-zone-slot[data-lp-zone="board_right_middle"] { grid-area: rm; }
 .lp-zone-slot[data-lp-zone="board_right_bottom"] { grid-area: rb; }

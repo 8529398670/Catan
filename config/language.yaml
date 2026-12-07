@@ -1217,12 +1217,6 @@ play:
     # {zone} is a board slot's name.
     flow_label: "Direction of {zone}"
     pull_label: "Where {zone} gathers its pieces"
-    lanes_label: "Columns or rows in {zone}"
-    lanes:
-      column_1: "One column"
-      column_2: "Two columns"
-      row_1: "One row"
-      row_2: "Two rows"
     pulls:
       start: "Left"
       center: "Center"
@@ -1277,6 +1271,12 @@ play:
       board_left_top: "Board, left side, top"
       board_left_middle: "Board, left side, middle"
       board_left_bottom: "Board, left side, bottom"
+      board_left_inner_top: "Board, left side, inner top"
+      board_left_inner_middle: "Board, left side, inner middle"
+      board_left_inner_bottom: "Board, left side, inner bottom"
+      board_right_inner_top: "Board, right side, inner top"
+      board_right_inner_middle: "Board, right side, inner middle"
+      board_right_inner_bottom: "Board, right side, inner bottom"
       board_right_top: "Board, right side, top"
       board_right_middle: "Board, right side, middle"
       board_right_bottom: "Board, right side, bottom"

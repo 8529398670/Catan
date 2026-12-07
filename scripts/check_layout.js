@@ -46,10 +46,15 @@ Layout.presetNames.forEach( ( name ) => {
   } );
 } );
 
-check( "there are twelve board slots, three per edge" , () => {
+check( "there are eighteen board slots: three along the top and bottom, two columns of three down each side" , () => {
   const slots = Layout.zoneNames.filter( ( zone ) => Layout.isBoard( zone ) );
-  assert.strictEqual( slots.length , 12 );
-  Layout.edges.forEach( ( edge ) => assert.strictEqual( Layout.slotsOn( edge ).length , 3 ) );
+  assert.strictEqual( slots.length , 18 );
+  assert.strictEqual( Object.keys( Layout.slots ).length , 18 );
+  [ "top" , "bottom" ].forEach( ( edge ) => assert.strictEqual( Layout.slotsOn( edge ).length , 3 ) );
+  [ "left" , "right" ].forEach( ( edge ) => {
+    assert.strictEqual( Layout.slotsOn( edge ).length , 6 );
+    assert.strictEqual( Layout.slotsOn( edge ).filter( ( slot ) => slot.includes( "_inner_" ) ).length , 3 );
+  } );
 } );
 
 check( "every piece's usual slot is a board slot" , () => {
@@ -83,19 +88,6 @@ check( "a bad flow falls back to the slot's own" , () => {
   assert.strictEqual( layout.zones.board_left_top.flow , "column" );
   assert.strictEqual( layout.zones.board_top_left.flow , "column-reverse" );
   assert.strictEqual( layout.zones.left.flow , undefined );
-} );
-
-check( "a board slot keeps one or two lanes, and only a slot has them" , () => {
-  const raw = Layout.preset( "classic" );
-  raw.zones.board_left_top.lanes = 2;
-  raw.zones.board_right_top.lanes = 3;
-  raw.zones.board_top_left.lanes = "2";
-  raw.zones.left.lanes = 2;
-  const layout = Layout.normalize( raw );
-  assert.strictEqual( layout.zones.board_left_top.lanes , 2 );
-  assert.strictEqual( layout.zones.board_right_top.lanes , 1 );
-  assert.strictEqual( layout.zones.board_top_left.lanes , 1 );
-  assert.strictEqual( layout.zones.left.lanes , undefined );
 } );
 
 check( "item settings keep only known, non-default values" , () => {
@@ -132,6 +124,8 @@ check( "auto align pulls toward the zone's edge, a set one wins" , () => {
   };
   assert.strictEqual( at( "board_right_middle" ) , "end" );
   assert.strictEqual( at( "board_left_top" ) , "start" );
+  assert.strictEqual( at( "board_left_inner_top" ) , "start" );
+  assert.strictEqual( at( "board_right_inner_bottom" ) , "end" );
   assert.strictEqual( at( "board_bottom_center" ) , "center" );
   assert.strictEqual( at( "board_top_right" ) , "end" );
   assert.strictEqual( at( "bar_right" ) , "end" );

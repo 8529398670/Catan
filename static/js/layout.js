@@ -8,15 +8,17 @@
 //
 //   left, right   asides beside the board (an offcanvas below lg)
 //   bottom        a strip under the board
-//   board_*       floating over the board, in one of its twelve slots: three
-//                 along each edge (board_top_left, board_top_center,
-//                 board_top_right, board_left_top, board_left_middle,
-//                 board_left_bottom, board_right_top, ..., board_bottom_right;
-//                 see slots). The slots are cells of one grid (#table-overlay),
+//   board_*       floating over the board, in one of its eighteen slots: three
+//                 along the top and the bottom (board_top_left, board_top_center,
+//                 board_top_right, ..., board_bottom_right), and two columns
+//                 of three down each side: one against the edge
+//                 (board_left_top, board_left_middle, board_left_bottom,
+//                 board_right_top, ...) and one beside it, toward the middle
+//                 (board_left_inner_top, ..., board_right_inner_bottom; see
+//                 slots). An inner column with nothing in it takes no room.
+//                 The slots are cells of one grid (#table-overlay),
 //                 so nothing in one can cover another. Each slot has a flow:
-//                 row, column, row-reverse or column-reverse, and lanes:
-//                 1, or 2 to split it into two columns (a column flow) or two
-//                 rows (a row flow), the pieces taking turns between them.
+//                 row, column, row-reverse or column-reverse.
 //   bar_left, bar_center, bar_right
 //                 the navbar's #play-tools, at its left, center or right
 //   hidden        out of the way (options never goes here, so the way back to
@@ -38,7 +40,7 @@
 //     "zones": { "left":       { "mode": "tabs", "width": 288, "panels": [] },
 //                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
 //                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
-//                "board_top_left": { "flow": "row", "lanes": 1, "panels": [ "status" ] }, ...one per board slot...
+//                "board_top_left": { "flow": "row", "panels": [ "status" ] }, ...one per board slot...
 //                "bar_left":   { "panels": [] },
 //                "bar_center": { "panels": [] },
 //                "bar_right":  { "panels": [] },
@@ -107,20 +109,26 @@ const Layout = {
     board_left_top: { edge: "left" , flow: "column" },
     board_left_middle: { edge: "left" , flow: "column" },
     board_left_bottom: { edge: "left" , flow: "column" },
+    board_left_inner_top: { edge: "left" , flow: "column" },
+    board_left_inner_middle: { edge: "left" , flow: "column" },
+    board_left_inner_bottom: { edge: "left" , flow: "column" },
     board_right_top: { edge: "right" , flow: "column" },
     board_right_middle: { edge: "right" , flow: "column" },
     board_right_bottom: { edge: "right" , flow: "column" },
+    board_right_inner_top: { edge: "right" , flow: "column" },
+    board_right_inner_middle: { edge: "right" , flow: "column" },
+    board_right_inner_bottom: { edge: "right" , flow: "column" },
     board_bottom_left: { edge: "bottom" , flow: "row" },
     board_bottom_center: { edge: "bottom" , flow: "row" },
     board_bottom_right: { edge: "bottom" , flow: "row" },
   },
   edges: [ "top" , "left" , "right" , "bottom" ],
   flows: [ "row" , "column" , "row-reverse" , "column-reverse" ],
-  // How many columns (a column flow) or rows (a row flow) a board slot splits into.
-  lanes: [ 1 , 2 ],
   zoneNames: [ "left" , "right" , "bottom" ,
                "board_top_left" , "board_top_center" , "board_top_right" ,
                "board_left_top" , "board_left_middle" , "board_left_bottom" ,
+               "board_left_inner_top" , "board_left_inner_middle" , "board_left_inner_bottom" ,
+               "board_right_inner_top" , "board_right_inner_middle" , "board_right_inner_bottom" ,
                "board_right_top" , "board_right_middle" , "board_right_bottom" ,
                "board_bottom_left" , "board_bottom_center" , "board_bottom_right" ,
                "bar_left" , "bar_center" , "bar_right" , "hidden" ],
@@ -180,7 +188,7 @@ const Layout = {
       bar_right: { panels: [] },
       hidden: { panels: [] },
     };
-    Object.keys( this.slots ).forEach( ( slot ) => { zones[ slot ] = { flow: this.slots[ slot ].flow , lanes: 1 , panels: [] }; } );
+    Object.keys( this.slots ).forEach( ( slot ) => { zones[ slot ] = { flow: this.slots[ slot ].flow , panels: [] }; } );
     const onBoard = ( keys ) => keys.forEach( ( key ) => zones[ this.panels[ key ].slot ].panels.push( key ) );
     let autohide = false;
     if ( name === "compact" ) {
@@ -337,10 +345,7 @@ const Layout = {
         out.mode = from.mode === "stack" ? "stack" : "tabs";
         out[ rule.key ] = this.clamp( zone , from[ rule.key ] === undefined ? base.zones[ zone ][ rule.key ] : from[ rule.key ] );
       }
-      if ( this.isBoard( zone ) ) {
-        out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
-        out.lanes = this.lanes.includes( from.lanes ) ? from.lanes : 1;
-      }
+      if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
       if ( this.pullDefaults[ zone ] ) out.pull = this.pulls.includes( from.pull ) ? from.pull : this.pullDefaults[ zone ];
       ( Array.isArray( from.panels ) ? from.panels : [] ).forEach( ( key ) => {
         if ( !this.allowed( key , zone ) || seen.has( key ) ) return;
@@ -670,14 +675,6 @@ const Layout = {
     if ( !this.isBoard( zone ) || !this.flows.includes( flow ) ) return;
     this.change( "undo.layout" , () => {
       this.state.zones[ zone ].flow = flow;
-      this.touch();
-    } );
-  },
-
-  setLanes( zone , lanes ) {
-    if ( !this.isBoard( zone ) || !this.lanes.includes( lanes ) ) return;
-    this.change( "undo.layout" , () => {
-      this.state.zones[ zone ].lanes = lanes;
       this.touch();
     } );
   },
@@ -1066,13 +1063,9 @@ const Layout = {
     // has its flow button.
     const fill = ( zone , element ) => {
       const nodes = this.listOf( zone ).map( ( key ) => this.isPiece( key ) ? this.node( key ) : this.float( key ) );
-      // Split into lanes the slot is a grid, which has no reverse: the
-      // pieces go in backward instead.
-      const config = this.state.zones[ zone ];
-      if ( this.isBoard( zone ) && config.lanes > 1 && config.flow.endsWith( "-reverse" ) ) nodes.reverse();
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
-        if ( this.isBoard( zone ) ) nodes.push( this.flowButton( zone ) , this.lanesButton( zone ) );
+        if ( this.isBoard( zone ) ) nodes.push( this.flowButton( zone ) );
         if ( this.pullDefaults[ zone ] ) nodes.push( this.pullButton( zone ) );
         const add = this.addButton( zone );
         add.classList.add( "play-add-compact" );
@@ -1086,7 +1079,6 @@ const Layout = {
     } );
     Object.keys( this.slots ).forEach( ( zone ) => {
       this.slotNodes[ zone ].setAttribute( "data-flow" , this.state.zones[ zone ].flow );
-      this.slotNodes[ zone ].setAttribute( "data-lanes" , String( this.state.zones[ zone ].lanes ) );
       fill( zone , this.slotNodes[ zone ] );
     } );
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
@@ -1111,26 +1103,6 @@ const Layout = {
       children: [ Dom.el( "i" , { class: "bi " + this.flowIcons[ flow ] , attrs: { "aria-hidden": "true" } } ) ] } );
     button.disabled = Boolean( readOnly );
     button.addEventListener( "click" , () => this.setFlow( zone , next ) );
-    return button;
-  },
-
-  // The button that splits a board slot into two columns (or rows, along a
-  // row flow) and back. state may be one being previewed: shown, not changed.
-  lanesIcons: { column: { 1: "bi-square" , 2: "bi-layout-split" } , row: { 1: "bi-square" , 2: "bi-view-stacked" } },
-  lanesWord( zone , lanes , state ) {
-    const axis = ( state || this.state ).zones[ zone ].flow.startsWith( "row" ) ? "row" : "column";
-    return { axis: axis , text: I18n.get( "play.layout.lanes." + axis + "_" + lanes ) };
-  },
-  lanesButton( zone , state , readOnly ) {
-    const lanes = ( state || this.state ).zones[ zone ].lanes;
-    const next = this.lanes[ ( this.lanes.indexOf( lanes ) + 1 ) % this.lanes.length ];
-    const word = this.lanesWord( zone , lanes , state );
-    const label = I18n.get( "play.layout.lanes_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) + ": " + word.text;
-    const button = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary play-flow-toggle" ,
-      attrs: { type: "button" , title: label , "aria-label": label , "aria-pressed": String( lanes > 1 ) } ,
-      children: [ Dom.el( "i" , { class: "bi " + this.lanesIcons[ word.axis ][ lanes ] , attrs: { "aria-hidden": "true" } } ) ] } );
-    button.disabled = Boolean( readOnly );
-    button.addEventListener( "click" , () => this.setLanes( zone , next ) );
     return button;
   },
 
@@ -1531,12 +1503,6 @@ const Layout = {
       items.push( { label: I18n.get( "play.layout.flow_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) , icon: this.flowIcons[ flow ] ,
         note: I18n.get( "play.layout.flows." + flow ) ,
         submenu: () => this.choices( "play.layout.flows." , this.flows , flow , ( value ) => this.setFlow( zone , value ) ) } );
-      const lanes = this.state.zones[ zone ].lanes;
-      const word = this.lanesWord( zone , lanes );
-      const axis = word.axis;
-      items.push( { label: I18n.get( "play.layout.lanes_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) , icon: this.lanesIcons[ axis ][ lanes ] ,
-        note: word.text ,
-        submenu: () => this.choices( "play.layout.lanes." + axis + "_" , this.lanes , lanes , ( value ) => this.setLanes( zone , value ) ) } );
     }
     if ( zone !== "hidden" && this.allowed( key , "hidden" ) ) {
       items.push( { label: I18n.get( "play.layout.hide" ) , icon: "bi-eye-slash" , click: () => this.move( key , "hidden" ) } );
