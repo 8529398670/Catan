@@ -302,7 +302,7 @@
         "readOnlyHint": false,
         "title": "Delete any game (admin)"
       },
-      "description": "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+      "description": "Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2335,7 +2335,7 @@
         "readOnlyHint": false,
         "title": "Delete a game"
       },
-      "description": "The host, or an admin, removes a game and its chat for everyone, in any status.",
+      "description": "The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3483,6 +3483,32 @@
       "name": "rename_game",
       "route": "POST /api/games/{game_id}/rename",
       "title": "Rename a game"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Undo deleting a game"
+      },
+      "description": "Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "restore_game",
+      "route": "POST /api/games/{game_id}/restore",
+      "title": "Undo deleting a game"
     },
     {
       "adminOnly": false,

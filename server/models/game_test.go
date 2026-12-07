@@ -4,6 +4,7 @@ import (
 	json "encoding/json"
 	errors "errors"
 	testing "testing"
+	time "time"
 
 	db "settlers/server/db"
 	engine "settlers/server/engine"
@@ -76,8 +77,37 @@ func TestDeleteGame( t *testing.T ) {
 	PostMessage( store , mustChannel( t , GameChannel( game.ID ) ) , 1 , "Alice" , "gg" )
 	if err := DeleteGame( store , game.ID , 1 , false ); err != nil { t.Fatal( err ) }
 	if _ , err := GetGame( store , game.ID ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "after delete: %v" , err ) }
-	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 0 { t.Error( "chat outlived the game" ) }
 	if err := DeleteGame( store , game.ID , 1 , false ); !errors.Is( err , db.ErrNotFound ) { t.Errorf( "deleting a missing game: %v" , err ) }
+
+	// Within the window it comes back as it was, chat and all; only whoever
+	// deleted it, or an admin, may restore it.
+	if _ , err := RestoreGame( store , game.ID , 2 , false ); !errors.Is( err , ErrRestoreForbidden ) { t.Errorf( "someone else restoring: %v" , err ) }
+	restored , err := RestoreGame( store , game.ID , 1 , false )
+	if err != nil { t.Fatal( err ) }
+	if restored.Status != GameFinished || restored.Name != game.Name { t.Errorf( "restored %+v" , restored ) }
+	if _ , err := GetGame( store , game.ID ); err != nil { t.Errorf( "after restore: %v" , err ) }
+	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 1 { t.Error( "restore lost the chat" ) }
+	if _ , err := RestoreGame( store , game.ID , 1 , false ); !errors.Is( err , ErrRestoreGone ) { t.Errorf( "restoring twice: %v" , err ) }
+
+	// Past the window it cannot come back, and the purge takes the chat.
+	if err := DeleteGame( store , game.ID , 1 , false ); err != nil { t.Fatal( err ) }
+	if removed , err := PurgeDeletedGames( store ); err != nil || removed != 0 { t.Errorf( "purge inside the window: %d %v" , removed , err ) }
+	ageDeletedGame( t , store , game.ID )
+	if _ , err := RestoreGame( store , game.ID , 1 , false ); !errors.Is( err , ErrRestoreExpired ) { t.Errorf( "restoring too late: %v" , err ) }
+	if removed , err := PurgeDeletedGames( store ); err != nil || removed != 1 { t.Errorf( "purge: %d %v" , removed , err ) }
+	if left , _ , _ := ListMessages( store , GameChannel( game.ID ) , 0 , 0 , 10 ); len( left ) != 0 { t.Error( "chat outlived the purge" ) }
+	if _ , err := RestoreGame( store , game.ID , 1 , false ); !errors.Is( err , ErrRestoreGone ) { t.Errorf( "restoring a purged game: %v" , err ) }
+}
+
+// ageDeletedGame moves a deleted game's mark back past RestoreWindow.
+func ageDeletedGame( t *testing.T , store *db.Store , game_id string ) {
+	t.Helper()
+	err := store.UpdateValue( db.BucketDeletedGames , []byte( game_id ) , func() any { return &DeletedGame{} } , func( item any ) error {
+		long_ago := time.Now().UTC().Add( -RestoreWindow - time.Minute )
+		item.( *DeletedGame ).DeletedAt = &long_ago
+		return nil
+	} )
+	if err != nil { t.Fatal( err ) }
 }
 
 func TestDeleteAndRenameAnyStatus( t *testing.T ) {

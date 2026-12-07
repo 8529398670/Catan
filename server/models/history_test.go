@@ -61,8 +61,11 @@ func TestHistoryRecordsEveryVersion( t *testing.T ) {
 	}
 	if steps , _ = GameHistory( store , game.ID ); len( steps ) != rolled.Version + 1 { t.Errorf( "history after rollback %d" , len( steps ) ) }
 
-	// Deleting the game removes its history.
+	// Deleting the game keeps its history for undo; the purge removes it.
 	EndGame( store , game.ID , 1 )
 	if err = DeleteGame( store , game.ID , 1 , false ); err != nil { t.Fatal( err ) }
+	if steps , _ = GameHistory( store , game.ID ); len( steps ) == 0 { t.Error( "delete dropped the history before the undo window ended" ) }
+	ageDeletedGame( t , store , game.ID )
+	if _ , err = PurgeDeletedGames( store ); err != nil { t.Fatal( err ) }
 	if steps , _ = GameHistory( store , game.ID ); len( steps ) != 0 { t.Errorf( "%d versions left after delete" , len( steps ) ) }
 }

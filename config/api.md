@@ -1987,7 +1987,7 @@ Every game table, newest first, a page at a time: the same rows as GET /api/game
 
 Delete any game
 
-Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.
+Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.
 
 |  |  |
 |---|---|
@@ -4944,6 +4944,7 @@ Text, as `image/png`.
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/start`](#post-apigamesgame_idstart) | Start a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
 
@@ -5260,7 +5261,7 @@ The host takes a computer player's seat away in a game that has not started.
 
 Delete a game
 
-The host, or an admin, removes a game and its chat for everyone, in any status.
+The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.
 
 |  |  |
 |---|---|
@@ -5572,6 +5573,36 @@ The host, or an admin, gives a table a new name.
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `name` | string | yes | 1 to 80 characters | The table's new name, 1-80 characters. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/restore
+
+Undo deleting a game
+
+Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`restore_game`](mcp.md#restore_game) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 
 **Reply 200**: Success
 

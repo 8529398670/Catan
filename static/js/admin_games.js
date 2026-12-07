@@ -95,8 +95,13 @@ const AdminGames = {
       App.showError( error.message );
       return;
     }
-    Dom.toast( I18n.get( "games.deleted_toast" ) , "ok" );
     await this.refresh();
+    Undo.record( {
+      label: I18n.get( "undo.deleted_game" ),
+      toast: true,
+      undo: async () => { await Api.restoreGame( game.id ); await this.refresh(); },
+      redo: async () => { await Api.adminDeleteGame( game.id ); await this.refresh(); },
+    } );
   },
 
   // ---- the Admin block on a table ------------------------------------------

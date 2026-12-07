@@ -161,6 +161,7 @@ const Api = {
   createGame( name , players , options ) { return this.post( "/api/games" , Object.assign( { name: name , max_players: players } , options || {} ) ); },
   endGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/end" , {} ); },
   deleteGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/delete" , {} ); },
+  restoreGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/restore" , {} ); },
   renameGame( id , name ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/rename" , { name: name } ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },

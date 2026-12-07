@@ -95,6 +95,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`remove_bot`](#remove_bot) | [`POST /api/games/{game_id}/bots/remove`](api.md#post-apigamesgame_idbotsremove) | any key | Remove a bot |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`rename_game`](#rename_game) | [`POST /api/games/{game_id}/rename`](api.md#post-apigamesgame_idrename) | any key | Rename a game |
+| [`restore_game`](#restore_game) | [`POST /api/games/{game_id}/restore`](api.md#post-apigamesgame_idrestore) | any key | Undo deleting a game |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
@@ -200,7 +201,7 @@ Make a new account and its first login link, to hand to the person. role is admi
 
 ## admin_delete_game
 
-Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.
+Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.
 
 |  |  |
 |---|---|
@@ -1018,7 +1019,7 @@ A link that signs your own account in on a browser or another device. An API key
 
 ## delete_game
 
-The host, or an admin, removes a game and its chat for everyone, in any status.
+The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.
 
 |  |  |
 |---|---|
@@ -1597,6 +1598,22 @@ The host, or an admin, gives a table a new name.
 |---|---|---|---|---|
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 | `name` | string | yes | 1 to 80 characters | The table's new name, 1-80 characters. |
+
+## restore_game
+
+Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/restore`](api.md#post-apigamesgame_idrestore) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## revoke_my_other_sessions
 

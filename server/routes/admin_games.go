@@ -74,11 +74,11 @@ func ( handlers *Handlers ) adminEndGame( c fiber.Ctx , in *gameIDPath ) ( reply
 
 // @route("DELETE /api/admin/games/{game_id}", summary="Delete any game",
 //     tag="Admin", role=ADMIN, errors=(404,),
-//     description="Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+//     description="Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.",
 //     mcp="admin_delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) adminDeleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
-	if err = models.AdminDeleteGame( handlers.Store , in.GameID ); err != nil {
+	if err = models.AdminDeleteGame( handlers.Store , in.GameID , security.UserFrom( c ).ID ); err != nil {
 		err = gameRefusal( err )
 		return
 	}

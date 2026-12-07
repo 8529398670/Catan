@@ -43,6 +43,7 @@
 //                "hidden":     { "panels": [] } },
 //     "items": { "chat": { "open": "drawer", "side": "left" }, "hand": { "orient": "row" } },
 //     "autohide": false, "side_hidden": false, "resizable": false, "tooltips": true,
+//     "locked": false,
 //     "saved": [ { "id": "k3x9", "name": "My phone", "layout": { ...the same, without saved... } } ],
 //     "from": "k3x9" }
 //
@@ -52,7 +53,11 @@
 // piece orient (its own row or column, or auto: across its slot's flow) and
 // align (start, center or end, like a text alignment button, or auto: pulled
 // toward the edge of the window or board it sits against; see alignOf).
-// resizable lets the zone edges be dragged outside customizing.
+// resizable lets the zone edges be dragged outside customizing. locked keeps
+// the board's slots where they are: an empty slot or edge holds its place
+// instead of folding away, and a slot never shrinks below the tallest it has
+// been since the layout was last applied (see lockSlots), so the groups
+// below and beside it do not jump when a piece comes and goes.
 // saved holds the person's named layouts; from names the one in use (null:
 // a preset). A layout travels in a share link as #share=<id> (saved on the
 // server, see shareParts) or #layout=<base64url JSON> (see shareLink), and
@@ -116,6 +121,11 @@ const Layout = {
                "board_bottom_left" , "board_bottom_center" , "board_bottom_right" ,
                "bar_left" , "bar_center" , "bar_right" , "hidden" ],
   barZones: [ "bar_left" , "bar_center" , "bar_right" ],
+  // Which way a navbar zone, an aside or the bottom strip pulls its pieces
+  // (its pull), and where each pulls unless the layout says otherwise.
+  pulls: [ "start" , "center" , "end" ],
+  pullDefaults: { bar_left: "start" , bar_center: "center" , bar_right: "end" , left: "start" , right: "end" , bottom: "start" },
+  pullIcons: { start: "bi-text-left" , center: "bi-text-center" , end: "bi-text-right" },
   // Per item settings (see the top). The guide opens only as a drawer or a
   // dialog: it has no button of its own in a slot to hang a card from.
   openModes: [ "card" , "drawer" , "modal" , "expand" ],
@@ -324,6 +334,7 @@ const Layout = {
         out[ rule.key ] = this.clamp( zone , from[ rule.key ] === undefined ? base.zones[ zone ][ rule.key ] : from[ rule.key ] );
       }
       if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
+      if ( this.pullDefaults[ zone ] ) out.pull = this.pulls.includes( from.pull ) ? from.pull : this.pullDefaults[ zone ];
       ( Array.isArray( from.panels ) ? from.panels : [] ).forEach( ( key ) => {
         if ( !this.allowed( key , zone ) || seen.has( key ) ) return;
         seen.add( key );
@@ -346,6 +357,7 @@ const Layout = {
       side_hidden: source.side_hidden === true,
       resizable: source.resizable === true,
       tooltips: source.tooltips !== false,
+      locked: source.locked === true,
     };
   },
 
@@ -364,6 +376,18 @@ const Layout = {
       host.setAttribute( "data-edge" , this.slots[ slot ].edge );
       host.classList.add( "play-slot" );
       this.slotNodes[ slot ] = host;
+    } );
+    // A slot that changes size moves what is near it: a tooltip left open
+    // would point at where an element was, and a locked slot keeps its size.
+    if ( window.ResizeObserver ) {
+      const watch = new ResizeObserver( () => {
+        this.hideTips();
+        this.lockSlots( false );
+      } );
+      Object.values( this.slotNodes ).forEach( ( host ) => watch.observe( host ) );
+    }
+    window.addEventListener( "resize" , () => {
+      if ( this.state ) this.lockSlots( true );
     } );
     this.floats = {};
     this.sheets = { drawer: null , modal: null };
@@ -627,6 +651,14 @@ const Layout = {
     } );
   },
 
+  setPull( zone , pull ) {
+    if ( !this.pullDefaults[ zone ] || !this.pulls.includes( pull ) ) return;
+    this.change( "undo.layout" , () => {
+      this.state.zones[ zone ].pull = pull;
+      this.touch();
+    } );
+  },
+
   setFlow( zone , flow ) {
     if ( !this.isBoard( zone ) || !this.flows.includes( flow ) ) return;
     this.change( "undo.layout" , () => {
@@ -693,6 +725,13 @@ const Layout = {
     this.classes();
     this.announceLayout();
     this.save();
+  },
+
+  setLocked( on ) {
+    this.change( "undo.layout" , () => {
+      this.state.locked = Boolean( on );
+      this.touch();
+    } );
   },
 
   setSideHidden( hidden ) {
@@ -935,6 +974,27 @@ const Layout = {
     root.classList.toggle( "play-has-left" , this.has( "left" ) );
     root.classList.toggle( "play-customizing" , this.customizing );
     root.classList.toggle( "play-resizable" , this.state.resizable || this.customizing );
+    root.classList.toggle( "play-slots-locked" , this.state.locked && !this.customizing );
+    this.lockSlots( true );
+  },
+
+  // With locked on, each board slot remembers the tallest it has been and
+  // keeps that height. fresh forgets it (the layout or the window changed).
+  lockSlots( fresh ) {
+    const on = this.state.locked && !this.customizing;
+    if ( fresh && on ) requestAnimationFrame( () => this.lockSlots( false ) );
+    Object.values( this.slotNodes || {} ).forEach( ( host ) => {
+      if ( fresh || !on ) {
+        host.style.minHeight = "";
+        host.lockHeight = 0;
+      }
+      if ( fresh || !on ) return;
+      const height = host.offsetHeight;
+      if ( height > ( host.lockHeight || 0 ) ) {
+        host.lockHeight = height;
+        host.style.minHeight = height + "px";
+      }
+    } );
   },
 
   announceLayout() {
@@ -994,13 +1054,17 @@ const Layout = {
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
         if ( this.isBoard( zone ) ) nodes.push( this.flowButton( zone ) );
+        if ( this.pullDefaults[ zone ] ) nodes.push( this.pullButton( zone ) );
         const add = this.addButton( zone );
         add.classList.add( "play-add-compact" );
         nodes.push( add );
       }
       element.replaceChildren( ...nodes );
     };
-    this.barZones.forEach( ( zone ) => fill( zone , this.bars[ zone ] ) );
+    this.barZones.forEach( ( zone ) => {
+      this.bars[ zone ].setAttribute( "data-pull" , this.state.zones[ zone ].pull );
+      fill( zone , this.bars[ zone ] );
+    } );
     Object.keys( this.slots ).forEach( ( zone ) => {
       this.slotNodes[ zone ].setAttribute( "data-flow" , this.state.zones[ zone ].flow );
       fill( zone , this.slotNodes[ zone ] );
@@ -1027,6 +1091,20 @@ const Layout = {
       children: [ Dom.el( "i" , { class: "bi " + this.flowIcons[ flow ] , attrs: { "aria-hidden": "true" } } ) ] } );
     button.disabled = Boolean( readOnly );
     button.addEventListener( "click" , () => this.setFlow( zone , next ) );
+    return button;
+  },
+
+  // The button that steps a zone's pull: start, center, end. state may be
+  // one being previewed (the Table layout screen): shown, not changed.
+  pullButton( zone , state , readOnly ) {
+    const pull = ( state || this.state ).zones[ zone ].pull;
+    const next = this.pulls[ ( this.pulls.indexOf( pull ) + 1 ) % this.pulls.length ];
+    const label = I18n.get( "play.layout.pull_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) + ": " + I18n.get( "play.layout.pulls." + pull );
+    const button = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary play-flow-toggle" ,
+      attrs: { type: "button" , title: label , "aria-label": label } ,
+      children: [ Dom.el( "i" , { class: "bi " + this.pullIcons[ pull ] , attrs: { "aria-hidden": "true" } } ) ] } );
+    button.disabled = Boolean( readOnly );
+    button.addEventListener( "click" , () => this.setPull( zone , next ) );
     return button;
   },
 
@@ -1130,7 +1208,8 @@ const Layout = {
   // edge its zone sits against. A slot on the board's left or right edge,
   // the left aside and the navbar's left pull to the start; their right
   // twins to the end; a slot along the top or bottom follows its place on
-  // that edge (left, center, right), and the navbar's center to the center.
+  // that edge (left, center, right). A navbar zone, an aside or the bottom
+  // strip follows its own pull.
   alignOf( key ) {
     const align = this.item( key ).align;
     if ( align !== "auto" ) return align;
@@ -1143,7 +1222,8 @@ const Layout = {
       if ( zone.endsWith( "_center" ) ) return "center";
       return "start";
     }
-    return { right: "end" , bar_right: "end" , bar_center: "center" }[ zone ] || "start";
+    const pull = this.state.zones[ zone ] && this.state.zones[ zone ].pull;
+    return pull || "start";
   },
 
   // Which way a card opens from its button: its own dir, or away from the
@@ -1284,7 +1364,7 @@ const Layout = {
     const bottom = zone === "bottom";
     if ( this.customizing && !bottom ) children.push( this.zoneHead( zone ) );
     if ( all.length === 0 ) children.push( Dom.el( "p" , { class: "play-zone-hint text-body-secondary small mb-0" , text: I18n.get( "play.layout.empty_zone" ) } ) );
-    if ( pieces.length > 0 ) children.push( Dom.el( "div" , { class: "play-pieces" , children: pieces.map( ( key ) => this.node( key ) ) } ) );
+    if ( pieces.length > 0 ) children.push( Dom.el( "div" , { class: "play-pieces" , attrs: { "data-pull": config.pull } , children: pieces.map( ( key ) => this.node( key ) ) } ) );
     if ( keys.length > 0 ) children.push( config.mode === "stack" ? this.stack( zone , keys ) : this.tabs( zone , keys ) );
     if ( this.customizing && bottom ) children.push( this.zoneFoot( zone ) );
     shell.querySelector( ".play-zone-body" ).replaceChildren( ...children );
@@ -1510,6 +1590,7 @@ const Layout = {
         }
         return element.getAttribute( "data-bs-original-title" ) || "";
       };
+      this.watchTips();
       this.tips = this.tipHosts.map( ( id ) => new bootstrap.Tooltip( Dom.get( id ) , {
         // A dropdown toggle keeps its plain title: one element takes one
         // Bootstrap widget.
@@ -1527,6 +1608,41 @@ const Layout = {
     }
   },
 
+  // One tooltip at a time, and only while the pointer is still over its
+  // element: an element that was moved, hidden or replaced under the pointer
+  // never gets its mouseleave, so its tooltip would stay behind.
+  watchTips() {
+    if ( this.tipsWatched ) return;
+    this.tipsWatched = true;
+    this.tipShown = new Set();
+    document.addEventListener( "show.bs.tooltip" , ( event ) => {
+      this.tipShown.forEach( ( element ) => {
+        if ( element !== event.target ) this.hideTip( element );
+      } );
+      this.tipShown.add( event.target );
+    } );
+    document.addEventListener( "hidden.bs.tooltip" , ( event ) => this.tipShown.delete( event.target ) );
+    document.addEventListener( "pointermove" , ( event ) => {
+      if ( this.tipShown.size === 0 ) return;
+      const target = event.target;
+      this.tipShown.forEach( ( element ) => {
+        if ( !element.isConnected || element.closest( "[hidden]" ) || !element.contains( target ) ) this.hideTip( element );
+      } );
+    } , { passive: true } );
+  },
+
+  hideTip( element ) {
+    const tip = window.bootstrap && bootstrap.Tooltip.getInstance( element );
+    if ( tip ) {
+      try {
+        tip.hide();
+      } catch ( error ) { /* already torn down */ }
+      // A detached element's tooltip cannot fade out: take it away now.
+      if ( !element.isConnected && tip.tip ) tip.tip.remove();
+    }
+    if ( !element.isConnected ) this.tipShown.delete( element );
+  },
+
   // A redraw moves elements away under the pointer: their tooltips go.
   hideTips() {
     if ( !this.tips ) return;
@@ -1534,6 +1650,7 @@ const Layout = {
       const tip = bootstrap.Tooltip.getInstance( element );
       if ( tip ) tip.hide();
     } );
+    if ( this.tipShown ) [ ...this.tipShown ].forEach( ( element ) => this.hideTip( element ) );
   },
 
   // ---- Customizing ----
@@ -1596,6 +1713,7 @@ const Layout = {
     const children = [ Dom.el( "span" , { class: "me-auto small fw-semibold text-uppercase" , text: this.zoneLabel( zone ) } ) ];
     const mode = this.modeChooser( zone , this.state );
     if ( mode ) children.push( mode );
+    if ( this.pullDefaults[ zone ] ) children.push( this.pullButton( zone ) );
     children.push( this.addButton( zone ) );
     return Dom.el( "div" , { class: "play-zone-head d-flex flex-wrap align-items-center gap-2" , children: children } );
   },
@@ -1605,6 +1723,7 @@ const Layout = {
     const children = [];
     const mode = this.modeChooser( zone , this.state );
     if ( mode ) children.push( mode );
+    if ( this.pullDefaults[ zone ] ) children.push( this.pullButton( zone ) );
     children.push( this.addButton( zone ) );
     return Dom.el( "div" , { class: "play-zone-foot d-flex flex-wrap align-items-center gap-2" , children: children } );
   },
@@ -1684,6 +1803,7 @@ const Layout = {
     this.fillChooser( Dom.get( "play-layout-preset" ) );
     Dom.get( "play-layout-resizable" ).checked = this.state.resizable;
     Dom.get( "play-layout-tooltips" ).checked = this.state.tooltips;
+    Dom.get( "play-layout-locked" ).checked = this.state.locked;
     const button = Dom.get( "play-layout-customize" );
     button.setAttribute( "aria-pressed" , String( this.customizing ) );
     button.classList.toggle( "active" , this.customizing );
@@ -1723,6 +1843,7 @@ const Layout = {
     } );
     Dom.get( "play-layout-resizable" ).addEventListener( "change" , ( event ) => this.setResizable( event.target.checked ) );
     Dom.get( "play-layout-tooltips" ).addEventListener( "change" , ( event ) => this.setTooltips( event.target.checked ) );
+    Dom.get( "play-layout-locked" ).addEventListener( "change" , ( event ) => this.setLocked( event.target.checked ) );
     Dom.get( "play-drawer" ).addEventListener( "hidden.bs.offcanvas" , () => this.sheetHidden( "drawer" ) );
     Dom.get( "play-modal" ).addEventListener( "hidden.bs.modal" , () => this.sheetHidden( "modal" ) );
     window.addEventListener( "resize" , () => this.placeCards() );

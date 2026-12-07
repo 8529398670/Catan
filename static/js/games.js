@@ -60,7 +60,8 @@ const Games = {
   },
 
   // The host or an admin removes a game for everyone, after asking. A table
-  // still open or in play gets the stronger question.
+  // still open or in play gets the stronger question. The server keeps it
+  // restorable for a few minutes, so the toast offers Undo and Ctrl+Z works.
   async remove( game ) {
     const question = game.status === "finished" ? "games.delete_confirm" : "games.delete_confirm_active";
     if ( !( await Dom.confirm( I18n.get( question ).replace( "{name}" , () => game.name ) ) ) ) return false;
@@ -70,8 +71,15 @@ const Games = {
       App.showError( error.message );
       return false;
     }
-    Dom.toast( I18n.get( "games.deleted_toast" ) , "ok" );
     if ( Nav.current() === "games" ) await this.refresh();
+    Undo.record( {
+      label: I18n.get( "undo.deleted_game" ),
+      toast: true,
+      // Undo from wherever it was deleted lands on the games list.
+      screen: "games",
+      undo: async () => { await Api.restoreGame( game.id ); if ( Nav.current() === "games" ) await this.refresh(); },
+      redo: async () => { await Api.deleteGame( game.id ); if ( Nav.current() === "games" ) await this.refresh(); },
+    } );
     return true;
   },
 

@@ -198,7 +198,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.adminListGames , handlers.Guard.RequireAdmin )
 	apidoc.Mount( app , "DELETE" , "/api/admin/games/{game_id}" , apidoc.Op{
 		Summary: "Delete any game",
-		Description: "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+		Description: "Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.",
 		Tag: "Admin",
 		Role: apidoc.Admin,
 		Errors: []int{ 400 , 401 , 403 , 404 },
@@ -798,7 +798,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.removeBot , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/delete" , apidoc.Op{
 		Summary: "Delete a game",
-		Description: "The host, or an admin, removes a game and its chat for everyone, in any status.",
+		Description: "The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.deleteGame , handlers.Guard.RequireLogin )
@@ -838,6 +838,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.renameGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/restore" , apidoc.Op{
+		Summary: "Undo deleting a game",
+		Description: "Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.restoreGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/start" , apidoc.Op{
 		Summary: "Start a game",
 		Description: "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
@@ -1409,7 +1415,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "DELETE /api/admin/games/{game_id}" , handlers.adminDeleteGame , mcp.Tool{
 		Name: "admin_delete_game",
 		Title: "Delete any game (admin)",
-		Description: "Removes a game in any status, with its history and its chat, for everyone. It cannot be undone.",
+		Description: "Removes a game in any status, with its history and its chat, for everyone. POST /api/games/{game_id}/restore puts it back within 10 minutes.",
 		Destructive: true,
 		AdminOnly: true,
 	} , nil ) )
@@ -1705,7 +1711,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/delete" , handlers.deleteGame , mcp.Tool{
 		Name: "delete_game",
 		Title: "Delete a game",
-		Description: "The host, or an admin, removes a game and its chat for everyone, in any status.",
+		Description: "The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.",
 		Destructive: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/chat/{channel}/messages/{seq}/delete" , handlers.deleteMessage , mcp.Tool{
@@ -1901,6 +1907,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "rename_game",
 		Title: "Rename a game",
 		Description: "The host, or an admin, gives a table a new name.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/restore" , handlers.restoreGame , mcp.Tool{
+		Name: "restore_game",
+		Title: "Undo deleting a game",
+		Description: "Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/sessions/revoke-others" , handlers.revokeMyOtherSessions , mcp.Tool{
 		Name: "revoke_my_other_sessions",

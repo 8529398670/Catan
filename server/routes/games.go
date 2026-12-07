@@ -260,7 +260,7 @@ type deleteGameReply struct {
 
 // @route("POST /api/games/{game_id}/delete", summary="Delete a game",
 //     tag="Games", errors=(403, 404),
-//     description="The host, or an admin, removes a game and its chat for everyone, in any status.",
+//     description="The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.",
 //     mcp="delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
@@ -272,6 +272,25 @@ func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *
 	handlers.audit( c , logs.KindAdmin , "game deleted" , fiber.Map{ "game_id": in.GameID } )
 	handlers.gameChanged( in.GameID )
 	reply = &deleteGameReply{ Ok: true }
+	return
+}
+
+// @route("POST /api/games/{game_id}/restore", summary="Undo deleting a game",
+//     tag="Games", errors=(403, 404, 409),
+//     description="Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. "
+//         "Whoever deleted it, or an admin, may restore it.",
+//     mcp="restore_game",
+// )
+func ( handlers *Handlers ) restoreGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
+	actor := security.ActorFrom( c )
+	game , err := models.RestoreGame( handlers.Store , in.GameID , actor.User.ID , actor.IsAdmin() )
+	if err != nil {
+		err = restoreRefusal( err )
+		return
+	}
+	handlers.audit( c , logs.KindAdmin , "game restored" , fiber.Map{ "game_id": game.ID } )
+	handlers.gameChanged( game.ID )
+	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }
 

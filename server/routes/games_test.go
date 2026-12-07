@@ -78,6 +78,13 @@ func TestEndAndDeleteGame( t *testing.T ) {
 	if status , _ = alice.get( t , base ); status != 404 { t.Errorf( "after delete: %d" , status ) }
 	if status , _ = send( t , alice , base + "/delete" , fiber.Map{} ); status != 404 { t.Errorf( "deleting twice: %d" , status ) }
 
+	// Undo: only whoever deleted it (or an admin) puts it back, once.
+	if status , _ = send( t , bob , base + "/restore" , fiber.Map{} ); status != 403 { t.Errorf( "restore by someone else: %d" , status ) }
+	if status , reply = send( t , alice , base + "/restore" , fiber.Map{} ); status != 200 { t.Fatalf( "restore: %d %v" , status , reply ) }
+	if status , _ = alice.get( t , base ); status != 200 { t.Errorf( "after restore: %d" , status ) }
+	if status , _ = send( t , alice , base + "/restore" , fiber.Map{} ); status != 404 { t.Errorf( "restoring twice: %d" , status ) }
+	if status , _ = send( t , alice , base + "/delete" , fiber.Map{} ); status != 200 { t.Errorf( "delete again: %d" , status ) }
+
 	// The host may delete a table that is still open, and an admin may delete
 	// someone else's game while it is being played.
 	_ , reply = send( t , alice , "/api/games" , fiber.Map{ "name": "Lobby" } )

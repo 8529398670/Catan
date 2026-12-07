@@ -48,6 +48,9 @@ const (
 	// BucketGameHistory is every version of every game's state, keyed game
 	// id + 0x00 + big-endian version. See models/history.go.
 	BucketGameHistory = "game_history"
+	// BucketDeletedGames holds games deleted in the last few minutes, so the
+	// delete can be undone. See models.DeleteGame.
+	BucketDeletedGames = "deleted_games"
 	// BucketMessages holds chat messages, keyed channel + 0x00 + sequence so
 	// one channel is a contiguous, ordered range. See models/message.go.
 	BucketMessages    = "messages"
@@ -64,7 +67,7 @@ const (
 	BucketSchema      = "schema"
 )
 
-var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketGameHistory , BucketMessages , BucketChatReads , BucketAvatars , BucketSharedLayouts , BucketMeta , BucketSchema }
+var bucketNames = []string{ BucketUsers , BucketSessions , BucketLoginTokens , BucketAPIKeys , BucketInviteLinks , BucketSignInChallenges , BucketJobs , BucketWebhooks , BucketWebhookDeliveries , BucketFiles , BucketIPNames , BucketGames , BucketGameHistory , BucketDeletedGames , BucketMessages , BucketChatReads , BucketAvatars , BucketSharedLayouts , BucketMeta , BucketSchema }
 
 type Store struct {
 	bolt          *bolt.DB

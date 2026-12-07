@@ -921,6 +921,13 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-tools-center { flex: 0 1 auto; justify-content: center; }
 .play-tools-right { flex: 1 1 0; justify-content: flex-end; }
 .play-tools:not(:has(.table-piece:not([hidden]):not(:empty))) { visibility: hidden; }
+/* A zone's pull (js/layout.js pullDefaults) gathers its pieces left, center
+   or right. The navbar's center pulled to a side takes a share of the room,
+   or it would have no room to pull in. */
+.play-tools-zone[data-pull="start"], .play-pieces[data-pull="start"] { justify-content: flex-start; }
+.play-tools-zone[data-pull="center"], .play-pieces[data-pull="center"] { justify-content: center; }
+.play-tools-zone[data-pull="end"], .play-pieces[data-pull="end"] { justify-content: flex-end; }
+.play-tools-center:not([data-pull="center"]) { flex: 1 1 0; }
 /* On a narrow screen the tools take their own row. */
 @media (max-width: 991.98px) {
   .play-mode .app-navbar > .container-fluid { flex-wrap: wrap; row-gap: 0.35rem; }
@@ -1450,6 +1457,13 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* An empty top slot still holds its cell, so the middle one stays centered. */
 :root:not(.play-customizing) .table-edge-top > .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
 :root:not(.play-customizing) .table-edge-bottom > .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: flex; visibility: hidden; }
+/* Locked (js/layout.js lockSlots): nothing folds away, so the groups stay
+   where customizing showed them. An empty slot holds a row's height. */
+:root.play-slots-locked:not(.play-customizing) .play-slot:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: flex; visibility: hidden; min-height: 2.25rem; }
+:root.play-slots-locked:not(.play-customizing) .table-edge-top:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root.play-slots-locked:not(.play-customizing) .table-edge-bottom:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: grid; }
+:root.play-slots-locked:not(.play-customizing) .table-edge-left:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)),
+:root.play-slots-locked:not(.play-customizing) .table-edge-right:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: grid; }
 .play-slot { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
 .play-slot > * { pointer-events: auto; }
 .play-slot[data-flow="row"] { flex-direction: row; }

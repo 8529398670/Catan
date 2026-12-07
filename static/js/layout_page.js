@@ -39,6 +39,7 @@ const LayoutPage = {
       Layout.change( "undo.layout" , () => Layout.setSideHidden( event.target.checked ) );
     } );
     Dom.get( "layout-page-resizable" ).addEventListener( "change" , ( event ) => Layout.setResizable( event.target.checked ) );
+    Dom.get( "layout-page-locked" ).addEventListener( "change" , ( event ) => Layout.setLocked( event.target.checked ) );
     Dom.get( "layout-page-reset-sizes" ).addEventListener( "click" , () => Layout.resetSizes() );
     Dom.get( "layout-page-save-as" ).addEventListener( "click" , () => this.onSaveAs() );
     Dom.get( "layout-page-update" ).addEventListener( "click" , () => Layout.updateSaved() );
@@ -259,6 +260,7 @@ const LayoutPage = {
     Dom.get( "layout-page-autohide" ).checked = state.autohide;
     Dom.get( "layout-page-side-hidden" ).checked = state.side_hidden;
     Dom.get( "layout-page-resizable" ).checked = state.resizable;
+    Dom.get( "layout-page-locked" ).checked = state.locked;
     Dom.all( "[data-lp-zone]" , this.sketch ).forEach( ( element ) => this.drawZone( element ) );
     this.drawList();
     this.drawSaved();
@@ -295,6 +297,7 @@ const LayoutPage = {
       if ( mode ) head.appendChild( mode );
     }
     if ( Layout.isBoard( zone ) ) head.appendChild( Layout.flowButton( zone , state , readOnly ) );
+    if ( Layout.pullDefaults[ zone ] ) head.appendChild( Layout.pullButton( zone , state , readOnly ) );
     head.appendChild( Layout.addButton( zone , state , readOnly ) );
     const children = [ head ];
     const body = Dom.el( "div" , { class: "lp-zone-body d-flex flex-wrap gap-1" } );

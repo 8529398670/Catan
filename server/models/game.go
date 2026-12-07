@@ -424,16 +424,79 @@ func EndGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game ,
 	return
 }
 
-// DeleteGame is the host, or an admin, removing a game in any status, with
-// its history and its chat.
+// DeletedGame is a game set aside by a delete: kept, with its history and
+// chat, for RestoreWindow so the delete can be undone, then purged.
+type DeletedGame struct {
+	Game Game `json:"game"`
+	SoftDelete
+}
+
+// DeleteGame is the host, or an admin, removing a game in any status. The
+// game leaves the list at once; its record, history and chat are kept for
+// RestoreWindow so RestoreGame can put it back.
 func DeleteGame( store *db.Store , game_id string , user_id uint64 , admin bool ) ( err error ) {
-	game , err := GetGame( store , game_id )
-	if err != nil { return }
-	if !admin && game.HostID != user_id {
-		err = ErrNotHostEnd
+	err = store.Write( func( tx *db.Tx ) ( tx_err error ) {
+		found := &Game{}
+		if tx_err = tx.Get( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
+		if !admin && found.HostID != user_id {
+			tx_err = ErrNotHostEnd
+			return
+		}
+		tx_err = setAsideTx( tx , found , user_id )
 		return
+	} )
+	return
+}
+
+// setAsideTx moves a game from the games bucket to the deleted one.
+func setAsideTx( tx *db.Tx , game *Game , actor_id uint64 ) ( err error ) {
+	deleted := &DeletedGame{ Game: *game }
+	deleted.markDeleted( actor_id )
+	if err = tx.Put( db.BucketDeletedGames , []byte( game.ID ) , deleted ); err != nil { return }
+	err = tx.Delete( db.BucketGames , []byte( game.ID ) )
+	return
+}
+
+// RestoreGame undoes DeleteGame within RestoreWindow: whoever deleted it, or
+// an admin, puts the game back as it was, with its history and chat.
+func RestoreGame( store *db.Store , game_id string , actor_id uint64 , actor_is_admin bool ) ( game *Game , err error ) {
+	err = store.Write( func( tx *db.Tx ) ( tx_err error ) {
+		deleted := &DeletedGame{}
+		if tx_err = tx.Get( db.BucketDeletedGames , []byte( game_id ) , deleted ); tx_err != nil {
+			if errors.Is( tx_err , db.ErrNotFound ) { tx_err = ErrRestoreGone }
+			return
+		}
+		owner_id , tx_err := ownerIDTx( tx )
+		if tx_err != nil { return }
+		if tx_err = deleted.unmarkDeleted( actor_id , actor_is_admin , owner_id ); tx_err != nil { return }
+		restored := deleted.Game
+		restored.UpdatedAt = time.Now().UTC()
+		if tx_err = tx.Put( db.BucketGames , []byte( game_id ) , &restored ); tx_err != nil { return }
+		if tx_err = tx.Delete( db.BucketDeletedGames , []byte( game_id ) ); tx_err != nil { return }
+		game = &restored
+		return
+	} )
+	if err != nil { game = nil }
+	return
+}
+
+// PurgeDeletedGames drops the games deleted longer than RestoreWindow ago,
+// with their history and chat.
+func PurgeDeletedGames( store *db.Store ) ( removed int , err error ) {
+	doomed := []string{}
+	err = store.ForEach( db.BucketDeletedGames ,
+		func() any { return &DeletedGame{} } ,
+		func( key []byte , item any ) bool {
+			if item.( *DeletedGame ).deletedLongAgo() { doomed = append( doomed , string( key ) ) }
+			return true
+		} )
+	if err != nil { return }
+	for _ , game_id := range doomed {
+		if err = deleteHistory( store , game_id ); err != nil { return }
+		if err = DeleteChannel( store , GameChannel( game_id ) ); err != nil { return }
+		if err = store.Delete( db.BucketDeletedGames , []byte( game_id ) ); err != nil { return }
+		removed++
 	}
-	err = removeGame( store , game_id )
 	return
 }
 
@@ -454,14 +517,6 @@ func RenameGame( store *db.Store , game_id string , user_id uint64 , admin bool 
 	return
 }
 
-// removeGame drops a game, its history and its chat.
-func removeGame( store *db.Store , game_id string ) ( err error ) {
-	if err = store.Delete( db.BucketGames , []byte( game_id ) ); err != nil { return }
-	if err = deleteHistory( store , game_id ); err != nil { return }
-	err = DeleteChannel( store , GameChannel( game_id ) )
-	return
-}
-
 // AdminEndGame is an admin stopping a game being played, whoever hosts it.
 func AdminEndGame( store *db.Store , game_id string ) ( game *Game , err error ) {
 	game , err = UpdateGame( store , game_id , func( found *Game ) ( end_err error ) {
@@ -479,11 +534,10 @@ func AdminEndGame( store *db.Store , game_id string ) ( game *Game , err error )
 	return
 }
 
-// AdminDeleteGame is an admin removing a game in any status, with its
-// history and its chat.
-func AdminDeleteGame( store *db.Store , game_id string ) ( err error ) {
-	if _ , err = GetGame( store , game_id ); err != nil { return }
-	err = removeGame( store , game_id )
+// AdminDeleteGame is an admin removing a game in any status. Like
+// DeleteGame it can be undone with RestoreGame for RestoreWindow.
+func AdminDeleteGame( store *db.Store , game_id string , admin_id uint64 ) ( err error ) {
+	err = DeleteGame( store , game_id , admin_id , true )
 	return
 }
 

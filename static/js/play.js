@@ -29,6 +29,10 @@ const Play = {
   touchEdge: 32,
   hideDelay: 700,
   hideTimer: null,
+  // The pointer must rest at an edge this long before the bars come back,
+  // so passing by on the way to a group near the edge does not bring them.
+  revealDelay: 350,
+  revealTimer: null,
 
   init( me ) {
     this.me = me;
@@ -296,6 +300,8 @@ const Play = {
   showBars( shown ) {
     clearTimeout( this.hideTimer );
     this.hideTimer = null;
+    clearTimeout( this.revealTimer );
+    this.revealTimer = null;
     if ( !this.autohiding() ) return;
     document.documentElement.classList.toggle( "play-bars-shown" , shown );
   },
@@ -305,13 +311,19 @@ const Play = {
   onPointer( event ) {
     if ( !this.autohiding() ) return;
     const root = document.documentElement;
-    const atEdge = event.clientY <= this.edge
+    // Over one of the board's groups is never the edge, however close.
+    const onGroup = event.target.closest && event.target.closest( ".play-slot" );
+    const atEdge = !onGroup && ( event.clientY <= this.edge
       || ( Nav.wide.matches && Layout.has( "right" ) && event.clientX >= window.innerWidth - this.edge )
-      || ( Nav.wide.matches && Layout.has( "left" ) && event.clientX <= this.edge );
+      || ( Nav.wide.matches && Layout.has( "left" ) && event.clientX <= this.edge ) );
     if ( atEdge ) {
-      this.showBars( true );
+      if ( !root.classList.contains( "play-bars-shown" ) && this.revealTimer === null ) {
+        this.revealTimer = setTimeout( () => this.showBars( true ) , this.revealDelay );
+      }
       return;
     }
+    clearTimeout( this.revealTimer );
+    this.revealTimer = null;
     if ( !root.classList.contains( "play-bars-shown" ) ) return;
     const over = event.target.closest && event.target.closest( ".app-navbar, .play-zone, .dropdown-menu, .app-sidebar" );
     if ( over ) {
