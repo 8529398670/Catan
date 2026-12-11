@@ -26,7 +26,7 @@ const Replay = {
   asking: null,
 
   init( me ) {
-    this.admin = me.role === "admin";
+    this.admin = App.isAdmin( me );
     Dom.get( "replay-exit" ).addEventListener( "click" , () => this.leave() );
     Dom.get( "replay-first" ).addEventListener( "click" , () => this.step( 0 ) );
     Dom.get( "replay-prev" ).addEventListener( "click" , () => this.step( this.index - 1 ) );

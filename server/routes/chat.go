@@ -33,17 +33,19 @@ const (
 )
 
 // chatBudget is each person's recent posts, for the rate limit. It lives in
-// this process only, which is all a rate limit needs.
+// this process only, which is all a rate limit needs. User ids repeat across
+// instances, so a person is their instance's scope and id together
+// (security.AccountKey).
 type chatBudget struct {
 	lock  sync.Mutex
-	posts map[ uint64 ][]time.Time
+	posts map[ models.ScopedID ][]time.Time
 }
 
 // spend reports whether user_id may post now, counting the post if so.
-func ( budget *chatBudget ) spend( user_id uint64 ) ( ok bool ) {
+func ( budget *chatBudget ) spend( user_id models.ScopedID ) ( ok bool ) {
 	budget.lock.Lock()
 	defer budget.lock.Unlock()
-	if budget.posts == nil { budget.posts = map[ uint64 ][]time.Time{} }
+	if budget.posts == nil { budget.posts = map[ models.ScopedID ][]time.Time{} }
 	now := time.Now()
 	recent := budget.posts[ user_id ][ :0 ]
 	for _ , at := range budget.posts[ user_id ] {
@@ -124,7 +126,7 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 	}
 	switch channel.Kind {
 	case models.ChannelKindGame:
-		game , get_err := models.GetGame( handlers.Store , channel.GameID )
+		game , get_err := models.GetGame( handlers.store( c ) , channel.GameID )
 		switch {
 		case errors.Is( get_err , db.ErrNotFound ):
 			err = refuse( fiber.StatusNotFound , "no such channel" )
@@ -139,7 +141,7 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 			return
 		}
 		if write == false { return }
-		other , get_err := models.GetUser( handlers.Store , channel.Other( user.ID ) )
+		other , get_err := models.GetUser( handlers.store( c ) , channel.Other( user.ID ) )
 		switch {
 		case errors.Is( get_err , db.ErrNotFound ):
 			err = refuse( fiber.StatusNotFound , "no such person" )
@@ -152,14 +154,17 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 	return
 }
 
-// chatChanged tells the open pages that should know that channel changed.
-func ( handlers *Handlers ) chatChanged( channel models.Channel ) {
-	if handlers.ChatStream == nil { return }
+// chatChanged tells the open pages that should know that channel changed:
+// only pages of the request's instance, where channel names and user ids mean
+// what they mean here.
+func ( handlers *Handlers ) chatChanged( c fiber.Ctx , channel models.Channel ) {
+	scope := security.ScopeFrom( c )
+	if handlers.ChatStreams == nil || scope == "" { return }
 	if channel.Kind == models.ChannelKindDM {
-		handlers.ChatStream.PublishTo( channel.Users[ : ] , "chat" , channel.Name )
+		handlers.ChatStreams.PublishTo( scope , channel.Users[ : ] , "chat" , channel.Name )
 		return
 	}
-	handlers.ChatStream.Publish( "chat" , channel.Name )
+	handlers.ChatStreams.Publish( scope , "chat" , channel.Name )
 }
 
 type listMessagesRequest struct {
@@ -191,10 +196,10 @@ func ( handlers *Handlers ) listMessages( c fiber.Ctx , in *listMessagesRequest 
 		err = refuse( fiber.StatusBadRequest , "limit must be 1-200" )
 		return
 	}
-	messages , more , err := models.ListMessages( handlers.Store , channel.Name , in.Before , in.After , limit )
+	messages , more , err := models.ListMessages( handlers.store( c ) , channel.Name , in.Before , in.After , limit )
 	if err != nil { return }
 	user := security.UserFrom( c )
-	read , err := models.GetChatRead( handlers.Store , user.ID , channel.Name )
+	read , err := models.GetChatRead( handlers.store( c ) , user.ID , channel.Name )
 	if err != nil { return }
 	reply = &listMessagesReply{ Messages: make( []messageRow , 0 , len( messages ) ) , More: more , ReadSeq: read.LastSeq }
 	for _ , message := range messages { reply.Messages = append( reply.Messages , newMessageRow( message ) ) }
@@ -222,16 +227,16 @@ func ( handlers *Handlers ) sendMessage( c fiber.Ctx , in *sendMessageRequest ) 
 	channel , err := handlers.chatChannel( c , in.Channel , true )
 	if err != nil { return }
 	user := security.UserFrom( c )
-	if handlers.chatPosts.spend( user.ID ) == false {
+	if handlers.chatPosts.spend( security.AccountKey( c , user.ID ) ) == false {
 		err = refuse( fiber.StatusTooManyRequests , "slow down: too many messages at once" )
 		return
 	}
-	message , err := models.PostMessage( handlers.Store , channel , user.ID , user.DisplayName , in.Body )
+	message , err := models.PostMessage( handlers.store( c ) , channel , user.ID , user.DisplayName , in.Body )
 	if err != nil {
 		err = chatRefusal( err )
 		return
 	}
-	handlers.chatChanged( channel )
+	handlers.chatChanged( c , channel )
 	reply = &messageReply{ Message: newMessageRow( message ) }
 	return
 }
@@ -250,12 +255,12 @@ func ( handlers *Handlers ) editMessage( c fiber.Ctx , in *editMessageRequest ) 
 	channel , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
 	user := security.UserFrom( c )
-	message , err := models.EditMessage( handlers.Store , channel.Name , in.Seq , user.ID , in.Body )
+	message , err := models.EditMessage( handlers.store( c ) , channel.Name , in.Seq , user.ID , in.Body )
 	if err != nil {
 		err = chatRefusal( err )
 		return
 	}
-	handlers.chatChanged( channel )
+	handlers.chatChanged( c , channel )
 	reply = &messageReply{ Message: newMessageRow( message ) }
 	return
 }
@@ -270,7 +275,7 @@ func ( handlers *Handlers ) deleteMessage( c fiber.Ctx , in *messagePath ) ( rep
 	channel , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
 	actor := security.ActorFrom( c )
-	message , err := models.DeleteMessage( handlers.Store , channel , in.Seq , actor.User.ID , actor.Role == models.RoleAdmin )
+	message , err := models.DeleteMessage( handlers.store( c ) , channel , in.Seq , actor.User.ID , actor.IsAdmin() )
 	if err != nil {
 		err = chatRefusal( err )
 		return
@@ -278,7 +283,7 @@ func ( handlers *Handlers ) deleteMessage( c fiber.Ctx , in *messagePath ) ( rep
 	if message.AuthorID != actor.User.ID {
 		handlers.audit( c , logs.KindAdmin , "chat message deleted" , fiber.Map{ "channel": channel.Name , "seq": message.Seq , "author_id": message.AuthorID } )
 	}
-	handlers.chatChanged( channel )
+	handlers.chatChanged( c , channel )
 	reply = &messageReply{ Message: newMessageRow( message ) }
 	return
 }
@@ -297,9 +302,9 @@ func ( handlers *Handlers ) markChatRead( c fiber.Ctx , in *markReadRequest ) ( 
 	channel , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
 	user := security.UserFrom( c )
-	if err = models.MarkRead( handlers.Store , user.ID , channel.Name , in.Seq ); err != nil { return }
+	if err = models.MarkRead( handlers.store( c ) , user.ID , channel.Name , in.Seq ); err != nil { return }
 	// Your other tabs update their unread counts.
-	if handlers.ChatStream != nil { handlers.ChatStream.PublishTo( []uint64{ user.ID } , "read" , channel.Name ) }
+	if handlers.ChatStreams != nil { handlers.ChatStreams.PublishTo( security.ScopeFrom( c ) , []uint64{ user.ID } , "read" , channel.Name ) }
 	reply = &okReply{ Ok: true }
 	return
 }
@@ -327,7 +332,7 @@ type conversationsReply struct {
 // )
 func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) ( reply *conversationsReply , err error ) {
 	user := security.UserFrom( c )
-	reads , err := models.ListChatReads( handlers.Store , user.ID )
+	reads , err := models.ListChatReads( handlers.store( c ) , user.ID )
 	if err != nil { return }
 	reply = &conversationsReply{ Conversations: []conversationRow{} }
 	global_seen := uint64( 0 )
@@ -338,10 +343,10 @@ func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) (
 		}
 		channel , parse_err := models.ParseChannel( read.Channel )
 		if parse_err != nil || channel.Kind != models.ChannelKindDM { continue }
-		other , get_err := models.GetUser( handlers.Store , channel.Other( user.ID ) )
+		other , get_err := models.GetUser( handlers.store( c ) , channel.Other( user.ID ) )
 		if get_err != nil { continue }
 		row := conversationRow{ Channel: channel.Name , With: newPersonRow( other ) }
-		last , last_err := models.LastMessage( handlers.Store , channel.Name )
+		last , last_err := models.LastMessage( handlers.store( c ) , channel.Name )
 		if last_err != nil {
 			err = last_err
 			return
@@ -351,7 +356,7 @@ func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) (
 			row.LastAt = &at
 			row.LastText = clip( last.Body , 80 )
 		}
-		if row.Unread , err = models.CountUnread( handlers.Store , channel.Name , user.ID , read.LastSeq , chatUnreadCap ); err != nil { return }
+		if row.Unread , err = models.CountUnread( handlers.store( c ) , channel.Name , user.ID , read.LastSeq , chatUnreadCap ); err != nil { return }
 		reply.Conversations = append( reply.Conversations , row )
 	}
 	sort.SliceStable( reply.Conversations , func( i int , j int ) bool {
@@ -359,7 +364,7 @@ func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) (
 		if left == nil || right == nil { return right == nil && left != nil }
 		return left.After( *right )
 	} )
-	reply.GlobalUnread , err = models.CountUnread( handlers.Store , models.ChannelGlobal , user.ID , global_seen , chatUnreadCap )
+	reply.GlobalUnread , err = models.CountUnread( handlers.store( c ) , models.ChannelGlobal , user.ID , global_seen , chatUnreadCap )
 	return
 }
 
@@ -380,12 +385,13 @@ func clip( text string , length int ) ( clipped string ) {
 // )
 func ( handlers *Handlers ) streamChat( c fiber.Ctx , in *apidoc.None ) ( err error ) {
 	credential , cookie_err := handlers.Guard.DecryptCookie( c.Cookies( handlers.cfg().SessionCookieName() ) )
-	if cookie_err != nil || handlers.ChatStream == nil {
+	scope := security.ScopeFrom( c )
+	if cookie_err != nil || handlers.ChatStreams == nil || scope == "" {
 		err = refuse( fiber.StatusNotFound , "not found" )
 		return
 	}
 	user := security.UserFrom( c )
-	err = stream.ServeFor( c , handlers.ChatStream , user.ID , func() bool {
+	err = stream.ServeFor( c , handlers.ChatStreams.For( scope ) , user.ID , func() bool {
 		return handlers.Guard.StillSignedIn( credential )
 	} )
 	return

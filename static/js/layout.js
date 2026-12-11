@@ -446,10 +446,19 @@ const Layout = {
     return null;
   },
 
+  // Whose cache it is: user ids repeat across instances, so the instance's
+  // scope goes with the id.
+  cacheOwner() {
+    return ( this.me.scope ? this.me.scope + ":" : "" ) + this.me.id;
+  },
+
+  // A cache from before instances holds the bare id: it is this account's
+  // too, so a layout not yet on the server is not lost.
   readCache( text ) {
     try {
       const saved = JSON.parse( text );
-      if ( saved && saved.u === this.me.id && saved.layout ) return { layout: saved.layout , pending: saved.pending === true };
+      const mine = saved && ( saved.u === this.cacheOwner() || saved.u === this.me.id );
+      if ( mine && saved.layout ) return { layout: saved.layout , pending: saved.pending === true };
     } catch ( error ) { /* not JSON: no cache */ }
     return null;
   },
@@ -457,7 +466,7 @@ const Layout = {
   // pending: not on the server yet.
   cache( pending ) {
     try {
-      window.localStorage.setItem( this.cacheKey , JSON.stringify( { u: this.me.id , layout: this.state , pending: pending } ) );
+      window.localStorage.setItem( this.cacheKey , JSON.stringify( { u: this.cacheOwner() , layout: this.state , pending: pending } ) );
     } catch ( error ) { /* storage blocked: it just is not cached */ }
   },
 

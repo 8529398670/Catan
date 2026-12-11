@@ -29,10 +29,13 @@ func newPersonRow( user *models.User ) ( row personRow ) {
 	return
 }
 
-// personChanged tells open pages to draw someone again.
-func ( handlers *Handlers ) personChanged( user_id uint64 ) {
-	if handlers.ChatStream != nil { handlers.ChatStream.Publish( "person" , strconv.FormatUint( user_id , 10 ) ) }
-	if handlers.GameStream != nil { handlers.GameStream.Publish( "person" , strconv.FormatUint( user_id , 10 ) ) }
+// personChanged tells open pages of the request's instance to draw someone
+// again. User ids repeat across instances, so no other instance hears it.
+func ( handlers *Handlers ) personChanged( c fiber.Ctx , user_id uint64 ) {
+	scope := security.ScopeFrom( c )
+	if scope == "" { return }
+	if handlers.ChatStreams != nil { handlers.ChatStreams.Publish( scope , "person" , strconv.FormatUint( user_id , 10 ) ) }
+	if handlers.GameStreams != nil { handlers.GameStreams.Publish( scope , "person" , strconv.FormatUint( user_id , 10 ) ) }
 }
 
 type listPeopleReply struct {
@@ -47,7 +50,7 @@ type listPeopleReply struct {
 //     mcp="list_people", read_only=True,
 // )
 func ( handlers *Handlers ) listPeople( c fiber.Ctx , in *Page ) ( reply *listPeopleReply , err error ) {
-	users , err := models.ListUsers( handlers.Store )
+	users , err := models.ListUsers( handlers.store( c ) )
 	if err != nil { return }
 	people := []personRow{}
 	for _ , user := range users {
@@ -78,13 +81,13 @@ type avatarReply struct {
 // )
 func ( handlers *Handlers ) setAvatar( c fiber.Ctx , in *setAvatarRequest ) ( reply *avatarReply , err error ) {
 	user := security.UserFrom( c )
-	updated , err := models.SetAvatar( handlers.Store , user.ID , models.Avatar{ Kind: in.Kind , Icon: in.Icon , Emoji: in.Emoji , Color: in.Color } )
+	updated , err := models.SetAvatar( handlers.store( c ) , user.ID , models.Avatar{ Kind: in.Kind , Icon: in.Icon , Emoji: in.Emoji , Color: in.Color } )
 	if errors.Is( err , models.ErrBadAvatar ) {
 		err = refuse( fiber.StatusBadRequest , err.Error() )
 		return
 	}
 	if err != nil { return }
-	handlers.personChanged( user.ID )
+	handlers.personChanged( c , user.ID )
 	reply = &avatarReply{ Person: newPersonRow( updated ) }
 	return
 }
@@ -96,9 +99,9 @@ func ( handlers *Handlers ) setAvatar( c fiber.Ctx , in *setAvatarRequest ) ( re
 // )
 func ( handlers *Handlers ) clearAvatar( c fiber.Ctx , in *apidoc.None ) ( reply *avatarReply , err error ) {
 	user := security.UserFrom( c )
-	updated , err := models.ClearAvatar( handlers.Store , user.ID )
+	updated , err := models.ClearAvatar( handlers.store( c ) , user.ID )
 	if err != nil { return }
-	handlers.personChanged( user.ID )
+	handlers.personChanged( c , user.ID )
 	reply = &avatarReply{ Person: newPersonRow( updated ) }
 	return
 }
@@ -112,7 +115,7 @@ func ( handlers *Handlers ) clearAvatar( c fiber.Ctx , in *apidoc.None ) ( reply
 // )
 func ( handlers *Handlers ) uploadAvatar( c fiber.Ctx , in *apidoc.None ) ( reply *avatarReply , err error ) {
 	user := security.UserFrom( c )
-	updated , err := models.SetAvatarImage( handlers.Store , user.ID , c.Body() )
+	updated , err := models.SetAvatarImage( handlers.store( c ) , user.ID , c.Body() )
 	switch {
 	case errors.Is( err , models.ErrAvatarTooLarge ) , errors.Is( err , models.ErrBadAvatarImage ):
 		err = refuse( fiber.StatusBadRequest , err.Error() )
@@ -120,7 +123,7 @@ func ( handlers *Handlers ) uploadAvatar( c fiber.Ctx , in *apidoc.None ) ( repl
 	case err != nil:
 		return
 	}
-	handlers.personChanged( user.ID )
+	handlers.personChanged( c , user.ID )
 	reply = &avatarReply{ Person: newPersonRow( updated ) }
 	return
 }
@@ -140,7 +143,7 @@ type personIDPath struct {
 //     mcp_http="An image: fetch it over HTTP with the same key.",
 // )
 func ( handlers *Handlers ) avatarPicture( c fiber.Ctx , in *personIDPath ) ( err error ) {
-	picture , get_err := models.GetAvatarImage( handlers.Store , in.UserID )
+	picture , get_err := models.GetAvatarImage( handlers.store( c ) , in.UserID )
 	if errors.Is( get_err , db.ErrNotFound ) {
 		err = notFound( c , "no avatar picture" )
 		return

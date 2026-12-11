@@ -210,7 +210,7 @@ class ChatPanel {
         attrs: { title: new Date( message.edited_at ).toLocaleString() } } ) );
     }
     const row = Dom.el( "div" , { class: "chat-message" , attrs: { "data-seq": String( message.seq ) } , children: [ text ] } );
-    const admin = Chat.me && Chat.me.role === "admin" && !this.channel.startsWith( "dm:" );
+    const admin = Chat.me && App.isAdmin( Chat.me ) && !this.channel.startsWith( "dm:" );
     if ( !deleted && ( mine || admin ) ) {
       const buttons = [];
       if ( mine ) buttons.push( this.action( "pencil" , "chat.edit" , () => this.startEdit( message , row ) ) );

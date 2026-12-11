@@ -6,6 +6,7 @@ import (
 
 	fiber "github.com/gofiber/fiber/v3"
 
+	instances "settlers/server/instances"
 	logs "settlers/server/logs"
 	models "settlers/server/models"
 	security "settlers/server/security"
@@ -21,57 +22,88 @@ import (
 // inside the request limit.
 const BotPause = 800 * time.Millisecond
 
-// botRunners is which games have a runner going, at most one each.
+// botRunners is which games have a runner going, at most one each. Game ids
+// repeat across instances, so a runner is keyed by its instance's scope and
+// the game's id together.
 type botRunners struct {
 	mu      sync.Mutex
-	running map[ string ]bool
+	running map[ botRunnerKey ]bool
 }
 
-func ( runners *botRunners ) claim( game_id string ) ( claimed bool ) {
+type botRunnerKey struct {
+	scope   string
+	game_id string
+}
+
+func ( runners *botRunners ) claim( scope string , game_id string ) ( claimed bool ) {
 	runners.mu.Lock()
 	defer runners.mu.Unlock()
-	if runners.running == nil { runners.running = map[ string ]bool{} }
-	if runners.running[ game_id ] { return }
-	runners.running[ game_id ] = true
+	if runners.running == nil { runners.running = map[ botRunnerKey ]bool{} }
+	key := botRunnerKey{ scope: scope , game_id: game_id }
+	if runners.running[ key ] { return }
+	runners.running[ key ] = true
 	claimed = true
 	return
 }
 
-func ( runners *botRunners ) release( game_id string ) {
+func ( runners *botRunners ) release( scope string , game_id string ) {
 	runners.mu.Lock()
 	defer runners.mu.Unlock()
-	delete( runners.running , game_id )
+	delete( runners.running , botRunnerKey{ scope: scope , game_id: game_id } )
 }
 
 // kickBots starts the game's runner if a bot has a move and none is going.
 // Every move, start and look at a table calls it, so a server restart or a
-// lost runner is picked up by the next page that opens the game.
-func ( handlers *Handlers ) kickBots( game *models.Game ) {
-	if game == nil || !game.BotDue() || !handlers.bots.claim( game.ID ) { return }
-	go handlers.runBots( game.ID )
+// lost runner is picked up by the next page that opens the game. The runner
+// works in the request's instance, and only there.
+func ( handlers *Handlers ) kickBots( c fiber.Ctx , game *models.Game ) {
+	handlers.kickBotsIn( security.ScopeFrom( c ) , game )
 }
 
-func ( handlers *Handlers ) runBots( game_id string ) {
+func ( handlers *Handlers ) kickBotsIn( scope string , game *models.Game ) {
+	if scope == "" || scope == instances.ControlScope { return }
+	if game == nil || !game.BotDue() || !handlers.bots.claim( scope , game.ID ) { return }
+	go handlers.runBots( scope , game.ID )
+}
+
+// runBots outlives the request that started it, so it never keeps that
+// request's store: it borrows the instance's database for each move and
+// gives it back, so an instance being archived or restored stops it.
+func ( handlers *Handlers ) runBots( scope string , game_id string ) {
 	for {
 		time.Sleep( BotPause )
-		_ , moved , err := models.BotStep( handlers.Store , game_id )
+		moved , err := handlers.botStep( scope , game_id )
 		if err != nil {
-			handlers.botFault( game_id , err )
+			handlers.botFault( scope , game_id , err )
 			break
 		}
 		if !moved { break }
-		handlers.gameChanged( game_id )
+		handlers.gameChangedIn( scope , game_id )
 	}
-	handlers.bots.release( game_id )
+	handlers.bots.release( scope , game_id )
 	// A move that landed between the last step and the release is caught here.
-	if game , err := models.GetGame( handlers.Store , game_id ); err == nil { handlers.kickBots( game ) }
+	store , give_back , err := handlers.Instances.Acquire( scope )
+	if err != nil { return }
+	game , err := models.GetGame( store , game_id )
+	give_back()
+	if err == nil { handlers.kickBotsIn( scope , game ) }
 }
 
-func ( handlers *Handlers ) botFault( game_id string , err error ) {
+// botStep makes one bot move in scope's database.
+func ( handlers *Handlers ) botStep( scope string , game_id string ) ( moved bool , err error ) {
+	store , give_back , err := handlers.Instances.Acquire( scope )
+	if err != nil { return }
+	defer give_back()
+	_ , moved , err = models.BotStep( store , game_id )
+	return
+}
+
+func ( handlers *Handlers ) botFault( scope string , game_id string , err error ) {
 	if handlers.Logs.Enabled() == false { return }
 	handlers.Logs.Log( logs.Entry{
 		Kind: logs.KindSystem , Level: logs.LevelError , Msg: "bot move failed" ,
 		Detail: map[ string ]any{ "game_id": game_id , "error": err.Error() } ,
+		Scope: scope ,
 	} )
 }
 
@@ -87,13 +119,13 @@ type botRequest struct {
 // )
 func ( handlers *Handlers ) addBot( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
 	user := security.UserFrom( c )
-	game , err := models.AddBot( handlers.Store , in.GameID , user.ID )
+	game , err := models.AddBot( handlers.store( c ) , in.GameID , user.ID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "bot added" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( game.ID )
+	handlers.gameChanged( c , game.ID )
 	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }
@@ -105,13 +137,13 @@ func ( handlers *Handlers ) addBot( c fiber.Ctx , in *gameIDPath ) ( reply *game
 // )
 func ( handlers *Handlers ) removeBot( c fiber.Ctx , in *botRequest ) ( reply *gameReply , err error ) {
 	user := security.UserFrom( c )
-	game , err := models.RemoveBot( handlers.Store , in.GameID , user.ID , in.UserID )
+	game , err := models.RemoveBot( handlers.store( c ) , in.GameID , user.ID , in.UserID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "bot removed" , fiber.Map{ "game_id": game.ID , "bot": in.UserID } )
-	handlers.gameChanged( game.ID )
+	handlers.gameChanged( c , game.ID )
 	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }

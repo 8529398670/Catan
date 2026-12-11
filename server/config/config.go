@@ -58,6 +58,11 @@ const (
 	ConfigDirName     = "config"
 	ConfigFileName    = "config.yaml"
 	DatabaseFileName  = "app.db"
+	// ControlFileName and InstancesDirName are the layout since instances:
+	// control.db, and instances/<iid>/app.db beneath it. DatabaseFileName is
+	// the single top-level file from before.
+	ControlFileName   = "control.db"
+	InstancesDirName  = "instances"
 	ControlSocketName = "control.sock"
 	StorageDirName    = "storage"
 	// FilesDirName is inside storage, so backups carry finished files.
@@ -112,6 +117,7 @@ type File struct {
 	Auth   AuthSection   `yaml:"auth"`
 	Logs   LogsSection   `yaml:"logs"`
 	Backups BackupsSection `yaml:"backups"`
+	Instances InstancesSection `yaml:"instances"`
 	Metrics MetricsSection `yaml:"metrics"`
 	Webhooks WebhooksSection `yaml:"webhooks"`
 	Files    FilesSection    `yaml:"files"`
@@ -179,6 +185,18 @@ type LogsSection struct {
 	StaticAssets      bool `yaml:"static_assets"`
 	UIClicks          bool `yaml:"ui_clicks"`
 	Echo              bool `yaml:"echo"`
+}
+
+// InstancesSection is config.yaml's instances section: the defaults every
+// instance in this server gets, and how the owner's side is guarded (spec
+// 14-instances.md).
+type InstancesSection struct {
+	OwnerTwoFactorRequired   bool  `yaml:"owner_two_factor_required"`
+	PurgeAfterDays           int   `yaml:"purge_after_days"`
+	MaxOpen                  int   `yaml:"max_open"`
+	DefaultMaxAccounts       int   `yaml:"default_max_accounts"`
+	DefaultStorageBytes      int   `yaml:"default_storage_bytes"`
+	DefaultRequestsPerMinute int   `yaml:"default_requests_per_minute"`
 }
 
 type BackupsSection struct {
@@ -410,6 +428,9 @@ type Config struct {
 
 	// Backups is the scheduled backup's settings; see server/backup.
 	Backups BackupsConfig
+	// Instances is config.yaml's instances section, resolved; see
+	// server/instances.
+	Instances InstancesConfig
 	// Webhooks is how outbound webhooks are sent; see server/webhooks.
 	Webhooks WebhooksConfig
 	// Files is how uploads are limited; see models/file.go.
@@ -471,6 +492,17 @@ type WebhooksConfig struct {
 	Enabled             bool
 	Timeout             time.Duration
 	AllowPrivateTargets bool
+}
+
+// InstancesConfig is config.yaml's instances section, resolved. Zero in a
+// Default* limit means no limit.
+type InstancesConfig struct {
+	OwnerTwoFactorRequired   bool
+	PurgeAfter               time.Duration
+	MaxOpen                  int
+	DefaultMaxAccounts       int
+	DefaultStorageBytes      int64
+	DefaultRequestsPerMinute int
 }
 
 // BackupsConfig is config.yaml's backups section, resolved. Dir is where every
@@ -540,6 +572,26 @@ func Locate() ( path string , exists bool ) {
 		path = absolute
 	}
 	exists = isFile( path )
+	return
+}
+
+// hasData reports whether app_dir holds data that a new secret key could not
+// read: the legacy top-level database, control.db, or any entry under
+// instances/. found names what it saw, for the error message.
+func hasData( app_dir string , database_path string ) ( found string , result bool ) {
+	control := filepath.Join( app_dir , ControlFileName )
+	instances := filepath.Join( app_dir , InstancesDirName )
+	switch {
+	case isFile( database_path ):
+		found = database_path
+	case isFile( control ):
+		found = control
+	default:
+		if entries , err := os.ReadDir( instances ); err == nil && len( entries ) > 0 {
+			found = instances
+		}
+	}
+	result = found != ""
 	return
 }
 
@@ -765,6 +817,12 @@ func ( file *File ) Validate() ( err error ) {
 	check( file.Files.QuotaBytesPerUser > 0 , "files.quota_bytes_per_user must be positive" )
 	check( file.Files.AbandonedUploadHours > 0 , "files.abandoned_upload_hours must be positive" )
 	check( file.Files.Enabled == false || server.BodyLimitBytes >= FileChunkBytes , "server.body_limit_bytes must be at least %d while files.enabled is on: that is the size of one piece of an upload" , FileChunkBytes )
+	instances := file.Instances
+	check( instances.PurgeAfterDays >= 1 , "instances.purge_after_days must be at least 1, got %d" , instances.PurgeAfterDays )
+	check( instances.MaxOpen >= 1 , "instances.max_open must be at least 1, got %d" , instances.MaxOpen )
+	check( instances.DefaultMaxAccounts >= 0 , "instances.default_max_accounts must be 0 (no limit) or more" )
+	check( instances.DefaultStorageBytes >= 0 , "instances.default_storage_bytes must be 0 (no limit) or more" )
+	check( instances.DefaultRequestsPerMinute >= 0 , "instances.default_requests_per_minute must be 0 (no limit) or more" )
 	backups := file.Backups
 	check( backups.IntervalHours >= 1 , "backups.interval_hours must be at least 1, got %d" , backups.IntervalHours )
 	check( backups.Keep >= 1 , "backups.keep must be at least 1, got %d" , backups.Keep )
@@ -1206,6 +1264,14 @@ func build( file *File , path string , paths Paths , secret_key string ) ( cfg *
 			AbandonedAfter:    time.Duration( file.Files.AbandonedUploadHours ) * time.Hour,
 			Dir:               filepath.Join( paths.AppDir , StorageDirName , FilesDirName ),
 			UploadsDir:        filepath.Join( paths.AppDir , UploadsDirName ),
+		},
+		Instances: InstancesConfig{
+			OwnerTwoFactorRequired:   file.Instances.OwnerTwoFactorRequired,
+			PurgeAfter:               time.Duration( file.Instances.PurgeAfterDays ) * 24 * time.Hour,
+			MaxOpen:                  file.Instances.MaxOpen,
+			DefaultMaxAccounts:       file.Instances.DefaultMaxAccounts,
+			DefaultStorageBytes:      int64( file.Instances.DefaultStorageBytes ),
+			DefaultRequestsPerMinute: file.Instances.DefaultRequestsPerMinute,
 		},
 		Backups: BackupsConfig{
 			Enabled:  file.Backups.Enabled,

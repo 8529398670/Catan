@@ -51,7 +51,7 @@ func ( handlers *Handlers ) setMyLayout( c fiber.Ctx , in *setMyLayoutRequest ) 
 		return
 	}
 	user := security.UserFrom( c )
-	if err = models.SetGameLayout( handlers.Store , user.ID , raw ); err != nil { return }
+	if err = models.SetGameLayout( handlers.store( c ) , user.ID , raw ); err != nil { return }
 	reply = &setMyLayoutReply{ Ok: true , Layout: in.Layout }
 	return
 }
@@ -94,7 +94,7 @@ func ( handlers *Handlers ) shareLayout( c fiber.Ctx , in *shareLayoutRequest ) 
 		return
 	}
 	user := security.UserFrom( c )
-	shared , err := models.SaveSharedLayout( handlers.Store , user.ID , in.Name , raw )
+	shared , err := models.SaveSharedLayout( handlers.store( c ) , user.ID , in.Name , raw )
 	if err != nil { return }
 	reply = &sharedLayoutReply{ ID: shared.ID , Name: shared.Name , Layout: in.Layout }
 	return
@@ -108,7 +108,7 @@ func ( handlers *Handlers ) shareLayout( c fiber.Ctx , in *shareLayoutRequest ) 
 //     mcp="get_shared_game_layout", read_only=True,
 // )
 func ( handlers *Handlers ) getSharedLayout( c fiber.Ctx , in *sharedLayoutIDPath ) ( reply *sharedLayoutReply , err error ) {
-	shared , err := models.GetSharedLayout( handlers.Store , in.LayoutID )
+	shared , err := models.GetSharedLayout( handlers.store( c ) , in.LayoutID )
 	if errors.Is( err , models.ErrSharedLayoutNotFound ) {
 		err = refuse( fiber.StatusNotFound , err.Error() )
 		return

@@ -41,7 +41,7 @@ type adminGamesReply struct {
 //     mcp="admin_list_games", read_only=True,
 // )
 func ( handlers *Handlers ) adminListGames( c fiber.Ctx , in *Page ) ( reply *adminGamesReply , err error ) {
-	games , err := models.ListGames( handlers.Store )
+	games , err := models.ListGames( handlers.store( c ) )
 	if err != nil { return }
 	page , paged := cutPage( games , *in )
 	reply = &adminGamesReply{ Paged: paged , Games: make( []adminGameRow , 0 , len( page ) ) }
@@ -61,13 +61,13 @@ func ( handlers *Handlers ) adminListGames( c fiber.Ctx , in *Page ) ( reply *ad
 //     mcp="admin_end_game",
 // )
 func ( handlers *Handlers ) adminEndGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	game , err := models.AdminEndGame( handlers.Store , in.GameID )
+	game , err := models.AdminEndGame( handlers.store( c ) , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game ended by admin" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( game.ID )
+	handlers.gameChanged( c , game.ID )
 	reply = &gameReply{ Game: newGameRow( game ) }
 	return
 }
@@ -78,12 +78,12 @@ func ( handlers *Handlers ) adminEndGame( c fiber.Ctx , in *gameIDPath ) ( reply
 //     mcp="admin_delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) adminDeleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
-	if err = models.AdminDeleteGame( handlers.Store , in.GameID , security.UserFrom( c ).ID ); err != nil {
+	if err = models.AdminDeleteGame( handlers.store( c ) , in.GameID , security.UserFrom( c ).ID ); err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game deleted by admin" , fiber.Map{ "game_id": in.GameID } )
-	handlers.gameChanged( in.GameID )
+	handlers.gameChanged( c , in.GameID )
 	reply = &deleteGameReply{ Ok: true }
 	return
 }
@@ -115,14 +115,14 @@ type adminEditRequest struct {
 func ( handlers *Handlers ) adminEditGame( c fiber.Ctx , in *adminEditRequest ) ( reply *gameStateReply , err error ) {
 	user := security.UserFrom( c )
 	edit := engine.Edit{ Seat: in.Seat , Hand: in.Hand , Dev: in.Dev , Robber: in.Robber , By: user.DisplayName }
-	game , err := models.AdminEditGame( handlers.Store , in.GameID , edit )
+	game , err := models.AdminEditGame( handlers.store( c ) , in.GameID , edit )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game edited by admin" , fiber.Map{ "game_id": game.ID , "seat": in.Seat } )
-	handlers.gameChanged( game.ID )
-	handlers.kickBots( game )
+	handlers.gameChanged( c , game.ID )
+	handlers.kickBots( c , game )
 	reply , err = handlers.adminGameReply( c , game )
 	return
 }
@@ -146,14 +146,14 @@ func ( handlers *Handlers ) adminSeatBot( c fiber.Ctx , in *adminSeatRequest ) (
 		return
 	}
 	user := security.UserFrom( c )
-	game , err := models.AdminSeatBot( handlers.Store , in.GameID , in.Seat , *in.Bot , user.DisplayName )
+	game , err := models.AdminSeatBot( handlers.store( c ) , in.GameID , in.Seat , *in.Bot , user.DisplayName )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "seat handed over by admin" , fiber.Map{ "game_id": game.ID , "seat": in.Seat , "bot": *in.Bot } )
-	handlers.gameChanged( game.ID )
-	handlers.kickBots( game )
+	handlers.gameChanged( c , game.ID )
+	handlers.kickBots( c , game )
 	reply , err = handlers.adminGameReply( c , game )
 	return
 }
@@ -168,14 +168,14 @@ func ( handlers *Handlers ) adminSeatBot( c fiber.Ctx , in *adminSeatRequest ) (
 // )
 func ( handlers *Handlers ) adminEndTurn( c fiber.Ctx , in *gameIDPath ) ( reply *gameStateReply , err error ) {
 	user := security.UserFrom( c )
-	game , err := models.AdminEndTurn( handlers.Store , in.GameID , user.DisplayName )
+	game , err := models.AdminEndTurn( handlers.store( c ) , in.GameID , user.DisplayName )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "turn ended by admin" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( game.ID )
-	handlers.kickBots( game )
+	handlers.gameChanged( c , game.ID )
+	handlers.kickBots( c , game )
 	reply , err = handlers.adminGameReply( c , game )
 	return
 }

@@ -114,13 +114,16 @@ func TestChatPostingIsRateLimited( t *testing.T ) {
 
 func TestChatBudget( t *testing.T ) {
 	budget := chatBudget{}
+	one := models.ScopedID{ Scope: "a" , ID: 1 }
 	for index := 0; index < chatBurst; index++ {
-		if budget.spend( 1 ) == false { t.Fatalf( "post %d refused" , index ) }
+		if budget.spend( one ) == false { t.Fatalf( "post %d refused" , index ) }
 	}
-	if budget.spend( 1 ) { t.Fatal( "past the burst" ) }
-	if budget.spend( 2 ) == false { t.Fatal( "someone else's budget" ) }
-	budget.posts[ 1 ] = []time.Time{ time.Now().Add( -chatWindow * 2 ) }
-	if budget.spend( 1 ) == false { t.Fatal( "the window never passed" ) }
+	if budget.spend( one ) { t.Fatal( "past the burst" ) }
+	if budget.spend( models.ScopedID{ Scope: "a" , ID: 2 } ) == false { t.Fatal( "someone else's budget" ) }
+	// The same id in another instance is another person.
+	if budget.spend( models.ScopedID{ Scope: "b" , ID: 1 } ) == false { t.Fatal( "another instance's budget" ) }
+	budget.posts[ one ] = []time.Time{ time.Now().Add( -chatWindow * 2 ) }
+	if budget.spend( one ) == false { t.Fatal( "the window never passed" ) }
 }
 
 func TestAvatarsShowInPeopleAndMe( t *testing.T ) {

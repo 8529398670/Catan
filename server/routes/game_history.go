@@ -34,12 +34,12 @@ type gameHistoryReply struct {
 //     mcp="get_game_history", read_only=True,
 // )
 func ( handlers *Handlers ) gameHistory( c fiber.Ctx , in *gameIDPath ) ( reply *gameHistoryReply , err error ) {
-	game , err := models.GetGame( handlers.Store , in.GameID )
+	game , err := models.GetGame( handlers.store( c ) , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
-	steps , err := models.GameHistory( handlers.Store , game.ID )
+	steps , err := models.GameHistory( handlers.store( c ) , game.ID )
 	if err != nil { return }
 	seat := game.SeatOf( security.UserFrom( c ).ID )
 	reply = &gameHistoryReply{ Steps: make( []historyStepRow , 0 , len( steps ) ) }
@@ -61,12 +61,12 @@ type gameVersionPath struct {
 //     mcp="get_game_version", read_only=True,
 // )
 func ( handlers *Handlers ) gameVersion( c fiber.Ctx , in *gameVersionPath ) ( reply *gameStateReply , err error ) {
-	game , err := models.GetGame( handlers.Store , in.GameID )
+	game , err := models.GetGame( handlers.store( c ) , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
-	state , err := models.GameSnapshot( handlers.Store , game.ID , in.Version )
+	state , err := models.GameSnapshot( handlers.store( c ) , game.ID , in.Version )
 	if err != nil {
 		err = historyRefusal( err )
 		return
@@ -89,14 +89,14 @@ type rollbackGameRequest struct {
 // )
 func ( handlers *Handlers ) rollbackGame( c fiber.Ctx , in *rollbackGameRequest ) ( reply *gameStateReply , err error ) {
 	user := security.UserFrom( c )
-	game , err := models.RollbackGame( handlers.Store , in.GameID , in.Version , user.DisplayName )
+	game , err := models.RollbackGame( handlers.store( c ) , in.GameID , in.Version , user.DisplayName )
 	if err != nil {
 		err = historyRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game rolled back" , fiber.Map{ "game_id": game.ID , "version": in.Version } )
-	handlers.gameChanged( game.ID )
-	handlers.kickBots( game )
+	handlers.gameChanged( c , game.ID )
+	handlers.kickBots( c , game )
 	state , err := game.Engine()
 	if err != nil { return }
 	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
