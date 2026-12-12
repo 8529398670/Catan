@@ -346,7 +346,7 @@ const Table = {
         }
         if ( mine && response.answer !== "decline" ) {
           children.push( Dom.el( "button" , { class: "btn btn-sm btn-success ms-auto" , text: this.fill( "game.trade.take" , { name: this.nameOf( seat ) } ) ,
-            attrs: { type: "button" } , on: { click: () => this.move( { type: "accept_trade" , target: seat } ) } } ) );
+            attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "accept_trade" , target: seat } ) } } ) );
         }
       }
       answers.push( Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: children } ) );
@@ -355,18 +355,18 @@ const Table = {
     const buttons = [];
     if ( mine ) {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.cancel_offer" ) ,
-        attrs: { type: "button" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
+        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
     } else if ( !Replay.active && view.legal && view.legal.can_respond ) {
       const hand = this.mine().hand;
       const can = trade.want.every( ( n , i ) => hand[ i ] >= n );
       const accept = Dom.el( "button" , { class: "btn btn-sm btn-success" , text: I18n.get( "game.trade.accept" ) ,
-        attrs: { type: "button" } , on: { click: () => this.move( { type: "respond_trade" , answer: "accept" } ) } } );
+        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "respond_trade" , answer: "accept" } ) } } );
       accept.disabled = !can;
       buttons.push( accept );
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.decline" ) ,
-        attrs: { type: "button" } , on: { click: () => this.move( { type: "respond_trade" , answer: "decline" } ) } } ) );
+        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "respond_trade" , answer: "decline" } ) } } ) );
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" , text: I18n.get( "game.trade.counter" ) ,
-        attrs: { type: "button" } , on: { click: () => this.counterDialog() } } ) );
+        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.counterDialog() } } ) );
     }
     if ( buttons.length ) rows.push( Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ) );
     Dom.swap( holder , Dom.el( "div" , { class: "card-body p-2 d-flex flex-column gap-2" , children: rows } ) );
@@ -378,7 +378,9 @@ const Table = {
       class: "btn btn-sm " + ( settings.tone || "btn-outline-primary" ) + ( settings.active ? " active" : "" ),
       // The label folds away on narrower screens (style.css), so the name is
       // also the button's accessible name and the start of its tooltip.
-      attrs: Object.assign( { type: "button" , "aria-label": label , title: settings.title ? label + " (" + settings.title + ")" : label } , settings.active ? { "aria-pressed": "true" } : {} ),
+      // A dock button makes a move, so a viewer never sees it (data-write);
+      // settings.read marks one that only shows something.
+      attrs: Object.assign( { type: "button" , "aria-label": label , title: settings.title ? label + " (" + settings.title + ")" : label } , settings.active ? { "aria-pressed": "true" } : {} , settings.read ? {} : { "data-write": "" } ),
       children: [ Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "btn-label" , text: " " + label } ) ],
       on: { click: settings.click },
     } );
@@ -421,7 +423,7 @@ const Table = {
       if ( fresh[ kind ] === counts[ kind ] && kind !== "victory_point" ) help += " (" + I18n.get( "game.dock.new_card" ) + ")";
       if ( playable ) {
         return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , text: I18n.get( "game.dock.play" ) + ": " + label ,
-          attrs: { type: "button" , title: help } , on: { click: () => this.playCard( kind ) } } );
+          attrs: { type: "button" , title: help , "data-write": "" } , on: { click: () => this.playCard( kind ) } } );
       }
       return Dom.el( "span" , { class: "dev-card badge text-bg-secondary" , text: label , attrs: { title: help } } );
     } );
@@ -506,7 +508,7 @@ const Table = {
   guideButton() {
     const count = this.guideItems.filter( ( item ) => this.guideState( item ).affordable ).length;
     const label = I18n.get( "game.dock.guide" );
-    const button = this.button( label , "bi-book" , { tone: "btn-outline-success guide-button" , click: () => this.openGuide() } );
+    const button = this.button( label , "bi-book" , { tone: "btn-outline-success guide-button" , read: true , click: () => this.openGuide() } );
     if ( count > 0 ) {
       button.append( Dom.el( "span" , { class: "badge rounded-pill text-bg-success guide-badge" , text: String( count ) ,
         attrs: { title: this.fill( "game.guide.affordable" , { count: count } ) } } ) );
@@ -558,7 +560,7 @@ const Table = {
         : this.fill( "game.guide.deck_left" , { count: state.left } );
       const build = Dom.el( "button" , { class: "btn " + ( state.ready ? "btn-success" : "btn-outline-secondary" ) + " guide-build" ,
         text: I18n.get( item.key === "card" ? "game.guide.buy" : "game.guide.build" ) ,
-        attrs: { type: "button" , "aria-label": I18n.get( item.key === "card" ? "game.guide.buy" : "game.guide.build" ) + " " + name } ,
+        attrs: { type: "button" , "data-write": "" , "aria-label": I18n.get( item.key === "card" ? "game.guide.buy" : "game.guide.build" ) + " " + name } ,
         on: { click: () => this.guideBuild( item ) } } );
       build.disabled = !state.ready;
       return Dom.el( "li" , { class: "guide-item list-group-item" + ( state.ready ? " guide-ready" : state.affordable ? " guide-affordable" : "" ) , children: [

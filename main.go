@@ -32,6 +32,7 @@ import (
 
 	assets "settlers/server/assets"
 	bootstrap "settlers/server/bootstrap"
+	changes "settlers/server/changes"
 	config "settlers/server/config"
 	control "settlers/server/control"
 	instances "settlers/server/instances"
@@ -59,6 +60,9 @@ import (
 const (
 	drainWait   = 10 * time.Second
 	jobStopWait = 5 * time.Second
+	// Open pages per scope with a live screen (server/changes): each holds a
+	// connection and a goroutine while it is showing.
+	changesLimit = 256
 	// A few browsers with the Logs screen open is all there should ever be.
 	logStreamLimit = 8
 	// gameStreamLimit is how many pages of one instance may watch its game
@@ -272,6 +276,9 @@ func run() ( err error ) {
 	guard := security.New( manager , settings )
 	handlers := routes.New( manager , settings , guard , lang , static_server , version )
 	handlers.Skill , handlers.SkillCommit = skill , skillCommit
+	// Nudges open pages when something they show changes. See server/changes.
+	notifier := changes.New( changesLimit )
+	handlers.Changes = notifier
 	// Tell open pages about a change to the frontend (server.live_reload).
 	// See server/livereload.
 	if cfg.LiveReloads( version , bundle.StaticDir ) {
@@ -282,6 +289,8 @@ func run() ( err error ) {
 	registry := jobs.New( manager.Control() , logger )
 	jobs.Housekeeping( registry , manager , logger , settings )
 	handlers.Jobs = registry
+	// Jobs belong to the whole server, so every scope hears.
+	registry.OnChange = func( string ) { notifier.TellEveryone( "jobs" ) }
 	dispatcher := webhooks.New( manager , settings )
 	registry.Register( webhooks.JobName , webhooks.JobInterval , dispatcher.Run )
 	dispatcher.Nudge = func() { registry.RunNow( webhooks.JobName ) }
@@ -365,6 +374,7 @@ func run() ( err error ) {
 		control_server.Close()
 		// Streams never finish by themselves, so the drain would wait out its
 		// whole timeout for any page left open.
+		notifier.Close()
 		log_stream.Close()
 		game_stream.Close()
 		chat_stream.Close()

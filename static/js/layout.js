@@ -956,6 +956,13 @@ const Layout = {
   // leaving: the page is going away, so the request must outlive it.
   async flush( leaving ) {
     if ( this.saveTimer === null ) return;
+    // A viewer may arrange the table for this visit, but the server keeps
+    // nothing of theirs (it answers 403 view_only), so nothing is sent.
+    if ( document.documentElement.hasAttribute( "data-view-only" ) ) {
+      clearTimeout( this.saveTimer );
+      this.saveTimer = null;
+      return;
+    }
     clearTimeout( this.saveTimer );
     this.saveTimer = null;
     const count = this.saveCount;

@@ -87,6 +87,8 @@ const Nav = {
 
   available( name ) {
     const view = document.querySelector( '.view[data-view="' + name + '"]' );
+    // A screen that only changes things (data-write) is not there for a viewer.
+    if ( view && view.hasAttribute( "data-write" ) && document.documentElement.hasAttribute( "data-view-only" ) ) return false;
     return Boolean( view ) && !view.hidden;
   },
 

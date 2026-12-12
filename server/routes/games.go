@@ -343,8 +343,17 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 		return
 	}
 	user := security.UserFrom( c )
-	handlers.kickBots( c , game )
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
+	view := state.ViewFor( state.SeatOf( user.ID ) )
+	if security.ActorFrom( c ).Role == models.RoleViewer {
+		// A viewer (a viewer account, or a view link to a player) sees the
+		// seat's cards but has no moves: the table shows none to make. Bots
+		// due a move are started by whoever looks next, but a viewer only
+		// looks and never sets anything running.
+		view.Legal = nil
+	} else {
+		handlers.kickBots( c , game )
+	}
+	reply = &gameStateReply{ Game: newGameRow( game ) , View: view }
 	return
 }
 
@@ -402,7 +411,7 @@ func ( handlers *Handlers ) streamGames( c fiber.Ctx , in *apidoc.None ) ( err e
 		return
 	}
 	err = stream.Serve( c , handlers.GameStreams.For( scope ) , func() bool {
-		return handlers.Guard.StillSignedIn( credential )
+		return handlers.Guard.StillSignedInAs( credential )
 	} )
 	return
 }

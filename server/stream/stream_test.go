@@ -8,10 +8,10 @@ import (
 // Publish still reaches everyone.
 func TestPublishToReachesOnlyThoseNamed( t *testing.T ) {
 	hub := NewHub( 10 )
-	alice , _ := hub.subscribe( 1 )
-	bob , _ := hub.subscribe( 2 )
-	carol , _ := hub.subscribe( 3 )
-	anyone , _ := hub.subscribe( 0 )
+	alice , _ := hub.subscribe( 1 , nil )
+	bob , _ := hub.subscribe( 2 , nil )
+	carol , _ := hub.subscribe( 3 , nil )
+	anyone , _ := hub.subscribe( 0 , nil )
 
 	hub.PublishTo( []uint64{ 1 , 2 , 0 } , "chat" , "dm:1-2" )
 	if len( alice.queue ) != 1 || len( bob.queue ) != 1 { t.Fatalf( "the two in the conversation: %d %d" , len( alice.queue ) , len( bob.queue ) ) }

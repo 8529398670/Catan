@@ -392,7 +392,7 @@ func ( handlers *Handlers ) streamChat( c fiber.Ctx , in *apidoc.None ) ( err er
 	}
 	user := security.UserFrom( c )
 	err = stream.ServeFor( c , handlers.ChatStreams.For( scope ) , user.ID , func() bool {
-		return handlers.Guard.StillSignedIn( credential )
+		return handlers.Guard.StillSignedInAs( credential )
 	} )
 	return
 }

@@ -321,6 +321,8 @@ class ChatPanel {
     if ( !this.channel || newest <= this.readSeq || !this.visible() || !this.atBottom() ) return;
     this.readSeq = newest;
     this.reportUnread();
+    // A viewer only looks: how far the account has read stays the account's.
+    if ( document.documentElement.hasAttribute( "data-view-only" ) ) return;
     Api.markChatRead( this.channel , newest ).catch( () => {} );
   }
 }
