@@ -11,8 +11,8 @@ ssh-add -k /home/sd/.ssh/github-8529398670
 LastCommit=$(git log -1 --pretty="%B" | xargs)
 # https://stackoverflow.com/a/3626205
 if $(is_int "${LastCommit}");
-	 then
-	 NextCommitNumber=$((LastCommit+1))
+	then
+	NextCommitNumber=$((LastCommit+1))
 else
 	echo "Not an integer Resetting"
 	NextCommitNumber=1

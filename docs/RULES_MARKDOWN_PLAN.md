@@ -165,7 +165,7 @@ the 2021 and 2023 books into two agents.
 ## Brief template for each agent
 
 > You are converting official board-game rulebook PDFs into faithful Markdown
-> transcriptions in the repo at `/Users/morpheous/WORKSPACE/PROJECTS/Games/Catan`.
+> transcriptions in the repo at `/Users/morpheous/WORKSPACE/PROJECTS/Catan`.
 >
 > Read `docs/RULES_MARKDOWN_PLAN.md` in full, then read the worked example
 > `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` next to its PDF to see the expected
