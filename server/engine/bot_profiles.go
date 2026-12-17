@@ -31,6 +31,8 @@ type BotProfile struct {
 	// HarborSpecific is a 2:1 harbor's worth per dot of its resource the seat
 	// makes, in tenths of a dot.
 	HarborSpecific int
+	// CitiesHarbors scales both harbor weights in Cities & Knights, in percent.
+	CitiesHarbors int
 	// RoadSearchDepth is how many roads ahead a bot looks for a spot.
 	RoadSearchDepth int
 	// RoadDistancePenalty discounts a far spot: value × 10 / (10 + this × roads).
@@ -60,7 +62,7 @@ type BotProfile struct {
 var DefaultBot = BotProfile{
 	Name: "default" , About: "the bots the game uses" ,
 	ResourceWeight: Res{ 10 , 10 , 7 , 10 , 9 } , Scarcity: true , ScarcityStrength: 100 , ScarcityLow: 10 , ScarcityHigh: 13 , DiversityBonus: 3 ,
-	HarborGeneric: 15 , HarborSpecific: 6 , RoadSearchDepth: 4 , RoadDistancePenalty: 4 ,
+	HarborGeneric: 15 , HarborSpecific: 6 , CitiesHarbors: 33 , RoadSearchDepth: 4 , RoadDistancePenalty: 4 ,
 	SettleFirstUntil: 4 , BankTradesPerTurn: 4 , SpendOverLimit: true , KnightAlways: true ,
 	LeaderPower: 2 , MonopolyPerRival: 3 , AcceptOffers: true , LeaderMargin: 2 ,
 }
@@ -96,6 +98,9 @@ func init() {
 		variant( "big_diversity" , "triple the bonus for a resource it lacks" , func( p *BotProfile ) { p.DiversityBonus = 9 } ),
 		variant( "no_harbors" , "harbors worth nothing when placing" , func( p *BotProfile ) { p.HarborGeneric , p.HarborSpecific = 0 , 0 } ),
 		variant( "harbor_lover" , "harbors worth three times as much" , func( p *BotProfile ) { p.HarborGeneric , p.HarborSpecific = 45 , 18 } ),
+		variant( "ck_harbors_full" , "Cities & Knights: harbors worth as much as in the base game" , func( p *BotProfile ) { p.CitiesHarbors = 100 } ),
+		variant( "ck_harbors_half" , "Cities & Knights: harbors worth half the base game's" , func( p *BotProfile ) { p.CitiesHarbors = 50 } ),
+		variant( "ck_harbors_none" , "Cities & Knights: harbors worth nothing" , func( p *BotProfile ) { p.CitiesHarbors = 0 } ),
 		variant( "cities_first" , "a city always before a settlement" , func( p *BotProfile ) { p.SettleFirstUntil = 0 } ),
 		variant( "settle_first" , "a settlement always before a city" , func( p *BotProfile ) { p.SettleFirstUntil = 99 } ),
 		variant( "no_bank" , "never trades with the bank" , func( p *BotProfile ) { p.BankTradesPerTurn = 0 } ),

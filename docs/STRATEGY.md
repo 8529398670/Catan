@@ -362,7 +362,25 @@ profile, about 90 turns a game. At 300 games only large edges show.
 The base game's ideas mostly carry over: bank trades and a mix of resources
 still decide games. Harbors are the exception. On 2,000 fresh games each way
 (seed 500000) `no_harbors` won 26.8% alone against 22.7%, an edge of +4.1, so
-the default values harbors too highly when it places here.
+the default valued harbors too highly when it placed here.
+
+### Harbors, 2026-12-17
+
+`CitiesHarbors` scales both harbor weights in this mode only. On 8,000 games
+each way (seed 700000) against the old default (100%), a half, a third and
+nothing all won clearly (+4.1, +4.6 and +4.3) and were within luck of each
+other. The default is now a third (33%). Against it (seed 800000):
+
+| Profile | Edge | Verdict |
+|---|---|---|
+| ck_harbors_full (100%), 4 seats, 8,000 games | -4.7 | default clearly better |
+| ck_harbors_full (100%), 3 seats, 4,000 games | -4.4 | default clearly better |
+| ck_harbors_half (50%), 4 seats, 8,000 games | -0.6 | no clear difference |
+| ck_harbors_none (0%), 4 seats, 8,000 games | +0.4 | no clear difference |
+
+Harbors matter less here because commodities come from cities, not trades,
+and the merchant and progress cards give cheaper rates anyway. The base game
+keeps its own weights.
 
 ## 12. Next steps
 
@@ -378,8 +396,8 @@ the default values harbors too highly when it places here.
 6. **Sea maps**: the bots sail, pick up gold and play every sea map's own
    goals to a finish (`bot_routes.go` and each map's file), but none of those
    weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
-7. **Cities & Knights harbors**: give the expansion its own, lower harbor
-   weights (section 11), and test `ore_grain` there on more games.
+7. **Cities & Knights weights**: test `ore_grain` there on more games; the
+   harbor weights are settled (section 11).
 
 ## Sources
 

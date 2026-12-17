@@ -41,6 +41,7 @@
 //                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
 //                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
 //                "board_top_left": { "flow": "row", "panels": [ "status" ] }, ...one per board slot...
+//                "board_left_middle": { "flow": "column", "stick": "center", "panels": [] },
 //                "bar_left":   { "panels": [] },
 //                "bar_center": { "panels": [] },
 //                "bar_right":  { "panels": [] },
@@ -138,6 +139,10 @@ const Layout = {
   pulls: [ "start" , "center" , "end" ],
   pullDefaults: { bar_left: "start" , bar_center: "center" , bar_right: "end" , left: "start" , right: "end" , bottom: "start" },
   pullIcons: { start: "bi-text-left" , center: "bi-text-center" , end: "bi-text-right" },
+  // Where a middle slot down a side of the board sits (its stick): centered
+  // on the edge, right under the top slot, or right above the bottom one.
+  sticks: [ "center" , "top" , "bottom" ],
+  stickIcons: { center: "bi-align-middle" , top: "bi-align-top" , bottom: "bi-align-bottom" },
   // Per item settings (see the top). The guide opens only as a drawer or a
   // dialog: it has no button of its own in a slot to hang a card from.
   openModes: [ "card" , "drawer" , "modal" , "expand" ],
@@ -188,7 +193,10 @@ const Layout = {
       bar_right: { panels: [] },
       hidden: { panels: [] },
     };
-    Object.keys( this.slots ).forEach( ( slot ) => { zones[ slot ] = { flow: this.slots[ slot ].flow , panels: [] }; } );
+    Object.keys( this.slots ).forEach( ( slot ) => {
+      zones[ slot ] = { flow: this.slots[ slot ].flow , panels: [] };
+      if ( this.isMiddle( slot ) ) zones[ slot ].stick = "center";
+    } );
     const onBoard = ( keys ) => keys.forEach( ( key ) => zones[ this.panels[ key ].slot ].panels.push( key ) );
     let autohide = false;
     if ( name === "compact" ) {
@@ -229,6 +237,11 @@ const Layout = {
 
   isBoard( zone ) {
     return Boolean( this.slots[ zone ] );
+  },
+
+  // A board slot in the middle of a side (left or right edge, outer or inner).
+  isMiddle( zone ) {
+    return Boolean( this.slots[ zone ] ) && zone.endsWith( "_middle" );
   },
 
   // The board slots along one edge.
@@ -347,6 +360,7 @@ const Layout = {
       }
       if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
       if ( this.pullDefaults[ zone ] ) out.pull = this.pulls.includes( from.pull ) ? from.pull : this.pullDefaults[ zone ];
+      if ( this.isMiddle( zone ) ) out.stick = this.sticks.includes( from.stick ) ? from.stick : "center";
       ( Array.isArray( from.panels ) ? from.panels : [] ).forEach( ( key ) => {
         if ( !this.allowed( key , zone ) || seen.has( key ) ) return;
         seen.add( key );
@@ -676,6 +690,14 @@ const Layout = {
     if ( !this.pullDefaults[ zone ] || !this.pulls.includes( pull ) ) return;
     this.change( "undo.layout" , () => {
       this.state.zones[ zone ].pull = pull;
+      this.touch();
+    } );
+  },
+
+  setStick( zone , stick ) {
+    if ( !this.isMiddle( zone ) || !this.sticks.includes( stick ) ) return;
+    this.change( "undo.layout" , () => {
+      this.state.zones[ zone ].stick = stick;
       this.touch();
     } );
   },
@@ -1082,6 +1104,7 @@ const Layout = {
       if ( this.customizing ) {
         if ( nodes.length === 0 ) nodes.push( Dom.el( "span" , { class: "play-tools-hint small text-body-secondary" , text: this.zoneLabel( zone ) } ) );
         if ( this.isBoard( zone ) ) nodes.push( this.flowButton( zone ) );
+        if ( this.isMiddle( zone ) ) nodes.push( this.stickButton( zone ) );
         if ( this.pullDefaults[ zone ] ) nodes.push( this.pullButton( zone ) );
         const add = this.addButton( zone );
         add.classList.add( "play-add-compact" );
@@ -1095,6 +1118,7 @@ const Layout = {
     } );
     Object.keys( this.slots ).forEach( ( zone ) => {
       this.slotNodes[ zone ].setAttribute( "data-flow" , this.state.zones[ zone ].flow );
+      if ( this.isMiddle( zone ) ) this.slotNodes[ zone ].setAttribute( "data-stick" , this.state.zones[ zone ].stick );
       fill( zone , this.slotNodes[ zone ] );
     } );
     [ "left" , "right" , "bottom" ].forEach( ( zone ) => this.drawZone( zone ) );
@@ -1119,6 +1143,20 @@ const Layout = {
       children: [ Dom.el( "i" , { class: "bi " + this.flowIcons[ flow ] , attrs: { "aria-hidden": "true" } } ) ] } );
     button.disabled = Boolean( readOnly );
     button.addEventListener( "click" , () => this.setFlow( zone , next ) );
+    return button;
+  },
+
+  // The button that steps a middle slot's stick: center, top, bottom. state
+  // may be one being previewed (the Table layout screen): shown, not changed.
+  stickButton( zone , state , readOnly ) {
+    const stick = ( state || this.state ).zones[ zone ].stick;
+    const next = this.sticks[ ( this.sticks.indexOf( stick ) + 1 ) % this.sticks.length ];
+    const label = I18n.get( "play.layout.stick_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) + ": " + I18n.get( "play.layout.sticks." + stick );
+    const button = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary play-flow-toggle" ,
+      attrs: { type: "button" , title: label , "aria-label": label } ,
+      children: [ Dom.el( "i" , { class: "bi " + this.stickIcons[ stick ] , attrs: { "aria-hidden": "true" } } ) ] } );
+    button.disabled = Boolean( readOnly );
+    button.addEventListener( "click" , () => this.setStick( zone , next ) );
     return button;
   },
 
@@ -1519,6 +1557,12 @@ const Layout = {
       items.push( { label: I18n.get( "play.layout.flow_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) , icon: this.flowIcons[ flow ] ,
         note: I18n.get( "play.layout.flows." + flow ) ,
         submenu: () => this.choices( "play.layout.flows." , this.flows , flow , ( value ) => this.setFlow( zone , value ) ) } );
+    }
+    if ( this.isMiddle( zone ) ) {
+      const stick = this.state.zones[ zone ].stick;
+      items.push( { label: I18n.get( "play.layout.stick_label" ).replace( "{zone}" , () => this.zoneLabel( zone ) ) , icon: this.stickIcons[ stick ] ,
+        note: I18n.get( "play.layout.sticks." + stick ) ,
+        submenu: () => this.choices( "play.layout.sticks." , this.sticks , stick , ( value ) => this.setStick( zone , value ) ) } );
     }
     if ( zone !== "hidden" && this.allowed( key , "hidden" ) ) {
       items.push( { label: I18n.get( "play.layout.hide" ) , icon: "bi-eye-slash" , click: () => this.move( key , "hidden" ) } );

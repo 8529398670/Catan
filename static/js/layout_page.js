@@ -297,6 +297,7 @@ const LayoutPage = {
       if ( mode ) head.appendChild( mode );
     }
     if ( Layout.isBoard( zone ) ) head.appendChild( Layout.flowButton( zone , state , readOnly ) );
+    if ( Layout.isMiddle( zone ) ) head.appendChild( Layout.stickButton( zone , state , readOnly ) );
     if ( Layout.pullDefaults[ zone ] ) head.appendChild( Layout.pullButton( zone , state , readOnly ) );
     head.appendChild( Layout.addButton( zone , state , readOnly ) );
     const children = [ head ];

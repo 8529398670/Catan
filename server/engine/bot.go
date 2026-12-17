@@ -184,12 +184,14 @@ func ( state *State ) spotValue( p *BotProfile , seat int , vertex int , scarce 
 	}
 	value += state.seaValue( seat , vertex )
 	if harbor := state.Board.Vertices[ vertex ].Harbor; harbor >= 0 {
-		resource := state.Board.Harbors[ harbor ].Resource
+		resource , worth := state.Board.Harbors[ harbor ].Resource , 0
 		if resource < 0 {
-			value += p.HarborGeneric
+			worth = p.HarborGeneric
 		} else {
-			value += p.HarborSpecific * ( have[ resource ] + yield[ resource ] )
+			worth = p.HarborSpecific * ( have[ resource ] + yield[ resource ] )
 		}
+		if state.Cities != nil { worth = worth * p.CitiesHarbors / 100 }
+		value += worth
 	}
 	return
 }

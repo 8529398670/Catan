@@ -1424,6 +1424,11 @@ play:
     # {zone} is a board slot's name.
     flow_label: "Direction of {zone}"
     pull_label: "Where {zone} gathers its pieces"
+    stick_label: "Where {zone} sits"
+    sticks:
+      center: "Centered on the edge"
+      top: "Under the top group"
+      bottom: "Above the bottom group"
     pulls:
       start: "Left"
       center: "Center"

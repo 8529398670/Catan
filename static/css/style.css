@@ -1442,13 +1442,14 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   display: grid;
   /* Top, middle and bottom spread down the edge; rows never shrink below
      what they hold, so a tall column scrolls instead of its slots running
-     into each other. Two columns: the outer one against the edge and the
+     into each other. Seven rows: top, a middle slot stuck under it, a
+     spacer, a centered middle slot, a spacer, a middle slot stuck above the
+     bottom, bottom (js/layout.js sticks). Two columns: the outer one against the edge and the
      inner one beside it, which takes no room while it is empty (its slots
      carry their own gap, so an empty column leaves none). */
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
   grid-template-columns: auto auto;
-  align-content: space-between;
-  gap: 0.5rem 0;
+  gap: 0;
   min-height: 0;
   max-width: 45%;
   overflow-y: auto;
@@ -1486,9 +1487,11 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .play-slot[data-zone$="_top_right"][data-flow^="column"], .play-slot[data-zone$="_bottom_right"][data-flow^="column"] { justify-self: end; }
 .play-slot[data-zone$="_middle"] { align-self: center; }
 .play-slot[data-zone$="_bottom"][data-edge] { align-self: end; }
-.table-edge-left > .play-slot[data-zone$="_top"], .table-edge-right > .play-slot[data-zone$="_top"] { grid-row: 1; }
-.table-edge-left > .play-slot[data-zone$="_bottom"], .table-edge-right > .play-slot[data-zone$="_bottom"] { grid-row: 3; }
-.table-edge-left > .play-slot[data-zone$="_middle"], .table-edge-right > .play-slot[data-zone$="_middle"] { grid-row: 2; }
+.table-edge-left > .play-slot[data-zone$="_top"], .table-edge-right > .play-slot[data-zone$="_top"] { grid-row: 1; align-self: start; }
+.table-edge-left > .play-slot[data-zone$="_bottom"], .table-edge-right > .play-slot[data-zone$="_bottom"] { grid-row: 7; align-self: end; }
+.table-edge-left > .play-slot[data-zone$="_middle"], .table-edge-right > .play-slot[data-zone$="_middle"] { grid-row: 4; align-self: center; margin-block: 0.5rem; }
+.table-edge-left > .play-slot[data-zone$="_middle"][data-stick="top"], .table-edge-right > .play-slot[data-zone$="_middle"][data-stick="top"] { grid-row: 2; align-self: start; margin-block: 0.5rem 0; }
+.table-edge-left > .play-slot[data-zone$="_middle"][data-stick="bottom"], .table-edge-right > .play-slot[data-zone$="_middle"][data-stick="bottom"] { grid-row: 6; align-self: end; margin-block: 0 0.5rem; }
 .table-edge-left > .play-slot:not([data-zone*="_inner_"]), .table-edge-right > .play-slot[data-zone*="_inner_"] { grid-column: 1; }
 .table-edge-left > .play-slot[data-zone*="_inner_"], .table-edge-right > .play-slot:not([data-zone*="_inner_"]) { grid-column: 2; }
 .table-edge-left > .play-slot[data-zone*="_inner_"]:not(:empty) { margin-inline-start: 0.5rem; }

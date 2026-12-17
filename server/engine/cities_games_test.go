@@ -172,7 +172,12 @@ func TestCitiesViewsAgreeWithApply( t *testing.T ) {
 			moves := 0
 			citiesPlay( t , seats , seed , Options{} , func( state *State ) {
 				moves++
-				if moves % 53 != 0 && !( state.Phase == PhaseMain && state.Board.Robber >= 0 && len( state.chasers( state.Actor ) ) > 0 ) { return }
+				// Every 53rd move, and turns where a knight could chase the bandit or a
+				// trade improvement could be paid for, which sampling alone rarely meets.
+				main := state.Phase == PhaseMain
+				chase := main && state.Board.Robber >= 0 && len( state.chasers( state.Actor ) ) > 0
+				cloth := main && state.Players[ state.Actor ].Hand[ 6 ] >= state.level( state.Actor , 1 ) + 1
+				if moves % 53 != 0 && !chase && !cloth { return }
 				for seat := range state.Players { citiesAgrees( t , state , seat , fmt.Sprintf( "seed %d move %d phase %s" , seed , moves , state.Phase ) , tried ) }
 			} )
 		}
