@@ -235,3 +235,29 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 	err = refuse( "the turn could not be finished" )
 	return
 }
+
+// SetAuto turns autoplay on or off for a person's seat: while it is on the
+// computer makes the seat's moves (Bots), as well as the strongest bot plays.
+// It is a version of its own, with a line in the log.
+func SetAuto( state *State , seat int , on bool ) ( err error ) {
+	if state.Phase == PhaseFinished {
+		err = refuse( "the game is over" )
+		return
+	}
+	if seat < 0 || seat >= len( state.Players ) {
+		err = refuse( "you are not playing in this game" )
+		return
+	}
+	player := &state.Players[ seat ]
+	if player.Bot {
+		err = refuse( "that seat is played by the computer" )
+		return
+	}
+	if player.Auto == on { return }
+	player.Auto = on
+	kind := "autoplay_off"
+	if on { kind = "autoplay_on" }
+	state.log( seat , kind , nil )
+	state.Version++
+	return
+}

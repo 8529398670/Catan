@@ -133,6 +133,8 @@ const Api = {
   setTheme( id )               { return this.post( "/api/account/theme" , { theme_id: id } ); },
   // Where the table screen's panels sit; null puts the default back. See layout.js.
   // keepalive: sent as the page closes.
+  setPace( ms )                { return this.post( "/api/account/pace" , { pace_ms: ms } ); },
+  seatOptions( id , options )  { return this.post( "/api/games/" + encodeURIComponent( id ) + "/seat" , options ); },
   setLayout( layout , keepalive ) { return this.post( "/api/account/layout" , { layout: layout } , keepalive ); },
   // The themes everyone without their own list sees; null is the built-in ones.
   themeDefaults()              { return this.request( "/api/admin/theme-defaults" ); },

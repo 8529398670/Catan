@@ -186,8 +186,24 @@ const Board = {
     } );
   },
 
+  // What the last drawing held, by spot, so the next can mark what changed.
+  drawn: null,
+  // Set by Table for one drawing: mark the pieces new since the last one.
+  flash: false,
+
   draw( view , picks ) {
     const board = view.board;
+    const before = this.flash ? this.drawn : null;
+    this.flash = false;
+    const now = { edges: board.edges.map( ( edge ) => edge.owner + ":" + edge.kind ) ,
+      vertices: board.vertices.map( ( vertex ) => vertex.owner + ":" + Boolean( vertex.city ) + ":" + ( vertex.knight ? vertex.knight.seat + "/" + vertex.knight.level + "/" + vertex.knight.active : "" ) ) ,
+      robber: board.robber , pirate: board.pirate };
+    this.drawn = now;
+    const same = before && before.edges.length === now.edges.length && before.vertices.length === now.vertices.length;
+    const mark = ( element , changed ) => {
+      if ( same && changed ) element.classList.add( "board-new" );
+      return element;
+    };
     if ( !this.defs ) this.defs = Art.defs();
     const layers = {
       defs: this.defs,
@@ -223,24 +239,25 @@ const Board = {
       layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
-    board.edges.forEach( ( edge ) => {
+    board.edges.forEach( ( edge , index ) => {
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
       if ( edge.kind !== "ship" ) {
-        layers.roads.appendChild( this.drawRoad( board , edge , color ) );
+        layers.roads.appendChild( mark( this.drawRoad( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
         return;
       }
       layers.roads.appendChild( this.node( "line" , Object.assign( { class: "ship-lane seat-stroke-" + color } , this.roadEnds( board , edge ) ) ) );
-      layers.ships.appendChild( this.drawShip( board , edge , color ) );
+      layers.ships.appendChild( mark( this.drawShip( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
     } );
     board.vertices.forEach( ( vertex , index ) => {
-      if ( vertex.owner >= 0 ) layers.buildings.appendChild( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) );
-      if ( vertex.knight ) layers.buildings.appendChild( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) );
+      const changed = same && before.vertices[ index ] !== now.vertices[ index ];
+      if ( vertex.owner >= 0 ) layers.buildings.appendChild( mark( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) , changed ) );
+      if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
     } );
     if ( view.map ) this.drawSea( view , layers );
-    if ( board.robber >= 0 ) layers.robber.appendChild( this.drawRobber( board.hexes[ board.robber ] ) );
+    if ( board.robber >= 0 ) layers.robber.appendChild( mark( this.drawRobber( board.hexes[ board.robber ] ) , same && before.robber !== now.robber ) );
     if ( view.cities && view.cities.merchant >= 0 ) layers.robber.appendChild( this.drawMerchant( board.hexes[ view.cities.merchant ] ) );
-    if ( board.pirate >= 0 ) layers.robber.appendChild( this.drawPirate( board , !view.map || view.map.pirate ) );
+    if ( board.pirate >= 0 ) layers.robber.appendChild( mark( this.drawPirate( board , !view.map || view.map.pirate ) , same && before.pirate !== now.pirate ) );
     if ( picks ) picks.forEach( ( group ) => this.drawPicks( board , group , layers.picks ) );
 
     // The land's corners, the harbors and the middles of the sea round them.

@@ -17,10 +17,9 @@ import (
 // pause apart, so the table can watch. The thinking is in server/engine
 // (bot.go); this file only drives it.
 
-// BotPause is the wait before each bot move: slow enough to follow, and
-// with play.js loading at most every 1.5 s, a page watching bots stays far
-// inside the request limit.
-const BotPause = 800 * time.Millisecond
+// The wait before each computer move is the table's pace: the slowest the
+// people seated chose (models.BotPause, pace.go), never under 150 ms, so a
+// page watching bots stays inside the request limit.
 
 // botRunners is which games have a runner going, at most one each. Game ids
 // repeat across instances, so a runner is keyed by its instance's scope and
@@ -71,7 +70,7 @@ func ( handlers *Handlers ) kickBotsIn( scope string , game *models.Game ) {
 // gives it back, so an instance being archived or restored stops it.
 func ( handlers *Handlers ) runBots( scope string , game_id string ) {
 	for {
-		time.Sleep( BotPause )
+		time.Sleep( handlers.botPause( scope , game_id ) )
 		moved , err := handlers.botStep( scope , game_id )
 		if err != nil {
 			handlers.botFault( scope , game_id , err )
@@ -87,6 +86,18 @@ func ( handlers *Handlers ) runBots( scope string , game_id string ) {
 	game , err := models.GetGame( store , game_id )
 	give_back()
 	if err == nil { handlers.kickBotsIn( scope , game ) }
+}
+
+// botPause is how long to wait before the game's next computer move.
+func ( handlers *Handlers ) botPause( scope string , game_id string ) ( pause time.Duration ) {
+	pause = time.Duration( models.DefaultPaceMs ) * time.Millisecond
+	store , give_back , err := handlers.Instances.Acquire( scope )
+	if err != nil { return }
+	defer give_back()
+	game , err := models.GetGame( store , game_id )
+	if err != nil { return }
+	pause = models.BotPause( store , game )
+	return
 }
 
 // botStep makes one bot move in scope's database.

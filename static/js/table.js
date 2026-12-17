@@ -24,6 +24,8 @@ const Table = {
   // What the trades are for: a guideItems key, null when cleared, undefined
   // until one is picked (the closest one is suggested).
   tradeGoal: undefined,
+  // The trade dialog while it is open: { id (its dialog number) , refresh }.
+  tradeWatch: null,
 
   init( me ) {
     this.me = me;
@@ -33,20 +35,13 @@ const Table = {
     Dom.get( "table-zoom-in" ).addEventListener( "click" , () => Board.zoomBy( 1.25 ) );
     Dom.get( "table-zoom-out" ).addEventListener( "click" , () => Board.zoomBy( 0.8 ) );
     Dom.get( "table-zoom-fit" ).addEventListener( "click" , () => Board.fit() );
-    // + and - zoom, 0 fits, unless a field or dialog has the keys.
-    document.addEventListener( "keydown" , ( event ) => {
-      if ( Nav.current() !== "play" || !this.view || event.ctrlKey || event.metaKey || event.altKey ) return;
-      const target = event.target;
-      if ( target.closest && target.closest( "input, textarea, select, [contenteditable], .modal" ) ) return;
-      const factor = { "+": 1.25 , "=": 1.25 , "-": 0.8 , "_": 0.8 }[ event.key ];
-      if ( factor ) Board.zoomBy( factor );
-      else if ( event.key === "0" ) Board.fit();
-      else return;
-      event.preventDefault();
+    Dom.get( "table-autoplay" ).addEventListener( "change" , () => this.toggleAutoplay() );
+    Dom.get( "table-pace" ).addEventListener( "change" , ( event ) => {
+      const value = event.currentTarget.value;
+      this.setPace( value === "" ? null : Number( value ) , false );
     } );
-    document.addEventListener( "keydown" , ( event ) => {
-      if ( event.key === "Escape" && this.mode && Nav.current() === "play" ) this.setMode( null );
-    } );
+    Dom.get( "account-pace" ).addEventListener( "change" , ( event ) => this.setPace( Number( event.currentTarget.value ) , true ) );
+    // Zoom, Esc and the moves have keys in js/play_keys.js.
   },
 
   resourceName( index ) { return this.view ? this.view.resources[ index ] : [ "wood" , "brick" , "wool" , "grain" , "ore" ][ index ]; },
@@ -123,6 +118,8 @@ const Table = {
       this.mode = null;
       this.prompted = "";
       this.tradeGoal = undefined;
+      this.stopPlayback();
+      Board.drawn = null;
       Replay.forget();
     }
     if ( game.status === "lobby" ) {
@@ -144,12 +141,166 @@ const Table = {
 
   // A newer view than the one showing (a slow reply never rolls it back).
   // While a replay shows, a live view is only kept, for when it ends.
+  //
+  // A view several moves ahead of the one showing (bots, or autoplay, moved
+  // meanwhile) is played up to one move at a time, at this person's pace
+  // (paceMs), so each move can be seen; the one after the showing one is
+  // drawn at once, its new pieces marked.
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
     this.live = Cities.pad( view );
-    if ( Replay.active ) return;
+    if ( Replay.active || this.playing ) return;
+    const shown = this.view ? this.view.version : null;
+    if ( shown !== null && view.version > shown + 1 && this.paceMs() > 0 ) {
+      this.playBack();
+      return;
+    }
+    Board.flash = shown !== null && view.version > shown;
     this.view = view;
     this.render();
+  },
+
+  // ---- pace and autoplay ---------------------------------------------------
+
+  // Whether moves are being played up to the live game.
+  playing: false,
+  // Bumped to stop a playback that is waiting.
+  playSeq: 0,
+
+  // How long each computer move shows: this table's choice, else the account's.
+  paceMs() {
+    const seat = this.game && ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
+    if ( seat && seat.pace_ms != null ) return seat.pace_ms;
+    return this.me && this.me.pace_ms != null ? this.me.pace_ms : 800;
+  },
+
+  pacing() {
+    return this.playing;
+  },
+
+  async playBack() {
+    const seq = ++this.playSeq;
+    this.playing = true;
+    const gameId = this.game.id;
+    const still = () => this.playSeq === seq && !Replay.active && this.game && this.game.id === gameId && this.live;
+    try {
+      while ( still() && this.view.version < this.live.version ) {
+        const next = this.view.version + 1;
+        let view = next === this.live.version ? this.live : null;
+        if ( !view ) {
+          try {
+            // An earlier move is shown, never played: no moves on it.
+            view = Object.assign( Cities.pad( ( await Api.gameVersion( gameId , next ) ).view ) , { legal: null } );
+          } catch ( error ) {
+            view = this.live;
+          }
+        }
+        if ( !still() ) break;
+        Board.flash = true;
+        this.view = view;
+        this.render();
+        this.caption( view );
+        if ( this.view.version < this.live.version ) await new Promise( ( done ) => window.setTimeout( done , this.paceMs() ) );
+      }
+    } finally {
+      if ( this.playSeq === seq ) {
+        this.playing = false;
+        if ( still() && this.view !== this.live ) {
+          this.view = this.live;
+          this.render();
+        }
+        this.caption( null );
+      }
+    }
+  },
+
+  stopPlayback() {
+    this.playSeq++;
+    this.playing = false;
+    this.caption( null );
+  },
+
+  // Straight to the live game, past the moves still to show.
+  skipToLive() {
+    this.stopPlayback();
+    if ( !this.live || Replay.active ) return;
+    this.view = this.live;
+    this.render();
+  },
+
+  // A line over the board saying what the move being shown did, with a way
+  // past the rest; null takes it away.
+  caption( view ) {
+    const stage = Dom.get( "board-stage" );
+    let box = Dom.get( "board-caption" );
+    if ( !view ) {
+      if ( box ) box.remove();
+      return;
+    }
+    const lines = ( view.log || [] ).filter( ( entry ) => entry.v === view.version ).map( ( entry ) => this.logLine( entry ) ).filter( Boolean );
+    if ( !box ) {
+      box = Dom.el( "div" , { class: "board-caption" , attrs: { id: "board-caption" , role: "status" } } );
+      stage.appendChild( box );
+    }
+    const skip = Dom.el( "button" , { class: "btn btn-sm btn-light" , attrs: { type: "button" , title: I18n.get( "game.pace.skip" ) } ,
+      children: [ Dom.el( "i" , { class: "bi bi-fast-forward-fill" , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "ms-1" , text: I18n.get( "game.pace.skip" ) } ) ] ,
+      on: { click: () => this.skipToLive() } } );
+    Dom.swap( box , Dom.el( "span" , { class: "board-caption-text" , text: lines.join( " " ) || "…" } ) , skip );
+  },
+
+  paceSteps: [ 0 , 300 , 800 , 1500 , 2500 ],
+
+  paceName( ms ) {
+    return I18n.get( "game.pace.step_" + ms );
+  },
+
+  // The Options tab's autoplay switch and the two pace menus.
+  renderOptions() {
+    const me = this.view && this.mine();
+    Dom.show( Dom.get( "play-pace-options" ) , Boolean( me ) );
+    if ( !me ) return;
+    const autoplay = Dom.get( "table-autoplay" );
+    autoplay.checked = Boolean( me.auto );
+    autoplay.disabled = this.view.phase === "finished" || Replay.active;
+    const seat = ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
+    const own = seat && seat.pace_ms != null ? String( seat.pace_ms ) : "";
+    const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
+    const option = ( value , text , chosen ) => Dom.el( "option" , { text: text , attrs: Object.assign( { value: value } , chosen ? { selected: "" } : {} ) } );
+    Dom.swap( Dom.get( "table-pace" ) ,
+      option( "" , this.fill( "game.pace.use_account" , { pace: this.paceName( account ) } ) , own === "" ) ,
+      ...this.paceSteps.map( ( ms ) => option( String( ms ) , this.paceName( ms ) , own === String( ms ) ) ) );
+    Dom.swap( Dom.get( "account-pace" ) , ...this.paceSteps.map( ( ms ) => option( String( ms ) , this.paceName( ms ) , ms === account ) ) );
+  },
+
+  async toggleAutoplay() {
+    const me = this.mine();
+    if ( !me || !this.game ) return;
+    const on = !me.auto;
+    try {
+      const reply = await Api.seatOptions( this.game.id , { autoplay: on } );
+      this.game = reply.game;
+      this.take( reply.view );
+      Dom.toast( I18n.get( on ? "game.autoplay.on_toast" : "game.autoplay.off_toast" ) , "ok" );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+  },
+
+  // The pace at this table (null: the account's) or for every table.
+  async setPace( ms , everywhere ) {
+    try {
+      if ( everywhere ) {
+        const reply = await Api.setPace( ms );
+        this.me.pace_ms = reply.pace_ms;
+      } else if ( this.game ) {
+        const reply = await Api.seatOptions( this.game.id , ms === null ? { clear_pace: true } : { pace_ms: ms } );
+        this.game = reply.game;
+      }
+      Dom.toast( I18n.get( "ui.saved" ) , "ok" );
+      this.renderOptions();
+    } catch ( error ) {
+      App.showError( error.message );
+    }
   },
 
   // Replay shows an earlier version of the game, read only.
@@ -251,6 +402,8 @@ const Table = {
     this.renderGuide();
     this.renderPlayers();
     this.renderLog();
+    this.renderOptions();
+    if ( this.tradeWatch && this.tradeWatch.id === this.dialogs ) this.tradeWatch.refresh();
     this.prompt();
     AdminGames.renderTable();
   },
@@ -386,27 +539,7 @@ const Table = {
       Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give ),
       Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want ),
     ] } ) );
-    const answers = [];
-    trade.responses.forEach( ( response , seat ) => {
-      if ( seat === trade.from ) return;
-      const children = [
-        Dom.el( "span" , { class: "seat-swatch seat-color-" + this.player( seat ).color , attrs: { "aria-hidden": "true" } } ),
-        Dom.el( "span" , { class: "text-truncate" , text: this.nameOf( seat ) } ),
-      ];
-      if ( response ) {
-        children.push( Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.answer_" + response.answer ) } ) );
-        if ( response.answer === "counter" ) {
-          children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want ) ] } ) );
-          if ( mine ) children.push( this.effectNode( response.give , response.want , this.tradeGoal ) );
-        }
-        if ( mine && response.answer !== "decline" ) {
-          children.push( Dom.el( "button" , { class: "btn btn-sm btn-success ms-auto" , text: this.fill( "game.trade.take" , { name: this.nameOf( seat ) } ) ,
-            attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "accept_trade" , target: seat } ) } } ) );
-        }
-      }
-      answers.push( Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: children } ) );
-    } );
-    rows.push( Dom.el( "ul" , { class: "list-unstyled mb-0 d-flex flex-column gap-1 small" , children: answers } ) );
+    rows.push( this.tradeAnswers( trade , mine ) );
     // What taking the offer means for a player who can answer it: they give
     // what it wants and get what it gives.
     if ( !mine && !Replay.active && view.legal && view.legal.can_respond ) {
@@ -438,6 +571,32 @@ const Table = {
     }
     if ( buttons.length ) rows.push( Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ) );
     Dom.swap( holder , Dom.el( "div" , { class: "card-body p-2 d-flex flex-column gap-2" , children: rows } ) );
+  },
+
+  // Each other player's answer to an open offer, with a button to close
+  // with them for the one who made it (the table and the trade dialog).
+  tradeAnswers( trade , mine ) {
+    const answers = [];
+    trade.responses.forEach( ( response , seat ) => {
+      if ( seat === trade.from ) return;
+      const children = [
+        Dom.el( "span" , { class: "seat-swatch seat-color-" + this.player( seat ).color , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "text-truncate" , text: this.nameOf( seat ) } ),
+      ];
+      if ( response ) {
+        children.push( Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.answer_" + response.answer ) } ) );
+        if ( response.answer === "counter" ) {
+          children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want ) ] } ) );
+          if ( mine ) children.push( this.effectNode( response.give , response.want , this.tradeGoal ) );
+        }
+        if ( mine && response.answer !== "decline" ) {
+          children.push( Dom.el( "button" , { class: "btn btn-sm btn-success ms-auto" , text: this.fill( "game.trade.take" , { name: this.nameOf( seat ) } ) ,
+            attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "accept_trade" , target: seat } ) } } ) );
+        }
+      }
+      answers.push( Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: children } ) );
+    } );
+    return Dom.el( "ul" , { class: "list-unstyled mb-0 d-flex flex-column gap-1 small" , children: answers } );
   },
 
   button( label , icon , options ) {
@@ -506,6 +665,12 @@ const Table = {
       actions.push( ...( Traders.mine( legal.choice ) ? Traders.choiceButtons( legal.choice ) : Cities.choiceButtons( legal.choice ) ) );
     } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
+    }
+    // Autoplay is there whenever the game is on, and plain to see when it is on.
+    if ( !Replay.active && view.phase !== "finished" ) {
+      actions.push( this.button( I18n.get( me.auto ? "game.autoplay.on" : "game.autoplay.button" ) , "bi-robot" ,
+        { tone: me.auto ? "btn-info" : "btn-outline-secondary" , active: me.auto , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
+          click: () => this.toggleAutoplay() } ) );
     }
     const acting = legal && view.actor === view.you;
     if ( legal && legal.discard > 0 ) {
@@ -735,6 +900,7 @@ const Table = {
       if ( this.choosing( seat ) ) head.push( Dom.badge( I18n.get( view.choices.some( ( choice ) => choice.kind === "gold" ) ? "game.players.choosing_gold" : "game.players.choosing" ) , "warning" ) );
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
       if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
+      if ( player.auto ) head.push( Dom.badge( I18n.get( "game.autoplay.badge" ) , "info" ) );
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
         typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
@@ -800,6 +966,8 @@ const Table = {
       case "largest_army": values.knights = args.knights; break;
       case "win": values.points = args.points; break;
       case "rollback": values.by = args.by; values.to = args.to; break;
+      case "autoplay_on":
+      case "autoplay_off": break;
       case "seat_bot":
       case "seat_human":
       case "admin_end_turn": values.by = args.by; break;
@@ -832,6 +1000,8 @@ const Table = {
       return Dom.el( "li" , { class: "game-log-line" , attrs: { "data-key": "log-" + entry.n , "data-n": String( entry.n ) , "data-v": String( entry.v ) ,
         role: "button" , tabindex: "0" , title: I18n.get( "replay.open_hint" ) } , children: [
         Dom.el( "span" , { class: "seat-swatch seat-swatch-sm " + ( player ? "seat-color-" + player.color : "seat-swatch-none" ) , attrs: { "aria-hidden": "true" } } ),
+        // The move number: the state version, as the replay bar counts.
+        Dom.el( "span" , { class: "game-log-move" , text: String( entry.v ) , attrs: { title: this.fill( "game.log.move" , { n: entry.v } ) } } ),
         Dom.el( "span" , { text: this.logLine( entry ) } ),
       ] } );
     } ) );
@@ -1214,14 +1384,24 @@ const Table = {
   },
 
   // Trading on your turn: an offer to the players, or a swap with the bank
-  // at your harbor rates.
+  // at your harbor rates. On a wide screen an offer to the players keeps the
+  // dialog open: the answers arrive in it, and the terms can be changed and
+  // sent again (a new offer replaces the open one) or the offer withdrawn.
   tradeDialog() {
     const legal = this.view.legal;
     const rates = legal.rates;
+    const stays = window.matchMedia( "(min-width: 992px)" ).matches;
     let withBank = !legal.can_offer;
     let form = null;
+    let built = "";
     const body = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
+    const answers = Dom.el( "div" , { class: "trade-dialog-answers d-flex flex-column gap-2" , attrs: { "aria-live": "polite" } } );
     let send = null;
+    let withdraw = null;
+    const open = () => {
+      const trade = this.view.trade;
+      return Boolean( trade && trade.from === this.view.you );
+    };
     const sync = () => {
       if ( !send || !form ) return false;
       const getting = TradePlan.total( form.get );
@@ -1235,25 +1415,63 @@ const Table = {
         ok = ok && credit === getting && form.get.every( ( n , i ) => n <= this.view.bank[ i ] );
       }
       send.disabled = !ok;
-      send.textContent = I18n.get( withBank ? "game.trade.trade_button" : "game.trade.offer" );
+      send.textContent = I18n.get( withBank ? "game.trade.trade_button" : open() ? "game.trade.update_offer" : "game.trade.offer" );
       return ok;
     };
     const build = () => {
+      built = this.mine().hand.join( "," );
       form = this.tradeForm( { rates: withBank ? rates : null , give: form && form.give , get: form && form.get , onChange: sync } );
       const tab = ( key , bank ) => Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank === bank ? " active" : "" ) , text: I18n.get( key ) ,
         attrs: { type: "button" , "aria-pressed": String( withBank === bank ) } , on: { click: () => { withBank = bank; build(); } } } );
       const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [ tab( "game.trade.with_players" , false ) , tab( "game.trade.with_bank" , true ) ] } );
-      tabs.firstChild.disabled = !legal.can_offer;
+      tabs.firstChild.disabled = !this.view.legal || !this.view.legal.can_offer;
       Dom.swap( body , tabs , ...form.nodes ,
-        withBank ? Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) : null );
+        withBank ? Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) : answers );
       form.sync();
+      drawAnswers();
+    };
+    // The open offer's answers, and the withdraw button while there is one.
+    const drawAnswers = () => {
+      const trade = this.view.trade;
+      if ( withdraw ) Dom.show( withdraw , open() );
+      if ( !open() ) {
+        Dom.clear( answers );
+        return;
+      }
+      Dom.swap( answers ,
+        Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.answers" ) } ),
+        this.tradeAnswers( trade , true ) );
     };
     build();
+    const id = this.dialogs + 1;
+    this.tradeWatch = { id: id , refresh: () => {
+      const view = this.view;
+      // The turn moved on: nothing here can be sent any more.
+      if ( !view.legal || view.actor !== view.you || view.phase !== "main" ) {
+        this.tradeWatch = null;
+        this.close();
+        return;
+      }
+      // A trade went through: the hand the form counts from has changed.
+      if ( this.mine().hand.join( "," ) !== built ) build();
+      else {
+        drawAnswers();
+        sync();
+      }
+    } };
     this.dialog( I18n.get( "game.trade.heading" ) , [ body ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
-      { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
-        this.move( { type: withBank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } ) },
+      { label: I18n.get( "game.trade.cancel_offer" ) , tone: "btn-outline-danger" , bind: ( button ) => { withdraw = button; Dom.show( button , open() ); } ,
+        click: async () => { await this.move( { type: "cancel_trade" } ); return false; } },
+      { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: async () => {
+        const bank = withBank;
+        const done = await this.move( { type: bank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } );
+        return done && ( bank || !stays );
+      } },
     ] );
+    Dom.get( "game-modal" ).addEventListener( "hidden.bs.modal" , () => {
+      if ( this.tradeWatch && this.tradeWatch.id === id ) this.tradeWatch = null;
+    } , { once: true } );
   },
 
   // Answering an offer with other terms. The terms go to the server from the

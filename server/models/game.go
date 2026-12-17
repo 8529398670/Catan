@@ -67,6 +67,9 @@ type Seat struct {
 	// Human is the person a seat belongs to while an admin has handed it to a
 	// bot (UserID is then the bot's own id), so it can be handed back.
 	Human    uint64    `json:"human,omitempty"`
+	// PaceMs is how long this person wants each computer move shown at this
+	// table; nil uses their account's pace (see pace.go).
+	PaceMs   *int      `json:"pace_ms,omitempty"`
 	JoinedAt time.Time `json:"joined_at"`
 }
 

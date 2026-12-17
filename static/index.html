@@ -583,6 +583,18 @@
                   <i class="bi bi-box-arrow-left" aria-hidden="true"></i> <span data-i18n="play.leave"></span>
                 </button>
                 </div>
+                <div id="play-pace-options" class="play-options-section d-flex flex-column gap-2 border-top pt-2" hidden>
+                <h4 class="h6 mb-0" data-i18n="game.pace.heading"></h4>
+                <div class="form-check form-switch mb-0">
+                  <input id="table-autoplay" class="form-check-input" type="checkbox" role="switch" data-write>
+                  <label class="form-check-label small" for="table-autoplay" data-i18n="game.autoplay.switch"></label>
+                </div>
+                <label class="form-label small mb-0" for="table-pace" data-i18n="game.pace.table"></label>
+                <select id="table-pace" class="form-select form-select-sm"></select>
+                <label class="form-label small mb-0" for="account-pace" data-i18n="game.pace.account"></label>
+                <select id="account-pace" class="form-select form-select-sm"></select>
+                <p class="small text-body-secondary mb-0" data-i18n="game.pace.hint"></p>
+                </div>
                 <div id="play-layout" class="play-layout-options d-flex flex-column gap-2 border-top pt-2">
                   <h4 class="h6 mb-0" data-i18n="play.layout.title"></h4>
                   <label class="form-label small mb-0" for="play-layout-preset" data-i18n="play.layout.preset"></label>
@@ -2116,6 +2128,7 @@
   <script src="/js/cities.js"></script>
   <script src="/js/traders.js"></script>
   <script src="/js/table.js"></script>
+  <script src="/js/play_keys.js"></script>
   <script src="/js/replay.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/play.js"></script>

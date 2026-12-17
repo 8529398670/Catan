@@ -50,6 +50,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Account",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.cancelMyLoginLink , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/pace" , apidoc.Op{
+		Summary: "Set how fast computer moves are shown",
+		Description: "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setMyPace , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/password" , apidoc.Op{
 		Summary: "Set or clear your password",
 		Tag: "Account",
@@ -946,6 +952,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.restoreGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/seat" , apidoc.Op{
+		Summary: "Your options at a table",
+		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.setSeatOptions , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/start" , apidoc.Op{
 		Summary: "Start a game",
 		Description: "The host deals a random board for the players seated now (2-6) with the options chosen when it was made. Seats close.",
@@ -2239,6 +2251,16 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_game_layout",
 		Title: "Save your table layout",
 		Description: "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back. whoami shows the current layout.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/pace" , handlers.setMyPace , mcp.Tool{
+		Name: "set_play_pace",
+		Title: "Set how fast computer moves are shown",
+		Description: "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/seat" , handlers.setSeatOptions , mcp.Tool{
+		Name: "set_seat_options",
+		Title: "Your options at a table",
+		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",

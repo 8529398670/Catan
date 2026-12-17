@@ -4229,6 +4229,90 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Set how fast computer moves are shown"
+      },
+      "description": "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "pace_ms": {
+            "description": "How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow.",
+            "enum": [
+              0,
+              300,
+              800,
+              1500,
+              2500
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pace_ms"
+        ],
+        "type": "object"
+      },
+      "name": "set_play_pace",
+      "route": "POST /api/account/pace",
+      "title": "Set how fast computer moves are shown"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Your options at a table"
+      },
+      "description": "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "autoplay": {
+            "description": "true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "clear_pace": {
+            "description": "true goes back to your account's pace at this table.",
+            "type": "boolean"
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "pace_ms": {
+            "description": "This table's pace for you, in milliseconds (see POST /api/account/pace).",
+            "enum": [
+              0,
+              300,
+              800,
+              1500,
+              2500
+            ],
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "set_seat_options",
+      "route": "POST /api/games/{game_id}/seat",
+      "title": "Your options at a table"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Change your keyboard shortcuts"
       },
       "description": "Replace your changed keyboard shortcuts: action name to binding, such as \"search\": \"Mod+K\" (Mod is Cmd on a Mac, Ctrl elsewhere). Send the whole set; an empty binding switches a key off, and {} puts every key back to its default. whoami shows the current set.",

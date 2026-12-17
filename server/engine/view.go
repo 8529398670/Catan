@@ -21,6 +21,7 @@ type PlayerView struct {
 	Points      int       `json:"points"`
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot"`
+	Auto        bool      `json:"auto"`
 	// Sea maps; see Player.
 	Ships       int       `json:"ships"`
 	Finds       int       `json:"finds,omitempty"`
@@ -266,7 +267,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Seat: i , UserID: player.UserID , Name: player.Name , Color: player.Color ,
 			Cards: player.Hand.Total() , DevCount: len( player.Dev ) , Knights: player.Knights ,
 			Roads: player.Roads , Settlements: player.Settlements , Cities: player.Cities ,
-			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot ,
+			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot , Auto: player.Auto ,
 			Points: state.Points( i , i == seat || finished ) ,
 			Ships: player.Ships , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,

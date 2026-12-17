@@ -111,6 +111,8 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`send_message`](#send_message) | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) | any key | Send a message |
 | [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
 | [`set_game_layout`](#set_game_layout) | [`POST /api/account/layout`](api.md#post-apiaccountlayout) | any key | Save your table layout |
+| [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set how fast computer moves are shown |
+| [`set_seat_options`](#set_seat_options) | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) | any key | Your options at a table |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
@@ -1898,6 +1900,41 @@ Replace where your panels (players, chat, log, options) and pieces (status, dice
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, the board slots board_top_left, board_top_center, board_top_right, board_left, board_left_2, board_left_foot, board_right, board_bottom_left, board_bottom and board_bottom_right, bar_left, bar_center, bar_right, hidden, each with panels (players, chat, log and options may also float in a board slot) and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
+
+## set_play_pace
+
+Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/pace`](api.md#post-apiaccountpace) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `pace_ms` | integer | yes | one of `0`, `300`, `800`, `1500`, `2500` | How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow. |
+
+## set_seat_options
+
+Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `autoplay` | boolean or null | no |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
+| `clear_pace` | boolean | no |  | true goes back to your account's pace at this table. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `pace_ms` | integer or null | no | one of `0`, `300`, `800`, `1500`, `2500` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
 
 ## set_shortcuts
 

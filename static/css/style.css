@@ -1824,6 +1824,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .seat-swatch-none { visibility: hidden; }
 .game-log { font-size: 0.875rem; max-height: 65vh; overflow-y: auto; }
 .game-log-line { display: flex; gap: 0.5rem; padding: 0.2rem 0; border-bottom: 1px solid var(--app-border); }
+.game-log-move { flex: 0 0 2.25rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--bs-secondary-color); }
 
 /* The choices dialog. */
 .picker { display: flex; flex-direction: column; gap: 0.35rem; }
@@ -1952,3 +1953,21 @@ li > .trade-effect { flex-basis: 100%; }
 [data-viewing] [data-sign-in] {
   display: none !important;
 }
+
+/* A heading over an app's own shortcuts (js/shortcuts.js group). */
+tr.shortcut-group th { padding-top: 1rem; font-weight: 600; color: var(--bs-secondary-color); border-bottom-width: 1px; }
+dt.shortcut-group { grid-column: 1 / -1; margin-top: 0.75rem; font-weight: 600; color: var(--bs-secondary-color); }
+
+/* A piece new since the last drawing (js/board.js flash): a brief glow. */
+.board-new { animation: board-new 1.4s ease-out; }
+@keyframes board-new {
+  0% { opacity: 0.15; filter: brightness(2) drop-shadow(0 0 10px #fff3a0); }
+  35% { opacity: 1; filter: brightness(1.4) drop-shadow(0 0 8px #fff3a0); }
+  100% { filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .board-new { animation: none; outline: none; } }
+/* What the move being played up to now did (Table.caption). */
+.board-caption { position: absolute; left: 50%; bottom: 0.75rem; transform: translateX(-50%); z-index: 6; max-width: min(90%, 40rem);
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem 0.35rem 0.85rem; border-radius: 999px;
+  background: rgba(20, 24, 32, 0.82); color: #fff; font-size: 0.875rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); pointer-events: auto; }
+.board-caption-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

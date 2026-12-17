@@ -275,6 +275,12 @@
                 "name": {
                   "type": "string"
                 },
+                "pace_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "user_id": {
                   "type": "integer"
                 }
@@ -699,6 +705,12 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "pace_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
                 },
                 "user_id": {
                   "type": "integer"
@@ -1356,6 +1368,10 @@
             "description": "Whether this is the owner's account: the same as is_owner, under portal contract v3's name.",
             "type": "boolean"
           },
+          "pace_ms": {
+            "description": "How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace).",
+            "type": "integer"
+          },
           "password_blocked": {
             "type": "boolean",
             "x-feature": "passwords"
@@ -1511,6 +1527,7 @@
           "mcp_url",
           "openapi_url",
           "owner",
+          "pace_ms",
           "password_blocked",
           "passwords_enabled",
           "repo",
@@ -3315,6 +3332,94 @@
           }
         ],
         "summary": "Stop your own login link working",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/account/pace": {
+      "post": {
+        "description": "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
+        "operationId": "post_api_account_pace",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "pace_ms": {
+                    "description": "How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow.",
+                    "enum": [
+                      0,
+                      300,
+                      800,
+                      1500,
+                      2500
+                    ],
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "pace_ms"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "pace_ms": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "pace_ms"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Set how fast computer moves are shown",
         "tags": [
           "Account"
         ]
@@ -6747,6 +6852,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -6890,6 +6998,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -8481,6 +8590,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -8624,6 +8736,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -10135,6 +10248,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -10278,6 +10394,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -11801,6 +11918,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -11944,6 +12064,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -21305,6 +21426,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -21448,6 +21572,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -23418,6 +23543,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -23561,6 +23689,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",
@@ -24151,6 +24280,1680 @@
           }
         ],
         "summary": "Undo deleting a game",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/seat": {
+      "post": {
+        "description": "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+        "operationId": "post_api_games_game_id_seat",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "autoplay": {
+                    "description": "true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played.",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "clear_pace": {
+                    "description": "true goes back to your account's pace at this table.",
+                    "type": "boolean"
+                  },
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "pace_ms": {
+                    "description": "This table's pace for you, in milliseconds (see POST /api/account/pace).",
+                    "enum": [
+                      0,
+                      300,
+                      800,
+                      1500,
+                      2500
+                    ],
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    },
+                    "view": {
+                      "description": "The game as you may see it: the board, every player's public counts, your own hand and cards, the log, and under legal what you may do now (spots are indexes into board.vertices, board.edges and board.hexes). Resource counts are arrays in the order of resources.",
+                      "properties": {
+                        "actor": {
+                          "type": "integer"
+                        },
+                        "bank": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "maxItems": 8,
+                          "minItems": 5,
+                          "type": "array"
+                        },
+                        "board": {
+                          "properties": {
+                            "edges": {
+                              "items": {
+                                "properties": {
+                                  "a": {
+                                    "type": "integer"
+                                  },
+                                  "b": {
+                                    "type": "integer"
+                                  },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
+                                  "hexes": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "owner": {
+                                    "type": "integer"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "a",
+                                  "b",
+                                  "hexes",
+                                  "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "harbors": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  },
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "resource",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "haven": {
+                              "type": "integer"
+                            },
+                            "hexes": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
+                                    "type": "integer"
+                                  },
+                                  "terrain": {
+                                    "type": "string"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "maxItems": 6,
+                                    "minItems": 6,
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "terrain",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
+                            "robber": {
+                              "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "vertices": {
+                              "items": {
+                                "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
+                                  "city": {
+                                    "type": "boolean"
+                                  },
+                                  "edges": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "harbor": {
+                                    "type": "integer"
+                                  },
+                                  "hexes": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "knight": {
+                                    "oneOf": [
+                                      {
+                                        "properties": {
+                                          "active": {
+                                            "type": "boolean"
+                                          },
+                                          "level": {
+                                            "type": "integer"
+                                          },
+                                          "promoted": {
+                                            "type": "boolean"
+                                          },
+                                          "ready": {
+                                            "type": "boolean"
+                                          },
+                                          "seat": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "active",
+                                          "level",
+                                          "ready",
+                                          "seat"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "mark": {
+                                    "type": "string"
+                                  },
+                                  "metropolis": {
+                                    "type": "string"
+                                  },
+                                  "owner": {
+                                    "type": "integer"
+                                  },
+                                  "ruined": {
+                                    "type": "boolean"
+                                  },
+                                  "wall": {
+                                    "type": "boolean"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "city",
+                                  "edges",
+                                  "harbor",
+                                  "hexes",
+                                  "owner",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "edges",
+                            "harbors",
+                            "hexes",
+                            "pirate",
+                            "robber",
+                            "vertices"
+                          ],
+                          "type": "object"
+                        },
+                        "choices": {
+                          "items": {
+                            "properties": {
+                              "count": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "knight": {
+                                "oneOf": [
+                                  {
+                                    "properties": {
+                                      "active": {
+                                        "type": "boolean"
+                                      },
+                                      "level": {
+                                        "type": "integer"
+                                      },
+                                      "promoted": {
+                                        "type": "boolean"
+                                      },
+                                      "ready": {
+                                        "type": "boolean"
+                                      },
+                                      "seat": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "active",
+                                      "level",
+                                      "ready",
+                                      "seat"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "other": {
+                                "type": "integer"
+                              },
+                              "resource": {
+                                "type": "string"
+                              },
+                              "seat": {
+                                "type": "integer"
+                              },
+                              "spots": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "track": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "count",
+                              "id",
+                              "kind",
+                              "other",
+                              "seat"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "cities": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "alchemy": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "attacks": {
+                                  "type": "integer"
+                                },
+                                "cranes": {
+                                  "type": "integer"
+                                },
+                                "decks": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "defense": {
+                                  "type": "integer"
+                                },
+                                "event": {
+                                  "type": "string"
+                                },
+                                "fleet": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "knights_each": {
+                                  "type": "integer"
+                                },
+                                "merchant": {
+                                  "type": "integer"
+                                },
+                                "promotions": {
+                                  "type": "integer"
+                                },
+                                "ship": {
+                                  "type": "integer"
+                                },
+                                "ship_track": {
+                                  "type": "integer"
+                                },
+                                "strength": {
+                                  "type": "integer"
+                                },
+                                "tokens": {
+                                  "type": "integer"
+                                },
+                                "tracks": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "trader": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "alchemy",
+                                "attacks",
+                                "cranes",
+                                "decks",
+                                "defense",
+                                "event",
+                                "fleet",
+                                "knights_each",
+                                "merchant",
+                                "promotions",
+                                "ship",
+                                "ship_track",
+                                "strength",
+                                "tokens",
+                                "tracks",
+                                "trader"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
+                        },
+                        "costs": {
+                          "properties": {
+                            "activate": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "card": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "city": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "knight": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "road": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "settlement": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
+                            "wall": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "activate",
+                            "card",
+                            "city",
+                            "knight",
+                            "repair",
+                            "road",
+                            "settlement",
+                            "ship",
+                            "wall"
+                          ],
+                          "type": "object"
+                        },
+                        "deck_count": {
+                          "type": "integer"
+                        },
+                        "dice": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "free_roads": {
+                          "type": "integer"
+                        },
+                        "largest_army": {
+                          "type": "integer"
+                        },
+                        "legal": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "can_bank_trade": {
+                                  "type": "boolean"
+                                },
+                                "can_buy": {
+                                  "type": "boolean"
+                                },
+                                "can_city": {
+                                  "type": "boolean"
+                                },
+                                "can_end": {
+                                  "type": "boolean"
+                                },
+                                "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
+                                  "type": "boolean"
+                                },
+                                "can_respond": {
+                                  "type": "boolean"
+                                },
+                                "can_road": {
+                                  "type": "boolean"
+                                },
+                                "can_roll": {
+                                  "type": "boolean"
+                                },
+                                "can_settlement": {
+                                  "type": "boolean"
+                                },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
+                                "choice": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer"
+                                        },
+                                        "id": {
+                                          "type": "integer"
+                                        },
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "knight": {
+                                          "oneOf": [
+                                            {
+                                              "properties": {
+                                                "active": {
+                                                  "type": "boolean"
+                                                },
+                                                "level": {
+                                                  "type": "integer"
+                                                },
+                                                "promoted": {
+                                                  "type": "boolean"
+                                                },
+                                                "ready": {
+                                                  "type": "boolean"
+                                                },
+                                                "seat": {
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "active",
+                                                "level",
+                                                "ready",
+                                                "seat"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "other": {
+                                          "type": "integer"
+                                        },
+                                        "resource": {
+                                          "type": "string"
+                                        },
+                                        "seat": {
+                                          "type": "integer"
+                                        },
+                                        "spots": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "track": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "count",
+                                        "id",
+                                        "kind",
+                                        "other",
+                                        "seat"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "cities": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "discard": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "knights": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "activate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "can_activate": {
+                                          "type": "boolean"
+                                        },
+                                        "can_promote": {
+                                          "type": "boolean"
+                                        },
+                                        "can_recruit": {
+                                          "type": "boolean"
+                                        },
+                                        "can_wall": {
+                                          "type": "boolean"
+                                        },
+                                        "cards": {
+                                          "items": {
+                                            "properties": {
+                                              "card": {
+                                                "type": "string"
+                                              },
+                                              "needs": {
+                                                "type": "string"
+                                              },
+                                              "spots": {
+                                                "items": {
+                                                  "type": "integer"
+                                                },
+                                                "type": "array"
+                                              }
+                                            },
+                                            "required": [
+                                              "card",
+                                              "needs",
+                                              "spots"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "chase": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "improve": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "improve_costs": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "maxItems": 8,
+                                            "minItems": 5,
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "moves": {
+                                          "items": {
+                                            "properties": {
+                                              "foes": {
+                                                "items": {
+                                                  "type": "integer"
+                                                },
+                                                "type": "array"
+                                              },
+                                              "from": {
+                                                "type": "integer"
+                                              },
+                                              "to": {
+                                                "items": {
+                                                  "type": "integer"
+                                                },
+                                                "type": "array"
+                                              }
+                                            },
+                                            "required": [
+                                              "foes",
+                                              "from",
+                                              "to"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "offers": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "promote": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "recruit": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "seen_cards": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "seen_hand": {
+                                          "oneOf": [
+                                            {
+                                              "items": {
+                                                "type": "integer"
+                                              },
+                                              "maxItems": 8,
+                                              "minItems": 5,
+                                              "type": "array"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "walls": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "activate",
+                                        "can_activate",
+                                        "can_promote",
+                                        "can_recruit",
+                                        "can_wall",
+                                        "cards",
+                                        "chase",
+                                        "improve",
+                                        "improve_costs",
+                                        "moves",
+                                        "offers",
+                                        "promote",
+                                        "recruit",
+                                        "walls"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "playable": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "rates": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 8,
+                                  "minItems": 5,
+                                  "type": "array"
+                                },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "robber": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "settlements": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "can_bank_trade",
+                                "can_buy",
+                                "can_city",
+                                "can_end",
+                                "can_offer",
+                                "can_repair",
+                                "can_respond",
+                                "can_road",
+                                "can_roll",
+                                "can_settlement",
+                                "can_ship",
+                                "can_work",
+                                "cities",
+                                "discard",
+                                "harbors",
+                                "pirate",
+                                "playable",
+                                "rates",
+                                "repairs",
+                                "roads",
+                                "robber",
+                                "settlements",
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "log": {
+                          "items": {
+                            "properties": {
+                              "args": {
+                                "type": "object"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "n": {
+                                "type": "integer"
+                              },
+                              "only": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "private": {
+                                "type": "object"
+                              },
+                              "seat": {
+                                "type": "integer"
+                              },
+                              "v": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "n",
+                              "seat",
+                              "v"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "longest_road": {
+                          "type": "integer"
+                        },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "options": {
+                          "properties": {
+                            "board": {
+                              "type": "string"
+                            },
+                            "cities": {
+                              "type": "boolean"
+                            },
+                            "discard_limit": {
+                              "type": "integer"
+                            },
+                            "events": {
+                              "type": "boolean"
+                            },
+                            "friendly_robber": {
+                              "type": "boolean"
+                            },
+                            "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
+                              "type": "boolean"
+                            },
+                            "sea": {
+                              "type": "string"
+                            },
+                            "win_points": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "board",
+                            "cities",
+                            "discard_limit",
+                            "events",
+                            "friendly_robber",
+                            "paired",
+                            "ports",
+                            "sea",
+                            "win_points"
+                          ],
+                          "type": "object"
+                        },
+                        "paired": {
+                          "type": "boolean"
+                        },
+                        "phase": {
+                          "type": "string"
+                        },
+                        "pieces": {
+                          "properties": {
+                            "cities": {
+                              "type": "integer"
+                            },
+                            "roads": {
+                              "type": "integer"
+                            },
+                            "settlements": {
+                              "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
+                            },
+                            "walls": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "cities",
+                            "roads",
+                            "settlements",
+                            "ships",
+                            "walls"
+                          ],
+                          "type": "object"
+                        },
+                        "players": {
+                          "items": {
+                            "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
+                              "bot": {
+                                "type": "boolean"
+                              },
+                              "cards": {
+                                "type": "integer"
+                              },
+                              "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
+                                "type": "integer"
+                              },
+                              "color": {
+                                "type": "integer"
+                              },
+                              "dev": {
+                                "items": {
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "turn": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "turn"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "dev_count": {
+                                "type": "integer"
+                              },
+                              "discard": {
+                                "type": "integer"
+                              },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "hand": {
+                                "oneOf": [
+                                  {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "maxItems": 8,
+                                    "minItems": 5,
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "hand_limit": {
+                                "type": "integer"
+                              },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "honors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
+                                "type": "integer"
+                              },
+                              "levels": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "points": {
+                                "type": "integer"
+                              },
+                              "port_points": {
+                                "type": "integer"
+                              },
+                              "progress": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "progress_count": {
+                                "type": "integer"
+                              },
+                              "road_length": {
+                                "type": "integer"
+                              },
+                              "roads": {
+                                "type": "integer"
+                              },
+                              "seat": {
+                                "type": "integer"
+                              },
+                              "settlements": {
+                                "type": "integer"
+                              },
+                              "ships": {
+                                "type": "integer"
+                              },
+                              "strength": {
+                                "type": "integer"
+                              },
+                              "tokens": {
+                                "type": "integer"
+                              },
+                              "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "auto",
+                              "bot",
+                              "cards",
+                              "cities",
+                              "color",
+                              "dev_count",
+                              "discard",
+                              "hand_limit",
+                              "knights",
+                              "name",
+                              "points",
+                              "road_length",
+                              "roads",
+                              "seat",
+                              "settlements",
+                              "ships",
+                              "user_id"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
+                        },
+                        "resources": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "rolled": {
+                          "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
+                        },
+                        "trade": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "from": {
+                                  "type": "integer"
+                                },
+                                "give": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 8,
+                                  "minItems": 5,
+                                  "type": "array"
+                                },
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "responses": {
+                                  "items": {
+                                    "properties": {
+                                      "answer": {
+                                        "type": "string"
+                                      },
+                                      "give": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 8,
+                                        "minItems": 5,
+                                        "type": "array"
+                                      },
+                                      "want": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 8,
+                                        "minItems": 5,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "answer",
+                                      "give",
+                                      "want"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "want": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 8,
+                                  "minItems": 5,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "give",
+                                "id",
+                                "responses",
+                                "want"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "turn": {
+                          "type": "integer"
+                        },
+                        "turn_no": {
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "winner": {
+                          "type": "integer"
+                        },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 8,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "you": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "actor",
+                        "bank",
+                        "board",
+                        "cloth_stock",
+                        "costs",
+                        "deck_count",
+                        "dice",
+                        "free_roads",
+                        "largest_army",
+                        "log",
+                        "longest_road",
+                        "options",
+                        "paired",
+                        "phase",
+                        "pieces",
+                        "players",
+                        "ports_holder",
+                        "resources",
+                        "rolled",
+                        "ship_moved",
+                        "trade",
+                        "turn",
+                        "turn_no",
+                        "version",
+                        "winner",
+                        "you"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "game",
+                    "view"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Your options at a table",
         "tags": [
           "Games"
         ]
@@ -25486,6 +27289,9 @@
                         "players": {
                           "items": {
                             "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -25629,6 +27435,7 @@
                               }
                             },
                             "required": [
+                              "auto",
                               "bot",
                               "cards",
                               "cities",

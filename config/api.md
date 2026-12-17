@@ -55,6 +55,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/layout`](#post-apiaccountlayout) | Save your table layout | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link`](#post-apiaccountlogin-link) | A login link for yourself | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link/cancel`](#post-apiaccountlogin-linkcancel) | Stop your own login link working | browser session or API key, anyone signed in |
+| POST | [`/api/account/pace`](#post-apiaccountpace) | Set how fast computer moves are shown | browser session or API key, anyone signed in |
 | POST | [`/api/account/password`](#post-apiaccountpassword) | Set or clear your password | browser session only, anyone signed in |
 | POST | [`/api/account/pin`](#post-apiaccountpin) | Set or clear your PIN | browser session only, anyone signed in |
 | POST | [`/api/account/rename`](#post-apiaccountrename) | Rename your account | browser session or API key, anyone signed in |
@@ -241,6 +242,32 @@ Void your account's live login link without making a new one. Devices it already
 |---|---|---|---|---|
 | `ok` | boolean | yes |  |  |
 | `removed` | integer | yes |  | Links removed: 0 or 1. |
+
+### POST /api/account/pace
+
+Set how fast computer moves are shown
+
+Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_play_pace`](mcp.md#set_play_pace) |
+| Errors | 400, 401, 403, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `pace_ms` | integer | yes | one of `0`, `300`, `800`, `1500`, `2500` | How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `ok` | boolean | yes |  |  |
+| `pace_ms` | integer | yes |  |  |
 
 ### POST /api/account/password
 
@@ -2450,6 +2477,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -2788,6 +2816,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -3097,6 +3126,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -3407,6 +3437,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -6100,6 +6131,7 @@ Text, as `image/png`.
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/seat`](#post-apigamesgame_idseat) | Your options at a table | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/start`](#post-apigamesgame_idstart) | Start a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
 
@@ -6467,6 +6499,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -6925,6 +6958,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -7107,6 +7141,318 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/seat
+
+Your options at a table
+
+Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_seat_options`](mcp.md#set_seat_options) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `autoplay` | boolean or null | no |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
+| `clear_pace` | boolean | no |  | true goes back to your account's pace at this table. |
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `pace_ms` | integer or null | no | one of `0`, `300`, `800`, `1500`, `2500` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `view` | object | yes |  | The game as you may see it: the board, every player's public counts, your own hand and cards, the log, and under legal what you may do now (spots are indexes into board.vertices, board.edges and board.hexes). Resource counts are arrays in the order of resources. |
+| `view.actor` | integer | yes |  |  |
+| `view.bank` | array of integer | yes |  |  |
+| `view.board` | object | yes |  |  |
+| `view.board.edges` | array of object | yes |  |  |
+| `view.board.edges[].a` | integer | yes |  |  |
+| `view.board.edges[].b` | integer | yes |  |  |
+| `view.board.edges[].damaged` | boolean | no |  |  |
+| `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
+| `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].war` | boolean | no |  |  |
+| `view.board.gifts` | array of object | no |  |  |
+| `view.board.gifts[].edge` | integer | yes |  |  |
+| `view.board.gifts[].kind` | string | yes |  |  |
+| `view.board.gifts[].resource` | integer | yes |  |  |
+| `view.board.harbors` | array of object | yes |  |  |
+| `view.board.harbors[].edge` | integer | yes |  |  |
+| `view.board.harbors[].resource` | integer | yes |  |  |
+| `view.board.harbors[].x` | number | yes |  |  |
+| `view.board.harbors[].y` | number | yes |  |  |
+| `view.board.haven` | integer | no |  |  |
+| `view.board.hexes` | array of object | yes |  |  |
+| `view.board.hexes[].number` | integer | yes |  |  |
+| `view.board.hexes[].region` | integer | no |  |  |
+| `view.board.hexes[].terrain` | string | yes |  |  |
+| `view.board.hexes[].vertices` | array of integer | yes |  |  |
+| `view.board.hexes[].x` | integer | yes |  |  |
+| `view.board.hexes[].y` | integer | yes |  |  |
+| `view.board.loop` | array of integer | no |  |  |
+| `view.board.loop_at` | integer | no |  |  |
+| `view.board.pirate` | integer | yes |  |  |
+| `view.board.robber` | integer | yes |  |  |
+| `view.board.start` | array of integer | no |  |  |
+| `view.board.strongholds` | array of object | no |  |  |
+| `view.board.strongholds[].home` | integer | yes |  |  |
+| `view.board.strongholds[].lairs` | integer | yes |  |  |
+| `view.board.strongholds[].landing` | integer | yes |  |  |
+| `view.board.strongholds[].seat` | integer | yes |  |  |
+| `view.board.strongholds[].vertex` | integer | yes |  |  |
+| `view.board.vertices` | array of object | yes |  |  |
+| `view.board.vertices[].bonus` | integer | no |  |  |
+| `view.board.vertices[].city` | boolean | yes |  |  |
+| `view.board.vertices[].edges` | array of integer | yes |  |  |
+| `view.board.vertices[].harbor` | integer | yes |  |  |
+| `view.board.vertices[].hexes` | array of integer | yes |  |  |
+| `view.board.vertices[].knight` | object or null | no |  |  |
+| `view.board.vertices[].knight.active` | boolean | yes |  |  |
+| `view.board.vertices[].knight.level` | integer | yes |  |  |
+| `view.board.vertices[].knight.promoted` | boolean | no |  |  |
+| `view.board.vertices[].knight.ready` | boolean | yes |  |  |
+| `view.board.vertices[].knight.seat` | integer | yes |  |  |
+| `view.board.vertices[].mark` | string | no |  |  |
+| `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].owner` | integer | yes |  |  |
+| `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].wall` | boolean | no |  |  |
+| `view.board.vertices[].x` | integer | yes |  |  |
+| `view.board.vertices[].y` | integer | yes |  |  |
+| `view.board.villages` | array of object | no |  |  |
+| `view.board.villages[].cloth` | integer | yes |  |  |
+| `view.board.villages[].number` | integer | yes |  |  |
+| `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].knight` | object or null | no |  |  |
+| `view.choices[].knight.active` | boolean | yes |  |  |
+| `view.choices[].knight.level` | integer | yes |  |  |
+| `view.choices[].knight.promoted` | boolean | no |  |  |
+| `view.choices[].knight.ready` | boolean | yes |  |  |
+| `view.choices[].knight.seat` | integer | yes |  |  |
+| `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].resource` | string | no |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].spots` | array of integer | no |  |  |
+| `view.choices[].track` | string | no |  |  |
+| `view.cities` | object or null | no |  |  |
+| `view.cities.alchemy` | array of integer | yes |  |  |
+| `view.cities.attacks` | integer | yes |  |  |
+| `view.cities.cranes` | integer | yes |  |  |
+| `view.cities.decks` | array of integer | yes |  |  |
+| `view.cities.defense` | integer | yes |  |  |
+| `view.cities.event` | string | yes |  |  |
+| `view.cities.fleet` | array of string | yes |  |  |
+| `view.cities.knights_each` | integer | yes |  |  |
+| `view.cities.merchant` | integer | yes |  |  |
+| `view.cities.promotions` | integer | yes |  |  |
+| `view.cities.ship` | integer | yes |  |  |
+| `view.cities.ship_track` | integer | yes |  |  |
+| `view.cities.strength` | integer | yes |  |  |
+| `view.cities.tokens` | integer | yes |  |  |
+| `view.cities.tracks` | array of string | yes |  |  |
+| `view.cities.trader` | integer | yes |  |  |
+| `view.cloth_stock` | integer | yes |  |  |
+| `view.costs` | object | yes |  |  |
+| `view.costs.activate` | array of integer | yes |  |  |
+| `view.costs.card` | array of integer | yes |  |  |
+| `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.knight` | array of integer | yes |  |  |
+| `view.costs.repair` | array of integer | yes |  |  |
+| `view.costs.road` | array of integer | yes |  |  |
+| `view.costs.settlement` | array of integer | yes |  |  |
+| `view.costs.ship` | array of integer | yes |  |  |
+| `view.costs.wall` | array of integer | yes |  |  |
+| `view.deck_count` | integer | yes |  |  |
+| `view.dice` | array of integer | yes |  |  |
+| `view.events` | object or null | no |  |  |
+| `view.events.card` | object or null | no |  |  |
+| `view.events.card.kind` | string | yes |  |  |
+| `view.events.card.number` | integer | yes |  |  |
+| `view.events.left` | integer | yes |  |  |
+| `view.free_roads` | integer | yes |  |  |
+| `view.largest_army` | integer | yes |  |  |
+| `view.legal` | object or null | no |  |  |
+| `view.legal.can_bank_trade` | boolean | yes |  |  |
+| `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_city` | boolean | yes |  |  |
+| `view.legal.can_end` | boolean | yes |  |  |
+| `view.legal.can_offer` | boolean | yes |  |  |
+| `view.legal.can_repair` | boolean | yes |  |  |
+| `view.legal.can_respond` | boolean | yes |  |  |
+| `view.legal.can_road` | boolean | yes |  |  |
+| `view.legal.can_roll` | boolean | yes |  |  |
+| `view.legal.can_settlement` | boolean | yes |  |  |
+| `view.legal.can_ship` | boolean | yes |  |  |
+| `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.knight` | object or null | no |  |  |
+| `view.legal.choice.knight.active` | boolean | yes |  |  |
+| `view.legal.choice.knight.level` | integer | yes |  |  |
+| `view.legal.choice.knight.promoted` | boolean | no |  |  |
+| `view.legal.choice.knight.ready` | boolean | yes |  |  |
+| `view.legal.choice.knight.seat` | integer | yes |  |  |
+| `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.resource` | string | no |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.spots` | array of integer | no |  |  |
+| `view.legal.choice.track` | string | no |  |  |
+| `view.legal.cities` | array of integer | yes |  |  |
+| `view.legal.discard` | integer | yes |  |  |
+| `view.legal.harbors` | array of integer | yes |  |  |
+| `view.legal.knights` | object or null | no |  |  |
+| `view.legal.knights.activate` | array of integer | yes |  |  |
+| `view.legal.knights.can_activate` | boolean | yes |  |  |
+| `view.legal.knights.can_promote` | boolean | yes |  |  |
+| `view.legal.knights.can_recruit` | boolean | yes |  |  |
+| `view.legal.knights.can_wall` | boolean | yes |  |  |
+| `view.legal.knights.cards` | array of object | yes |  |  |
+| `view.legal.knights.cards[].card` | string | yes |  |  |
+| `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
+| `view.legal.knights.chase` | array of integer | yes |  |  |
+| `view.legal.knights.improve` | array of string | yes |  |  |
+| `view.legal.knights.improve_costs` | array of array of integer | yes |  |  |
+| `view.legal.knights.moves` | array of object | yes |  |  |
+| `view.legal.knights.moves[].foes` | array of integer | yes |  |  |
+| `view.legal.knights.moves[].from` | integer | yes |  |  |
+| `view.legal.knights.moves[].to` | array of integer | yes |  |  |
+| `view.legal.knights.offers` | array of integer | yes |  |  |
+| `view.legal.knights.promote` | array of integer | yes |  |  |
+| `view.legal.knights.recruit` | array of integer | yes |  |  |
+| `view.legal.knights.seen_cards` | array of string | no |  |  |
+| `view.legal.knights.seen_hand` | array of integer or null | no |  |  |
+| `view.legal.knights.walls` | array of integer | yes |  |  |
+| `view.legal.pirate` | array of integer | yes |  |  |
+| `view.legal.playable` | array of string | yes |  |  |
+| `view.legal.rates` | array of integer | yes |  |  |
+| `view.legal.repairs` | array of integer | yes |  |  |
+| `view.legal.roads` | array of integer | yes |  |  |
+| `view.legal.robber` | array of integer | yes |  |  |
+| `view.legal.settlements` | array of integer | yes |  |  |
+| `view.legal.ship_moves` | array of object | yes |  |  |
+| `view.legal.ship_moves[].from` | integer | yes |  |  |
+| `view.legal.ship_moves[].to` | array of integer | yes |  |  |
+| `view.legal.ships` | array of integer | yes |  |  |
+| `view.legal.steal` | array of integer | yes |  |  |
+| `view.legal.steal_cloth` | array of integer | yes |  |  |
+| `view.legal.works` | array of string | yes |  |  |
+| `view.log` | array of object | yes |  |  |
+| `view.log[].args` | object | no |  |  |
+| `view.log[].kind` | string | yes |  |  |
+| `view.log[].n` | integer | yes |  |  |
+| `view.log[].only` | array of integer | no |  |  |
+| `view.log[].private` | object | no |  |  |
+| `view.log[].seat` | integer | yes |  |  |
+| `view.log[].v` | integer | yes |  |  |
+| `view.longest_road` | integer | yes |  |  |
+| `view.map` | object or null | no |  |  |
+| `view.map.army` | boolean | yes |  |  |
+| `view.map.bandit` | boolean | yes |  |  |
+| `view.map.bonus` | integer | yes |  |  |
+| `view.map.id` | string | yes |  |  |
+| `view.map.pirate` | boolean | yes |  |  |
+| `view.map.route` | boolean | yes |  |  |
+| `view.options` | object | yes |  |  |
+| `view.options.board` | string | yes |  |  |
+| `view.options.cities` | boolean | yes |  |  |
+| `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.events` | boolean | yes |  |  |
+| `view.options.friendly_robber` | boolean | yes |  |  |
+| `view.options.paired` | boolean | yes |  |  |
+| `view.options.ports` | boolean | yes |  |  |
+| `view.options.sea` | string | yes |  |  |
+| `view.options.win_points` | integer | yes |  |  |
+| `view.paired` | boolean | yes |  |  |
+| `view.phase` | string | yes |  |  |
+| `view.pieces` | object | yes |  |  |
+| `view.pieces.cities` | integer | yes |  |  |
+| `view.pieces.roads` | integer | yes |  |  |
+| `view.pieces.settlements` | integer | yes |  |  |
+| `view.pieces.ships` | integer | yes |  |  |
+| `view.pieces.walls` | integer | yes |  |  |
+| `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
+| `view.players[].bot` | boolean | yes |  |  |
+| `view.players[].cards` | integer | yes |  |  |
+| `view.players[].cities` | integer | yes |  |  |
+| `view.players[].cloth` | integer | no |  |  |
+| `view.players[].color` | integer | yes |  |  |
+| `view.players[].dev` | array of object | no |  |  |
+| `view.players[].dev[].kind` | string | yes |  |  |
+| `view.players[].dev[].turn` | integer | yes |  |  |
+| `view.players[].dev_count` | integer | yes |  |  |
+| `view.players[].discard` | integer | yes |  |  |
+| `view.players[].finds` | integer | no |  |  |
+| `view.players[].hand` | array of integer or null | no |  |  |
+| `view.players[].hand_limit` | integer | yes |  |  |
+| `view.players[].harbors` | array of string | no |  |  |
+| `view.players[].honors` | array of string | no |  |  |
+| `view.players[].knights` | integer | yes |  |  |
+| `view.players[].lairs` | integer | no |  |  |
+| `view.players[].levels` | array of integer | no |  |  |
+| `view.players[].name` | string | yes |  |  |
+| `view.players[].points` | integer | yes |  |  |
+| `view.players[].port_points` | integer | no |  |  |
+| `view.players[].progress` | array of string | no |  |  |
+| `view.players[].progress_count` | integer | no |  |  |
+| `view.players[].road_length` | integer | yes |  |  |
+| `view.players[].roads` | integer | yes |  |  |
+| `view.players[].seat` | integer | yes |  |  |
+| `view.players[].settlements` | integer | yes |  |  |
+| `view.players[].ships` | integer | yes |  |  |
+| `view.players[].strength` | integer | no |  |  |
+| `view.players[].tokens` | integer | no |  |  |
+| `view.players[].user_id` | integer | yes |  |  |
+| `view.players[].villages` | array of integer | no |  |  |
+| `view.players[].warships` | integer | no |  |  |
+| `view.players[].work` | string | no |  |  |
+| `view.players[].work_level` | integer | no |  |  |
+| `view.ports_holder` | integer | yes |  |  |
+| `view.resources` | array of string | yes |  |  |
+| `view.rolled` | boolean | yes |  |  |
+| `view.ship_moved` | boolean | yes |  |  |
+| `view.steal_by` | string | no |  |  |
+| `view.trade` | object or null | yes |  |  |
+| `view.trade.from` | integer | yes |  |  |
+| `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.id` | integer | yes |  |  |
+| `view.trade.responses` | array of object | yes |  |  |
+| `view.trade.responses[].answer` | string | yes |  |  |
+| `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.want` | array of integer | yes |  |  |
+| `view.turn` | integer | yes |  |  |
+| `view.turn_no` | integer | yes |  |  |
+| `view.version` | integer | yes |  |  |
+| `view.winner` | integer | yes |  |  |
+| `view.winners` | array of integer | no |  |  |
+| `view.works` | array of object | no |  |  |
+| `view.works[].cost` | array of integer | yes |  |  |
+| `view.works[].id` | string | yes |  |  |
+| `view.works[].level` | integer | yes |  |  |
+| `view.works[].owner` | integer | yes |  |  |
+| `view.you` | integer | yes |  |  |
 
 ### POST /api/games/{game_id}/start
 
@@ -7379,6 +7725,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.pieces.ships` | integer | yes |  |  |
 | `view.pieces.walls` | integer | yes |  |  |
 | `view.players` | array of object | yes |  |  |
+| `view.players[].auto` | boolean | yes |  |  |
 | `view.players[].bot` | boolean | yes |  |  |
 | `view.players[].cards` | integer | yes |  |  |
 | `view.players[].cities` | integer | yes |  |  |
@@ -7930,6 +8277,7 @@ The shapes the routes above refer to by name.
 | `seats[].human` | integer | no |  |  |
 | `seats[].joined_at` | string (date-time) | yes |  |  |
 | `seats[].name` | string | yes |  |  |
+| `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
 | `turn_no` | integer | yes |  | The turn the game is in: 0 until the game starts, and during setup. |
@@ -8040,6 +8388,7 @@ The shapes the routes above refer to by name.
 | `seats[].human` | integer | no |  |  |
 | `seats[].joined_at` | string (date-time) | yes |  |  |
 | `seats[].name` | string | yes |  |  |
+| `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
 | `updated_at` | string (date-time) | yes |  |  |
@@ -8203,6 +8552,7 @@ One of these:
 | `mcp_url` | string | yes |  | Where to read the MCP reference: config/mcp.json in app.repo, or /api/mcp.json when there is no repo. Only with server.mcp on. |
 | `openapi_url` | string | yes |  | Where to read this API's reference: config/api.json in app.repo, or /api/api.json when there is no repo. |
 | `owner` | boolean | yes |  | Whether this is the owner's account: the same as is_owner, under portal contract v3's name. |
+| `pace_ms` | integer | yes |  | How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace). |
 | `password_blocked` | boolean | yes |  |  |
 | `passwords_enabled` | boolean | yes |  |  |
 | `repo` | string | yes |  | app.repo without a trailing / or .git: where the source lives. Empty when it is not set. |

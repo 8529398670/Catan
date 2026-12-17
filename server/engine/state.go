@@ -232,6 +232,9 @@ type Player struct {
 	RoadLength  int       `json:"road_length"`
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot,omitempty"`
+	// Auto is a person's seat the computer plays for them while they have
+	// autoplay on (SetAuto); the seat stays theirs.
+	Auto        bool      `json:"auto,omitempty"`
 	// Sea maps. Settled is the regions the seat has built on, its home islands
 	// included.
 	Ships       int       `json:"ships,omitempty"`
@@ -401,10 +404,11 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	return
 }
 
-// Bots is which seats the computer plays.
+// Bots is which seats the computer plays: the bots, and the people who
+// have autoplay on.
 func ( state *State ) Bots() ( bots []bool ) {
 	bots = make( []bool , len( state.Players ) )
-	for i , player := range state.Players { bots[ i ] = player.Bot }
+	for i , player := range state.Players { bots[ i ] = player.Bot || player.Auto }
 	return
 }
 

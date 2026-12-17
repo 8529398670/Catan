@@ -20,6 +20,8 @@
 //
 // It is listed on the Shortcuts screen and in the ? list, and can be changed
 // like the rest. keys can differ by OS: keys: { mac: [ ... ] , other: [ ... ] }.
+// group (a language.yaml key) lists it under that heading with the others
+// that share it.
 //
 // Where an action applies (context):
 //   page    -- anywhere, except while someone is typing in a field or a
@@ -251,9 +253,14 @@ const Shortcuts = {
   renderList() {
     const list = Dom.get( "shortcut-list" );
     Dom.clear( list );
+    let group = null;
     this.actions.forEach( ( action ) => {
       const label = this.label( action );
       if ( label === "" ) return;
+      if ( ( action.group || null ) !== group ) {
+        group = action.group || null;
+        if ( group ) list.appendChild( Dom.el( "dt" , { class: "shortcut-group" , text: I18n.get( group ) } ) );
+      }
       list.appendChild( Dom.el( "dt" , { children: [ this.keysElement( this.keys( action.id ) ) ] } ) );
       list.appendChild( Dom.el( "dd" , { text: label } ) );
     } );
@@ -266,9 +273,19 @@ const Shortcuts = {
   renderScreen() {
     const body = Dom.get( "shortcuts-rows" );
     Dom.clear( body );
+    let group = null;
     this.actions.forEach( ( action ) => {
       const label = this.label( action );
       if ( label === "" ) return;
+      // An app's own actions (Shortcuts.register's group) under a heading.
+      if ( ( action.group || null ) !== group ) {
+        group = action.group || null;
+        if ( group ) {
+          body.appendChild( Dom.el( "tr" , { class: "shortcut-group" , children: [
+            Dom.el( "th" , { text: I18n.get( group ) , attrs: { colspan: "3" , scope: "colgroup" } } ),
+          ] } ) );
+        }
+      }
       const keysCell = Dom.el( "td" , { children: [ this.keysElement( this.keys( action.id ) ) ] } );
       const buttons = [
         Dom.el( "button" , {

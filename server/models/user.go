@@ -130,6 +130,9 @@ type User struct {
 	// object that static/js/layout.js owns. Nil: the default arrangement.
 	// See layout.go.
 	GameLayout json.RawMessage `json:"game_layout,omitempty"`
+	// PaceMs is how long each computer move is shown at this person's tables,
+	// unless a table says otherwise; nil is DefaultPaceMs. See pace.go.
+	PaceMs *int `json:"pace_ms,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.
 	Avatar *Avatar `json:"avatar,omitempty"`
