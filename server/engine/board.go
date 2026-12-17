@@ -99,6 +99,13 @@ type Vertex struct {
 	City     bool  `json:"city"`
 	Bonus    int    `json:"bonus,omitempty"`
 	Mark     string `json:"mark,omitempty"`
+	// Cities & Knights: the knight standing here, a wall round the city, the
+	// track whose metropolis it is, and a city piece pillaged down to a
+	// settlement.
+	Knight     *KnightPiece `json:"knight,omitempty"`
+	Wall       bool         `json:"wall,omitempty"`
+	Metropolis string       `json:"metropolis,omitempty"`
+	Ruined     bool         `json:"ruined,omitempty"`
 }
 
 // Edge is a side between two vertices, where a road goes, or on a sea map a

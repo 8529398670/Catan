@@ -318,6 +318,10 @@
                 </div>
                 <div class="col-12 col-md-6">
                   <div class="form-check form-switch">
+                    <input id="game-cities" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-cities-help" />
+                    <label for="game-cities" class="form-check-label" data-i18n="games.cities_name"></label>
+                  </div>
+                  <div class="form-check form-switch">
                     <input id="game-friendly" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-friendly-help" />
                     <label for="game-friendly" class="form-check-label" data-i18n="games.friendly_label"></label>
                   </div>
@@ -328,6 +332,7 @@
                 </div>
                 <div class="col-12 small text-body-secondary">
                   <div id="game-sea-help" class="mb-1" aria-live="polite"></div>
+                  <div id="game-cities-help" class="mb-1" data-i18n="games.cities_help"></div>
                   <div id="game-friendly-help" data-i18n="games.friendly_help"></div>
                   <div id="game-discard-help" data-i18n="games.discard_help"></div>
                   <div id="game-paired-help" data-i18n="games.paired_help"></div>
@@ -521,6 +526,8 @@
                 <ul id="play-seats" class="list-group list-group-flush"></ul>
                 <!-- A sea map's rules and numbers (js/sea.js). -->
                 <div id="play-map" class="play-map" hidden></div>
+                <!-- The barbarians and progress decks (js/cities.js). -->
+                <div id="play-cities" class="play-map" hidden></div>
               </div>
               <div id="panel-chat" class="play-panel-node">
                 <div id="play-chat"></div>
@@ -2089,10 +2096,13 @@
   <script src="/js/games.js"></script>
   <script src="/js/art.js"></script>
   <script src="/js/art_sea.js"></script>
+  <script src="/js/art_knights.js"></script>
+  <script src="/js/art_progress.js"></script>
   <script src="/js/board.js"></script>
   <script src="/js/admin_games.js"></script>
   <script src="/js/trade_plan.js"></script>
   <script src="/js/sea.js"></script>
+  <script src="/js/cities.js"></script>
   <script src="/js/table.js"></script>
   <script src="/js/replay.js"></script>
   <script src="/js/layout.js"></script>

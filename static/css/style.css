@@ -1323,6 +1323,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   --board-wool: #d3e8a8;
   --board-grain: #fbe3a0;
   --board-ore: #d5e0e7;
+  --board-papers: #dcead2;
+  --board-cloth: #e6d8f0;
+  --board-coin: #fbe3a0;
   --board-card: #ecd2bd;
 }
 .board-svg {
@@ -1368,6 +1371,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .pick-build_route { stroke: #ffe9a8; stroke-opacity: 0.8; }
 .pick-pick_ship, .pick-place_harbor { stroke: #ffd36a; stroke-opacity: 0.75; }
 .pick-move_pirate { fill: #3a2c47; fill-opacity: 0.16; stroke: #cdb9dd; }
+/* A corner a knight would drive a rival off, or a city about to be lost. */
+.pick-displace_knight { fill: #ff8d7a; stroke: #8f2416; }
 .pick-vertex:hover, .pick-vertex:focus-visible { fill-opacity: 0.95; stroke-width: 4; }
 .pick-edge:hover, .pick-edge:focus-visible { stroke-opacity: 1; }
 .pick-hex:hover, .pick-hex:focus-visible { fill-opacity: 0.3; stroke-dasharray: none; }
@@ -1655,6 +1660,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .res-wool .hand-icon { background: var(--board-wool); }
 .res-grain .hand-icon { background: var(--board-grain); }
 .res-ore .hand-icon { background: var(--board-ore); }
+.res-paper .hand-icon { background: var(--board-papers); }
+.res-cloth .hand-icon { background: var(--board-cloth); }
+.res-coin .hand-icon { background: var(--board-coin); }
 .play-tools .hand-card { min-width: 2.3rem; padding: 0.1rem; }
 .play-tools .hand-icon { font-size: 1rem; }
 .hand-count { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1674,6 +1682,14 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .board-stage .table-actions { order: 5; }
   .board-stage .table-roll { order: 6; }
   .board-stage .table-end { order: 7; }
+  /* With Cities & Knights the hand shares one row and the builds are tiles,
+     picture over name, four to a row. */
+  .board-stage .table-many { width: 100%; }
+  .board-stage .table-hand.table-many { gap: 0.2rem; }
+  .board-stage .table-many .hand-card { flex: 1 1 0; min-width: 0; }
+  .board-stage .table-builds.table-many { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; }
+  .board-stage .table-builds.table-many .btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: 44px; padding: 0.2rem; font-size: 0.7rem; line-height: 1.1; white-space: normal; }
+  .board-stage .table-builds.table-many .badge { position: absolute; top: 0.15rem; right: 0.15rem; }
 }
 /* In the navbar, short of a wide screen, the builds are icons (the name is
    the tooltip); the main move keeps its words. */
@@ -1695,6 +1711,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .play-slot[data-flow^="column"] :is(.table-actions, .table-roll, .table-end)[data-orient="auto"] { flex-direction: column; align-items: stretch; }
   .play-slot[data-flow^="column"] :is(.table-builds, .table-offer)[data-orient="auto"] { flex-direction: column; }
   .play-slot[data-flow^="column"] .table-hand[data-orient="auto"] { flex-direction: column; gap: 0.25rem; }
+  .play-slot[data-flow^="column"] .table-many[data-orient="auto"] { display: grid; grid-template-columns: auto auto; gap: 0.25rem; justify-content: start; }
+  /* The resources down one side, the commodities down the other. */
+  .play-slot[data-flow^="column"] .table-hand.table-many[data-orient="auto"] { grid-auto-flow: column; grid-template-rows: repeat(5, auto); }
+  .board-stage .play-slot[data-flow^="column"] .table-many .hand-card { min-width: 3.9rem; padding-inline: 0.4rem; gap: 0.35rem; }
   .play-slot[data-flow^="column"] .table-cards[data-orient="auto"] { flex-direction: column; align-items: flex-start; max-width: 12rem; }
   .play-slot[data-flow^="column"] .table-piece[data-orient="auto"][data-align="start"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: flex-start; }
   .play-slot[data-flow^="column"] .table-piece[data-orient="auto"][data-align="center"]:not([data-align-mode="auto"]:is(.table-actions, .table-roll, .table-end)) { align-items: center; }
@@ -1778,6 +1798,20 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .player-stat { white-space: nowrap; }
 .play-map { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--bs-border-color); }
 .play-map[hidden] { display: none; }
+/* Cities & Knights: how far the barbarians have sailed, and the improvement
+   tracks. */
+.raid { display: flex; align-items: center; gap: 0.6rem; }
+.raid-ship { flex: none; width: 2.75rem; height: 2rem; }
+.raid-track, .track-steps { display: flex; gap: 0.25rem; flex: 1; }
+.raid-step, .track-step { flex: 1; height: 0.55rem; border-radius: 0.3rem; border: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg); }
+.raid-done { background: #b5301f; border-color: #8f2416; }
+.track-row { display: flex; flex-direction: column; gap: 0.35rem; }
+.track-row > div:first-child { flex-wrap: wrap; }
+.track-done.track-science { background: #4f9a4a; border-color: #2f6f3a; }
+.track-done.track-trade { background: #e6a92a; border-color: #a97410; }
+.track-done.track-politics { background: #3f6fb5; border-color: #27487f; }
+.dice-pick { padding: 0.2rem; line-height: 0; }
+.dice-pick .die-face { width: 2rem; height: 2rem; }
 .player-award { color: var(--bs-warning-text-emphasis); font-weight: 600; }
 .seat-swatch-sm { width: 0.6rem; height: 0.6rem; margin-top: 0.35rem; }
 .seat-swatch-none { visibility: hidden; }

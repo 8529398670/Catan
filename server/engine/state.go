@@ -140,6 +140,8 @@ type Options struct {
 	DiscardLimit   int    `json:"discard_limit"`
 	FriendlyRobber bool   `json:"friendly_robber"`
 	Paired         bool   `json:"paired"`
+	// Cities is Cities & Knights (cities.go), on a base board only.
+	Cities         bool   `json:"cities"`
 }
 
 // FriendlyPoints is the most public points a player can have and still be
@@ -174,12 +176,17 @@ func ValidBoard( size string ) ( result bool ) {
 func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
 		result = SeaOptions( seats , options.Sea )
+		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
 		return
 	}
 	result = options
 	mode , at_sea := seaModes[ result.Sea ]
 	if !at_sea { result.Sea = "" }
-	if at_sea && result.WinPoints == 0 { result.WinPoints = mode.win }
+	if at_sea {
+		result.Cities = false
+		if result.WinPoints == 0 { result.WinPoints = mode.win }
+	}
+	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
@@ -234,6 +241,12 @@ type Player struct {
 	WorkLevel   int       `json:"work_level,omitempty"`
 	Line        []int     `json:"line,omitempty"`
 	LineFrom    int       `json:"line_from,omitempty"`
+	// Cities & Knights: the level on each improvement track, the progress
+	// cards in hand, those worth a point lying open, and defender points won.
+	Levels      []int     `json:"levels,omitempty"`
+	Progress    []string  `json:"progress,omitempty"`
+	Honors      []string  `json:"honors,omitempty"`
+	Tokens      int       `json:"tokens,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -319,6 +332,8 @@ type State struct {
 	GiftCards   []string `json:"gift_cards,omitempty"`
 	// ClothStock is the cloth kept beside the board (weavers.go).
 	ClothStock  int      `json:"cloth_stock,omitempty"`
+	// Cities is the table's side of Cities & Knights, nil without it.
+	Cities      *Cities  `json:"cities,omitempty"`
 }
 
 // New starts a game for these seats, in this order: a random board, a
@@ -358,6 +373,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 			Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities ,
 		} )
 	}
+	if options.Cities { state.startCities( rng , large ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -429,6 +445,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 		points += vertex.Bonus
 	}
 	if mode := state.mode(); mode != nil && mode.points != nil { points += mode.points( state , seat ) }
+	points += state.citiesPoints( seat )
 	if state.LongestRoad == seat { points += 2 }
 	if state.LargestArmy == seat { points += 2 }
 	if hidden {
@@ -442,6 +459,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 // kinds is how many kinds of card this game has: the first so many of CardNames.
 func ( state *State ) kinds() ( count int ) {
 	count = NumResources
+	if state.Cities != nil { count = NumCards }
 	return
 }
 
@@ -461,7 +479,12 @@ func ( state *State ) hexYield( terrain string , city bool ) ( made Res ) {
 	resource , produces := terrainResource[ terrain ]
 	if !produces { return }
 	made[ resource ] = 1
-	if city { made[ resource ] = 2 }
+	if !city { return }
+	if commodity , found := terrainCommodity[ terrain ]; found && state.Cities != nil {
+		made[ commodity ] = 1
+		return
+	}
+	made[ resource ] = 2
 	return
 }
 
@@ -481,6 +504,7 @@ func ( state *State ) Rates( seat int ) ( rates Res ) {
 	for i := range rates {
 		if rates[ i ] > general { rates[ i ] = general }
 	}
+	state.citiesRates( seat , &rates )
 	return
 }
 

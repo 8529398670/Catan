@@ -119,6 +119,9 @@ const Dom = {
   // Where anchor and each of its ancestors sit on screen now, for settle.
   spotOf( anchor ) {
     if ( !anchor || !anchor.isConnected ) return null;
+    // The table fills the window, and its buttons come and go with every move:
+    // following one would scroll the page off the map.
+    if ( anchor.closest( ".board-stage" ) ) return null;
     const chain = [];
     for ( let node = anchor ; node && node !== document.body ; node = node.parentElement ) {
       if ( node.getClientRects().length === 0 ) continue;

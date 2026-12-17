@@ -52,6 +52,16 @@ const (
 	ActPlaceHarbor     = "place_harbor"
 	ActClaimWork       = "claim_work"
 	ActBuildWork       = "build_work"
+
+	// Cities & Knights (cities.go, knights.go, progress.go).
+	ActBuildWall       = "build_wall"
+	ActImprove         = "improve"
+	ActRecruitKnight   = "recruit_knight"
+	ActPromoteKnight   = "promote_knight"
+	ActActivateKnight  = "activate_knight"
+	ActMoveKnight      = "move_knight"
+	ActChaseRobber     = "chase_robber"
+	ActOfferHarbor     = "offer_harbor"
 )
 
 // Action is one move. Only the fields its Type needs are read.
@@ -67,13 +77,18 @@ type Action struct {
 	Give      Res    `json:"give"`
 	Want      Res    `json:"want"`
 	Answer    string `json:"answer"`
-	// From is the edge a moved ship leaves; Take is "cloth" to rob cloth
+	// From is the edge a moved ship, or the corner a moved knight, leaves; Take is "cloth" to rob cloth
 	// rather than a card; Work is the work claimed.
 	From      int    `json:"from"`
 	Take      string `json:"take"`
 	Work      string `json:"work"`
 	// Choice is the id of the choice answered; 0 is the seat's next.
 	Choice    int    `json:"choice"`
+	// Track is an improvement track, Hex2 a card's second hex and Dice the
+	// roll an Alchemy card sets.
+	Track     string   `json:"track"`
+	Hex2      int      `json:"hex2"`
+	Dice      [ 2 ]int `json:"dice"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -138,7 +153,11 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActBuyCard:
 		err = state.buyCard( seat )
 	case ActPlayCard:
-		err = state.playCard( seat , action )
+		if state.Cities != nil {
+			err = state.playProgress( rng , seat , action )
+		} else {
+			err = state.playCard( seat , action )
+		}
 	case ActMoveRobber:
 		err = state.moveRobber( rng , seat , action.Hex )
 	case ActSteal:
@@ -159,6 +178,22 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.moveShip( seat , action.From , action.Edge )
 	case ActMovePirate:
 		err = state.movePirate( rng , seat , action.Hex )
+	case ActBuildWall:
+		err = state.buildWall( seat , action.Vertex )
+	case ActImprove:
+		err = state.improve( seat , action.Track )
+	case ActRecruitKnight:
+		err = state.recruitKnight( seat , action.Vertex )
+	case ActPromoteKnight:
+		err = state.promoteKnight( seat , action.Vertex )
+	case ActActivateKnight:
+		err = state.activateKnight( seat , action.Vertex )
+	case ActMoveKnight:
+		err = state.moveKnight( seat , action.From , action.Vertex )
+	case ActChaseRobber:
+		err = state.chaseRobber( seat , action.Vertex )
+	case ActOfferHarbor:
+		err = state.offerHarbor( seat , action.Target , action.Resource )
 	case ActPlaceHarbor , ActClaimWork , ActBuildWork:
 		if mode := state.mode(); mode != nil && mode.act != nil {
 			err = mode.act( state , seat , action )
@@ -194,11 +229,21 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 }
+	if state.Cities != nil {
+		if state.Cities.Alchemy[ 0 ] > 0 { state.Dice = state.Cities.Alchemy }
+		state.Cities.Event = rollEvent( rng )
+	}
 	state.Rolled = true
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
-	state.log( seat , "roll" , map[ string ]any{ "dice": state.Dice , "sum": sum } )
+	args := map[ string ]any{ "dice": state.Dice , "sum": sum }
+	if state.Cities != nil { args[ "event" ] = state.Cities.Event }
+	state.log( seat , "roll" , args )
 	state.Phase = PhaseSteps
-	state.queue( StepResolve , PhaseMain )
+	if state.Cities != nil {
+		state.queue( StepEvent , StepResolve , StepActions , PhaseMain )
+	} else {
+		state.queue( StepResolve , PhaseMain )
+	}
 	if mode := state.mode(); mode != nil && mode.rolled != nil { mode.rolled( state , rng ) }
 	return
 }
@@ -214,7 +259,7 @@ func ( state *State ) resolveRoll() {
 	waiting := false
 	for i := range state.Players {
 		player := &state.Players[ i ]
-		if total := player.Hand.Total(); total > state.Rules().DiscardLimit {
+		if total := player.Hand.Total(); total > state.handLimit( i ) {
 			player.Discard = total / 2
 			waiting = true
 		}
@@ -230,6 +275,8 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 		state.startSteal( rng , state.Actor , StealAny )
 		return
 	}
+	// Until the barbarians first land the bandit is off the island (C-9.6).
+	if state.Cities != nil && state.Cities.Attacks == 0 { return }
 	state.interrupt( PhaseRobber )
 }
 
@@ -278,6 +325,7 @@ func ( state *State ) produce( sum int ) {
 		gains[ strconv.Itoa( seat ) ] = res
 	}
 	if len( gains ) > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": gains } ) }
+	state.science( owed )
 }
 
 func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
@@ -340,11 +388,15 @@ func ( state *State ) freePieceFits( seat int ) ( result bool ) {
 
 func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	player := &state.Players[ seat ]
+	setup := state.Phase == PhaseSetupSettlement
+	// The last round of the setup pays, and in Cities & Knights it places a
+	// city instead (C-3.3).
+	last := setup && state.SetupIndex >= len( state.SetupOrder ) - len( state.Players )
+	city := last && state.Cities != nil
 	if player.Settlements == 0 {
 		err = refuse( "you have no settlements left" )
 		return
 	}
-	setup := state.Phase == PhaseSetupSettlement
 	if !setup {
 		if err = state.mainPhase(); err != nil { return }
 	}
@@ -356,14 +408,19 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		if err = state.pay( seat , CostSettlement ); err != nil { return }
 	}
 	state.Board.Vertices[ vertex ].Owner = seat
-	player.Settlements--
-	state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
+	if city {
+		state.Board.Vertices[ vertex ].City = true
+		player.Cities--
+		state.log( seat , "build_city" , map[ string ]any{ "vertex": vertex } )
+	} else {
+		player.Settlements--
+		state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
+	}
 	if setup {
 		state.SetupVertex = vertex
 		state.Phase = PhaseSetupRoad
 		state.settleRegion( seat , vertex , true )
-		// The last settlement of the setup pays.
-		if state.SetupIndex >= len( state.SetupOrder ) - len( state.Players ) {
+		if last {
 			got := Res{}
 			for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
 				terrain := state.Board.Hexes[ hex_index ].Terrain
@@ -400,8 +457,7 @@ func ( state *State ) nextSetup() {
 
 func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
-	player := &state.Players[ seat ]
-	if player.Cities == 0 {
+	if !state.cityPiece( seat ) {
 		err = refuse( "you have no cities left" )
 		return
 	}
@@ -410,15 +466,16 @@ func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
 		return
 	}
 	if err = state.pay( seat , CostCity ); err != nil { return }
-	state.Board.Vertices[ vertex ].City = true
-	player.Cities--
-	player.Settlements++
-	state.log( seat , "build_city" , map[ string ]any{ "vertex": vertex } )
+	state.raiseCity( seat , vertex )
 	return
 }
 
 func ( state *State ) buyCard( seat int ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
+	if state.Cities != nil {
+		err = refuse( "this game has no development cards" )
+		return
+	}
 	if len( state.Deck ) == 0 {
 		err = refuse( "there are no development cards left" )
 		return
@@ -639,12 +696,7 @@ func ( state *State ) steal( rng *rand.Rand , seat int , target int , take strin
 		err = refuse( "that player has no cards" )
 		return
 	}
-	resource := randomCard( rng , *hand )
-	hand[ resource ]--
-	state.Players[ seat ].Hand[ resource ]++
-	entry := state.log( seat , "steal" , map[ string ]any{ "target": target } )
-	entry.Private = map[ string ]any{ "resource": CardNames[ resource ] }
-	entry.Only = []int{ seat , target }
+	state.takeRandom( rng , seat , target )
 	state.StealFrom = nil
 	state.resume()
 	return
@@ -800,10 +852,25 @@ func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 		if state.Phase != PhaseFinished && state.wins( seat ) { state.finish( seat ) }
 		if state.Phase == PhaseFinished { return }
 	}
+	// Progress cards over the limit go first (C-5.1.1).
+	if state.Cities != nil && state.trimProgress( seat ) {
+		state.queue( StepEndTurn )
+		state.resume()
+		return
+	}
+	state.passTurn()
+	return
+}
+
+// passTurn is the rest of endTurn, once nothing stands in its way.
+func ( state *State ) passTurn() {
 	count := len( state.Players )
+	state.clearTurn()
 	if state.Large() && !state.Paired {
 		state.Paired = true
 		state.Actor = ( state.Turn + 3 ) % count
+		state.Phase = PhaseMain
+		state.beginActions()
 		state.log( state.Actor , "paired" , nil )
 		return
 	}
@@ -813,7 +880,7 @@ func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 	state.TurnNo++
 	state.Rolled = false
 	state.Dice = [ 2 ]int{}
+	if state.Cities != nil { state.Cities.Event = "" }
 	state.Phase = PhaseRoll
 	state.log( state.Turn , "turn" , map[ string ]any{ "turn": state.TurnNo } )
-	return
 }

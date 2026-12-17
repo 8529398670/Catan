@@ -741,7 +741,8 @@ Harbor (and Guild Dues, Wedding and the like) in their phase.
 ## C-15 Combining with Seafarers
 
 Not part of the base expansion, but the rulebook lists its adjustments. They
-are recorded here for completeness; the engine has no Seafarers support.
+are recorded here for completeness; the engine plays the expansion on base
+boards only and refuses it together with a sea map.
 
 - Recommended scenarios: ones without hidden or many small islands (2025
   names Heading for New Shores and Through the Desert as good fits; The Fog
@@ -832,11 +833,27 @@ Effects are the same except:
 
 ## C-18 Engine status
 
-The engine (`server/engine/`) implements only the base game: B-3 to B-8, the
-5-6 player paired turns (B-9.1, `State.Paired`) and the larger boards, plus
-house options (`Options` in `state.go`: win points, discard limit, friendly
-robber). None of this file is implemented: no commodities, improvement
-tracks, C&K knights (the only `Knight` is the base development card), city
-walls, barbarians, progress cards, merchant, event die or 13-VP target
-(`WinningPoints` is 10). Check `server/engine/state.go` and
-`server/engine/rules.go` before relying on this statement.
+The engine plays this expansion (option `cities`) on the standard, large and
+huge boards, 2-6 players, with or without paired turns:
+
+- `cities.go`: the option, setup with a city, commodities, improvements,
+  metropolises, walls and the choices put to players.
+- `knights.go`: recruiting, activating, promoting, moving, displacing and
+  chasing the robber.
+- `barbarians.go`: the event die, the ship, the attack and its results.
+- `progress.go`: the decks, drawing, the hand limit and every card.
+- `bot_cities.go`: the computer players (docs/STRATEGY.md, section 11).
+
+Readings and limits:
+
+- Not combined with Seafarers (C-15): `cities` with a sea map is refused.
+- A progress card that would change nothing cannot be played.
+- Treason places the strongest knight the player may have; the player picks
+  only the corner, or takes none.
+- In paired turns (B-9.1) the second player has until the end of their own
+  phase to get down to the hand limit for cards gained in it, and drops at
+  once what the roll of the first player drew them.
+- On boards with two deserts the player whose turn it is picks the desert
+  where the robber arrives after the first attack.
+- The table shows our own names for the mode, its levels and knights; the
+  progress cards keep the names used here.

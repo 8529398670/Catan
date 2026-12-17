@@ -17,6 +17,7 @@ const Games = {
     Dom.swap( Dom.get( "game-sea" ) , ...Object.keys( this.maps ).map( ( id ) =>
       Dom.el( "option" , { text: I18n.get( "games.maps." + ( id || "base" ) ) , attrs: { value: id } } ) ) );
     Dom.get( "game-sea" ).addEventListener( "change" , () => this.mapChanged( true ) );
+    Dom.get( "game-cities" ).addEventListener( "change" , () => this.mapChanged( true ) );
     this.seatsChanged( false );
     this.mapChanged( false );
     window.addEventListener( "nav" , () => {
@@ -49,12 +50,16 @@ const Games = {
     if ( !many && board.value === "large" ) board.value = "standard";
   },
 
-  // A sea map sets its own size from the seats, so it has no board to pick.
+  // A sea map sets its own size from the seats, so it has no board to pick, and
+  // Cities & Knights is for the base board only.
   mapChanged( suggest ) {
     const id = Dom.get( "game-sea" ).value;
     Dom.get( "game-board" ).disabled = id !== "";
     Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
-    if ( suggest ) Dom.get( "game-points" ).value = String( this.maps[ id ] );
+    const cities = Dom.get( "game-cities" );
+    cities.disabled = id !== "";
+    if ( id !== "" ) cities.checked = false;
+    if ( suggest ) Dom.get( "game-points" ).value = String( cities.checked ? 13 : this.maps[ id ] );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
@@ -62,6 +67,7 @@ const Games = {
     const options = game.options || {};
     const parts = [ options.sea ? I18n.get( "games.maps." + options.sea ) : I18n.get( "games.summary_board_" + ( options.board || "standard" ) ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
+    if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
     if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
@@ -179,6 +185,7 @@ const Games = {
     const options = {
       sea: Dom.get( "game-sea" ).value,
       board: Dom.get( "game-board" ).value,
+      cities: Dom.get( "game-cities" ).checked,
       win_points: Number( Dom.get( "game-points" ).value ),
       discard_limit: Number( Dom.get( "game-discard" ).value ),
       friendly_robber: Dom.get( "game-friendly" ).checked,

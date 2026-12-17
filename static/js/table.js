@@ -55,8 +55,10 @@ const Table = {
   resources() { return this.view ? this.view.resources : [ "wood" , "brick" , "wool" , "grain" , "ore" ]; },
   // A resource's picture and its name, for a button or a row.
   named( name ) {
-    return Dom.el( "span" , { class: "art-label" , children: [ Art.icon( name ) , Dom.el( "span" , { text: this.word( name ) } ) ] } );
+    return Dom.el( "span" , { class: "art-label" , children: [ this.icon( name ) , Dom.el( "span" , { text: this.word( name ) } ) ] } );
   },
+  // The picture of a resource, commodity or card.
+  icon( name ) { return this.view && this.view.cities && Cities.icon( name ) || Art.icon( name ); },
   word( name ) { return I18n.get( "game.resources." + name ); },
   // "2:1 Wood", or "3:1" for a harbor that takes anything ("any").
   harborName( name ) {
@@ -93,7 +95,7 @@ const Table = {
       if ( n <= 0 ) return;
       const name = this.resourceName( i );
       chips.push( Dom.el( "span" , { class: "res-chip res-" + name , attrs: { title: this.word( name ) } , children: [
-        Art.icon( name ),
+        this.icon( name ),
         Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ] } ) );
@@ -144,7 +146,7 @@ const Table = {
   // While a replay shows, a live view is only kept, for when it ends.
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
-    this.live = view;
+    this.live = Cities.pad( view );
     if ( Replay.active ) return;
     this.view = view;
     this.render();
@@ -152,7 +154,7 @@ const Table = {
 
   // Replay shows an earlier version of the game, read only.
   showReplay( view ) {
-    this.view = view;
+    this.view = Cities.pad( view );
     this.mode = null;
     this.render();
   },
@@ -257,7 +259,10 @@ const Table = {
   picks() {
     const view = this.view;
     const legal = view.legal;
-    if ( Replay.active || !legal || view.actor !== view.you ) return null;
+    if ( Replay.active || !legal ) return null;
+    // A choice answered on the map can be anybody's.
+    if ( view.phase === "choice" ) return Cities.choicePicks();
+    if ( view.actor !== view.you ) return null;
     switch ( view.phase ) {
       case "setup_settlement": return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
       case "setup_road":
@@ -267,12 +272,12 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Sea.picks( this.mode , legal ) : null;
+        return this.mode ? Cities.picks( this.mode ) || Sea.picks( this.mode , legal ) : null;
       default: return null;
     }
   },
 
-  // act is the move a spot makes (picks); Sea has the sea maps' own.
+  // act is the move a spot makes (picks); Cities and Sea have their own.
   pick( act , index ) {
     if ( Replay.active ) return;
     switch ( act ) {
@@ -280,13 +285,15 @@ const Table = {
       case "build_road": this.move( { type: act , edge: index } ); break;
       case "build_settlement":
       case "build_city": this.move( { type: act , vertex: index } ); break;
-      default: Sea.pick( act , index );
+      default: if ( !Cities.pick( act , index ) ) Sea.pick( act , index );
     }
   },
 
   setMode( mode ) {
     this.mode = this.mode === mode ? null : mode;
     Sea.from = -1;
+    Cities.from = -1;
+    Cities.card = null;
     this.render();
   },
 
@@ -301,21 +308,24 @@ const Table = {
     }
     if ( view.phase === "discard" ) {
       const owed = view.legal ? view.legal.discard : 0;
-      return owed > 0 ? this.fill( "game.status.discard_you" , { count: owed } ) : I18n.get( "game.status.discard" );
+      const why = Cities.sabotage() ? "sabotage" : "discard";
+      return owed > 0 ? this.fill( "game.status." + why + "_you" , { count: owed } ) : I18n.get( "game.status." + why );
     }
     if ( view.phase === "choice" ) {
       const mine = view.legal && view.legal.choice;
       if ( mine ) return this.fill( "game.status." + mine.kind + "_you" , { count: mine.count } );
-      const names = view.players.map( ( player , seat ) => ( this.choosing( seat ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
-      return this.fill( "game.status." + view.choices[ 0 ].kind , { names: names.join( ", " ) } );
+      const kind = view.choices[ 0 ].kind;
+      const names = view.players.map( ( player , seat ) => ( view.choices.some( ( choice ) => choice.seat === seat && choice.kind === kind ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
+      return this.fill( "game.status." + kind , { names: names.join( ", " ) } );
     }
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
+    key = Cities.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads } );
-    if ( youAct && this.mode ) text += " " + Sea.modeHint( this.mode );
+    if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -339,7 +349,14 @@ const Table = {
     Dom.show( dice , rolled );
     if ( rolled ) {
       dice.setAttribute( "aria-label" , this.fill( "game.dock.dice" , { a: view.dice[ 0 ] , b: view.dice[ 1 ] } ) );
-      Dom.swap( dice , ...view.dice.map( ( n ) => Art.die( n , view.dice[ 0 ] + view.dice[ 1 ] === 7 ) ) );
+      const event = view.cities ? view.cities.event : "";
+      // With Cities & Knights the red die matters by itself: it is the red one.
+      const faces = view.dice.map( ( n , i ) => Art.die( n , view.cities ? i === 0 : view.dice[ 0 ] + view.dice[ 1 ] === 7 ) );
+      if ( event ) {
+        faces.push( ArtKnights.eventDie( event ) );
+        dice.setAttribute( "aria-label" , this.fill( "game.cities.dice" , { a: view.dice[ 0 ] , b: view.dice[ 1 ] , event: event === "ship" ? I18n.get( "game.cities.event_ship" ) : Cities.trackName( event ) } ) );
+      }
+      Dom.swap( dice , ...faces );
     }
   },
 
@@ -445,11 +462,13 @@ const Table = {
     // An earlier version has nothing to play: the hand shows, no moves.
     const legal = Replay.active ? null : view.legal;
 
+    // Eight kinds of card and twice the buttons: two columns where they stack.
+    [ "table-hand" , "table-builds" ].forEach( ( id ) => Dom.get( id ).classList.toggle( "table-many" , Boolean( view.cities ) ) );
     Dom.swap( Dom.get( "table-hand" ) , ...this.resources().map( ( name , i ) => Dom.el( "span" , {
       class: "hand-card res-" + name + ( me.hand[ i ] === 0 ? " hand-empty" : "" ),
       attrs: { title: this.word( name ) },
       children: [
-        Dom.el( "span" , { class: "hand-icon" , children: [ Art.icon( name ) ] } ),
+        Dom.el( "span" , { class: "hand-icon" , children: [ this.icon( name ) ] } ),
         Dom.el( "span" , { class: "hand-count" , text: String( me.hand[ i ] ) } ),
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ],
@@ -461,21 +480,24 @@ const Table = {
       counts[ card.kind ] = ( counts[ card.kind ] || 0 ) + 1;
       if ( card.turn >= view.turn_no ) fresh[ card.kind ] = ( fresh[ card.kind ] || 0 ) + 1;
     } );
+    if ( view.cities ) Cities.hand( me ).forEach( ( held ) => { counts[ held.kind ] = held.count; } );
     const cards = Object.keys( counts ).map( ( kind ) => {
       const playable = legal && legal.playable.includes( kind );
       const label = I18n.get( "game.cards." + kind ) + ( counts[ kind ] > 1 ? " ×" + counts[ kind ] : "" );
       let help = this.cardHelp( kind );
       if ( fresh[ kind ] === counts[ kind ] && kind !== "victory_point" ) help += " (" + I18n.get( "game.dock.new_card" ) + ")";
       if ( playable ) {
-        return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , children: [ Art.icon( kind ) , Dom.el( "span" , { text: I18n.get( "game.dock.play" ) + ": " + label } ) ] ,
+        return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , children: [ this.icon( kind ) , Dom.el( "span" , { text: I18n.get( "game.dock.play" ) + ": " + label } ) ] ,
           attrs: { type: "button" , title: help , "data-write": "" } , on: { click: () => this.playCard( kind ) } } );
       }
-      return Dom.el( "span" , { class: "dev-card dev-card-held" , children: [ Art.icon( kind ) , Dom.el( "span" , { text: label } ) ] , attrs: { title: help } } );
+      return Dom.el( "span" , { class: "dev-card dev-card-held" , children: [ this.icon( kind ) , Dom.el( "span" , { text: label } ) ] , attrs: { title: help } } );
     } );
     Dom.swap( Dom.get( "table-cards" ) , ...cards );
 
     const actions = [];
-    if ( legal && legal.choice ) {
+    if ( legal && legal.choice && legal.choice.kind !== "gold" ) {
+      actions.push( ...Cities.choiceButtons( legal.choice ) );
+    } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
     }
     const acting = legal && view.actor === view.you;
@@ -501,7 +523,8 @@ const Table = {
       if ( view.map ) builds.push( Sea.shipButton( legal , costs , me ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      if ( view.cities ) builds.push( ...Cities.buttons( me ) );
+      else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
       end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
@@ -527,12 +550,18 @@ const Table = {
     { key: "city" , pieces: "cities" , can: "can_city" },
     { key: "card" , can: "can_buy" },
   ],
-  get guideItems() { return this.allItems.filter( ( item ) => !item.sea || ( this.view && this.view.map ) ); },
+  get guideItems() {
+    if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => !item.sea && item.key !== "card" ).concat( Cities.items );
+    return this.allItems.filter( ( item ) => !item.sea || ( this.view && this.view.map ) );
+  },
   itemIcon( item , color ) {
+    if ( item.cities ) return Cities.itemIcon( item , color );
     if ( !item.pieces ) return Art.icon( "development" );
     return item.key === "ship" ? ArtSea.piece( "ship" , color ) : Art.piece( item.key , color );
   },
   guideCards: [ "knight" , "road_building" , "year_of_plenty" , "monopoly" , "victory_point" ],
+  // What an item costs this seat now.
+  itemCost( item ) { return item.cities ? Cities.itemState( item ).cost : this.view.costs[ item.key ]; },
 
   // What a card does, which a map may change.
   cardHelp( kind ) {
@@ -540,6 +569,7 @@ const Table = {
     let key = kind;
     if ( map && kind === "knight" ) key = map.army ? ( map.pirate ? "knight_pirate" : kind ) : "knight_warship";
     if ( map && kind === "road_building" ) key = "road_building_sea";
+    if ( this.view.cities && kind !== "road_building" ) return I18n.get( "game.cities.card_help." + kind );
     return I18n.get( "game.card_help." + key );
   },
 
@@ -548,7 +578,8 @@ const Table = {
   guideEffect( item ) {
     const map = this.view.map;
     if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
-    return I18n.get( "game.guide.effect." + item.key );
+    if ( this.view.cities && item.key === "city" ) return I18n.get( "game.cities.effect.city" );
+    return I18n.get( ( item.cities ? "game.cities.effect." : "game.guide.effect." ) + item.key );
   },
 
   // What hand lacks of cost, per resource.
@@ -557,6 +588,7 @@ const Table = {
   },
 
   guideName( item ) {
+    if ( item.cities ) return Cities.itemName( item );
     return I18n.get( item.key === "card" ? "game.cards.development" : "game.dock." + item.key );
   },
 
@@ -565,20 +597,22 @@ const Table = {
     const view = this.view;
     const me = this.mine();
     const legal = Replay.active ? null : view.legal;
-    const cost = view.costs[ item.key ];
-    const left = item.pieces ? me[ item.pieces ] : view.deck_count;
+    const extra = item.cities ? Cities.itemState( item ) : null;
+    const cost = extra ? extra.cost : view.costs[ item.key ];
+    const left = extra ? extra.left : item.pieces ? me[ item.pieces ] : view.deck_count;
     const short = this.shortOf( cost , me.hand || [] );
     const missing = short.some( ( n ) => n > 0 );
-    const ready = Boolean( legal && legal[ item.can ] );
+    const ready = extra ? extra.ready : Boolean( legal && legal[ item.can ] );
     let status;
     if ( ready ) status = I18n.get( "game.guide.ready" );
+    else if ( left <= 0 && item.cities ) status = I18n.get( "game.cities.none." + ( item.track === undefined ? item.key : "track" ) );
     else if ( left <= 0 ) status = I18n.get( item.pieces ? "game.guide.none_left" : "game.guide.deck_empty" );
     else if ( missing ) status = this.fill( "game.guide.need" , { list: this.resText( short ) } );
     else if ( view.phase === "finished" ) status = I18n.get( "game.guide.finished" );
     else if ( view.actor !== view.you ) status = I18n.get( "game.guide.not_your_turn" );
     else if ( view.phase === "roll" ) status = I18n.get( "game.guide.roll_first" );
     else if ( view.phase !== "main" ) status = I18n.get( "game.guide.not_now" );
-    else status = I18n.get( "game.guide.no_spot" );
+    else status = I18n.get( item.track === undefined ? "game.guide.no_spot" : "game.cities.need_city" );
     return { cost: cost , left: left , short: short , affordable: !missing && left > 0 , ready: ready , status: status };
   },
 
@@ -598,7 +632,7 @@ const Table = {
   countChip( index , text , short ) {
     const name = this.resourceName( index );
     return Dom.el( "span" , { class: "res-chip res-" + name + ( short ? " res-short" : "" ) , attrs: { title: this.word( name ) } , children: [
-      Art.icon( name ),
+      this.icon( name ),
       Dom.el( "span" , { class: "res-count" , text: text } ),
       Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
     ] } );
@@ -624,6 +658,7 @@ const Table = {
   guideBuild( item ) {
     this.closeGuide();
     if ( item.key === "card" ) this.move( { type: "buy_card" } );
+    else if ( item.cities ) Cities.itemBuild( item );
     else if ( this.mode !== item.key ) this.setMode( item.key );
   },
 
@@ -634,7 +669,8 @@ const Table = {
     const rows = this.guideItems.map( ( item ) => {
       const state = this.guideState( item );
       const name = this.guideName( item );
-      const left = item.pieces
+      const extra = item.cities ? Cities.itemState( item ) : null;
+      const left = extra ? extra.text || this.fill( "game.guide.left" , { count: extra.left , total: extra.total } ) : item.pieces
         ? this.fill( "game.guide.left" , { count: state.left , total: this.view.pieces[ item.pieces ] } )
         : this.fill( "game.guide.deck_left" , { count: state.left } );
       const build = Dom.el( "button" , { class: "btn " + ( state.ready ? "btn-success" : "btn-outline-secondary" ) + " guide-build" ,
@@ -658,8 +694,9 @@ const Table = {
     } );
     const held = {};
     ( me.dev || [] ).forEach( ( card ) => { held[ card.kind ] = ( held[ card.kind ] || 0 ) + 1; } );
-    const cards = this.guideCards.map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
-      Dom.el( "div" , { class: "guide-picture" , children: [ Art.icon( kind ) ] } ),
+    if ( this.view.cities ) Cities.hand( me ).forEach( ( card ) => { held[ card.kind ] = card.count; } );
+    const cards = ( this.view.cities ? Cities.guideCards() : this.guideCards ).map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
+      Dom.el( "div" , { class: "guide-picture" , children: [ this.icon( kind ) ] } ),
       Dom.el( "div" , { class: "guide-head" , children: [
         Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
         held[ kind ] ? Dom.el( "span" , { class: "badge text-bg-warning" , text: this.fill( "game.guide.held" , { count: held[ kind ] } ) } ) : null,
@@ -668,7 +705,7 @@ const Table = {
     ] } ) );
     Dom.swap( body ,
       Dom.el( "ul" , { class: "list-group guide-list" , children: rows } ),
-      Dom.el( "h3" , { class: "h6 mt-3 mb-2" , text: I18n.get( "game.guide.cards_heading" ) } ),
+      Dom.el( "h3" , { class: "h6 mt-3 mb-2" , text: I18n.get( this.view.cities ? "game.cities.cards_heading" : "game.guide.cards_heading" ) } ),
       Dom.el( "ul" , { class: "list-group list-group-flush guide-cards" , children: cards } ),
     );
   },
@@ -687,20 +724,21 @@ const Table = {
       ];
       if ( this.winners().includes( seat ) ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
       if ( player.discard > 0 ) head.push( Dom.badge( I18n.get( "game.players.discarding" ) , "danger" ) );
-      if ( this.choosing( seat ) ) head.push( Dom.badge( I18n.get( "game.players.choosing_gold" ) , "warning" ) );
+      if ( this.choosing( seat ) ) head.push( Dom.badge( I18n.get( view.choices.some( ( choice ) => choice.kind === "gold" ) ? "game.players.choosing_gold" : "game.players.choosing" ) , "warning" ) );
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
       if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
         typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
         stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
-        stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
-        view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        view.cities ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
+        view.cities || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
         view.map && !view.map.route ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
-        ...Sea.stats( player ).map( ( [ icon , text ] ) => stat( icon , text ) ),
+        ...Sea.stats( player ).concat( Cities.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
       ].filter( Boolean );
       const awards = [];
       if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( Sea.key( "game.awards.longest_road" ) ) , "warning" ) );
+      Cities.awards( player , seat ).forEach( ( text ) => awards.push( Dom.badge( text , "warning" ) ) );
       if ( view.largest_army === seat ) awards.push( Dom.badge( I18n.get( "game.awards.largest_army" ) , "warning" ) );
       return Dom.el( "li" , { class: "list-group-item d-flex flex-column gap-1" + ( turn ? " player-turn" : "" ) , attrs: { "data-key": "player-" + seat } , children: [
         Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: head } ),
@@ -709,13 +747,14 @@ const Table = {
       ] } );
     } ) );
     Sea.renderPanel();
+    Cities.renderPanel();
   },
 
   logLine( entry ) {
     const args = entry.args || {};
     const values = { name: this.nameOf( entry.seat ) };
-    const sea = Sea.logLine( entry , values );
-    if ( sea !== null ) return sea;
+    const line = Sea.logLine( entry , values ) || Cities.logLine( entry , values );
+    if ( line ) return line;
     switch ( entry.kind ) {
       case "start": values.first = this.nameOf( args.first ); break;
       case "ended": break;
@@ -761,7 +800,7 @@ const Table = {
         values.by = args.by;
         const parts = [];
         if ( args.cards !== undefined ) parts.push( this.fill( "game.log.admin_edit_cards" , Object.assign( {} , values , { n: args.cards } ) ) );
-        if ( args.dev !== undefined ) parts.push( this.fill( "game.log.admin_edit_dev" , Object.assign( {} , values , { n: args.dev } ) ) );
+        if ( args.dev !== undefined ) parts.push( this.fill( this.view.cities ? "game.log.admin_edit_progress" : "game.log.admin_edit_dev" , Object.assign( {} , values , { n: args.dev } ) ) );
         if ( args.hex !== undefined ) parts.push( this.fill( "game.log.admin_edit_robber" , values ) );
         if ( args.pirate !== undefined ) parts.push( this.fill( "game.log.admin_edit_pirate" , values ) );
         return parts.join( " " );
@@ -802,9 +841,12 @@ const Table = {
     if ( legal.discard > 0 ) {
       kind = "discard";
       open = () => this.discardDialog();
-    } else if ( legal.choice ) {
+    } else if ( legal.choice && legal.choice.kind === "gold" ) {
       kind = "choice" + legal.choice.id;
       open = () => Sea.goldDialog();
+    } else if ( legal.choice && !Cities.onMap[ legal.choice.kind ] ) {
+      kind = "choice" + legal.choice.id;
+      open = () => Cities.choiceDialog();
     } else if ( view.phase === "steal" && view.actor === view.you ) {
       kind = "steal";
       open = () => this.stealDialog();
@@ -860,11 +902,13 @@ const Table = {
   // onChange hears the counts after each press. hints, on the trade screens,
   // adds to each row what the hand holds and would hold ( have and after() )
   // and a word on the goal ( tag( index ) ). refresh() redraws the rows after
-  // the counts or the hints change from outside.
-  picker( limits , start , onChange , notes , hints ) {
+  // the counts or the hints change from outside. brief leaves out the rows a
+  // limit of 0 makes useless.
+  picker( limits , start , onChange , notes , hints , brief ) {
     const counts = ( start || this.resources().map( () => 0 ) ).slice();
     const refreshers = [];
     const rows = this.resources().map( ( name , i ) => {
+      if ( brief && limits[ i ] === 0 ) return null;
       const held = Dom.el( "span" , { class: "picker-held small text-body-secondary" } );
       const tag = Dom.el( "span" , { class: "picker-tag" } );
       const value = Dom.el( "span" , { class: "picker-count" , text: String( counts[ i ] ) } );
@@ -896,7 +940,7 @@ const Table = {
       return Dom.el( "div" , { class: "picker-row" , children: [
         Dom.el( "span" , { class: "me-auto" + ( hints ? " picker-about" : "" ) , children: label } ), hints ? held : null, minus, value, plus,
       ].filter( Boolean ) } );
-    } );
+    } ).filter( Boolean );
     return { node: Dom.el( "div" , { class: "picker" , children: rows } ) , counts: counts , refresh: () => refreshers.forEach( ( work ) => work() ) };
   },
 
@@ -944,6 +988,10 @@ const Table = {
   },
 
   playCard( kind ) {
+    if ( this.view.cities ) {
+      Cities.play( kind );
+      return;
+    }
     if ( kind === "knight" || kind === "road_building" ) {
       this.move( { type: "play_card" , card: kind } );
       return;
@@ -991,6 +1039,7 @@ const Table = {
   // holds. On anyone else's turn the lists are empty and say nothing.
   goalHasSpot( item ) {
     const view = this.view;
+    if ( item.cities ) return Cities.itemState( item ).open;
     if ( !item.pieces || !view.legal || view.phase !== "main" || view.actor !== view.you ) return true;
     return view.legal[ item.pieces ].length > 0;
   },
@@ -1005,7 +1054,7 @@ const Table = {
     const after = TradePlan.after( hand , give , get );
     const open = this.guideItems.filter( ( item ) => this.goalOpen( item ) );
     const names = ( from , to ) => open.filter( ( item ) => {
-      const cost = this.view.costs[ item.key ];
+      const cost = this.itemCost( item );
       return !TradePlan.covers( from , cost ) && TradePlan.covers( to , cost );
     } ).map( ( item ) => this.guideName( item ) ).join( ", " );
     const gained = names( hand , after );
@@ -1015,7 +1064,7 @@ const Table = {
     if ( lost ) lines.push( { kind: "lose" , text: this.fill( "game.trade.effect_lose" , { list: lost } ) } );
     const item = open.find( ( one ) => one.key === goal );
     if ( !lines.length && item ) {
-      const short = this.shortOf( this.view.costs[ item.key ] , after );
+      const short = this.shortOf( this.itemCost( item ) , after );
       if ( TradePlan.total( short ) > 0 ) lines.push( { kind: "still" , text: this.fill( "game.trade.effect_still" , { name: this.guideName( item ) , list: this.resText( short ) } ) } );
     }
     return lines;
@@ -1044,12 +1093,12 @@ const Table = {
     let goal = this.tradeGoal;
     if ( goal === undefined ) {
       goal = TradePlan.defaultGoal( this.guideItems.map( ( item ) => ( {
-        key: item.key , cost: view.costs[ item.key ] , open: this.goalOpen( item ) && this.goalHasSpot( item ),
+        key: item.key , cost: this.itemCost( item ) , open: this.goalOpen( item ) && this.goalHasSpot( item ),
       } ) ) , hand );
     }
     const goalCost = () => {
       const item = this.guideItems.find( ( one ) => one.key === goal );
-      return item && this.goalOpen( item ) ? view.costs[ goal ] : null;
+      return item && this.goalOpen( item ) ? this.itemCost( item ) : null;
     };
     let give = null;
     let get = null;
@@ -1100,7 +1149,7 @@ const Table = {
         Dom.swap( detail , Dom.el( "div" , { class: "trade-goal-detail small text-body-secondary" , text: I18n.get( "game.trade.goal_pick" ) } ) );
         return;
       }
-      const cost = view.costs[ item.key ];
+      const cost = this.itemCost( item );
       const short = this.shortOf( cost , hand );
       const spare = TradePlan.spare( cost , hand );
       const lines = [];

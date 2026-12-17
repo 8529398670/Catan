@@ -2,9 +2,10 @@ package engine
 
 // Where pieces may go, and the two awards.
 
-// clearSpot is an empty corner with no building on a neighboring one.
+// clearSpot is an empty corner with no building on a neighboring one. A knight
+// fills its own corner but counts as no building to the next (C-4.1).
 func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
-	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 { return }
+	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 || board.Vertices[ vertex ].Knight != nil { return }
 	for _ , edge := range board.Vertices[ vertex ].Edges {
 		if board.Vertices[ board.Edges[ edge ].other( vertex ) ].Owner >= 0 { return }
 	}
@@ -12,10 +13,11 @@ func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
 	return
 }
 
-// blocks is whether vertex stops seat's routes: a rival has built there.
+// blocks is whether vertex stops seat's routes: a rival has built there or
+// keeps a knight on it.
 func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
 	owner := state.Board.Vertices[ vertex ].Owner
-	result = owner >= 0 && owner != seat
+	result = ( owner >= 0 && owner != seat ) || state.rivalKnight( vertex , seat )
 	return
 }
 
@@ -72,10 +74,11 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 	return
 }
 
-// citySpot is a settlement of seat's own.
+// citySpot is a settlement of seat's own; a ruined city comes before the rest.
 func ( state *State ) citySpot( seat int , vertex int ) ( result bool ) {
 	board := &state.Board
 	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City
+	if ruin := state.ruined( seat ); result && ruin >= 0 { result = vertex == ruin }
 	return
 }
 

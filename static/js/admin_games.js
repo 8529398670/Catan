@@ -182,10 +182,11 @@ const AdminGames = {
 
   editDialog() {
     const view = Table.view;
+    const kinds = view.cities ? Cities.guideCards().filter( ( kind ) => ![ "printing" , "constitution" ].includes( kind ) ) : this.cards;
     const seats = Dom.el( "select" , { class: "form-select" , attrs: { id: "admin-edit-seat" } , children: view.players.map( ( player , seat ) =>
       Dom.el( "option" , { text: Avatar.name( player.user_id , player.name ) , attrs: { value: String( seat ) } } ) ) } );
     const hand = this.numberRow( I18n.get( "admin_games.edit_hand" ) , Table.resources().map( ( name ) => Table.word( name ) ) );
-    const dev = this.numberRow( I18n.get( "admin_games.edit_dev" ) , this.cards.map( ( card ) => I18n.get( "game.cards." + card ) ) );
+    const dev = this.numberRow( I18n.get( view.cities ? "admin_games.edit_progress" : "admin_games.edit_dev" ) , kinds.map( ( card ) => I18n.get( "game.cards." + card ) ) );
     const robber = Dom.el( "input" , { class: "form-control" , attrs: { id: "admin-edit-robber" , type: "number" , min: "0" , step: "1" , inputmode: "numeric" , placeholder: view.board.robber >= 0 ? String( view.board.robber ) : "" } } );
     const sails = Boolean( view.map && view.map.pirate );
     const pirate = Dom.el( "input" , { class: "form-control" , attrs: { id: "admin-edit-pirate" , type: "number" , min: "0" , step: "1" , inputmode: "numeric" , placeholder: view.board.pirate >= 0 ? String( view.board.pirate ) : "" } } );
@@ -194,9 +195,9 @@ const AdminGames = {
       const player = view.players[ Number( seats.value ) ];
       const known = player && player.hand ? player.hand : null;
       hand.inputs.forEach( ( input , i ) => { input.value = known ? String( known[ i ] ) : ""; } );
-      const held = player && player.dev ? player.dev : null;
+      const held = player && ( view.cities ? player.progress || ( known ? [] : null ) : player.dev ? player.dev.map( ( card ) => card.kind ) : null );
       dev.inputs.forEach( ( input , i ) => {
-        input.value = held ? String( held.filter( ( card ) => card.kind === this.cards[ i ] ).length ) : "";
+        input.value = held ? String( held.filter( ( kind ) => kind === kinds[ i ] ).length ) : "";
       } );
     };
     seats.addEventListener( "change" , fillFrom );
@@ -218,7 +219,7 @@ const AdminGames = {
         const cards = this.counts( hand.inputs );
         if ( cards ) edit.hand = cards;
         const held = this.counts( dev.inputs );
-        if ( held ) edit.dev = held.flatMap( ( count , i ) => Array( count ).fill( this.cards[ i ] ) );
+        if ( held ) edit.dev = held.flatMap( ( count , i ) => Array( count ).fill( kinds[ i ] ) );
         if ( robber.value.trim() !== "" ) edit.robber = Math.max( 0 , Math.floor( Number( robber.value ) ) );
         if ( pirate.value.trim() !== "" ) edit.pirate = Math.max( 0 , Math.floor( Number( pirate.value ) ) );
         if ( Object.keys( edit ).length === 1 ) {

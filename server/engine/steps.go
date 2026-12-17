@@ -22,6 +22,11 @@ const (
 	StepResolve = "resolve"
 	// StepRob moves the bandit after a 7, once nobody owes a discard.
 	StepRob     = "rob"
+	// Cities & Knights: the event die, before the others count; the start of
+	// an action phase; and the end of a turn that waited for something.
+	StepEvent   = "event"
+	StepActions = "actions"
+	StepEndTurn = "end_turn"
 )
 
 // Kinds of choice.
@@ -31,12 +36,20 @@ const (
 )
 
 // Choice is one thing a seat must decide. ID tells one from the next, so a
-// late answer never lands on another choice.
+// late answer never lands on another choice. The rest is set where the kind
+// has it (progress.go): Other is the seat at the other end of it, Spots the
+// corners or hexes to pick from, Knight the piece being placed, Track the
+// metropolis' track and Resource what is offered.
 type Choice struct {
-	ID    int    `json:"id"`
-	Kind  string `json:"kind"`
-	Seat  int    `json:"seat"`
-	Count int    `json:"count"`
+	ID       int          `json:"id"`
+	Kind     string       `json:"kind"`
+	Seat     int          `json:"seat"`
+	Count    int          `json:"count"`
+	Other    int          `json:"other"`
+	Track    string       `json:"track,omitempty"`
+	Resource string       `json:"resource,omitempty"`
+	Spots    []int        `json:"spots,omitempty"`
+	Knight   *KnightPiece `json:"knight,omitempty"`
 }
 
 // queue puts steps at the front, in this order.
@@ -71,6 +84,12 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 			state.resolveRoll()
 		case StepRob:
 			state.startRobbing( rng )
+		case StepEvent:
+			state.resolveEvent()
+		case StepActions:
+			state.beginActions()
+		case StepEndTurn:
+			state.passTurn()
 		default:
 			state.Phase = step
 		}
@@ -107,7 +126,24 @@ func ( state *State ) choiceOf( seat int ) ( choice *Choice ) {
 func ( state *State ) openChoices() {
 	if len( state.Choices ) == 0 { return }
 	state.trimGold()
+	state.trimDraws()
 	if len( state.Choices ) > 0 { state.interrupt( PhaseChoice ) }
+}
+
+// fromBank is a choice of resources the bank pays.
+func ( choice Choice ) fromBank() ( result bool ) {
+	result = choice.Kind == ChoiceGold || choice.Kind == ChoiceScience
+	return
+}
+
+// trimDraws drops the draws owed when every progress deck is empty.
+func ( state *State ) trimDraws() {
+	if state.Cities == nil || len( state.decksLeft() ) > 0 { return }
+	kept := []Choice{}
+	for _ , choice := range state.Choices {
+		if choice.Kind != ChoiceDraw { kept = append( kept , choice ) }
+	}
+	state.Choices = kept
 }
 
 // trimGold keeps the picks owed to what the bank can still pay, the actor
@@ -118,14 +154,14 @@ func ( state *State ) trimGold() {
 		seat := ( state.Actor + i ) % len( state.Players )
 		for j := range state.Choices {
 			choice := &state.Choices[ j ]
-			if choice.Seat != seat || choice.Kind != ChoiceGold { continue }
+			if choice.Seat != seat || !choice.fromBank() { continue }
 			choice.Count = min( choice.Count , left )
 			left -= choice.Count
 		}
 	}
 	kept := []Choice{}
 	for _ , choice := range state.Choices {
-		if choice.Kind != ChoiceGold || choice.Count > 0 { kept = append( kept , choice ) }
+		if !choice.fromBank() || choice.Count > 0 { kept = append( kept , choice ) }
 	}
 	state.Choices = kept
 }
@@ -149,6 +185,8 @@ func ( state *State ) choose( seat int , action Action ) ( err error ) {
 	switch choice.Kind {
 	case ChoiceGold:
 		err = state.takeGold( seat , choice.Count , action.Want )
+	default:
+		err = state.chooseCities( choice , action )
 	}
 	if err != nil { return }
 	state.Choices = append( append( []Choice{} , state.Choices[ :index ]... ) , state.Choices[ index + 1: ]... )
@@ -162,6 +200,8 @@ func ( state *State ) anyChoice( choice Choice ) ( action Action ) {
 	switch choice.Kind {
 	case ChoiceGold:
 		action.Want = state.botGold( Res{} , choice.Count )
+	default:
+		state.anyCities( choice , &action )
 	}
 	return
 }
@@ -172,6 +212,8 @@ func ( state *State ) botChoice( p *BotProfile , choice Choice ) ( action Action
 	switch choice.Kind {
 	case ChoiceGold:
 		action.Want = state.botGold( state.botNeed( p , choice.Seat ) , choice.Count )
+	default:
+		state.botCitiesChoice( p , choice , &action )
 	}
 	return
 }

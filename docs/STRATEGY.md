@@ -332,7 +332,39 @@ within ±1.6, none clearly better; `flat_weights` is again ahead (+3.0,
 "likely"), as it was in the first sweep but not on fresh boards, so it is
 the next thing to settle.
 
-## 11. Next steps
+## 11. Cities & Knights
+
+How the bots play the expansion (`server/engine/bot_cities.go`):
+
+- **Defense**: each bot aims for its share of the barbarians' strength plus
+  one when it has a city to lose. That keeps it from being the weakest in a
+  lost attack and in the running for the point in a won one. Knights cost
+  grain to keep awake, so it wakes them from four ship faces before landing.
+- **Improvements**: the one it can pay for that gets furthest, or else the
+  one it is fewest cards short of.
+- **Knight corners**: one it could never settle before one it could.
+- **Progress cards**: played when they do some good now, not held.
+
+### Results, 2026-12-17
+
+`scripts/arena.sh -cities`, 13 points, 4 seats, 300 games each way per
+profile, about 90 turns a game. At 300 games only large edges show.
+
+| Profile | Edge | Verdict |
+|---|---|---|
+| simple | -55.7 | default clearly better |
+| no_bank | -38.3 | default clearly better |
+| harbor_lover | -30.0 | default clearly better |
+| no_diversity | -13.7 | default likely better |
+| no_harbors | +10.0 | no_harbors likely better |
+| every other profile | -6.0 to +8.7 | no clear difference |
+
+The base game's ideas mostly carry over: bank trades and a mix of resources
+still decide games. Harbors are the exception. On 2,000 fresh games each way
+(seed 500000) `no_harbors` won 26.8% alone against 22.7%, an edge of +4.1, so
+the default values harbors too highly when it places here.
+
+## 12. Next steps
 
 1. **Settle resource weights**: `flat_weights` (all resources equal) keeps
    coming out a few points ahead at 4 seats; play it 8,000+ games each way on
@@ -346,6 +378,8 @@ the next thing to settle.
 6. **Sea maps**: the bots sail, pick up gold and play every sea map's own
    goals to a finish (`bot_routes.go` and each map's file), but none of those
    weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
+7. **Cities & Knights harbors**: give the expansion its own, lower harbor
+   weights (section 11), and test `ore_grain` there on more games.
 
 ## Sources
 

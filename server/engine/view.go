@@ -31,6 +31,17 @@ type PlayerView struct {
 	WorkLevel   int       `json:"work_level,omitempty"`
 	Warships    int       `json:"warships,omitempty"`
 	Lairs       int       `json:"lairs,omitempty"`
+	// Cities & Knights. Levels is in track order; ProgressCount is everyone's
+	// to see, Progress the seat's own; Honors are the cards worth a point and
+	// Tokens the defender points; Strength is the seat's active knights' and
+	// HandLimit the most cards that are safe on a 7.
+	Levels        []int    `json:"levels,omitempty"`
+	ProgressCount int      `json:"progress_count,omitempty"`
+	Progress      []string `json:"progress,omitempty"`
+	Honors        []string `json:"honors,omitempty"`
+	Tokens        int      `json:"tokens,omitempty"`
+	Strength      int      `json:"strength,omitempty"`
+	HandLimit     int      `json:"hand_limit"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -67,6 +78,57 @@ type Legal struct {
 	Works          []string   `json:"works"`
 	CanShip        bool       `json:"can_ship"`
 	CanWork        bool       `json:"can_work"`
+
+	// Knights is what Cities & Knights adds, nil without it.
+	Knights        *CitiesLegal `json:"knights,omitempty"`
+}
+
+// CitiesLegal is the moves of Cities & Knights open to the seat: corners for a
+// wall and for each thing a knight can do, the progress cards it may play, and
+// the seats it still has a harbor offer for. As in Legal, spots ignore the
+// cost and the Can flags and Improve do not.
+type CitiesLegal struct {
+	Walls       []int        `json:"walls"`
+	Recruit     []int        `json:"recruit"`
+	Promote     []int        `json:"promote"`
+	Activate    []int        `json:"activate"`
+	Moves       []KnightMove `json:"moves"`
+	Chase       []int        `json:"chase"`
+	Improve     []string     `json:"improve"`
+	// ImproveCosts is the next level's price on each track, in track order;
+	// nothing for a track that is finished or closed to the seat now.
+	ImproveCosts []Res       `json:"improve_costs"`
+	Cards       []CardPlay   `json:"cards"`
+	Offers      []int        `json:"offers"`
+	CanWall     bool         `json:"can_wall"`
+	CanRecruit  bool         `json:"can_recruit"`
+	CanPromote  bool         `json:"can_promote"`
+	CanActivate bool         `json:"can_activate"`
+	// What a choice lets the seat look at: a rival's hand, or progress cards.
+	SeenHand    *Res         `json:"seen_hand,omitempty"`
+	SeenCards   []string     `json:"seen_cards,omitempty"`
+}
+
+// CitiesView is the table's side of Cities & Knights: the event die, the
+// barbarians, their strength and the defense against it, the cards left per
+// track, and what cards played this turn still allow.
+type CitiesView struct {
+	Event      string   `json:"event"`
+	Ship       int      `json:"ship"`
+	ShipTrack  int      `json:"ship_track"`
+	Attacks    int      `json:"attacks"`
+	Strength   int      `json:"strength"`
+	Defense    int      `json:"defense"`
+	Tracks     []string `json:"tracks"`
+	Decks      []int    `json:"decks"`
+	Tokens     int      `json:"tokens"`
+	Merchant   int      `json:"merchant"`
+	Trader     int      `json:"trader"`
+	Alchemy    [ 2 ]int `json:"alchemy"`
+	Cranes     int      `json:"cranes"`
+	Promotions int      `json:"promotions"`
+	Fleet      []string `json:"fleet"`
+	KnightsEach int     `json:"knights_each"`
 }
 
 // WorkView is one great building: what a level costs and whose it is, -1 for
@@ -112,6 +174,8 @@ type View struct {
 	Works       []WorkView   `json:"works,omitempty"`
 	// Map is what the sea map changes, nil on a base board.
 	Map         *MapRules    `json:"map,omitempty"`
+	// Cities is Cities & Knights, nil without it.
+	Cities      *CitiesView  `json:"cities,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -131,6 +195,10 @@ type Costs struct {
 	City       Res `json:"city"`
 	Card       Res `json:"card"`
 	Ship       Res `json:"ship"`
+	Wall       Res `json:"wall"`
+	// Knight is what recruiting one or promoting it a level takes.
+	Knight     Res `json:"knight"`
+	Activate   Res `json:"activate"`
 }
 
 // Pieces is how many of each a player starts with.
@@ -139,6 +207,7 @@ type Pieces struct {
 	Settlements int `json:"settlements"`
 	Cities      int `json:"cities"`
 	Ships       int `json:"ships"`
+	Walls       int `json:"walls"`
 }
 
 // SeatOf is the seat of user_id, or -1 for a spectator.
@@ -161,9 +230,9 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
-		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip } ,
-		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips } ,
-		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate } ,
+		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls } ,
+		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 	}
 	if mode := state.mode(); mode != nil {
 		view.Map = &MapRules{ ID: state.Options.Sea , Bonus: mode.bonus , Bandit: !mode.no_bandit , Pirate: !mode.no_pirate , Route: !mode.no_route , Army: mode.knight == nil }
@@ -186,6 +255,8 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Points: state.Points( i , i == seat || finished ) ,
 			Ships: player.Ships , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
+			Levels: player.Levels , ProgressCount: len( player.Progress ) , Honors: player.Honors , Tokens: player.Tokens ,
+			Strength: state.contribution( i ) , HandLimit: state.handLimit( i ) ,
 		}
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
@@ -193,8 +264,10 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			hand := player.Hand
 			row.Hand = &hand
 			row.Dev = append( []DevCard{} , player.Dev... )
+			row.Progress = player.Progress
 		} else if finished {
 			row.Dev = append( []DevCard{} , player.Dev... )
+			row.Progress = player.Progress
 		}
 		view.Players = append( view.Players , row )
 	}
@@ -211,6 +284,10 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Choice: state.choiceOf( seat ) ,
 	}
 	if state.Phase == PhaseFinished { return }
+	if state.Cities != nil {
+		legal.Knights = state.citiesLegal( seat )
+		for _ , play := range legal.Knights.Cards { legal.Playable = append( legal.Playable , play.Card ) }
+	}
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
 	if seat != state.Actor { return }
 	switch state.Phase {
@@ -255,7 +332,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			legal.Settlements = state.settlementSpots( seat , false )
 			legal.CanSettlement = len( legal.Settlements ) > 0 && player.Hand.Has( CostSettlement )
 		}
-		if player.Cities > 0 {
+		if state.cityPiece( seat ) {
 			legal.Cities = state.citySpots( seat )
 			legal.CanCity = len( legal.Cities ) > 0 && player.Hand.Has( CostCity )
 		}

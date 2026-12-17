@@ -13,7 +13,7 @@ import (
 
 // Edit is what AdminEdit changes. A field left nil is left as it is.
 // Hand is the seat's whole hand; Dev is the kinds of development card the
-// seat holds; Robber is the hex the bandit stands on and Pirate the pirate's.
+// seat holds, or of progress card in Cities & Knights; Robber is the hex the bandit stands on and Pirate the pirate's.
 // By is the admin's name, for the log.
 type Edit struct {
 	Seat   int
@@ -49,6 +49,8 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 	player := state.Players[ edit.Seat ]
 	bank := state.Bank
 	deck := append( []string{} , state.Deck... )
+	decks := [ NumTracks ][]string{}
+	if state.Cities != nil { decks = state.Cities.Decks }
 	args := map[ string ]any{ "by": edit.By }
 
 	if edit.Hand != nil {
@@ -69,7 +71,10 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 		args[ "cards" ] = player.Hand.Total()
 	}
 
-	if edit.Dev != nil {
+	if edit.Dev != nil && state.Cities != nil {
+		if player.Progress , decks , err = state.dealProgress( edit.Seat , *edit.Dev ); err != nil { return }
+		args[ "dev" ] = len( player.Progress )
+	} else if edit.Dev != nil {
 		want := map[ string ]int{}
 		for _ , kind := range *edit.Dev {
 			if !knownCard( kind ) {
@@ -117,6 +122,10 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 			err = refuse( "there is no such hex" )
 			return
 		}
+		if state.Cities != nil && state.Cities.Attacks == 0 {
+			err = refuse( "the bandit is off the island until the barbarians first land" )
+			return
+		}
 		if hex == state.Board.Robber {
 			err = refuse( "the bandit is already there" )
 			return
@@ -150,6 +159,7 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 	state.Players[ edit.Seat ] = player
 	state.Bank = bank
 	state.Deck = deck
+	if state.Cities != nil { state.Cities.Decks = decks }
 	if edit.Robber != nil { state.Board.Robber = *edit.Robber }
 	if edit.Pirate != nil { state.Board.Pirate = *edit.Pirate }
 	state.log( edit.Seat , "admin_edit" , args )
@@ -201,7 +211,7 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 	}
 	actor := state.Actor
 	setup := state.Phase == PhaseSetupSettlement || state.Phase == PhaseSetupRoad
-	index := state.SetupIndex
+	index , turn , paired := state.SetupIndex , state.TurnNo , state.Paired
 	// Logged first, so it reads before the moves it makes. The first move
 	// bumps the version, so this entry is stamped with the version it makes.
 	state.log( actor , "admin_end_turn" , map[ string ]any{ "by": by } )
@@ -219,7 +229,8 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 		}
 		action := BotFallback( state , seat )
 		if err = Apply( state , rng , seat , action ); err != nil { return }
-		if action.Type == ActEndTurn { return }
+		// Ending it may first ask for something more, so look at whose turn it is.
+		if !setup && ( state.TurnNo != turn || state.Paired != paired ) { return }
 	}
 	err = refuse( "the turn could not be finished" )
 	return

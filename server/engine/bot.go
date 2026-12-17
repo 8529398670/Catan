@@ -233,6 +233,12 @@ func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
 	case PhaseSetupRoad:
 		action = state.botSetupRoad( p , seat )
 	case PhaseRoll:
+		if state.Cities != nil {
+			if move , ok := state.botAlchemy( p , seat ); ok {
+				action = move
+				return
+			}
+		}
 		if state.botKnightNow( p , seat , true ) {
 			action = Action{ Type: ActPlayCard , Card: Knight }
 			return
@@ -346,8 +352,9 @@ type botGoal struct {
 	cost   Res
 	vertex int
 	edge   int
-	// For the moves of single sea maps.
+	// For the moves of single sea maps, and Cities & Knights' improvements.
 	resource string
+	track    string
 	work     string
 }
 
@@ -357,7 +364,7 @@ type botGoal struct {
 func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	player := state.Players[ seat ]
 	scarce , have := state.scarcity( p ) , state.production( seat )
-	if player.Cities > 0 {
+	if state.cityPiece( seat ) {
 		best , where := -1 , -1
 		for _ , spot := range state.citySpots( seat ) {
 			value := state.spotValue( p , seat , spot , scarce , have )
@@ -386,6 +393,7 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	}
 	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
 	if len( state.Deck ) > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
+	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
 	return
 }
 
@@ -397,7 +405,7 @@ func ( state *State ) buildings( seat int ) ( count int ) {
 }
 
 func ( goal botGoal ) action() ( action Action ) {
-	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge , Resource: goal.resource , Work: goal.work }
+	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge , Resource: goal.resource , Work: goal.work , Track: goal.track }
 	return
 }
 
@@ -412,6 +420,12 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	if card , ok := state.botCard( p , seat ); ok {
 		action = card
 		return
+	}
+	if state.Cities != nil {
+		if move , ok := state.botCities( p , seat ); ok {
+			action = move
+			return
+		}
 	}
 	goals := state.botGoals( p , seat )
 	// Build the first goal we can afford, in order.
@@ -431,7 +445,7 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	// Holding too many cards invites a 7: spend on a road that goes somewhere.
-	if p.SpendOverLimit && player.Hand.Total() > state.Rules().DiscardLimit && player.Hand.Has( CostRoad ) && player.Roads > 0 {
+	if p.SpendOverLimit && player.Hand.Total() > state.handLimit( seat ) && player.Hand.Has( CostRoad ) && player.Roads > 0 {
 		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && !way.ship && state.fits( seat , way , -1 ) {
 			action = way.action()
 			return
@@ -581,11 +595,17 @@ func ( state *State ) botNeed( p *BotProfile , seat int ) ( need Res ) {
 	return
 }
 
-// botDiscard throws away the cards seat needs least, one at a time.
+// botDiscard throws away the cards seat needs least.
 func ( state *State ) botDiscard( p *BotProfile , seat int ) ( give Res ) {
+	give = state.botSpare( p , seat , state.Players[ seat ].Discard )
+	return
+}
+
+// botSpare is count cards seat needs least, picked one at a time.
+func ( state *State ) botSpare( p *BotProfile , seat int , count int ) ( give Res ) {
 	hand := state.Players[ seat ].Hand
 	need := state.botNeed( p , seat )
-	for n := state.Players[ seat ].Discard; n > 0; n-- {
+	for n := count; n > 0; n-- {
 		pick := -1
 		for r := range hand {
 			if hand[ r ] - give[ r ] == 0 { continue }

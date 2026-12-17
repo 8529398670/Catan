@@ -220,7 +220,7 @@ const Board = {
       // Each terrain's scenes are dealt out in turn.
       const scene = seen[ hex.terrain ] || 0;
       seen[ hex.terrain ] = scene + 1;
-      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber ) );
+      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     board.edges.forEach( ( edge ) => {
@@ -235,9 +235,11 @@ const Board = {
     } );
     board.vertices.forEach( ( vertex , index ) => {
       if ( vertex.owner >= 0 ) layers.buildings.appendChild( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) );
+      if ( vertex.knight ) layers.buildings.appendChild( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) );
     } );
     if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( this.drawRobber( board.hexes[ board.robber ] ) );
+    if ( view.cities && view.cities.merchant >= 0 ) layers.robber.appendChild( this.drawMerchant( board.hexes[ view.cities.merchant ] ) );
     if ( board.pirate >= 0 ) layers.robber.appendChild( this.drawPirate( board , !view.map || view.map.pirate ) );
     if ( picks ) picks.forEach( ( group ) => this.drawPicks( board , group , layers.picks ) );
 
@@ -276,9 +278,9 @@ const Board = {
   },
 
   // The tile and, in its exact middle, the number.
-  drawHex( hex , index , scene , robbed ) {
+  drawHex( hex , index , scene , robbed , merchant ) {
     const name = hex.terrain + "-" + ( scene % Art.scenes( hex.terrain ) );
-    const picture = robbed ? Art.tile( hex.terrain , scene , Boolean( hex.number ) ) : `<use href="#art-${name}"/>`;
+    const picture = merchant ? ArtKnights.tile( hex.terrain , scene , robbed , true ) : robbed ? Art.tile( hex.terrain , scene , Boolean( hex.number ) ) : `<use href="#art-${name}"/>`;
     const group = this.place( picture + ( hex.number ? Art.token( hex.number ) : "" ) ,
       this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } );
     return this.titled( group , this.hexLabel( hex ) );
@@ -311,6 +313,7 @@ const Board = {
   cornerSize( board , index ) {
     const vertex = board.vertices[ index ];
     if ( [ board.villages , board.strongholds ].some( ( list ) => ( list || [] ).some( ( one ) => one.vertex === index && one.lairs !== 0 ) ) ) return Art.cityHalf;
+    if ( vertex.knight ) return Art.cityHalf;
     if ( vertex.owner < 0 ) return 0;
     return vertex.city ? Art.cityHalf : Art.settlementHalf;
   },
@@ -335,7 +338,22 @@ const Board = {
   // Centered on its corner.
   drawBuilding( board , index , city , color ) {
     const [ x , y ] = this.vertexPoint( board , index );
-    return this.place( city ? Art.city( color ) : Art.settlement( color ) , x , y , { class: "building" } );
+    const { wall , metropolis } = board.vertices[ index ];
+    const group = this.place( ( city ? Art.city( color ) : Art.settlement( color ) ) + ( wall ? ArtKnights.wall( color ) : "" ) + ( metropolis ? ArtKnights.metropolis( metropolis ) : "" ) , x , y , { class: "building" } );
+    return metropolis ? this.titled( group , Table.fill( "game.cities.metropolis_of" , { track: Cities.trackName( metropolis ) } ) ) : group;
+  },
+
+  drawKnight( board , index , color ) {
+    const [ x , y ] = this.vertexPoint( board , index );
+    const knight = board.vertices[ index ].knight;
+    return this.titled( this.place( ArtKnights.knight( color , knight.level , knight.active ) , x , y , { class: "building" } ) ,
+      Table.fill( knight.active ? "game.cities.knight_awake" : "game.cities.knight_asleep" , { level: I18n.get( "game.cities.knights." + knight.level ) , name: Table.nameOf( knight.seat ) } ) );
+  },
+
+  // Below the number, where the bandit is above it.
+  drawMerchant( hex ) {
+    const spot = ArtKnights.merchantBox;
+    return this.titled( this.place( ArtKnights.merchant() , this.px( hex.x ) + spot.x , this.py( hex.y ) + spot.y , { class: "robber" } ) , I18n.get( "game.pieces.merchant" ) );
   },
 
   // ---- sea maps ------------------------------------------------------------
@@ -440,7 +458,7 @@ const Board = {
       let label;
       if ( picks.kind === "vertex" ) {
         const [ x , y ] = this.vertexPoint( board , index );
-        element = this.node( "circle" , { class: "pick pick-vertex" , cx: x , cy: y , r: this.size * 0.17 } );
+        element = this.node( "circle" , { class: "pick pick-vertex pick-" + picks.act , cx: x , cy: y , r: this.size * 0.17 } );
         label = I18n.get( "game.board.vertex" ).replace( "{n}" , String( index ) );
       } else if ( picks.kind === "edge" ) {
         element = this.node( "line" , Object.assign( { class: "pick pick-edge pick-" + picks.act } , this.roadEnds( board , board.edges[ index ] ) ) );

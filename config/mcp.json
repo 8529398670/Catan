@@ -707,7 +707,7 @@
         "additionalProperties": false,
         "properties": {
           "dev": {
-            "description": "The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once.",
+            "description": "The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point; with Cities & Knights its progress cards instead, all but the two worth a point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once.",
             "oneOf": [
               {
                 "items": {
@@ -2591,6 +2591,10 @@
             ],
             "type": "string"
           },
+          "cities": {
+            "description": "Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea.",
+            "type": "boolean"
+          },
           "discard_limit": {
             "default": 7,
             "description": "Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7.",
@@ -2638,7 +2642,7 @@
             "type": "string"
           },
           "win_points": {
-            "description": "Points that win, 8-15. Default 10, or the sea map's own (10-14).",
+            "description": "Points that win, 8-15. Default 10, 13 with cities, or the sea map's own (10-14).",
             "maximum": 15,
             "minimum": 8,
             "type": "integer"
@@ -3174,7 +3178,7 @@
         "additionalProperties": false,
         "properties": {
           "answer": {
-            "description": "respond_trade: your answer to the open offer.",
+            "description": "respond_trade: your answer to the open offer. choose spy or turncoat: decline to take nothing.",
             "enum": [
               "accept",
               "decline",
@@ -3183,12 +3187,34 @@
             "type": "string"
           },
           "card": {
-            "description": "play_card: which card.",
+            "description": "play_card: which card; legal.knights.cards has what each progress card needs and may be aimed at. choose: the progress card dropped or taken.",
             "enum": [
               "knight",
               "road_building",
               "year_of_plenty",
-              "monopoly"
+              "monopoly",
+              "alchemy",
+              "crane",
+              "engineering",
+              "invention",
+              "irrigation",
+              "medicine",
+              "mining",
+              "smithing",
+              "commercial_harbor",
+              "guild_dues",
+              "merchant",
+              "merchant_fleet",
+              "resource_monopoly",
+              "trade_monopoly",
+              "diplomacy",
+              "encouragement",
+              "espionage",
+              "intrigue",
+              "sabotage",
+              "taxation",
+              "treason",
+              "wedding"
             ],
             "type": "string"
           },
@@ -3197,13 +3223,22 @@
             "minimum": 0,
             "type": "integer"
           },
+          "dice": {
+            "description": "play_card alchemy: the two dice you want, 1-6 each, the red one (which draws progress cards) first.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
           "edge": {
-            "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to.",
+            "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
             "minimum": 0,
             "type": "integer"
           },
           "from": {
-            "description": "move_ship: the board.edges index the ship leaves.",
+            "description": "move_ship: the board.edges index the ship leaves. move_knight: the board.vertices index the knight leaves.",
             "minimum": 0,
             "type": "integer"
           },
@@ -3221,18 +3256,26 @@
             "type": "array"
           },
           "hex": {
-            "description": "move_robber, move_pirate: a board.hexes index.",
+            "description": "move_robber, move_pirate, choose, and play_card invention, merchant and taxation: a board.hexes index.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hex2": {
+            "description": "play_card invention: the second hex whose number is swapped.",
             "minimum": 0,
             "type": "integer"
           },
           "resource": {
-            "description": "play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1.",
+            "description": "play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1.",
             "enum": [
               "wood",
               "brick",
               "wool",
               "grain",
               "ore",
+              "paper",
+              "cloth",
+              "coin",
               "any"
             ],
             "type": "string"
@@ -3256,12 +3299,21 @@
             "type": "string"
           },
           "target": {
-            "description": "steal: the seat to rob. accept_trade: the seat whose answer you take.",
+            "description": "steal: the seat to rob. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player.",
             "minimum": 0,
             "type": "integer"
           },
+          "track": {
+            "description": "improve: the track. choose draw: the deck.",
+            "enum": [
+              "science",
+              "trade",
+              "politics"
+            ],
+            "type": "string"
+          },
           "type": {
-            "description": "The move. choose answers legal.choice, which play waits for: of kind gold, want is count cards from the bank. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map.",
+            "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold and science (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots.",
             "enum": [
               "roll",
               "build_road",
@@ -3284,12 +3336,20 @@
               "choose",
               "place_harbor",
               "claim_work",
-              "build_work"
+              "build_work",
+              "build_wall",
+              "improve",
+              "recruit_knight",
+              "promote_knight",
+              "activate_knight",
+              "move_knight",
+              "chase_robber",
+              "offer_harbor"
             ],
             "type": "string"
           },
           "vertex": {
-            "description": "build_settlement, build_city: a board.vertices index.",
+            "description": "build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes.",
             "minimum": 0,
             "type": "integer"
           },

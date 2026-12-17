@@ -68,7 +68,7 @@ const TradePlan = {
 
   // The goal to start on: of { key , cost , open }, the open one missing the
   // fewest cards but at least one. Ties go to the earlier in goalOrder.
-  goalOrder: [ "city" , "settlement" , "card" , "ship" , "road" ],
+  goalOrder: [ "city" , "settlement" , "science" , "trade" , "politics" , "card" , "ship" , "knight" , "activate" , "road" , "wall" ],
   defaultGoal( items , hand ) {
     let best = null;
     let fewest = Infinity;

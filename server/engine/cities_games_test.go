@@ -1,0 +1,193 @@
+package engine
+
+import (
+	flag "flag"
+	fmt "fmt"
+	rand "math/rand/v2"
+	sort "sort"
+	testing "testing"
+)
+
+var citiesGames = flag.Int( "cities.games" , 25 , "bot games of Cities & Knights per table size" )
+
+// citiesSound is what must hold after any move of a Cities & Knights game.
+func citiesSound( state *State ) ( err error ) {
+	bank , commodities , tokens := 19 , 12 , 6
+	if len( state.Board.Hexes ) > 19 { bank , commodities , tokens = 24 , 18 , 8 }
+	total , cards , roads := state.Bank , 0 , make( []int , len( state.Players ) )
+	settlements , cities , ruins , metros := make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , map[ string ]int{}
+	for _ , edge := range state.Board.Edges {
+		if edge.Owner >= 0 { roads[ edge.Owner ]++ }
+	}
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner >= 0 && vertex.Knight != nil { return fmt.Errorf( "a knight and a building on corner %d" , i ) }
+		if vertex.Wall && !vertex.City { return fmt.Errorf( "a wall without a city on corner %d" , i ) }
+		if vertex.Metropolis != "" {
+			metros[ vertex.Metropolis ]++
+			if !vertex.City { return fmt.Errorf( "a metropolis without a city on corner %d" , i ) }
+		}
+		if vertex.Owner < 0 { continue }
+		if vertex.City { cities[ vertex.Owner ]++ } else if vertex.Ruined { ruins[ vertex.Owner ]++ } else { settlements[ vertex.Owner ]++ }
+	}
+	for name , count := range metros {
+		if count > 1 { return fmt.Errorf( "%d metropolises of %s" , count , name ) }
+	}
+	for _ , deck := range state.Cities.Decks { cards += len( deck ) }
+	for i , player := range state.Players {
+		total = total.Plus( player.Hand )
+		cards += len( player.Progress ) + len( player.Honors )
+		tokens -= player.Tokens
+		if !player.Hand.valid() { return fmt.Errorf( "seat %d holds %v" , i , player.Hand ) }
+		if player.Roads + roads[ i ] != PiecesRoads { return fmt.Errorf( "seat %d has %d roads in all" , i , player.Roads + roads[ i ] ) }
+		if player.Settlements + settlements[ i ] != PiecesSettlements { return fmt.Errorf( "seat %d has %d settlements in all" , i , player.Settlements + settlements[ i ] ) }
+		if player.Cities + cities[ i ] + ruins[ i ] != PiecesCities || player.Cities < 0 { return fmt.Errorf( "seat %d has %d cities in all" , i , player.Cities + cities[ i ] + ruins[ i ] ) }
+		if ruins[ i ] > 1 { return fmt.Errorf( "seat %d has %d ruins" , i , ruins[ i ] ) }
+		if state.walls( i ) > PiecesWalls { return fmt.Errorf( "seat %d has %d walls" , i , state.walls( i ) ) }
+		for level := 1; level <= KnightMax; level++ {
+			if state.knightsLeft( i , level ) < 0 { return fmt.Errorf( "seat %d has too many knights of level %d" , i , level ) }
+		}
+		if i != state.Actor && state.choiceOf( i ) == nil && len( player.Progress ) > ProgressLimit && state.Phase != PhaseChoice { return fmt.Errorf( "seat %d keeps %d progress cards in %s" , i , len( player.Progress ) , state.Phase ) }
+	}
+	for card , count := range total {
+		want := bank
+		if card >= NumResources { want = commodities }
+		if count != want { return fmt.Errorf( "there are %v cards in all" , total ) }
+	}
+	if cards != 54 { return fmt.Errorf( "%d progress cards in all" , cards ) }
+	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
+	if ( state.Board.Robber < 0 ) != ( state.Cities.Attacks == 0 ) && state.Phase != PhaseChoice { return fmt.Errorf( "bandit on %d after %d attacks" , state.Board.Robber , state.Cities.Attacks ) }
+	if state.Phase == PhaseChoice && len( state.Choices ) == 0 { return fmt.Errorf( "waiting for a choice nobody has" ) }
+	if state.Phase == PhaseSteps { return fmt.Errorf( "left between steps" ) }
+	return
+}
+
+func citiesPlay( t *testing.T , seats int , seed uint64 , options Options , watch func( state *State ) ) ( state *State ) {
+	t.Helper()
+	rng := rand.New( rand.NewPCG( seed , 99 ) )
+	options.Cities = true
+	state = New( rng , seatList( seats ) , options )
+	bots := make( []bool , seats )
+	for i := range bots { bots[ i ] = true }
+	for moves := 0; state.Phase != PhaseFinished; moves++ {
+		if moves > arenaMoveLimit {
+			points := []int{}
+			for i := range state.Players { points = append( points , state.Points( i , true ) ) }
+			t.Errorf( "%d seats, seed %d: no winner after %d turns, points %v" , seats , seed , state.TurnNo , points )
+			return
+		}
+		seat , action , ok := BotNext( state , bots )
+		if !ok { t.Fatalf( "seed %d: nobody has a move in phase %s" , seed , state.Phase ) }
+		if err := Apply( state , rng , seat , action ); err != nil { t.Fatalf( "%d seats seed %d turn %d: seat %d was refused %+v in %s: %v" , seats , seed , state.TurnNo , seat , action , state.Phase , err ) }
+		if err := citiesSound( state ); err != nil { t.Fatalf( "%d seats seed %d turn %d after %+v: %v" , seats , seed , state.TurnNo , action , err ) }
+		if watch != nil { watch( state ) }
+	}
+	return
+}
+
+func TestCitiesBotGames( t *testing.T ) {
+	for _ , c := range []struct {
+		seats   int
+		options Options
+	}{
+		{ 2 , Options{} } , { 3 , Options{} } , { 4 , Options{} } , { 5 , Options{} } , { 6 , Options{ Paired: true } } , { 4 , Options{ Board: BoardHuge , FriendlyRobber: true } } ,
+	} {
+		t.Run( fmt.Sprintf( "%d%s" , c.seats , c.options.Board ) , func( t *testing.T ) {
+			t.Parallel()
+			turns , wins , kinds , won , attacks := []int{} , make( []int , c.seats ) , map[ string ]int{} , 0 , 0
+			for seed := uint64( 1 ); seed <= uint64( *citiesGames ); seed++ {
+				state := citiesPlay( t , c.seats , seed , c.options , nil )
+				if state.Winner < 0 { continue }
+				turns = append( turns , state.TurnNo )
+				wins[ state.Winner ]++
+				for _ , entry := range state.Log {
+					kinds[ entry.Kind ]++
+					if entry.Kind == "play_card" { kinds[ "card " + entry.Args[ "card" ].( string ) ]++ }
+					if entry.Kind == "attack" {
+						attacks++
+						if entry.Args[ "won" ].( bool ) { won++ }
+					}
+				}
+			}
+			sort.Ints( turns )
+			if len( turns ) == 0 { return }
+			t.Logf( "turns min %d median %d max %d, wins by seat %v, barbarians beaten %d of %d" , turns[ 0 ] , turns[ len( turns ) / 2 ] , turns[ len( turns ) - 1 ] , wins , won , attacks )
+			t.Logf( "%v" , kinds )
+		} )
+	}
+}
+
+// citiesAgrees checks that what the view offers seat is accepted by Apply on a
+// copy, given the cards for it, and that a corner it leaves out is not.
+func citiesAgrees( t *testing.T , state *State , seat int , label string , tried map[ string ]int ) {
+	t.Helper()
+	legal := state.ViewFor( seat ).Legal
+	if legal == nil || legal.Knights == nil || state.Phase == PhaseChoice { return }
+	try := func( what string , rich bool , wanted bool , action Action ) {
+		t.Helper()
+		if wanted { tried[ what ]++ } else { tried[ "not " + what ]++ }
+		copied := copyState( t , state )
+		if rich { copied.Players[ seat ].Hand = copied.Players[ seat ].Hand.Plus( Res{ 3 , 3 , 3 , 3 , 3 , 5 , 5 , 5 } ) }
+		err := Apply( copied , rand.New( rand.NewPCG( 3 , 4 ) ) , seat , action )
+		if ( err == nil ) != wanted { t.Errorf( "%s: %s %+v offered %v but: %v" , label , what , action , wanted , err ) }
+	}
+	corners := func( what string , spots []int , act string ) {
+		t.Helper()
+		// Every corner offered, and some of the others.
+		for vertex := range state.Board.Vertices {
+			if has( spots , vertex ) || vertex % 9 == state.Version % 9 { try( what , true , has( spots , vertex ) , Action{ Type: act , Vertex: vertex } ) }
+		}
+	}
+	knights := legal.Knights
+	for _ , play := range knights.Cards {
+		action := Action{ Type: ActPlayCard , Card: play.Card , Resource: "wood" , Dice: [ 2 ]int{ 3 , 4 } }
+		if play.Needs == NeedCommodity { action.Resource = "cloth" }
+		if play.Needs == NeedHexes { action.Hex2 = play.Spots[ len( play.Spots ) - 1 ] }
+		if len( play.Spots ) == 0 { play.Spots = []int{ 0 } }
+		for _ , spot := range play.Spots {
+			if play.Needs == NeedHexes && spot == action.Hex2 { continue }
+			action.Vertex , action.Edge , action.Hex , action.Target = spot , spot , spot , spot
+			try( "card " + play.Card , false , true , action )
+		}
+	}
+	if seat != state.Actor || state.Phase != PhaseMain { return }
+	corners( "wall" , knights.Walls , ActBuildWall )
+	corners( "recruit" , knights.Recruit , ActRecruitKnight )
+	corners( "promote" , knights.Promote , ActPromoteKnight )
+	corners( "activate" , knights.Activate , ActActivateKnight )
+	corners( "chase" , knights.Chase , ActChaseRobber )
+	corners( "settlement" , legal.Settlements , ActBuildSettlement )
+	for _ , move := range knights.Moves {
+		for vertex := range state.Board.Vertices {
+			if !has( move.To , vertex ) && !has( move.Foes , vertex ) && vertex % 9 != state.Version % 9 { continue }
+			try( "move" , false , has( move.To , vertex ) || has( move.Foes , vertex ) , Action{ Type: ActMoveKnight , From: move.From , Vertex: vertex } )
+		}
+	}
+	for _ , track := range TrackNames { try( "improve " + track , false , contains( knights.Improve , track ) , Action{ Type: ActImprove , Track: track } ) }
+}
+
+func TestCitiesViewsAgreeWithApply( t *testing.T ) {
+	tried := map[ string ]int{}
+	for seats := 3; seats <= 5; seats++ {
+		for seed := uint64( 50 ); seed < 52; seed++ {
+			moves := 0
+			citiesPlay( t , seats , seed , Options{} , func( state *State ) {
+				moves++
+				if moves % 53 != 0 && !( state.Phase == PhaseMain && state.Board.Robber >= 0 && len( state.chasers( state.Actor ) ) > 0 ) { return }
+				for seat := range state.Players { citiesAgrees( t , state , seat , fmt.Sprintf( "seed %d move %d phase %s" , seed , moves , state.Phase ) , tried ) }
+			} )
+		}
+	}
+	for _ , what := range []string{ "wall" , "recruit" , "promote" , "activate" , "chase" , "move" , "improve science" , "improve trade" , "improve politics" , "not move" , "not chase" } {
+		if tried[ what ] == 0 { t.Errorf( "no state of any game tried %s" , what ) }
+	}
+	t.Logf( "%v" , tried )
+}
+
+// A game saved and loaded after every move ends as the one played straight on.
+func TestCitiesSurvivesSaving( t *testing.T ) {
+	for seed := uint64( 70 ); seed < 73; seed++ {
+		straight := citiesPlay( t , 4 , seed , Options{} , nil )
+		saved := citiesPlay( t , 4 , seed , Options{} , func( state *State ) { *state = *copyState( t , state ) } )
+		if straight.TurnNo != saved.TurnNo || straight.Winner != saved.Winner || straight.Version != saved.Version { t.Errorf( "seed %d: turn %d winner %d, saved turn %d winner %d" , seed , straight.TurnNo , straight.Winner , saved.TurnNo , saved.Winner ) }
+	}
+}

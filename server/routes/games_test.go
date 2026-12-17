@@ -117,3 +117,51 @@ func TestRenameGame( t *testing.T ) {
 	if status , _ := send( t , alice , "/api/games/nope/rename" , fiber.Map{ "name": "X" } ); status != 404 { t.Errorf( "missing game: %d" , status ) }
 	if _ , reply := alice.get( t , base ); reply[ "game" ].( map[ string ]any )[ "name" ] != "Saturday" { t.Errorf( "stored name: %v" , reply ) }
 }
+
+func TestCitiesGame( t *testing.T ) {
+	fixture := newAuthFixture( t )
+	alice := fixture.signIn( t , fixture.alice.ID )
+	owner := fixture.signIn( t , fixture.owner.ID )
+	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "cities": true , "sea": "islets" } ); status != 400 { t.Errorf( "cities at sea: %d %v" , status , reply ) }
+	status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Knights" , "cities": true , "max_players": 2 } )
+	if status != 201 { t.Fatalf( "create: %d %v" , status , reply ) }
+	options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
+	if options[ "cities" ] != true || options[ "win_points" ] != float64( 13 ) { t.Errorf( "options %v" , options ) }
+	id := gameIDOf( reply )
+	base := "/api/games/" + id
+	if status , reply = send( t , owner , base + "/join" , fiber.Map{} ); status != 200 { t.Fatalf( "join: %d %v" , status , reply ) }
+	if status , reply = send( t , alice , base + "/start" , fiber.Map{} ); status != 200 { t.Fatalf( "start: %d %v" , status , reply ) }
+
+	// Setup, always on the first spot offered.
+	players := []*browser{ alice , owner }
+	var view map[ string ]any
+	for move := 0; move < 8; move++ {
+		_ , reply = alice.get( t , base + "/state" )
+		seat := int( viewOf( reply )[ "actor" ].( float64 ) )
+		_ , reply = players[ seat ].get( t , base + "/state" )
+		view = viewOf( reply )
+		legal := view[ "legal" ].( map[ string ]any )
+		action := fiber.Map{ "type": "build_road" }
+		if view[ "phase" ] == "setup_settlement" {
+			action = fiber.Map{ "type": "build_settlement" , "vertex": legal[ "settlements" ].([]any)[ 0 ] }
+		} else { action[ "edge" ] = legal[ "roads" ].([]any)[ 0 ] }
+		if status , reply = send( t , players[ seat ] , base + "/act" , action ); status != 200 { t.Fatalf( "setup %d: %d %v" , move , status , reply ) }
+	}
+	_ , reply = alice.get( t , base + "/state" )
+	view = viewOf( reply )
+	if view[ "phase" ] != "roll" || view[ "cities" ] == nil || len( view[ "resources" ].([]any) ) != 8 { t.Fatalf( "after setup %v" , view[ "phase" ] ) }
+	first := int( view[ "actor" ].( float64 ) )
+	mover := players[ first ]
+
+	// The admin's edit takes commodities and progress cards; the card and an
+	// improvement then go through the same move route.
+	edit := fiber.Map{ "seat": first , "hand": []int{ 0 , 0 , 0 , 0 , 0 , 1 , 1 , 1 } , "dev": []string{ "alchemy" , "crane" } }
+	if status , reply = send( t , owner , "/api/admin/games/" + id + "/edit" , edit ); status != 200 { t.Fatalf( "edit: %d %v" , status , reply ) }
+	if status , reply = send( t , mover , base + "/act" , fiber.Map{ "type": "play_card" , "card": "alchemy" , "dice": []int{ 2 , 1 } } ); status != 200 { t.Fatalf( "alchemy: %d %v" , status , reply ) }
+	if status , reply = send( t , mover , base + "/act" , fiber.Map{ "type": "roll" } ); status != 200 { t.Fatalf( "roll: %d %v" , status , reply ) }
+	view = viewOf( reply )
+	if dice := view[ "dice" ].([]any); dice[ 0 ] != float64( 2 ) || dice[ 1 ] != float64( 1 ) { t.Errorf( "dice %v" , dice ) }
+	if status , reply = send( t , mover , base + "/act" , fiber.Map{ "type": "improve" , "track": "science" } ); status != 200 { t.Fatalf( "improve: %d %v" , status , reply ) }
+	if levels := viewOf( reply )[ "players" ].([]any)[ first ].( map[ string ]any )[ "levels" ].([]any); levels[ 0 ] != float64( 1 ) { t.Errorf( "levels %v" , levels ) }
+	if status , _ = send( t , mover , base + "/act" , fiber.Map{ "type": "improve" , "track": "alchemy" } ); status != 400 { t.Errorf( "unknown track: %d" , status ) }
+}
