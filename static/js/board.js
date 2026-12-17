@@ -332,7 +332,8 @@ const Board = {
     let angle = Math.atan2( along[ 1 ] , along[ 0 ] ) * 180 / Math.PI;
     if ( angle > 90 ) angle -= 180;
     if ( angle <= -90 ) angle += 180;
-    return this.place( Art.road( to - from , color ) , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road" } , ` rotate(${angle.toFixed( 2 )})` );
+    const piece = edge.damaged ? ArtTraders.damagedRoad( to - from , color ) : Art.road( to - from , color );
+    return this.place( piece , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road" } , ` rotate(${angle.toFixed( 2 )})` );
   },
 
   // Centered on its corner.

@@ -261,7 +261,7 @@ const Table = {
     const legal = view.legal;
     if ( Replay.active || !legal ) return null;
     // A choice answered on the map can be anybody's.
-    if ( view.phase === "choice" ) return Cities.choicePicks();
+    if ( view.phase === "choice" ) return Traders.choicePicks() || Cities.choicePicks();
     if ( view.actor !== view.you ) return null;
     switch ( view.phase ) {
       case "setup_settlement": return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
@@ -272,7 +272,7 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Cities.picks( this.mode ) || Sea.picks( this.mode , legal ) : null;
+        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : null;
       default: return null;
     }
   },
@@ -285,7 +285,7 @@ const Table = {
       case "build_road": this.move( { type: act , edge: index } ); break;
       case "build_settlement":
       case "build_city": this.move( { type: act , vertex: index } ); break;
-      default: if ( !Cities.pick( act , index ) ) Sea.pick( act , index );
+      default: if ( !Cities.pick( act , index ) && !Traders.pick( act , index ) ) Sea.pick( act , index );
     }
   },
 
@@ -324,8 +324,9 @@ const Table = {
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
     key = Cities.statusKey( key );
+    if ( view.events && key === "roll_you" ) key = "roll_you_events";
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads } );
-    if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
+    if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -355,6 +356,12 @@ const Table = {
       if ( event ) {
         faces.push( ArtKnights.eventDie( event ) );
         dice.setAttribute( "aria-label" , this.fill( "game.cities.dice" , { a: view.dice[ 0 ] , b: view.dice[ 1 ] , event: event === "ship" ? I18n.get( "game.cities.event_ship" ) : Cities.trackName( event ) } ) );
+      }
+      // With the event deck the dice only show the card's number.
+      const card = Traders.eventFace();
+      if ( card ) {
+        faces.push( card );
+        dice.setAttribute( "aria-label" , Traders.diceLabel() );
       }
       Dom.swap( dice , ...faces );
     }
@@ -496,7 +503,7 @@ const Table = {
 
     const actions = [];
     if ( legal && legal.choice && legal.choice.kind !== "gold" ) {
-      actions.push( ...Cities.choiceButtons( legal.choice ) );
+      actions.push( ...( Traders.mine( legal.choice ) ? Traders.choiceButtons( legal.choice ) : Cities.choiceButtons( legal.choice ) ) );
     } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
     }
@@ -508,7 +515,7 @@ const Table = {
       actions.push( this.button( I18n.get( "game.dialog.steal_heading" ) , "bi-person-fill-down" , { tone: "btn-danger" , click: () => this.stealDialog() } ) );
     }
     const roll = [];
-    if ( acting && legal.can_roll ) roll.push( this.button( I18n.get( "game.dock.roll" ) , "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
+    if ( acting && legal.can_roll ) roll.push( this.button( I18n.get( view.events ? "game.traders.dock.draw" : "game.dock.roll" ) , view.events ? "bi-card-heading" : "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
     // Discard and steal, roll, end turn, the builds and the trade button are
     // separate pieces, so each can sit where the person wants it.
     const builds = [];
@@ -523,6 +530,7 @@ const Table = {
       if ( view.map ) builds.push( Sea.shipButton( legal , costs , me ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
+      builds.push( ...Traders.buttons( me ) );
       if ( view.cities ) builds.push( ...Cities.buttons( me ) );
       else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
@@ -734,11 +742,11 @@ const Table = {
         view.cities ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
         view.cities || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
         view.map && !view.map.route ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
-        ...Sea.stats( player ).concat( Cities.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
+        ...Sea.stats( player ).concat( Cities.stats( player , seat ) , Traders.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
       ].filter( Boolean );
       const awards = [];
       if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( Sea.key( "game.awards.longest_road" ) ) , "warning" ) );
-      Cities.awards( player , seat ).forEach( ( text ) => awards.push( Dom.badge( text , "warning" ) ) );
+      Cities.awards( player , seat ).concat( Traders.awards( seat ) ).forEach( ( text ) => awards.push( Dom.badge( text , "warning" ) ) );
       if ( view.largest_army === seat ) awards.push( Dom.badge( I18n.get( "game.awards.largest_army" ) , "warning" ) );
       return Dom.el( "li" , { class: "list-group-item d-flex flex-column gap-1" + ( turn ? " player-turn" : "" ) , attrs: { "data-key": "player-" + seat } , children: [
         Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: head } ),
@@ -753,7 +761,7 @@ const Table = {
   logLine( entry ) {
     const args = entry.args || {};
     const values = { name: this.nameOf( entry.seat ) };
-    const line = Sea.logLine( entry , values ) || Cities.logLine( entry , values );
+    const line = Traders.logLine( entry , values ) || Sea.logLine( entry , values ) || Cities.logLine( entry , values );
     if ( line ) return line;
     switch ( entry.kind ) {
       case "start": values.first = this.nameOf( args.first ); break;
@@ -844,6 +852,11 @@ const Table = {
     } else if ( legal.choice && legal.choice.kind === "gold" ) {
       kind = "choice" + legal.choice.id;
       open = () => Sea.goldDialog();
+    } else if ( legal.choice && Traders.mine( legal.choice ) ) {
+      if ( legal.choice.kind !== "quake" ) {
+        kind = "choice" + legal.choice.id;
+        open = () => Traders.choiceDialog();
+      }
     } else if ( legal.choice && !Cities.onMap[ legal.choice.kind ] ) {
       kind = "choice" + legal.choice.id;
       open = () => Cities.choiceDialog();

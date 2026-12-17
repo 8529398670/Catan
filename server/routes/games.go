@@ -32,7 +32,7 @@ type gameRow struct {
 	MaxPlayers int           `json:"max_players"`
 	Status     string        `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Seats      []models.Seat `json:"seats"`
-	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired."`
+	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice)."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
 }
@@ -108,6 +108,8 @@ type createGameRequest struct {
 	DiscardLimit   int    `json:"discard_limit,omitempty" jsonschema:"minimum=7,maximum=12,default=7" jsonschema_description:"Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7." error:"discard_limit must be 7-12"`
 	FriendlyRobber bool   `json:"friendly_robber,omitempty" jsonschema_description:"When true the bandit cannot be put next to, or rob, a player with 2 points or fewer."`
 	Paired         *bool  `json:"paired,omitempty" jsonschema_description:"5-6 player games: give the player three seats on an action phase after each turn. Default true."`
+	Ports          bool   `json:"ports,omitempty" jsonschema_description:"Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points."`
+	Events         bool   `json:"events,omitempty" jsonschema_description:"Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities."`
 }
 
 type gameReply struct {
@@ -135,6 +137,10 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 		err = refuse( fiber.StatusBadRequest , "cities cannot be combined with a sea map" )
 		return
 	}
+	if in.Events && ( in.Sea != "" || in.Cities ) {
+		err = refuse( fiber.StatusBadRequest , "the event deck is for the base game only" )
+		return
+	}
 	options := engine.SeaOptions( max_players , in.Sea )
 	if in.Cities { options = engine.CitiesOptions( max_players ) }
 	if in.Board != "" {
@@ -144,6 +150,8 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 		}
 		options.Board = in.Board
 	}
+	options.Ports , options.Events = in.Ports , in.Events
+	if in.Ports { options.WinPoints = min( options.WinPoints + 1 , engine.WinMax ) }
 	if in.WinPoints != 0 {
 		if in.WinPoints < engine.WinMin || in.WinPoints > engine.WinMax {
 			err = refuse( fiber.StatusBadRequest , "win_points must be 8-15" )
@@ -370,11 +378,11 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 
 type gameActionRequest struct {
 	gameIDPath
-	Type      string     `json:"type" jsonschema:"enum=roll,enum=build_road,enum=build_settlement,enum=build_city,enum=buy_card,enum=play_card,enum=discard,enum=move_robber,enum=steal,enum=bank_trade,enum=offer_trade,enum=respond_trade,enum=accept_trade,enum=cancel_trade,enum=end_turn,enum=build_ship,enum=move_ship,enum=move_pirate,enum=choose,enum=place_harbor,enum=claim_work,enum=build_work,enum=build_wall,enum=improve,enum=recruit_knight,enum=promote_knight,enum=activate_knight,enum=move_knight,enum=chase_robber,enum=offer_harbor" jsonschema_description:"The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold and science (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots." error:"unknown move"`
+	Type      string     `json:"type" jsonschema:"enum=roll,enum=build_road,enum=build_settlement,enum=build_city,enum=buy_card,enum=play_card,enum=discard,enum=move_robber,enum=steal,enum=bank_trade,enum=offer_trade,enum=respond_trade,enum=accept_trade,enum=cancel_trade,enum=end_turn,enum=build_ship,enum=move_ship,enum=move_pirate,enum=choose,enum=place_harbor,enum=claim_work,enum=build_work,enum=build_wall,enum=improve,enum=recruit_knight,enum=promote_knight,enum=activate_knight,enum=move_knight,enum=chase_robber,enum=offer_harbor,enum=repair_road" jsonschema_description:"The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs)." error:"unknown move"`
 	Vertex    int        `json:"vertex,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes."`
-	Edge      int        `json:"edge,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed."`
+	Edge      int        `json:"edge,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_road, build_ship, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed."`
 	Hex       int        `json:"hex,omitempty" jsonschema:"minimum=0" jsonschema_description:"move_robber, move_pirate, choose, and play_card invention, merchant and taxation: a board.hexes index."`
-	Target    int        `json:"target,omitempty" jsonschema:"minimum=0" jsonschema_description:"steal: the seat to rob. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player."`
+	Target    int        `json:"target,omitempty" jsonschema:"minimum=0" jsonschema_description:"steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player."`
 	Card      string     `json:"card,omitempty" jsonschema:"enum=knight,enum=road_building,enum=year_of_plenty,enum=monopoly,enum=alchemy,enum=crane,enum=engineering,enum=invention,enum=irrigation,enum=medicine,enum=mining,enum=smithing,enum=commercial_harbor,enum=guild_dues,enum=merchant,enum=merchant_fleet,enum=resource_monopoly,enum=trade_monopoly,enum=diplomacy,enum=encouragement,enum=espionage,enum=intrigue,enum=sabotage,enum=taxation,enum=treason,enum=wedding" jsonschema_description:"play_card: which card; legal.knights.cards has what each progress card needs and may be aimed at. choose: the progress card dropped or taken."`
 	Resource  string     `json:"resource,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore,enum=paper,enum=cloth,enum=coin,enum=any" jsonschema_description:"play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1."`
 	Resource2 string     `json:"resource2,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore" jsonschema_description:"play_card year_of_plenty: the second resource."`

@@ -209,7 +209,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired.",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice).",
             "properties": {
               "board": {
                 "type": "string"
@@ -220,10 +220,16 @@
               "discard_limit": {
                 "type": "integer"
               },
+              "events": {
+                "type": "boolean"
+              },
               "friendly_robber": {
                 "type": "boolean"
               },
               "paired": {
+                "type": "boolean"
+              },
+              "ports": {
                 "type": "boolean"
               },
               "sea": {
@@ -237,8 +243,10 @@
               "board",
               "cities",
               "discard_limit",
+              "events",
               "friendly_robber",
               "paired",
+              "ports",
               "sea",
               "win_points"
             ],
@@ -630,7 +638,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired.",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice).",
             "properties": {
               "board": {
                 "type": "string"
@@ -641,10 +649,16 @@
               "discard_limit": {
                 "type": "integer"
               },
+              "events": {
+                "type": "boolean"
+              },
               "friendly_robber": {
                 "type": "boolean"
               },
               "paired": {
+                "type": "boolean"
+              },
+              "ports": {
                 "type": "boolean"
               },
               "sea": {
@@ -658,8 +672,10 @@
               "board",
               "cities",
               "discard_limit",
+              "events",
               "friendly_robber",
               "paired",
+              "ports",
               "sea",
               "win_points"
             ],
@@ -5537,6 +5553,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -6032,6 +6051,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -6070,6 +6097,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -6087,6 +6115,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -6111,6 +6179,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -6412,6 +6483,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -6482,6 +6559,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -6494,6 +6572,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -6600,10 +6679,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -6617,8 +6702,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -6750,6 +6837,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -6820,6 +6910,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -6979,6 +7072,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -7193,6 +7287,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -7688,6 +7785,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -7726,6 +7831,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -7743,6 +7849,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -7767,6 +7913,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -8068,6 +8217,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -8138,6 +8293,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -8150,6 +8306,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -8256,10 +8413,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -8273,8 +8436,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -8406,6 +8571,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -8476,6 +8644,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -8635,6 +8806,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -8769,6 +8941,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -9264,6 +9439,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -9302,6 +9485,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -9319,6 +9503,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -9343,6 +9567,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -9644,6 +9871,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -9714,6 +9947,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -9726,6 +9960,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -9832,10 +10067,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -9849,8 +10090,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -9982,6 +10225,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -10052,6 +10298,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -10211,6 +10460,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -10357,6 +10607,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -10852,6 +11105,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -10890,6 +11151,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -10907,6 +11169,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -10931,6 +11233,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -11232,6 +11537,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -11302,6 +11613,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -11314,6 +11626,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -11420,10 +11733,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -11437,8 +11756,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -11570,6 +11891,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -11640,6 +11964,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -11799,6 +12126,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -19305,6 +19633,10 @@
                     "minimum": 7,
                     "type": "integer"
                   },
+                  "events": {
+                    "description": "Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities.",
+                    "type": "boolean"
+                  },
                   "friendly_robber": {
                     "description": "When true the bandit cannot be put next to, or rob, a player with 2 points or fewer.",
                     "type": "boolean"
@@ -19328,6 +19660,10 @@
                       "boolean",
                       "null"
                     ]
+                  },
+                  "ports": {
+                    "description": "Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points.",
+                    "type": "boolean"
                   },
                   "sea": {
                     "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
@@ -19592,7 +19928,7 @@
                     "type": "array"
                   },
                   "edge": {
-                    "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
+                    "description": "build_road, build_ship, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -19654,7 +19990,7 @@
                     "type": "string"
                   },
                   "target": {
-                    "description": "steal: the seat to rob. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player.",
+                    "description": "steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -19668,7 +20004,7 @@
                     "type": "string"
                   },
                   "type": {
-                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold and science (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots.",
+                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs).",
                     "enum": [
                       "roll",
                       "build_road",
@@ -19699,7 +20035,8 @@
                       "activate_knight",
                       "move_knight",
                       "chase_robber",
-                      "offer_harbor"
+                      "offer_harbor",
+                      "repair_road"
                     ],
                     "type": "string"
                   },
@@ -19773,6 +20110,9 @@
                                   },
                                   "b": {
                                     "type": "integer"
+                                  },
+                                  "damaged": {
+                                    "type": "boolean"
                                   },
                                   "hexes": {
                                     "items": {
@@ -20269,6 +20609,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -20307,6 +20655,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -20324,6 +20673,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -20348,6 +20737,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -20649,6 +21041,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -20719,6 +21117,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -20731,6 +21130,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -20837,10 +21237,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -20854,8 +21260,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -20987,6 +21395,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -21057,6 +21468,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -21216,6 +21630,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -21809,6 +22224,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -22304,6 +22722,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -22342,6 +22768,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -22359,6 +22786,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -22383,6 +22850,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -22684,6 +23154,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -22754,6 +23230,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -22766,6 +23243,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -22872,10 +23350,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -22889,8 +23373,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -23022,6 +23508,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -23092,6 +23581,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -23251,6 +23743,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",
@@ -23799,6 +24292,9 @@
                                   "b": {
                                     "type": "integer"
                                   },
+                                  "damaged": {
+                                    "type": "boolean"
+                                  },
                                   "hexes": {
                                     "items": {
                                       "type": "integer"
@@ -24294,6 +24790,14 @@
                               "minItems": 5,
                               "type": "array"
                             },
+                            "repair": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 8,
+                              "minItems": 5,
+                              "type": "array"
+                            },
                             "road": {
                               "items": {
                                 "type": "integer"
@@ -24332,6 +24836,7 @@
                             "card",
                             "city",
                             "knight",
+                            "repair",
                             "road",
                             "settlement",
                             "ship",
@@ -24349,6 +24854,46 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "events": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "card": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "number": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "number"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "left": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "free_roads": {
                           "type": "integer"
@@ -24373,6 +24918,9 @@
                                   "type": "boolean"
                                 },
                                 "can_offer": {
+                                  "type": "boolean"
+                                },
+                                "can_repair": {
                                   "type": "boolean"
                                 },
                                 "can_respond": {
@@ -24674,6 +25222,12 @@
                                   "minItems": 5,
                                   "type": "array"
                                 },
+                                "repairs": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "roads": {
                                   "items": {
                                     "type": "integer"
@@ -24744,6 +25298,7 @@
                                 "can_city",
                                 "can_end",
                                 "can_offer",
+                                "can_repair",
                                 "can_respond",
                                 "can_road",
                                 "can_roll",
@@ -24756,6 +25311,7 @@
                                 "pirate",
                                 "playable",
                                 "rates",
+                                "repairs",
                                 "roads",
                                 "robber",
                                 "settlements",
@@ -24862,10 +25418,16 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "events": {
+                              "type": "boolean"
+                            },
                             "friendly_robber": {
                               "type": "boolean"
                             },
                             "paired": {
+                              "type": "boolean"
+                            },
+                            "ports": {
                               "type": "boolean"
                             },
                             "sea": {
@@ -24879,8 +25441,10 @@
                             "board",
                             "cities",
                             "discard_limit",
+                            "events",
                             "friendly_robber",
                             "paired",
+                            "ports",
                             "sea",
                             "win_points"
                           ],
@@ -25012,6 +25576,9 @@
                               "points": {
                                 "type": "integer"
                               },
+                              "port_points": {
+                                "type": "integer"
+                              },
                               "progress": {
                                 "items": {
                                   "type": "string"
@@ -25082,6 +25649,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "ports_holder": {
+                          "type": "integer"
                         },
                         "resources": {
                           "items": {
@@ -25241,6 +25811,7 @@
                         "phase",
                         "pieces",
                         "players",
+                        "ports_holder",
                         "resources",
                         "rolled",
                         "ship_moved",

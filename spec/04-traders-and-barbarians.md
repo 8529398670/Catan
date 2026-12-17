@@ -1021,15 +1021,22 @@ is what lets players reach the harbors beside them (2023 says so outright).
 
 ## T-14 Engine status
 
-The engine (`server/engine/`) implements the base game (B-3 to B-8) and base
-5-6 paired turns (B-9.1). From this file only the Friendly Robber (T-4.1)
-exists, as the table option `Options.FriendlyRobber` (`state.go`: `Spared`,
-`FriendlyPoints`; `rules.go`: `robberSpots`, `victims`; `apply.go`:
-`moveRobber`). It spares a player with 2 or fewer public points and never
-lets the mover steal from a spared player, as T-4.1 says. One difference:
-when every hex touches a spared player, the engine lets the robber go to any
-other hex, instead of sending it to the desert (or leaving it there).
+The engine (`server/engine/`) has the three variants that stack on a base
+game. None of the scenarios (T-7 to T-11), gold (T-6), Catan for Two (T-4.4)
+or the 5-6 scenario setups (T-12) exist yet.
 
-Nothing else here is implemented: no other variant, no scenario, no gold,
-and no Traders & Barbarians 5-6 setup. Check `server/engine/rules.go` before
-relying on this.
+- Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
+  `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
+  or fewer public points. One difference: when every hex touches a spared
+  player, the robber may go to any other hex instead of the desert.
+- Harbors of Catan (T-4.2): option `ports` (`traders.go`: `updatePorts`,
+  checked after every move). Creating a game with it raises the default win
+  target by 1; a host who sets the points sets them as given.
+- Event cards (T-4.3, T-4.3.1): option `events` (`traders.go`), base boards
+  only (refused with sea maps and with Cities & Knights). The roll draws a
+  card; the page shows a pair of dice adding up to its number. Simultaneous
+  hand-overs (Good Neighbors, Helpful Neighbor) are held aside until every
+  giver has chosen. A damaged road stops its owner's road building, and any
+  settlement on a corner it touches, until repaired.
+
+The table shows our own names for these variants and the event cards.

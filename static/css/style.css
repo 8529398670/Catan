@@ -1576,6 +1576,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .table-dice[hidden] { display: none; }
 .die-face { display: block; flex: none; width: 2.25rem; height: 2.25rem; filter: drop-shadow(0 1px 1px rgba(59, 35, 80, 0.35)); }
 .play-tools .die-face { width: 2rem; height: 2rem; }
+/* The event card drawn in place of rolling (js/traders.js). */
+.event-card { display: inline-flex; align-items: center; padding: 0 0.6rem; border-radius: 0.4rem; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+  background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis); border: 1px solid var(--bs-warning-border-subtle); }
+.event-card-quiet { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border-color: var(--bs-border-color); font-weight: 500; }
 /* A picture from js/art.js beside words, sized by them. */
 .art-icon { display: inline-block; width: 1.35em; height: 1.35em; flex: none; vertical-align: -0.3em; }
 .art-label { display: inline-flex; align-items: center; gap: 0.4rem; }

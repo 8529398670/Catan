@@ -18,6 +18,7 @@ const Games = {
       Dom.el( "option" , { text: I18n.get( "games.maps." + ( id || "base" ) ) , attrs: { value: id } } ) ) );
     Dom.get( "game-sea" ).addEventListener( "change" , () => this.mapChanged( true ) );
     Dom.get( "game-cities" ).addEventListener( "change" , () => this.mapChanged( true ) );
+    Dom.get( "game-ports" ).addEventListener( "change" , () => this.mapChanged( true ) );
     this.seatsChanged( false );
     this.mapChanged( false );
     window.addEventListener( "nav" , () => {
@@ -59,7 +60,13 @@ const Games = {
     const cities = Dom.get( "game-cities" );
     cities.disabled = id !== "";
     if ( id !== "" ) cities.checked = false;
-    if ( suggest ) Dom.get( "game-points" ).value = String( cities.checked ? 13 : this.maps[ id ] );
+    // The event deck replaces plain dice, so it is for the base game alone.
+    const events = Dom.get( "game-events" );
+    events.disabled = id !== "" || cities.checked;
+    if ( events.disabled ) events.checked = false;
+    // Harbor masters adds a point to whatever the game is played to.
+    const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
+    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 15 , ( cities.checked ? 13 : this.maps[ id ] ) + ports ) );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
@@ -69,6 +76,8 @@ const Games = {
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
+    if ( options.ports ) parts.push( I18n.get( "games.summary_ports" ) );
+    if ( options.events ) parts.push( I18n.get( "games.summary_events" ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
     if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
     return parts.join( I18n.get( "games.summary_separator" ) );
@@ -189,6 +198,8 @@ const Games = {
       win_points: Number( Dom.get( "game-points" ).value ),
       discard_limit: Number( Dom.get( "game-discard" ).value ),
       friendly_robber: Dom.get( "game-friendly" ).checked,
+      ports: Dom.get( "game-ports" ).checked,
+      events: Dom.get( "game-events" ).checked,
       paired: Dom.get( "game-paired" ).checked,
     };
     let game = null;

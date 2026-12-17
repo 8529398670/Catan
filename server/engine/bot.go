@@ -423,6 +423,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		action = card
 		return
 	}
+	if mend , ok := state.botRepair( seat ); ok {
+		action = mend
+		return
+	}
 	if state.Cities != nil {
 		if move , ok := state.botCities( p , seat ); ok {
 			action = move

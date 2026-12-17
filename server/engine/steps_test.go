@@ -26,7 +26,7 @@ func TestInterruptionsNest( t *testing.T ) {
 	state.owe( 1 , ChoiceGold , 1 )
 	state.proceed( rng )
 	if state.Phase != PhaseChoice { t.Fatalf( "phase %s with a choice open" , state.Phase ) }
-	if err := state.choose( 1 , Action{ Want: one( Ore , 1 ) } ); err != nil { t.Fatal( err ) }
+	if err := state.choose( nil , 1 , Action{ Want: one( Ore , 1 ) } ); err != nil { t.Fatal( err ) }
 	for _ , want := range []string{ PhaseRobber , PhaseRoadBuilding , PhaseMain } {
 		state.proceed( rng )
 		if state.Phase != want { t.Fatalf( "phase %s, want %s" , state.Phase , want ) }

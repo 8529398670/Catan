@@ -1186,11 +1186,12 @@ board data is not recoverable from text.
 
 ## X-26 Engine status
 
-The engine (`server/engine/`) currently implements only the base game (B-). None of the
-combinations above is implemented, and none of their components (Seafarers,
-Cities & Knights, Traders & Barbarians, Explorers & Pirates) is implemented
-either. This file is a reference for future work; the combination layer
-should be built only after the component expansions it depends on.
+The engine (`server/engine/`) implements none of the combinations above.
+Of their components it has Seafarers (S-13), Cities & Knights (C-18) and the
+Traders & Barbarians variants (T-14), but not the Traders & Barbarians
+scenarios or Explorers & Pirates, and it refuses Cities & Knights on a sea
+map. This file is a reference for future work; the combination layer should
+be built only after the component expansions it depends on.
 
 Design notes for that future layer (interpretation, not from the sheets):
 

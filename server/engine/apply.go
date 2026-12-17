@@ -107,7 +107,7 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 	case ActRespondTrade:
 		err = state.respondTrade( seat , action )
 	case ActChoose:
-		err = state.choose( seat , action )
+		err = state.choose( rng , seat , action )
 	default:
 		if seat != state.Actor {
 			err = refuse( "it is not your turn" )
@@ -117,6 +117,7 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 	}
 	if err != nil { return }
 	state.proceed( rng )
+	state.updatePorts()
 	if state.Phase != PhaseFinished && state.wins( state.Actor ) { state.finish( state.Actor ) }
 	// After the log entries, which are stamped with the version they make.
 	state.Version++
@@ -194,6 +195,8 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.chaseRobber( seat , action.Vertex )
 	case ActOfferHarbor:
 		err = state.offerHarbor( seat , action.Target , action.Resource )
+	case ActRepairRoad:
+		err = state.repairRoad( seat , action.Edge )
 	case ActPlaceHarbor , ActClaimWork , ActBuildWork:
 		if mode := state.mode(); mode != nil && mode.act != nil {
 			err = mode.act( state , seat , action )
@@ -229,6 +232,7 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 }
+	if state.Events != nil { state.Dice = diceFor( rng , state.drawEvent( rng ).Number ) }
 	if state.Cities != nil {
 		if state.Cities.Alchemy[ 0 ] > 0 { state.Dice = state.Cities.Alchemy }
 		state.Cities.Event = rollEvent( rng )
@@ -237,10 +241,13 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	args := map[ string ]any{ "dice": state.Dice , "sum": sum }
 	if state.Cities != nil { args[ "event" ] = state.Cities.Event }
+	if state.Events != nil { args[ "card" ] = state.Events.Card.Kind }
 	state.log( seat , "roll" , args )
 	state.Phase = PhaseSteps
 	if state.Cities != nil {
 		state.queue( StepEvent , StepResolve , StepActions , PhaseMain )
+	} else if state.Events != nil {
+		state.queue( StepCard , StepResolve , PhaseMain )
 	} else {
 		state.queue( StepResolve , PhaseMain )
 	}

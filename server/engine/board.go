@@ -118,6 +118,8 @@ type Edge struct {
 	Owner int   `json:"owner"`
 	Kind  string `json:"kind,omitempty"`
 	War   bool  `json:"war,omitempty"`
+	// Damaged is a road an earthquake turned aside (traders.go).
+	Damaged bool `json:"damaged,omitempty"`
 }
 
 // Kinds of piece on an edge. A road is the one that needs no saying.
@@ -131,7 +133,7 @@ func ( edge Edge ) ship() ( result bool ) { result = edge.Kind == KindShip; retu
 // lay puts a piece of seat's on the edge, and lift takes whatever is there off.
 func ( edge *Edge ) lay( seat int , kind string ) { edge.Owner , edge.Kind = seat , kind }
 
-func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War = -1 , KindRoad , false }
+func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War , edge.Damaged = -1 , KindRoad , false , false }
 
 // Harbor trades 3:1 for anything (Resource -1) or 2:1 for one resource. It
 // sits off the coast at X, Y (same units, fractional) beside Edge.

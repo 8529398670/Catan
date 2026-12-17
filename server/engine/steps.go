@@ -27,6 +27,9 @@ const (
 	StepEvent   = "event"
 	StepActions = "actions"
 	StepEndTurn = "end_turn"
+	// StepCard is what the event card drawn in place of the dice does
+	// (traders.go).
+	StepCard    = "card"
 )
 
 // Kinds of choice.
@@ -90,6 +93,10 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 			state.beginActions()
 		case StepEndTurn:
 			state.passTurn()
+		case StepCard:
+			state.drawnEvent( rng )
+		case StepGifts:
+			state.handGifts()
 		default:
 			state.Phase = step
 		}
@@ -132,7 +139,7 @@ func ( state *State ) openChoices() {
 
 // fromBank is a choice of resources the bank pays.
 func ( choice Choice ) fromBank() ( result bool ) {
-	result = choice.Kind == ChoiceGold || choice.Kind == ChoiceScience
+	result = choice.Kind == ChoiceGold || choice.Kind == ChoiceScience || choice.Kind == ChoiceBounty
 	return
 }
 
@@ -167,7 +174,7 @@ func ( state *State ) trimGold() {
 }
 
 // choose answers one of seat's choices: the one action names, or its next.
-func ( state *State ) choose( seat int , action Action ) ( err error ) {
+func ( state *State ) choose( rng *rand.Rand , seat int , action Action ) ( err error ) {
 	index := -1
 	if state.Phase == PhaseChoice {
 		for i , choice := range state.Choices {
@@ -186,7 +193,8 @@ func ( state *State ) choose( seat int , action Action ) ( err error ) {
 	case ChoiceGold:
 		err = state.takeGold( seat , choice.Count , action.Want )
 	default:
-		err = state.chooseCities( choice , action )
+		var handled bool
+		if handled , err = state.chooseTraders( rng , choice , action ); !handled { err = state.chooseCities( choice , action ) }
 	}
 	if err != nil { return }
 	state.Choices = append( append( []Choice{} , state.Choices[ :index ]... ) , state.Choices[ index + 1: ]... )
@@ -201,7 +209,7 @@ func ( state *State ) anyChoice( choice Choice ) ( action Action ) {
 	case ChoiceGold:
 		action.Want = state.botGold( Res{} , choice.Count )
 	default:
-		state.anyCities( choice , &action )
+		if !state.anyTraders( choice , &action ) { state.anyCities( choice , &action ) }
 	}
 	return
 }
@@ -213,7 +221,7 @@ func ( state *State ) botChoice( p *BotProfile , choice Choice ) ( action Action
 	case ChoiceGold:
 		action.Want = state.botGold( state.botNeed( p , choice.Seat ) , choice.Count )
 	default:
-		state.botCitiesChoice( p , choice , &action )
+		if !state.botTradersChoice( p , choice , &action ) { state.botCitiesChoice( p , choice , &action ) }
 	}
 	return
 }

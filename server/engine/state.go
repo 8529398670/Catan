@@ -142,6 +142,10 @@ type Options struct {
 	Paired         bool   `json:"paired"`
 	// Cities is Cities & Knights (cities.go), on a base board only.
 	Cities         bool   `json:"cities"`
+	// Traders & Barbarians variants (traders.go): the harbor masters award,
+	// and the event deck in place of the dice, on a base board only.
+	Ports          bool   `json:"ports"`
+	Events         bool   `json:"events"`
 }
 
 // FriendlyPoints is the most public points a player can have and still be
@@ -177,6 +181,8 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
 		result = SeaOptions( seats , options.Sea )
 		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
+		result.Ports = options.Ports
+		result.Events = options.Events && !result.Cities && result.Sea == ""
 		return
 	}
 	result = options
@@ -187,6 +193,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if result.WinPoints == 0 { result.WinPoints = mode.win }
 	}
 	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
+	if result.Sea != "" || result.Cities { result.Events = false }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
@@ -334,6 +341,10 @@ type State struct {
 	ClothStock  int      `json:"cloth_stock,omitempty"`
 	// Cities is the table's side of Cities & Knights, nil without it.
 	Cities      *Cities  `json:"cities,omitempty"`
+	// Traders & Barbarians variants (traders.go): who holds the harbor
+	// masters award, -1 for nobody, and the event deck, nil without it.
+	PortsHolder int      `json:"ports_holder"`
+	Events      *Events  `json:"events,omitempty"`
 }
 
 // New starts a game for these seats, in this order: a random board, a
@@ -347,6 +358,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		Options:     options,
 		LongestRoad: -1,
 		LargestArmy: -1,
+		PortsHolder: -1,
 		Winner:      -1,
 		SetupVertex: -1,
 		Phase:       PhaseSetupSettlement,
@@ -374,6 +386,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		} )
 	}
 	if options.Cities { state.startCities( rng , large ) }
+	if options.Events { state.Events = &Events{ Deck: eventDeck( rng ) } }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -448,6 +461,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	points += state.citiesPoints( seat )
 	if state.LongestRoad == seat { points += 2 }
 	if state.LargestArmy == seat { points += 2 }
+	if state.Options.Ports && state.PortsHolder == seat { points += PortsWorth }
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }
@@ -479,7 +493,8 @@ func ( state *State ) hexYield( terrain string , city bool ) ( made Res ) {
 	resource , produces := terrainResource[ terrain ]
 	if !produces { return }
 	made[ resource ] = 1
-	if !city { return }
+	// A fever this turn leaves a city one card (T-4.3).
+	if !city || state.event() == EventFever { return }
 	if commodity , found := terrainCommodity[ terrain ]; found && state.Cities != nil {
 		made[ commodity ] = 1
 		return

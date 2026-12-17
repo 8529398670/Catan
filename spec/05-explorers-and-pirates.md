@@ -1017,7 +1017,8 @@ described in E-22.2.
 
 ## E-25 Engine status
 
-The engine (`server/engine/`) currently implements only the base game
-(see B-11): nothing in this spec is implemented. No ships, harbor
+The engine (`server/engine/`) has the base game, Seafarers, Cities & Knights
+and the Traders & Barbarians variants, but nothing in this spec is
+implemented. No ships, harbor
 settlements, gold, exploration, pirates or missions exist in the code. Check
 `server/engine/rules.go` before relying on this note.
