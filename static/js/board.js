@@ -1,8 +1,9 @@
 // The island map, drawn as SVG from a game view (js/table.js asks for it).
 // The server sends every hex, corner and side with whole-number coordinates
 // (X in half hex widths, Y in quarter hex heights), so nothing here works out
-// geometry: it scales those and draws. Colors are CSS classes (style.css),
-// never inline styles.
+// geometry: it scales those and places the pictures, which are all in
+// js/art.js. Colors are CSS classes (style.css) or attributes, never inline
+// styles.
 //
 // Board.draw( view , picks ) redraws everything. picks, when set, is
 // { kind: "vertex" | "edge" | "hex", spots: [ indexes ] }: those spots are
@@ -25,6 +26,8 @@ const Board = {
   pointers: new Map(),
   dragged: false,
   pinch: 0,
+  // What the tiles refer to (Art.defs), made once and kept through redraws.
+  defs: null,
 
   init( svg , onPick ) {
     this.svg = svg;
@@ -184,18 +187,27 @@ const Board = {
 
   draw( view , picks ) {
     const board = view.board;
+    if ( !this.defs ) this.defs = Art.defs();
     const layers = {
-      sea: this.node( "g" , { class: "board-sea" } ),
-      land: this.node( "g" ),
+      defs: this.defs,
+      sea: this.node( "rect" , { class: "board-waves" , x: -6000 , y: -6000 , width: 12000 , height: 12000 , fill: "url(#art-waves)" } ),
+      shallows: this.node( "g" , { class: "board-shallows" } ),
+      beach: this.node( "g" , { class: "board-beach" } ),
       harbors: this.node( "g" ),
+      land: this.node( "g" ),
       roads: this.node( "g" ),
       buildings: this.node( "g" ),
       robber: this.node( "g" ),
       picks: this.node( "g" ),
     };
+    const seen = {};
     board.hexes.forEach( ( hex , index ) => {
-      layers.sea.appendChild( this.node( "polygon" , { class: "sea" , points: this.points( this.hexCorners( board , hex , 1.42 ) ) } ) );
-      layers.land.appendChild( this.drawHex( board , hex , index ) );
+      layers.shallows.appendChild( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 1.14 ) ) } ) );
+      layers.beach.appendChild( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 1.06 ) ) } ) );
+      // Each terrain's scenes are dealt out in turn.
+      const scene = seen[ hex.terrain ] || 0;
+      seen[ hex.terrain ] = scene + 1;
+      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     board.edges.forEach( ( edge ) => {
@@ -209,7 +221,7 @@ const Board = {
 
     const xs = board.vertices.map( ( vertex ) => this.px( vertex.x ) ).concat( board.harbors.map( ( harbor ) => this.px( harbor.x ) ) );
     const ys = board.vertices.map( ( vertex ) => this.py( vertex.y ) ).concat( board.harbors.map( ( harbor ) => this.py( harbor.y ) ) );
-    // The harbor discs (0.3) past their points, and a little sea around them.
+    // The harbor ships (a third) past their points, and a little sea around them.
     const pad = this.size * 0.45;
     const left = Math.min( ...xs ) - pad;
     const top = Math.min( ...ys ) - pad;
@@ -226,54 +238,43 @@ const Board = {
       .replace( "{number}" , hex.number ? String( hex.number ) : "" ).trim();
   },
 
-  drawHex( board , hex , index ) {
-    const cx = this.px( hex.x );
-    const cy = this.py( hex.y );
-    const group = this.node( "g" , { class: "hex" , "data-hex": index } );
-    const title = this.node( "title" );
-    title.textContent = this.hexLabel( hex );
-    group.appendChild( title );
-    group.appendChild( this.node( "polygon" , { class: "terrain terrain-" + hex.terrain , points: this.points( this.hexCorners( board , hex , 0.97 ) ) } ) );
-    group.appendChild( this.text( cx , cy - this.size * 0.42 , I18n.get( "game.icons." + hex.terrain ) , { class: "hex-icon" , "aria-hidden": "true" } ) );
-    if ( hex.number ) {
-      const red = hex.number === 6 || hex.number === 8;
-      const ty = cy + this.size * 0.12;
-      group.appendChild( this.node( "circle" , { class: "token" , cx: cx , cy: ty , r: this.size * 0.31 } ) );
-      group.appendChild( this.text( cx , ty - this.size * 0.04 , String( hex.number ) , { class: "token-number" + ( red ? " token-red" : "" ) } ) );
-      const pips = 6 - Math.abs( 7 - hex.number );
-      for ( let i = 0; i < pips; i++ ) {
-        const x = cx + ( i - ( pips - 1 ) / 2 ) * this.size * 0.075;
-        group.appendChild( this.node( "circle" , { class: "token-pip" + ( red ? " token-red" : "" ) , cx: x , cy: ty + this.size * 0.19 , r: this.size * 0.026 } ) );
-      }
-    }
-    return group;
+  // A picture from js/art.js, moved to x, y.
+  place( markup , x , y , attrs , more ) {
+    return Art.group( markup , Object.assign( { transform: `translate(${x.toFixed( 2 )} ${y.toFixed( 2 )})${more || ""}` } , attrs || {} ) );
   },
 
+  titled( element , text ) {
+    const title = this.node( "title" );
+    title.textContent = text;
+    element.insertBefore( title , element.firstChild );
+    return element;
+  },
+
+  // The tile and, in its exact middle, the number.
+  drawHex( hex , index , scene , robbed ) {
+    const name = hex.terrain + "-" + ( scene % Art.scenes( hex.terrain ) );
+    const picture = robbed ? Art.tile( hex.terrain , scene , Boolean( hex.number ) ) : `<use href="#art-${name}"/>`;
+    const group = this.place( picture + ( hex.number ? Art.token( hex.number ) : "" ) ,
+      this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } );
+    return this.titled( group , this.hexLabel( hex ) );
+  },
+
+  // A ship off the coast, with a pier to each of the two corners that use it.
   drawHarbor( board , harbor ) {
     const x = this.px( harbor.x );
     const y = this.py( harbor.y );
     const edge = board.edges[ harbor.edge ];
+    const name = harbor.resource < 0 ? "" : Table.resourceName( harbor.resource );
     const group = this.node( "g" , { class: "harbor" } );
     [ edge.a , edge.b ].forEach( ( index ) => {
       const [ vx , vy ] = this.vertexPoint( board , index );
       group.appendChild( this.node( "line" , { class: "harbor-pier" , x1: x , y1: y , x2: vx , y2: vy } ) );
     } );
-    const any = harbor.resource < 0;
-    const title = this.node( "title" );
-    title.textContent = any ? I18n.get( "game.board.harbor_any" )
-      : I18n.get( "game.board.harbor" ) + " " + I18n.get( "game.resources." + Table.resourceName( harbor.resource ) );
-    group.appendChild( title );
-    group.appendChild( this.node( "circle" , { class: "harbor-disc" , cx: x , cy: y , r: this.size * 0.3 } ) );
-    if ( any ) {
-      group.appendChild( this.text( x , y + this.size * 0.02 , I18n.get( "game.board.harbor_any" ) , { class: "harbor-rate" } ) );
-    } else {
-      group.appendChild( this.text( x , y - this.size * 0.08 , I18n.get( "game.icons." + Table.resourceName( harbor.resource ) ) , { class: "harbor-icon" } ) );
-      group.appendChild( this.text( x , y + this.size * 0.16 , I18n.get( "game.board.harbor" ) , { class: "harbor-rate harbor-rate-small" } ) );
-    }
-    return group;
+    group.appendChild( this.place( Art.harbor( name ) , x , y , { class: "harbor-ship" } ) );
+    return this.titled( group , name ? I18n.get( "game.board.harbor" ) + " " + I18n.get( "game.resources." + name ) : I18n.get( "game.board.harbor_any" ) );
   },
 
-  // A road stops short of each corner so the buildings sit clear of it.
+  // Where a road could go, as a line between its corners (the picks).
   roadEnds( board , edge ) {
     const [ ax , ay ] = this.vertexPoint( board , edge.a );
     const [ bx , by ] = this.vertexPoint( board , edge.b );
@@ -281,38 +282,44 @@ const Board = {
     return { x1: ax + ( bx - ax ) * cut , y1: ay + ( by - ay ) * cut , x2: bx + ( ax - bx ) * cut , y2: by + ( ay - by ) * cut };
   },
 
-  drawRoad( board , edge , color ) {
-    const ends = this.roadEnds( board , edge );
-    return this.node( "g" , { class: "road" } , [
-      this.node( "line" , Object.assign( { class: "road-outline" } , ends ) ),
-      this.node( "line" , Object.assign( { class: "road-fill seat-stroke-" + color } , ends ) ),
-    ] );
+  // Half the size of what stands on a corner; 0 for nothing.
+  cornerSize( board , index ) {
+    const vertex = board.vertices[ index ];
+    if ( vertex.owner < 0 ) return 0;
+    return vertex.city ? Art.cityHalf : Art.settlementHalf;
   },
 
+  // A road fills the side it is on, centered between whatever stands at its
+  // two ends, so it never runs under a building.
+  drawRoad( board , edge , color ) {
+    const [ ax , ay ] = this.vertexPoint( board , edge.a );
+    const [ bx , by ] = this.vertexPoint( board , edge.b );
+    const full = Math.hypot( bx - ax , by - ay );
+    const along = [ ( bx - ax ) / full , ( by - ay ) / full ];
+    const from = Art.roadStart( along , this.cornerSize( board , edge.a ) );
+    const to = full - Art.roadStart( along , this.cornerSize( board , edge.b ) );
+    const middle = ( from + to ) / 2;
+    // Turned so its light side is always the upper one.
+    let angle = Math.atan2( along[ 1 ] , along[ 0 ] ) * 180 / Math.PI;
+    if ( angle > 90 ) angle -= 180;
+    if ( angle <= -90 ) angle += 180;
+    return this.place( Art.road( to - from , color ) , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road" } , ` rotate(${angle.toFixed( 2 )})` );
+  },
+
+  // Centered on its corner.
   drawBuilding( board , index , city , color ) {
     const [ x , y ] = this.vertexPoint( board , index );
-    const s = this.size * 0.17;
-    const shape = city
-      ? [ [ -1.5 , 0.9 ] , [ 1.5 , 0.9 ] , [ 1.5 , -0.4 ] , [ 0.2 , -0.4 ] , [ 0.2 , -0.9 ] , [ -0.65 , -1.6 ] , [ -1.5 , -0.9 ] ]
-      : [ [ -0.95 , 0.85 ] , [ 0.95 , 0.85 ] , [ 0.95 , -0.25 ] , [ 0 , -1.05 ] , [ -0.95 , -0.25 ] ];
-    return this.node( "polygon" , {
-      class: "building seat-fill-" + color ,
-      points: this.points( shape.map( ( [ dx , dy ] ) => [ x + dx * s , y + dy * s ] ) ),
-    } );
+    return this.place( city ? Art.city( color ) : Art.settlement( color ) , x , y , { class: "building" } );
   },
 
-  // The bandit: a hooded figure standing to the left of the number.
+  // The bandit stands above the number, or in the middle of a hex without one.
   drawRobber( hex ) {
-    const x = this.px( hex.x ) - this.size * 0.5;
-    const y = this.py( hex.y ) + this.size * 0.1;
-    const s = this.size * 0.13;
-    const title = this.node( "title" );
-    title.textContent = I18n.get( "game.pieces.robber" );
-    return this.node( "g" , { class: "robber" } , [
-      title,
-      this.node( "path" , { d: `M ${x - s * 1.3} ${y + s * 2} Q ${x} ${y - s * 0.5} ${x + s * 1.3} ${y + s * 2} Z` } ),
-      this.node( "circle" , { cx: x , cy: y - s * 0.3 , r: s * 0.85 } ),
-    ] );
+    const x = this.px( hex.x );
+    const y = this.py( hex.y );
+    const figure = hex.number
+      ? this.place( Art.robber() , x + Art.robberBox.x , y + Art.robberBox.y , { class: "robber" } )
+      : this.place( Art.robber() , x , y , { class: "robber" } , " scale(1.35)" );
+    return this.titled( figure , I18n.get( "game.pieces.robber" ) );
   },
 
   drawPicks( board , picks , layer ) {

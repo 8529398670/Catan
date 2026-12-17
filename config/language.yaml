@@ -1545,21 +1545,6 @@ game:
     wool: "Wool"
     grain: "Grain"
     ore: "Ore"
-  # A small picture for each resource and terrain, drawn on the board and in
-  # hands. Any emoji or short text works.
-  icons:
-    wood: "🪵"
-    brick: "🧱"
-    wool: "🐑"
-    grain: "🌾"
-    ore: "🪨"
-    forest: "🌲"
-    hills: "🧱"
-    pasture: "🐑"
-    fields: "🌾"
-    mountains: "⛰️"
-    desert: "🌵"
-    any: "❓"
   terrain:
     forest: "Forest"
     hills: "Hills"

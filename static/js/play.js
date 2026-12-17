@@ -98,6 +98,13 @@ const Play = {
       const center = new ResizeObserver( () => this.centerTools() );
       center.observe( Dom.get( "board-stage" ) );
       center.observe( Dom.get( "play-tools" ) );
+      // On a phone the hand and the moves are a bar along the board's bottom,
+      // as tall as what is in it, and the status line may take two rows; the
+      // map fits between them (--board-top, --board-bottom).
+      [ [ ".table-mid" , "--play-bar-height" ] , [ ".table-edge-top" , "--play-top-height" ] ].forEach( ( [ selector , name ] ) => {
+        const host = document.querySelector( selector );
+        new ResizeObserver( () => root.style.setProperty( name , host.offsetHeight + "px" ) ).observe( host );
+      } );
     }
     this.syncLayout();
   },

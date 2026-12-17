@@ -960,7 +960,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--board-ocean);
+  background: linear-gradient(var(--board-sky), var(--board-ocean));
 }
 /* The zones (js/layout.js): the left and right asides and the bottom strip.
    !important: Bootstrap clears .offcanvas-lg at wide widths, also with
@@ -1311,17 +1311,19 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
    and dock moved to the navbar (.play-toolbar, js/play.js). The island's colors
    are its own and stay the same in every theme. */
 :root {
-  --board-ocean: #2f6f8f;
-  --board-sea: #3c86a8;
-  --terrain-forest: #2f7d3b;
-  --terrain-hills: #c0623a;
-  --terrain-pasture: #8fcf5c;
-  --terrain-fields: #e8c547;
-  --terrain-mountains: #8b8f99;
-  --terrain-desert: #e3cf9b;
-  --board-ink: #1f2937;
-  --board-token: #fbf6e6;
-  --board-red: #b91c1c;
+  --board-sky: #63b3b0;
+  --board-ocean: #2f7f8c;
+  --board-shallows: #a6dcd0;
+  --board-sand: #f3dfaf;
+  --board-pier: #8a6440;
+  --board-ink: #3f2d2a;
+  --board-paper: #fff4d6;
+  --board-wood: #d3e3bb;
+  --board-brick: #f7d2b1;
+  --board-wool: #d3e8a8;
+  --board-grain: #fbe3a0;
+  --board-ore: #d5e0e7;
+  --board-card: #ecd2bd;
 }
 .board-svg {
   position: absolute;
@@ -1333,42 +1335,17 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* The map keeps clear of the board's edges that hold something
    (js/layout.js classes: play-edge-top, -left, -right, -bottom). */
 :root:not(.play-edge-top) .board-stage { --board-top: 0.25rem; }
-.sea { fill: var(--board-sea); stroke: var(--board-sea); stroke-width: 6; stroke-linejoin: round; }
-.terrain { stroke: var(--board-ink); stroke-opacity: 0.35; stroke-width: 2; }
-.terrain-forest { fill: var(--terrain-forest); }
-.terrain-hills { fill: var(--terrain-hills); }
-.terrain-pasture { fill: var(--terrain-pasture); }
-.terrain-fields { fill: var(--terrain-fields); }
-.terrain-mountains { fill: var(--terrain-mountains); }
-.terrain-desert { fill: var(--terrain-desert); }
-.board-svg text { text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none; }
-.hex-icon { font-size: 22px; }
-.token { fill: var(--board-token); stroke: var(--board-ink); stroke-opacity: 0.5; stroke-width: 1.5; }
-/* Lining figures: old-style ones (3, 4, 5, 7, 9) drop onto the pips. */
-.token-number { font-size: 18px; font-weight: 700; fill: var(--board-ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: lining-nums tabular-nums; }
-.token-pip { fill: var(--board-ink); }
-.token-number.token-red, .token-pip.token-red { fill: var(--board-red); }
-.harbor-pier { stroke: var(--board-token); stroke-width: 3; stroke-dasharray: 4 3; opacity: 0.85; }
-.harbor-disc { fill: var(--board-token); stroke: var(--board-ink); stroke-width: 1.5; }
-.harbor-rate { font-size: 13px; font-weight: 700; fill: var(--board-ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: lining-nums; }
-.harbor-rate-small { font-size: 10px; }
-.harbor-icon { font-size: 13px; }
-.road-outline { stroke: var(--board-ink); stroke-width: 11; stroke-linecap: round; }
-.road-fill { stroke-width: 7; stroke-linecap: round; }
-.building { stroke: var(--board-ink); stroke-width: 2; stroke-linejoin: round; }
-.robber { fill: var(--board-ink); stroke: var(--board-token); stroke-width: 1.5; }
+/* The pictures are in js/art.js; only what the map draws itself is here. */
+.board-waves { pointer-events: none; }
+.board-shallows { fill: var(--board-shallows); stroke: var(--board-shallows); stroke-width: 14; stroke-linejoin: round; }
+.board-beach { fill: var(--board-sand); stroke: var(--board-sand); stroke-width: 6; stroke-linejoin: round; }
+.harbor-pier { stroke: var(--board-pier); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2.5 5.5; }
 .seat-fill-0 { fill: var(--seat-0); }
 .seat-fill-1 { fill: var(--seat-1); }
 .seat-fill-2 { fill: var(--seat-2); }
 .seat-fill-3 { fill: var(--seat-3); }
 .seat-fill-4 { fill: var(--seat-4); }
 .seat-fill-5 { fill: var(--seat-5); }
-.seat-stroke-0 { stroke: var(--seat-0); }
-.seat-stroke-1 { stroke: var(--seat-1); }
-.seat-stroke-2 { stroke: var(--seat-2); }
-.seat-stroke-3 { stroke: var(--seat-3); }
-.seat-stroke-4 { stroke: var(--seat-4); }
-.seat-stroke-5 { stroke: var(--seat-5); }
 
 /* Spots that can be pressed now: they breathe so they are easy to find. */
 .pick { cursor: pointer; outline: none; }
@@ -1571,23 +1548,13 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 }
 /* In the navbar (#play-tools) the pieces are a little smaller. */
 .play-tools .table-status { padding: 0.25rem 0.75rem; box-shadow: none; font-size: 0.9rem; line-height: 1.2; }
-.play-tools .die { width: 2rem; height: 2rem; }
 .table-dice { display: flex; gap: 0.35rem; }
 .table-dice[hidden] { display: none; }
-.die {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.5rem;
-  background: var(--board-token);
-  color: var(--board-ink);
-  border: 2px solid var(--board-ink);
-  font-weight: 700;
-  font-size: 1.15rem;
-}
-.die.die-seven { border-color: var(--board-red); color: var(--board-red); }
+.die-face { display: block; flex: none; width: 2.25rem; height: 2.25rem; filter: drop-shadow(0 1px 1px rgba(59, 35, 80, 0.35)); }
+.play-tools .die-face { width: 2rem; height: 2rem; }
+/* A picture from js/art.js beside words, sized by them. */
+.art-icon { display: inline-block; width: 1.35em; height: 1.35em; flex: none; vertical-align: -0.3em; }
+.art-label { display: inline-flex; align-items: center; gap: 0.4rem; }
 .board-stage .table-trade { width: min(22rem, calc(100vw - 2rem)); max-width: 100%; }
 .trade-terms { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.5rem; align-items: center; }
 .trade-counter { display: inline-flex; align-items: center; gap: 0.25rem; }
@@ -1595,8 +1562,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .res-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0 0.4rem;
+  gap: 0.25rem;
+  padding: 0.05rem 0.45rem 0.05rem 0.3rem;
   border-radius: 999px;
   background: var(--app-nested);
   border: 1px solid var(--app-border);
@@ -1622,6 +1589,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   }
   .table-edge-left, .table-edge-right, :root:not(.play-customizing) .table-mid .play-slot { display: contents !important; }
   :root:not(.play-customizing) .table-mid:not(:has(.table-piece:not([hidden]):not(:empty), .play-float)) { display: none; }
+  /* The map fits between the status line and the bar (js/play.js measures
+     both), but always keeps some room. */
+  .board-stage { --board-top: calc(var(--play-top-height, 2.25rem) + 0.75rem); --board-bottom: min(55%, calc(var(--play-bar-height, 6rem) + 1rem)); }
   :root:not(.play-edge-left):not(.play-edge-right) .board-stage { --board-bottom: 0.5rem; }
   .play-replay .board-stage .table-mid { display: none; }
 }
@@ -1647,24 +1617,37 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 :is(.play-pieces, .play-tools-zone, .play-slot[data-flow^="row"]) > .table-piece[data-align-mode="set"] { flex-grow: 1; }
 .play-slot[data-flow^="row"][data-zone$="_center"]:has(> .table-piece[data-align-mode="set"]:not([hidden]):not(:empty)) { justify-self: stretch; }
 .table-hand { display: flex; gap: 0.35rem; }
+/* A small paper card: the picture on its terrain's color, the count under it. */
 .hand-card {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 2.6rem;
-  padding: 0.2rem 0.3rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--app-border);
-  background: var(--app-nested);
-  line-height: 1.1;
+  min-width: 2.75rem;
+  padding: 0.2rem 0.2rem 0.1rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--board-pier);
+  background: var(--board-paper);
+  color: var(--board-ink);
+  line-height: 1.15;
 }
-.hand-card.hand-empty { opacity: 0.45; }
-.hand-icon { font-size: 1.2rem; }
-.play-tools .hand-card { min-width: 2.3rem; padding: 0.1rem 0.25rem; }
+/* Solid, not see-through: it lies over the map. */
+.hand-empty .hand-icon { opacity: 0.55; filter: grayscale(0.75); }
+.hand-empty .hand-count { opacity: 0.55; }
+.hand-icon { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0.1rem 0; border-radius: 0.3rem; font-size: 1.3rem; }
+.res-wood .hand-icon { background: var(--board-wood); }
+.res-brick .hand-icon { background: var(--board-brick); }
+.res-wool .hand-icon { background: var(--board-wool); }
+.res-grain .hand-icon { background: var(--board-grain); }
+.res-ore .hand-icon { background: var(--board-ore); }
+.play-tools .hand-card { min-width: 2.3rem; padding: 0.1rem; }
 .play-tools .hand-icon { font-size: 1rem; }
-.hand-count { font-weight: 700; }
+.hand-count { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .table-cards { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.dev-card { display: inline-flex; align-items: center; gap: 0.35rem; }
+.dev-card .art-icon { width: 1.6em; height: 1.6em; }
+.dev-card-held { padding: 0.15rem 0.55rem 0.15rem 0.35rem; border: 1px solid var(--board-pier); border-radius: 0.45rem; background: var(--board-paper); color: var(--board-ink); font-size: 0.8rem; font-weight: 600; }
 .table-actions, .table-builds, .table-roll, .table-end, .table-offer { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.table-piece .btn { gap: 0.35rem; }
 /* The bottom bar over the board on a phone: hand and cards on the left, then
    the builds and the main moves. Elsewhere the layout's order rules. */
 @media (max-width: 767.98px) {
@@ -1874,7 +1857,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .guide-item { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 0.6rem; align-items: center; }
 .guide-item.guide-ready { border-left: 4px solid var(--bs-success); }
 .guide-item.guide-affordable { border-left: 4px solid var(--bs-success-border-subtle); }
-.guide-icon { font-size: 1.5rem; text-align: center; }
+.guide-icon { display: flex; align-items: center; justify-content: center; font-size: 1.75rem; }
+.guide-card { display: grid; grid-template-columns: 2.75rem 1fr; column-gap: 0.75rem; align-items: center; }
+.guide-picture { grid-row: span 2; display: flex; align-items: center; justify-content: center; height: 3.25rem; border: 1px solid var(--board-pier); border-radius: 0.45rem; background: var(--board-card); font-size: 1.6rem; }
 .guide-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.5rem; }
 .guide-cost { margin: 0.25rem 0; }
 .res-chip.res-short { opacity: 0.45; border-style: dashed; }

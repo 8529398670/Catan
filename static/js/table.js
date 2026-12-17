@@ -46,7 +46,10 @@ const Table = {
 
   resourceName( index ) { return this.view ? this.view.resources[ index ] : [ "wood" , "brick" , "wool" , "grain" , "ore" ][ index ]; },
   resources() { return this.view ? this.view.resources : [ "wood" , "brick" , "wool" , "grain" , "ore" ]; },
-  icon( name ) { return I18n.get( "game.icons." + name ); },
+  // A resource's picture and its name, for a button or a row.
+  named( name ) {
+    return Dom.el( "span" , { class: "art-label" , children: [ Art.icon( name ) , Dom.el( "span" , { text: this.word( name ) } ) ] } );
+  },
   word( name ) { return I18n.get( "game.resources." + name ); },
   fill( key , values ) {
     let text = I18n.get( key );
@@ -79,7 +82,7 @@ const Table = {
       if ( n <= 0 ) return;
       const name = this.resourceName( i );
       chips.push( Dom.el( "span" , { class: "res-chip res-" + name , attrs: { title: this.word( name ) } , children: [
-        Dom.el( "span" , { text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Art.icon( name ),
         Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ] } ) );
@@ -309,7 +312,7 @@ const Table = {
     Dom.show( dice , rolled );
     if ( rolled ) {
       dice.setAttribute( "aria-label" , this.fill( "game.dock.dice" , { a: view.dice[ 0 ] , b: view.dice[ 1 ] } ) );
-      Dom.swap( dice , ...view.dice.map( ( n ) => Dom.el( "span" , { class: "die" + ( view.dice[ 0 ] + view.dice[ 1 ] === 7 ? " die-seven" : "" ) , text: String( n ) , attrs: { "aria-hidden": "true" } } ) ) );
+      Dom.swap( dice , ...view.dice.map( ( n ) => Art.die( n , view.dice[ 0 ] + view.dice[ 1 ] === 7 ) ) );
     }
   },
 
@@ -381,7 +384,8 @@ const Table = {
       // A dock button makes a move, so a viewer never sees it (data-write);
       // settings.read marks one that only shows something.
       attrs: Object.assign( { type: "button" , "aria-label": label , title: settings.title ? label + " (" + settings.title + ")" : label } , settings.active ? { "aria-pressed": "true" } : {} , settings.read ? {} : { "data-write": "" } ),
-      children: [ Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "btn-label" , text: " " + label } ) ],
+      // icon is a Bootstrap icon's name or a picture from js/art.js.
+      children: [ typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { class: "btn-label" , text: " " + label } ) ],
       on: { click: settings.click },
     } );
     button.disabled = Boolean( settings.disabled );
@@ -404,7 +408,7 @@ const Table = {
       class: "hand-card res-" + name + ( me.hand[ i ] === 0 ? " hand-empty" : "" ),
       attrs: { title: this.word( name ) },
       children: [
-        Dom.el( "span" , { class: "hand-icon" , text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Dom.el( "span" , { class: "hand-icon" , children: [ Art.icon( name ) ] } ),
         Dom.el( "span" , { class: "hand-count" , text: String( me.hand[ i ] ) } ),
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ],
@@ -422,10 +426,10 @@ const Table = {
       let help = I18n.get( "game.card_help." + kind );
       if ( fresh[ kind ] === counts[ kind ] && kind !== "victory_point" ) help += " (" + I18n.get( "game.dock.new_card" ) + ")";
       if ( playable ) {
-        return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , text: I18n.get( "game.dock.play" ) + ": " + label ,
+        return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , children: [ Art.icon( kind ) , Dom.el( "span" , { text: I18n.get( "game.dock.play" ) + ": " + label } ) ] ,
           attrs: { type: "button" , title: help , "data-write": "" } , on: { click: () => this.playCard( kind ) } } );
       }
-      return Dom.el( "span" , { class: "dev-card badge text-bg-secondary" , text: label , attrs: { title: help } } );
+      return Dom.el( "span" , { class: "dev-card dev-card-held" , children: [ Art.icon( kind ) , Dom.el( "span" , { text: label } ) ] , attrs: { title: help } } );
     } );
     Dom.swap( Dom.get( "table-cards" ) , ...cards );
 
@@ -449,10 +453,10 @@ const Table = {
     builds.push( this.guideButton() );
     if ( acting && view.phase === "main" ) {
       const costs = view.costs;
-      builds.push( this.button( I18n.get( "game.dock.road" ) , "bi-slash-lg" , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.settlement" ) , "bi-house" , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.city" ) , "bi-buildings" , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , "bi-postcard" , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.road" ) , Art.piece( "road" , me.color ) , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
+      builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
       end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
@@ -471,10 +475,10 @@ const Table = {
   // from the builds piece as a sheet: from the bottom on a phone, the side
   // otherwise.
   guideItems: [
-    { key: "road" , icon: "bi-slash-lg" , pieces: "roads" , can: "can_road" },
-    { key: "settlement" , icon: "bi-house" , pieces: "settlements" , can: "can_settlement" },
-    { key: "city" , icon: "bi-buildings" , pieces: "cities" , can: "can_city" },
-    { key: "card" , icon: "bi-postcard" , can: "can_buy" },
+    { key: "road" , pieces: "roads" , can: "can_road" },
+    { key: "settlement" , pieces: "settlements" , can: "can_settlement" },
+    { key: "city" , pieces: "cities" , can: "can_city" },
+    { key: "card" , can: "can_buy" },
   ],
   guideCards: [ "knight" , "road_building" , "year_of_plenty" , "monopoly" , "victory_point" ],
 
@@ -524,7 +528,7 @@ const Table = {
       if ( n <= 0 ) return;
       const name = this.resourceName( i );
       chips.push( Dom.el( "span" , { class: "res-chip res-" + name + ( short[ i ] > 0 ? " res-short" : "" ) , attrs: { title: this.word( name ) } , children: [
-        Dom.el( "span" , { text: this.icon( name ) , attrs: { "aria-hidden": "true" } } ),
+        Art.icon( name ),
         Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ] } ) );
@@ -564,7 +568,7 @@ const Table = {
         on: { click: () => this.guideBuild( item ) } } );
       build.disabled = !state.ready;
       return Dom.el( "li" , { class: "guide-item list-group-item" + ( state.ready ? " guide-ready" : state.affordable ? " guide-affordable" : "" ) , children: [
-        Dom.el( "div" , { class: "guide-icon" , children: [ Dom.el( "i" , { class: "bi " + item.icon , attrs: { "aria-hidden": "true" } } ) ] } ),
+        Dom.el( "div" , { class: "guide-icon" , children: [ item.pieces ? Art.piece( item.key , me.color ) : Art.icon( "development" ) ] } ),
         Dom.el( "div" , { class: "guide-main" , children: [
           Dom.el( "div" , { class: "guide-head" , children: [
             Dom.el( "strong" , { text: name } ),
@@ -580,6 +584,7 @@ const Table = {
     const held = {};
     ( me.dev || [] ).forEach( ( card ) => { held[ card.kind ] = ( held[ card.kind ] || 0 ) + 1; } );
     const cards = this.guideCards.map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
+      Dom.el( "div" , { class: "guide-picture" , children: [ Art.icon( kind ) ] } ),
       Dom.el( "div" , { class: "guide-head" , children: [
         Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
         held[ kind ] ? Dom.el( "span" , { class: "badge text-bg-warning" , text: this.fill( "game.guide.held" , { count: held[ kind ] } ) } ) : null,
@@ -780,7 +785,7 @@ const Table = {
       minus.addEventListener( "click" , () => { counts[ i ]--; sync(); onChange( counts ); } );
       plus.addEventListener( "click" , () => { counts[ i ]++; sync(); onChange( counts ); } );
       sync();
-      const label = [ Dom.el( "span" , { text: this.icon( name ) + " " + this.word( name ) } ) ];
+      const label = [ this.named( name ) ];
       if ( notes && notes[ i ] ) label.push( Dom.el( "span" , { class: "text-body-secondary small ms-1" , text: notes[ i ] } ) );
       return Dom.el( "div" , { class: "picker-row" , children: [
         Dom.el( "span" , { class: "me-auto" , children: label } ), minus, value, plus,
@@ -837,7 +842,7 @@ const Table = {
     }
     if ( kind === "monopoly" ) {
       const buttons = this.resources().map( ( name ) => Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } ,
-        text: this.icon( name ) + " " + this.word( name ) , on: { click: async () => {
+        children: [ this.named( name ) ] , on: { click: async () => {
           if ( await this.move( { type: "play_card" , card: "monopoly" , resource: name } ) ) this.close();
         } } } ) );
       this.dialog( I18n.get( "game.dialog.monopoly_heading" ) , [
