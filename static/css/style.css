@@ -1770,6 +1770,28 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .picker { display: flex; flex-direction: column; gap: 0.35rem; }
 .picker-row { display: flex; align-items: center; gap: 0.5rem; }
 .picker-count { min-width: 1.5rem; text-align: center; font-weight: 700; }
+/* On the trade screens: what you hold, and a word on the build goal. */
+.picker-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.4rem; min-width: 0; }
+.picker-held { flex: none; min-width: 3.5rem; text-align: right; white-space: nowrap; }
+.picker-held strong { color: var(--bs-body-color); }
+.picker-tag { padding: 0 0.4rem; border: 1px solid var(--app-border); border-radius: 999px; background: var(--app-nested); font-size: 0.75rem; white-space: nowrap; }
+
+/* The build goal above a trade, and what the trade would do for it. */
+.trade-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.trade-goals .btn { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.3rem 0.1rem; font-size: 0.75rem; line-height: 1.2; white-space: normal; }
+.trade-goals .btn > span { max-width: 100%; overflow-wrap: anywhere; }
+.trade-goals .art-icon { font-size: 1.4rem; }
+/* Room kept for two lines, so picking a goal or a card moves nothing. */
+.trade-goal-detail { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; min-height: 4.25rem; }
+.trade-goal-detail > div { flex: 1 1 auto; min-width: 0; }
+.trade-goal-detail .btn { flex: none; }
+.trade-effect { display: flex; flex-direction: column; gap: 0.1rem; }
+.trade-effect-form { min-height: 2.7rem; }
+.trade-effect .bi { margin-right: 0.35rem; }
+.trade-effect-gain { color: var(--bs-success-text-emphasis); font-weight: 600; }
+.trade-effect-lose { color: var(--bs-danger-text-emphasis); }
+.trade-stake { display: flex; flex-direction: column; gap: 0.25rem; }
+li > .trade-effect { flex-basis: 100%; }
 
 /* ---- Table layout screen (js/layout_page.js) ----
    A sketch of the game table: the navbar's three zones on top, the side

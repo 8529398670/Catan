@@ -19,6 +19,9 @@ const Table = {
   busy: false,
   prompted: "",
   modal: null,
+  // What the trades are for: a guideItems key, null when cleared, undefined
+  // until one is picked (the closest one is suggested).
+  tradeGoal: undefined,
 
   init( me ) {
     this.me = me;
@@ -109,6 +112,7 @@ const Table = {
       this.live = null;
       this.mode = null;
       this.prompted = "";
+      this.tradeGoal = undefined;
       Replay.forget();
     }
     if ( game.status === "lobby" ) {
@@ -346,6 +350,7 @@ const Table = {
         children.push( Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.answer_" + response.answer ) } ) );
         if ( response.answer === "counter" ) {
           children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want ) ] } ) );
+          if ( mine ) children.push( this.effectNode( response.give , response.want , this.tradeGoal ) );
         }
         if ( mine && response.answer !== "decline" ) {
           children.push( Dom.el( "button" , { class: "btn btn-sm btn-success ms-auto" , text: this.fill( "game.trade.take" , { name: this.nameOf( seat ) } ) ,
@@ -355,6 +360,19 @@ const Table = {
       answers.push( Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: children } ) );
     } );
     rows.push( Dom.el( "ul" , { class: "list-unstyled mb-0 d-flex flex-column gap-1 small" , children: answers } ) );
+    // What taking the offer means for a player who can answer it: they give
+    // what it wants and get what it gives.
+    if ( !mine && !Replay.active && view.legal && view.legal.can_respond ) {
+      const hand = this.mine().hand;
+      const touched = this.resources().map( ( name , i ) => i ).filter( ( i ) => trade.give[ i ] > 0 || trade.want[ i ] > 0 );
+      rows.push( Dom.el( "div" , { class: "trade-stake small" , children: [
+        Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: [
+          Dom.el( "span" , { class: "text-body-secondary" , text: I18n.get( "game.trade.you_have" ) } ),
+          Dom.el( "span" , { class: "res-chips" , children: touched.map( ( i ) => this.countChip( i , String( hand[ i ] ) , hand[ i ] < trade.want[ i ] ) ) } ),
+        ] } ),
+        this.effectNode( trade.want , trade.give , this.tradeGoal ),
+      ] } ) );
+    }
     const buttons = [];
     if ( mine ) {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.cancel_offer" ) ,
@@ -484,7 +502,11 @@ const Table = {
 
   // What hand lacks of cost, per resource.
   shortOf( cost , hand ) {
-    return cost.map( ( n , i ) => Math.max( 0 , n - ( hand[ i ] || 0 ) ) );
+    return TradePlan.short( cost , hand );
+  },
+
+  guideName( item ) {
+    return I18n.get( item.key === "card" ? "game.cards.development" : "game.dock." + item.key );
   },
 
   // One guide row's facts for the viewing seat.
@@ -521,18 +543,20 @@ const Table = {
     return button;
   },
 
+  // One resource's chip with any text as its count, marked when short.
+  countChip( index , text , short ) {
+    const name = this.resourceName( index );
+    return Dom.el( "span" , { class: "res-chip res-" + name + ( short ? " res-short" : "" ) , attrs: { title: this.word( name ) } , children: [
+      Art.icon( name ),
+      Dom.el( "span" , { class: "res-count" , text: text } ),
+      Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
+    ] } );
+  },
+
   // Cost chips, each marked when the hand is short of it.
   guideChips( cost , short ) {
     const chips = [];
-    cost.forEach( ( n , i ) => {
-      if ( n <= 0 ) return;
-      const name = this.resourceName( i );
-      chips.push( Dom.el( "span" , { class: "res-chip res-" + name + ( short[ i ] > 0 ? " res-short" : "" ) , attrs: { title: this.word( name ) } , children: [
-        Art.icon( name ),
-        Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
-        Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
-      ] } ) );
-    } );
+    cost.forEach( ( n , i ) => { if ( n > 0 ) chips.push( this.countChip( i , String( n ) , short[ i ] > 0 ) ); } );
     return Dom.el( "span" , { class: "res-chips" , children: chips } );
   },
 
@@ -558,7 +582,7 @@ const Table = {
     if ( !body || !me ) return;
     const rows = this.guideItems.map( ( item ) => {
       const state = this.guideState( item );
-      const name = I18n.get( item.key === "card" ? "game.cards.development" : "game.dock." + item.key );
+      const name = this.guideName( item );
       const left = item.pieces
         ? this.fill( "game.guide.left" , { count: state.left , total: this.view.pieces[ item.pieces ] } )
         : this.fill( "game.guide.deck_left" , { count: state.left } );
@@ -768,10 +792,16 @@ const Table = {
   },
 
   // Plus and minus for each resource. limits caps each count (null: no cap);
-  // onChange hears the counts after each press.
-  picker( limits , start , onChange , notes ) {
+  // onChange hears the counts after each press. hints, on the trade screens,
+  // adds to each row what the hand holds and would hold ( have and after() )
+  // and a word on the goal ( tag( index ) ). refresh() redraws the rows after
+  // the counts or the hints change from outside.
+  picker( limits , start , onChange , notes , hints ) {
     const counts = ( start || [ 0 , 0 , 0 , 0 , 0 ] ).slice();
+    const refreshers = [];
     const rows = this.resources().map( ( name , i ) => {
+      const held = Dom.el( "span" , { class: "picker-held small text-body-secondary" } );
+      const tag = Dom.el( "span" , { class: "picker-tag" } );
       const value = Dom.el( "span" , { class: "picker-count" , text: String( counts[ i ] ) } );
       const minus = Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , attrs: { type: "button" , "aria-label": "− " + this.word( name ) } ,
         children: [ Dom.el( "i" , { class: "bi bi-dash" , attrs: { "aria-hidden": "true" } } ) ] } );
@@ -781,17 +811,28 @@ const Table = {
         value.textContent = String( counts[ i ] );
         minus.disabled = counts[ i ] <= 0;
         plus.disabled = limits && limits[ i ] != null && counts[ i ] >= limits[ i ];
+        if ( !hints ) return;
+        const have = hints.have[ i ];
+        const after = hints.after()[ i ];
+        Dom.swap( held , ...( after === have
+          ? [ Dom.el( "span" , { text: this.fill( "game.trade.have" , { n: have } ) } ) ]
+          : [ Dom.el( "span" , { attrs: { "aria-hidden": "true" } , text: have + " → " } ) , Dom.el( "strong" , { attrs: { "aria-hidden": "true" } , text: String( after ) } ),
+            Dom.el( "span" , { class: "visually-hidden" , text: this.fill( "game.trade.have_after" , { n: have , after: after } ) } ) ] ) );
+        tag.textContent = hints.tag( i );
+        Dom.show( tag , tag.textContent !== "" );
       };
+      refreshers.push( sync );
       minus.addEventListener( "click" , () => { counts[ i ]--; sync(); onChange( counts ); } );
       plus.addEventListener( "click" , () => { counts[ i ]++; sync(); onChange( counts ); } );
       sync();
       const label = [ this.named( name ) ];
       if ( notes && notes[ i ] ) label.push( Dom.el( "span" , { class: "text-body-secondary small ms-1" , text: notes[ i ] } ) );
+      if ( hints ) label.push( tag );
       return Dom.el( "div" , { class: "picker-row" , children: [
-        Dom.el( "span" , { class: "me-auto" , children: label } ), minus, value, plus,
-      ] } );
+        Dom.el( "span" , { class: "me-auto" + ( hints ? " picker-about" : "" ) , children: label } ), hints ? held : null, minus, value, plus,
+      ].filter( Boolean ) } );
     } );
-    return { node: Dom.el( "div" , { class: "picker" , children: rows } ) , counts: counts };
+    return { node: Dom.el( "div" , { class: "picker" , children: rows } ) , counts: counts , refresh: () => refreshers.forEach( ( work ) => work() ) };
   },
 
   discardDialog() {
@@ -874,57 +915,215 @@ const Table = {
     ] );
   },
 
+  // ---- trades --------------------------------------------------------------
+
+  // Whether a build could still be made at some point: pieces or cards left.
+  goalOpen( item ) { return this.guideState( item ).left > 0; },
+
+  // On your own turn the server lists every open spot, whatever your hand
+  // holds. On anyone else's turn the lists are empty and say nothing.
+  goalHasSpot( item ) {
+    const view = this.view;
+    if ( !item.pieces || !view.legal || view.phase !== "main" || view.actor !== view.you ) return true;
+    return view.legal[ item.pieces ].length > 0;
+  },
+
+  // What a trade would do for this seat, as lines: builds it would have the
+  // cards for, builds it could no longer afford, or what goal still needs.
+  // give and get are from this seat's side.
+  tradeEffect( give , get , goal ) {
+    const hand = this.mine().hand;
+    const lacking = this.shortOf( give , hand );
+    if ( TradePlan.total( lacking ) > 0 ) return [ { kind: "lose" , text: this.fill( "game.trade.effect_lacking" , { list: this.resText( lacking ) } ) } ];
+    const after = TradePlan.after( hand , give , get );
+    const open = this.guideItems.filter( ( item ) => this.goalOpen( item ) );
+    const names = ( from , to ) => open.filter( ( item ) => {
+      const cost = this.view.costs[ item.key ];
+      return !TradePlan.covers( from , cost ) && TradePlan.covers( to , cost );
+    } ).map( ( item ) => this.guideName( item ) ).join( ", " );
+    const gained = names( hand , after );
+    const lost = names( after , hand );
+    const lines = [];
+    if ( gained ) lines.push( { kind: "gain" , text: this.fill( "game.trade.effect_gain" , { list: gained } ) } );
+    if ( lost ) lines.push( { kind: "lose" , text: this.fill( "game.trade.effect_lose" , { list: lost } ) } );
+    const item = open.find( ( one ) => one.key === goal );
+    if ( !lines.length && item ) {
+      const short = this.shortOf( this.view.costs[ item.key ] , after );
+      if ( TradePlan.total( short ) > 0 ) lines.push( { kind: "still" , text: this.fill( "game.trade.effect_still" , { name: this.guideName( item ) , list: this.resText( short ) } ) } );
+    }
+    return lines;
+  },
+
+  effectIcons: { gain: "bi-check-circle" , lose: "bi-exclamation-triangle" , still: "bi-hourglass-split" },
+
+  effectLines( give , get , goal ) {
+    return this.tradeEffect( give , get , goal ).map( ( line ) => Dom.el( "div" , { class: "trade-effect-" + line.kind , children: [
+      Dom.el( "i" , { class: "bi " + this.effectIcons[ line.kind ] , attrs: { "aria-hidden": "true" } } ),
+      Dom.el( "span" , { text: line.text } ),
+    ] } ) );
+  },
+
+  effectNode( give , get , goal ) {
+    return Dom.el( "div" , { class: "trade-effect small" , children: this.effectLines( give , get , goal ) } );
+  },
+
+  // The body of a trade window: the build goal, what you give, what you get,
+  // and what that would do. rates is set for a trade with the bank. onChange
+  // runs after every change to the counts and says if they make a trade.
+  tradeForm( settings ) {
+    const view = this.view;
+    const hand = this.mine().hand;
+    const rates = settings.rates;
+    let goal = this.tradeGoal;
+    if ( goal === undefined ) {
+      goal = TradePlan.defaultGoal( this.guideItems.map( ( item ) => ( {
+        key: item.key , cost: view.costs[ item.key ] , open: this.goalOpen( item ) && this.goalHasSpot( item ),
+      } ) ) , hand );
+    }
+    const goalCost = () => {
+      const item = this.guideItems.find( ( one ) => one.key === goal );
+      return item && this.goalOpen( item ) ? view.costs[ goal ] : null;
+    };
+    let give = null;
+    let get = null;
+    const after = () => ( give && get ? TradePlan.after( hand , give.counts , get.counts ) : hand );
+    const effect = Dom.el( "div" , { class: "trade-effect trade-effect-form small" , attrs: { "aria-live": "polite" } } );
+    const sync = () => {
+      give.refresh();
+      get.refresh();
+      const entered = TradePlan.total( give.counts ) + TradePlan.total( get.counts ) > 0;
+      const valid = settings.onChange();
+      // The bank takes whole sets or nothing, so half a trade promises nothing.
+      Dom.swap( effect , ...( entered && ( valid || !rates ) ? this.effectLines( give.counts , get.counts , goal ) : [] ) );
+    };
+    const giveTag = ( i ) => {
+      const cost = goalCost();
+      if ( !cost || hand[ i ] === 0 ) return "";
+      const spare = TradePlan.spare( cost , hand )[ i ];
+      return spare > 0 ? this.fill( "game.trade.tag_spare" , { n: spare } ) : I18n.get( "game.trade.tag_keep" );
+    };
+    const getTag = ( i ) => {
+      const cost = goalCost();
+      const short = cost ? this.shortOf( cost , hand )[ i ] : 0;
+      return short > 0 ? this.fill( "game.trade.tag_need" , { n: short } ) : "";
+    };
+    const notes = rates ? rates.map( ( rate ) => this.fill( "game.trade.rate" , { rate: rate } ) ) : null;
+    give = this.picker( hand , settings.give , sync , notes , { have: hand , after: after , tag: giveTag } );
+    get = this.picker( rates ? view.bank : null , settings.get , sync , null , { have: hand , after: after , tag: getTag } );
+
+    // The goal buttons stay put, so the keyboard focus does too; only the
+    // lines under them are redrawn.
+    const detail = Dom.el( "div" );
+    const buttons = this.guideItems.map( ( item ) => Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } , children: [
+      item.pieces ? Art.piece( item.key , this.mine().color ) : Art.icon( "development" ),
+      Dom.el( "span" , { text: item.key === "card" ? I18n.get( "game.trade.goal_card" ) : this.guideName( item ) } ),
+    ] , on: { click: () => {
+      goal = goal === item.key ? null : item.key;
+      this.tradeGoal = goal;
+      drawGoal();
+      sync();
+    } } } ) );
+    const drawGoal = () => {
+      this.guideItems.forEach( ( item , i ) => {
+        buttons[ i ].classList.toggle( "active" , item.key === goal );
+        buttons[ i ].setAttribute( "aria-pressed" , String( item.key === goal ) );
+      } );
+      const item = this.guideItems.find( ( one ) => one.key === goal );
+      if ( !item ) {
+        Dom.swap( detail , Dom.el( "div" , { class: "trade-goal-detail small text-body-secondary" , text: I18n.get( "game.trade.goal_pick" ) } ) );
+        return;
+      }
+      const cost = view.costs[ item.key ];
+      const short = this.shortOf( cost , hand );
+      const spare = TradePlan.spare( cost , hand );
+      const lines = [];
+      let plan = null;
+      if ( !this.goalOpen( item ) ) lines.push( this.guideState( item ).status );
+      else {
+        if ( TradePlan.total( short ) === 0 ) lines.push( I18n.get( "game.trade.goal_have_all" ) );
+        else {
+          plan = rates ? TradePlan.suggestBank( cost , hand , rates , view.bank ) : TradePlan.suggestPlayers( cost , hand );
+          lines.push( this.fill( "game.trade.goal_need" , { list: this.resText( short ) } ) );
+          if ( TradePlan.total( spare ) > 0 ) lines.push( this.fill( "game.trade.goal_spare" , { list: this.resText( spare ) } ) );
+          if ( !plan ) lines.push( I18n.get( TradePlan.total( spare ) > 0 ? "game.trade.goal_no_bank" : "game.trade.goal_no_spare" ) );
+        }
+        if ( !this.goalHasSpot( item ) ) lines.push( I18n.get( "game.guide.no_spot" ) );
+      }
+      const fill = Dom.el( "button" , { class: "btn btn-sm btn-primary" , text: I18n.get( "game.trade.fill_in" ) ,
+        attrs: { type: "button" , title: I18n.get( "game.trade.fill_in_title" ) } , on: { click: () => {
+          plan.give.forEach( ( n , i ) => { give.counts[ i ] = n; } );
+          plan.get.forEach( ( n , i ) => { get.counts[ i ] = n; } );
+          sync();
+        } } } );
+      fill.disabled = !plan;
+      const chips = [];
+      cost.forEach( ( n , i ) => { if ( n > 0 ) chips.push( this.countChip( i , hand[ i ] + "/" + n , short[ i ] > 0 ) ); } );
+      Dom.swap( detail , Dom.el( "div" , { class: "trade-goal-detail" , children: [
+        Dom.el( "div" , { children: [
+          Dom.el( "span" , { class: "res-chips" , children: chips } ),
+          Dom.el( "div" , { class: "small text-body-secondary mt-1" , text: lines.join( " " ) } ),
+        ] } ),
+        fill,
+      ] } ) );
+    };
+
+    const section = ( key , node ) => Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( key ) } ) , node ] } );
+    drawGoal();
+    return {
+      nodes: [
+        section( "game.trade.goal" , Dom.el( "div" , { children: [
+          Dom.el( "div" , { class: "trade-goals" , attrs: { role: "group" , "aria-label": I18n.get( "game.trade.goal" ) } , children: buttons } ), detail,
+        ] } ) ),
+        section( "game.trade.you_give" , give.node ),
+        section( "game.trade.you_get" , get.node ),
+        effect,
+      ],
+      give: give.counts,
+      get: get.counts,
+      sync: sync,
+    };
+  },
+
   // Trading on your turn: an offer to the players, or a swap with the bank
   // at your harbor rates.
   tradeDialog() {
     const legal = this.view.legal;
-    const hand = this.mine().hand;
     const rates = legal.rates;
     let withBank = !legal.can_offer;
-    let give = this.picker( hand , null , () => sync() );
-    let get = this.picker( null , null , () => sync() );
+    let form = null;
     const body = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
-    const hint = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
     let send = null;
     const sync = () => {
-      if ( !send ) return;
-      const giving = give.counts.reduce( ( a , b ) => a + b , 0 );
-      const getting = get.counts.reduce( ( a , b ) => a + b , 0 );
-      let ok = giving > 0 && getting > 0 && !give.counts.some( ( n , i ) => n > 0 && get.counts[ i ] > 0 );
+      if ( !send || !form ) return false;
+      const getting = TradePlan.total( form.get );
+      let ok = TradePlan.total( form.give ) > 0 && getting > 0 && !form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 );
       if ( withBank ) {
         let credit = 0;
-        give.counts.forEach( ( n , i ) => {
+        form.give.forEach( ( n , i ) => {
           if ( n % rates[ i ] !== 0 ) ok = false;
           credit += Math.floor( n / rates[ i ] );
         } );
-        ok = ok && credit === getting && get.counts.every( ( n , i ) => n <= this.view.bank[ i ] );
+        ok = ok && credit === getting && form.get.every( ( n , i ) => n <= this.view.bank[ i ] );
       }
       send.disabled = !ok;
       send.textContent = I18n.get( withBank ? "game.trade.trade_button" : "game.trade.offer" );
+      return ok;
     };
     const build = () => {
-      const notes = withBank ? rates.map( ( rate ) => this.fill( "game.trade.rate" , { rate: rate } ) ) : null;
-      give = this.picker( hand , give.counts , () => sync() , notes );
-      get = this.picker( withBank ? this.view.bank : null , get.counts , () => sync() );
-      hint.textContent = withBank ? I18n.get( "game.trade.bank_hint" ) : "";
-      const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [
-        Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank ? "" : " active" ) , text: I18n.get( "game.trade.with_players" ) ,
-          attrs: { type: "button" , "aria-pressed": String( !withBank ) } , on: { click: () => { withBank = false; build(); } } } ),
-        Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank ? " active" : "" ) , text: I18n.get( "game.trade.with_bank" ) ,
-          attrs: { type: "button" , "aria-pressed": String( withBank ) } , on: { click: () => { withBank = true; build(); } } } ),
-      ] } );
+      form = this.tradeForm( { rates: withBank ? rates : null , give: form && form.give , get: form && form.get , onChange: sync } );
+      const tab = ( key , bank ) => Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank === bank ? " active" : "" ) , text: I18n.get( key ) ,
+        attrs: { type: "button" , "aria-pressed": String( withBank === bank ) } , on: { click: () => { withBank = bank; build(); } } } );
+      const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [ tab( "game.trade.with_players" , false ) , tab( "game.trade.with_bank" , true ) ] } );
       tabs.firstChild.disabled = !legal.can_offer;
-      Dom.swap( body , tabs ,
-        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_give" ) } ) , give.node ] } ),
-        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_get" ) } ) , get.node ] } ),
-        hint );
-      sync();
+      Dom.swap( body , tabs , ...form.nodes ,
+        withBank ? Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) : null );
+      form.sync();
     };
     build();
     this.dialog( I18n.get( "game.trade.heading" ) , [ body ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
-        this.move( { type: withBank ? "bank_trade" : "offer_trade" , give: give.counts , want: get.counts } ) },
+        this.move( { type: withBank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } ) },
     ] );
   },
 
@@ -932,25 +1131,20 @@ const Table = {
   // offering player's side, the same as their offer.
   counterDialog() {
     const trade = this.view.trade;
-    const hand = this.mine().hand;
-    const give = this.picker( hand , trade.want , () => sync() );
-    const get = this.picker( null , trade.give , () => sync() );
+    let form = null;
     let send = null;
     const sync = () => {
-      if ( !send ) return;
-      const giving = give.counts.reduce( ( a , b ) => a + b , 0 );
-      const getting = get.counts.reduce( ( a , b ) => a + b , 0 );
-      send.disabled = giving === 0 || getting === 0 || give.counts.some( ( n , i ) => n > 0 && get.counts[ i ] > 0 );
+      if ( !send || !form ) return false;
+      send.disabled = TradePlan.total( form.give ) === 0 || TradePlan.total( form.get ) === 0 || form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 );
+      return !send.disabled;
     };
-    this.dialog( I18n.get( "game.trade.counter_heading" ) , [
-      Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: [
-        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_give" ) } ) , give.node ] } ),
-        Dom.el( "div" , { children: [ Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.trade.you_get" ) } ) , get.node ] } ),
-      ] } ),
-    ] , [
+    const hand = this.mine().hand;
+    form = this.tradeForm( { rates: null , give: trade.want.map( ( n , i ) => Math.min( n , hand[ i ] ) ) , get: trade.give , onChange: sync } );
+    form.sync();
+    this.dialog( I18n.get( "game.trade.counter_heading" ) , [ Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: form.nodes } ) ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.trade.send_counter" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
-        this.move( { type: "respond_trade" , answer: "counter" , give: get.counts , want: give.counts } ) },
+        this.move( { type: "respond_trade" , answer: "counter" , give: form.get , want: form.give } ) },
     ] );
   },
 };
