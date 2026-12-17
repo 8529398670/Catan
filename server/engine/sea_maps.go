@@ -154,7 +154,7 @@ func terrainMix( rng *rand.Rand , count int , gold int , desert int ) ( mix []st
 	rng.Shuffle( len( kinds ) , func( i int , j int ) { kinds[ i ] , kinds[ j ] = kinds[ j ] , kinds[ i ] } )
 	for i := 0; i < count; i++ {
 		switch {
-		case i < gold: mix = append( mix , Gold )
+		case i < gold: mix = append( mix , GoldField )
 		case i < gold + desert: mix = append( mix , Desert )
 		default: mix = append( mix , kinds[ i % len( kinds ) ] )
 		}
@@ -224,7 +224,7 @@ func ( c *chart ) number( cells []int ) ( ok bool ) {
 		placed := 0
 		for _ , cell := range land {
 			if placed == len( hot ) { break }
-			free := c.board.Hexes[ cell ].Terrain != Gold
+			free := c.board.Hexes[ cell ].Terrain != GoldField
 			for _ , next := range c.near[ cell ] {
 				if red( c.board.Hexes[ next ].Number ) { free = false }
 			}

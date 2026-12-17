@@ -359,7 +359,7 @@ check( "every scene names sprites that exist and has a ground" , () => {
     } ) );
   } );
   [ "shoal" , "spice_farm" , "council" , "hidden_north" , "hidden_south" ].forEach( ( name ) => assert.ok( E.terrain[ name ] , "missing terrain " + name ) );
-  [ "sea" , "gold" ].forEach( ( name ) => assert.ok( !E.terrain[ name ] , name + " is not drawn here" ) );
+  [ "sea" , "gold_field" ].forEach( ( name ) => assert.ok( !E.terrain[ name ] , name + " is not drawn here" ) );
 } );
 
 check( "the council's two docks sit on opposite sides, neither the land side" , () => {

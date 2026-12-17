@@ -387,7 +387,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 |---|---|---|---|---|
 | `dev` | array of string or null | no |  | The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
-| `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it. |
+| `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore), and three more for paper, cloth and coin in a game that has them. The difference goes to or comes from the bank, which must be able to cover it. |
 | `pirate` | integer or null | no | at least 0 | On sea maps, a sea hex (a board.hexes index) to put the pirate on. |
 | `robber` | integer or null | no | at least 0 | A board.hexes index to put the bandit on. |
 | `seat` | integer | yes | at least 0 | The seat to change: an index into the game's seats. |
@@ -1427,18 +1427,19 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 |---|---|---|---|---|
 | `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. |
 | `card` | string | no | one of `knight`, `road_building`, `year_of_plenty`, `monopoly` | play_card: which card. |
+| `choice` | integer | no | at least 0 | choose: the id of the choice answered, from legal.choice. Left out, your next one. |
 | `edge` | integer | no | at least 0 | build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. |
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
-| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give. |
+| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
 | `hex` | integer | no | at least 0 | move_robber, move_pirate: a board.hexes index. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `any` | play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
 | `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
 | `target` | integer | no | at least 0 | steal: the seat to rob. accept_trade: the seat whose answer you take. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `take_gold`, `place_harbor`, `claim_work`, `build_work` | The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work` | The move. choose answers legal.choice, which play waits for: of kind gold, want is count cards from the bank. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city: a board.vertices index. |
-| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get. |
+| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
 
 ## get_game

@@ -32,8 +32,8 @@ import (
 //
 // A type with an APIName method is a named schema in components, referred to
 // by $ref; every other struct is written out where it is used. A type with an
-// APIOneOf method is one of the types it lists, and one with an APIDoc method
-// has that description. An embedded struct's fields are the outer struct's
+// APIOneOf method is one of the types it lists, one with an APIDoc method has
+// that description, and an array with an APILength method those lengths. An embedded struct's fields are the outer struct's
 // own, as encoding/json sends them.
 
 // Named types become components/schemas entries.
@@ -45,9 +45,14 @@ type Union interface{ APIOneOf() []any }
 // Described types say what they are.
 type Described interface{ APIDoc() string }
 
+// Sized types are arrays of whole numbers that may be sent short: at least and
+// at most so many entries.
+type Sized interface{ APILength() ( least int , most int ) }
+
 var namedType = reflect.TypeOf( ( *Named )( nil ) ).Elem()
 var unionType = reflect.TypeOf( ( *Union )( nil ) ).Elem()
 var describedType = reflect.TypeOf( ( *Described )( nil ) ).Elem()
+var sizedType = reflect.TypeOf( ( *Sized )( nil ) ).Elem()
 
 // declares is whether kind has the method of iface as its own, rather than
 // promoted from a field it embeds.
@@ -125,6 +130,11 @@ func ( builder *schemas ) reflected( kind reflect.Type ) ( schema map[string]any
 			if found != kind && declares( found , namedType ) == false && declares( found , unionType ) {
 				result = &jsonschema.Schema{ Extras: map[string]any{ unionMarker: found.String() } }
 				seen[ "union:" + found.String() ] = found
+			}
+			if found.Kind() == reflect.Array && found.Implements( sizedType ) {
+				least , most := reflect.Zero( found ).Interface().( Sized ).APILength()
+				fewest , limit := uint64( least ) , uint64( most )
+				result = &jsonschema.Schema{ Type: "array" , Items: &jsonschema.Schema{ Type: "integer" } , MinItems: &fewest , MaxItems: &limit }
 			}
 			return
 		},

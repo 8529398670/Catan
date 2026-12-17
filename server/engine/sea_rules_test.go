@@ -39,7 +39,7 @@ func give( state *State , seat int , cards Res ) {
 // ship puts a ship straight on the board.
 func ship( state *State , seat int , edge int ) {
 	state.Board.Edges[ edge ].Owner = seat
-	state.Board.Edges[ edge ].Ship = true
+	state.Board.Edges[ edge ].Kind = KindShip
 	state.Players[ seat ].Ships--
 }
 
@@ -194,7 +194,7 @@ func TestShipNeedsSeaSideAndCost( t *testing.T ) {
 	give( state , 0 , one( Wool , 1 ) )
 	refused( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: inland } )
 	apply( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: coast } )
-	if !board.Edges[ coast ].Ship || board.Edges[ coast ].Owner != 0 { t.Errorf( "edge %d is %+v" , coast , board.Edges[ coast ] ) }
+	if !board.Edges[ coast ].ship() || board.Edges[ coast ].Owner != 0 { t.Errorf( "edge %d is %+v" , coast , board.Edges[ coast ] ) }
 	if state.Players[ 0 ].Hand.Total() != 0 || state.Bank != ( Res{ 19 , 19 , 19 , 19 , 19 } ) { t.Errorf( "paid %v, bank %v" , state.Players[ 0 ].Hand , state.Bank ) }
 	if state.Players[ 0 ].Ships != PiecesShips - 1 || !has( state.ShipsBuilt , coast ) { t.Errorf( "ships left %d, built %v" , state.Players[ 0 ].Ships , state.ShipsBuilt ) }
 	// A ship and a road never share an edge, whichever came first.
@@ -433,7 +433,7 @@ func TestSetupTakesShips( t *testing.T ) {
 	} )
 	refused( t , state , rng , seat , Action{ Type: ActBuildShip , Edge: elsewhere } )
 	apply( t , state , rng , seat , Action{ Type: ActBuildShip , Edge: legal.Ships[ 0 ] } )
-	if !state.Board.Edges[ legal.Ships[ 0 ] ].Ship || state.Phase != PhaseSetupSettlement || state.SetupIndex != 1 { t.Errorf( "phase %s index %d" , state.Phase , state.SetupIndex ) }
+	if !state.Board.Edges[ legal.Ships[ 0 ] ].ship() || state.Phase != PhaseSetupSettlement || state.SetupIndex != 1 { t.Errorf( "phase %s index %d" , state.Phase , state.SetupIndex ) }
 	if state.Players[ seat ].Hand.Total() != 0 || state.Players[ seat ].Ships != PiecesShips - 1 { t.Errorf( "the setup ship cost %v" , state.Players[ seat ].Hand ) }
 }
 
@@ -459,7 +459,7 @@ func TestRoadBuildingCardTakesShips( t *testing.T ) {
 	apply( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: water } )
 	apply( t , state , rng , 0 , Action{ Type: ActBuildRoad , Edge: land } )
 	if state.Phase != PhaseMain || state.FreeRoads != 0 || state.Players[ 0 ].Hand.Total() != 0 { t.Errorf( "phase %s, %d free, hand %v" , state.Phase , state.FreeRoads , state.Players[ 0 ].Hand ) }
-	if !board.Edges[ water ].Ship || board.Edges[ land ].Ship || board.Edges[ land ].Owner != 0 { t.Error( "one ship and one road were not placed" ) }
+	if !board.Edges[ water ].ship() || board.Edges[ land ].ship() || board.Edges[ land ].Owner != 0 { t.Error( "one ship and one road were not placed" ) }
 
 	// With no roads left the card still gives two ships.
 	state.DevPlayed = false
@@ -479,7 +479,7 @@ func TestSecondSettlementPaysResourcesAndGold( t *testing.T ) {
 	state := seaGame( "archipelago" , 3 , 1 )
 	rng := rand.New( rand.NewPCG( 1 , 5 ) )
 	vertex := pickVertex( t , state , "with three hexes" , func( v int ) bool { return len( state.Board.Vertices[ v ].Hexes ) == 3 } )
-	for i , terrain := range []string{ Gold , Forest , Hills } {
+	for i , terrain := range []string{ GoldField , Forest , Hills } {
 		state.Board.Hexes[ state.Board.Vertices[ vertex ].Hexes[ i ] ].Terrain = terrain
 	}
 	// The first round pays nothing.
@@ -492,10 +492,10 @@ func TestSecondSettlementPaysResourcesAndGold( t *testing.T ) {
 	seat := state.Actor
 	apply( t , state , rng , seat , Action{ Type: ActBuildSettlement , Vertex: vertex } )
 	player := state.Players[ seat ]
-	if player.Hand != ( Res{ 1 , 1 , 0 , 0 , 0 } ) || player.Gold != 1 { t.Errorf( "hand %v, gold %d" , player.Hand , player.Gold ) }
+	if player.Hand != ( Res{ 1 , 1 , 0 , 0 , 0 } ) || owedGold( state , seat ) != 1 { t.Errorf( "hand %v, gold %d" , player.Hand , owedGold( state , seat ) ) }
 	if state.Bank != ( Res{ 18 , 18 , 19 , 19 , 19 } ) { t.Errorf( "bank %v" , state.Bank ) }
-	if state.Phase != PhaseGold || state.AfterGold != PhaseSetupRoad { t.Fatalf( "phase %s, back to %q" , state.Phase , state.AfterGold ) }
-	apply( t , state , rng , seat , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
+	if state.Phase != PhaseChoice || next( state ) != PhaseSetupRoad { t.Fatalf( "phase %s, back to %q" , state.Phase , next( state ) ) }
+	apply( t , state , rng , seat , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
 	if state.Phase != PhaseSetupRoad || state.SetupVertex != vertex || state.Players[ seat ].Hand[ Ore ] != 1 { t.Errorf( "phase %s, vertex %d" , state.Phase , state.SetupVertex ) }
 }
 
@@ -555,7 +555,7 @@ func pirateTable( t *testing.T ) ( state *State , rng *rand.Rand , hex int , shi
 	}
 	for seat := 1; seat <= 3; seat++ { give( state , seat , Res{ 1 , 1 , 1 , 1 , 1 } ) }
 	board.Pirate = anotherSea( t , state , ships[ 0 ] , ships[ 1 ] )
-	state.Phase , state.Resume = PhaseRobber , PhaseMain
+	state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 	return
 }
 
@@ -636,7 +636,7 @@ func TestFriendlyBanditSparesShips( t *testing.T ) {
 func TestBanditCannotGoToSea( t *testing.T ) {
 	for _ , sea := range SeaMaps {
 		state , rng := seaMain( sea , 3 , 1 )
-		state.Phase , state.Resume = PhaseRobber , PhaseMain
+		state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 		for _ , hex := range state.robberSpots() {
 			if !state.Board.Hexes[ hex ].land() { t.Errorf( "%s: the bandit may go to %s hex %d" , sea , state.Board.Hexes[ hex ].Terrain , hex ) }
 		}
@@ -644,7 +644,7 @@ func TestBanditCannotGoToSea( t *testing.T ) {
 		refused( t , state , rng , 0 , Action{ Type: ActMoveRobber , Hex: water } )
 	}
 	state , rng := mainGame( 3 )
-	state.Phase , state.Resume = PhaseRobber , PhaseMain
+	state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 	apply( t , state , rng , 0 , Action{ Type: ActMoveRobber , Hex: calmHex( state ) } )
 }
 
@@ -660,7 +660,7 @@ func goldGame( t *testing.T , seats int ) ( state *State , rng *rand.Rand , gold
 	board.Pirate = -1
 	for i := range board.Hexes { board.Hexes[ i ].Number = 0 }
 	gold = pickHex( t , state , "of land" , func( i int ) bool { return board.Hexes[ i ].land() } )
-	board.Hexes[ gold ].Terrain , board.Hexes[ gold ].Number = Gold , 5
+	board.Hexes[ gold ].Terrain , board.Hexes[ gold ].Number = GoldField , 5
 	board.Robber = pickHex( t , state , "that is not the gold" , func( i int ) bool { return i != gold } )
 	vertices := board.Hexes[ gold ].Vertices
 	settle( state , 0 , vertices[ 0 ] , false )
@@ -676,26 +676,26 @@ func goldGame( t *testing.T , seats int ) ( state *State , rng *rand.Rand , gold
 func TestGoldOwesPicksToEveryone( t *testing.T ) {
 	state , rng , _ := goldGame( t , 3 )
 	apply( t , state , rng , 0 , Action{ Type: ActRoll } )
-	if state.Phase != PhaseGold || state.AfterGold != PhaseMain { t.Fatalf( "phase %s, back to %q" , state.Phase , state.AfterGold ) }
-	if owed := []int{ state.Players[ 0 ].Gold , state.Players[ 1 ].Gold , state.Players[ 2 ].Gold }; owed[ 0 ] != 1 || owed[ 1 ] != 2 || owed[ 2 ] != 1 { t.Fatalf( "owed %v" , owed ) }
+	if state.Phase != PhaseChoice || next( state ) != PhaseMain { t.Fatalf( "phase %s, back to %q" , state.Phase , next( state ) ) }
+	if owed := []int{ owedGold( state , 0 ) , owedGold( state , 1 ) , owedGold( state , 2 ) }; owed[ 0 ] != 1 || owed[ 1 ] != 2 || owed[ 2 ] != 1 { t.Fatalf( "owed %v" , owed ) }
 	for seat := 0; seat < 3; seat++ {
-		if legal := state.ViewFor( seat ).Legal; legal.Gold != state.Players[ seat ].Gold { t.Errorf( "seat %d is shown %d owed" , seat , legal.Gold ) }
+		if legal := state.ViewFor( seat ).Legal; legal.Choice == nil || legal.Choice.Count != owedGold( state , seat ) { t.Errorf( "seat %d is shown %+v owed" , seat , legal.Choice ) }
 	}
 	// The wrong number of cards, a bad count and a seat owed nothing.
-	refused( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: one( Wood , 1 ) } )
-	refused( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: one( Wood , 3 ) } )
-	refused( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: Res{ -1 , 3 , 0 , 0 , 0 } } )
-	refused( t , state , rng , 1 , Action{ Type: ActTakeGold } )
-	refused( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: Res{ 1 , 1 , 0 , 0 , 0 } } )
+	refused( t , state , rng , 1 , Action{ Type: ActChoose , Want: one( Wood , 1 ) } )
+	refused( t , state , rng , 1 , Action{ Type: ActChoose , Want: one( Wood , 3 ) } )
+	refused( t , state , rng , 1 , Action{ Type: ActChoose , Want: Res{ -1 , 3 , 0 , 0 , 0 } } )
+	refused( t , state , rng , 1 , Action{ Type: ActChoose } )
+	refused( t , state , rng , 0 , Action{ Type: ActChoose , Want: Res{ 1 , 1 , 0 , 0 , 0 } } )
 	// A seat that is not the one whose turn it is picks first, and a city's two
 	// cards may differ.
-	apply( t , state , rng , 2 , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
-	refused( t , state , rng , 2 , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
-	if state.Phase != PhaseGold { t.Fatalf( "phase %s with picks still owed" , state.Phase ) }
-	apply( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: Res{ 1 , 0 , 0 , 1 , 0 } } )
-	if state.Phase != PhaseGold { t.Fatalf( "phase %s with a pick still owed" , state.Phase ) }
-	apply( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: one( Wool , 1 ) } )
-	if state.Phase != PhaseMain || state.goldOwed() { t.Errorf( "phase %s" , state.Phase ) }
+	apply( t , state , rng , 2 , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
+	refused( t , state , rng , 2 , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
+	if state.Phase != PhaseChoice { t.Fatalf( "phase %s with picks still owed" , state.Phase ) }
+	apply( t , state , rng , 1 , Action{ Type: ActChoose , Want: Res{ 1 , 0 , 0 , 1 , 0 } } )
+	if state.Phase != PhaseChoice { t.Fatalf( "phase %s with a pick still owed" , state.Phase ) }
+	apply( t , state , rng , 0 , Action{ Type: ActChoose , Want: one( Wool , 1 ) } )
+	if state.Phase != PhaseMain || len( state.Choices ) > 0 { t.Errorf( "phase %s" , state.Phase ) }
 	if state.Players[ 0 ].Hand != one( Wool , 1 ) || state.Players[ 1 ].Hand != ( Res{ 1 , 0 , 0 , 1 , 0 } ) || state.Players[ 2 ].Hand != one( Ore , 1 ) { t.Errorf( "hands %v" , state.Players ) }
 	if state.Bank != ( Res{ 18 , 19 , 18 , 18 , 18 } ) { t.Errorf( "bank %v" , state.Bank ) }
 }
@@ -707,25 +707,25 @@ func TestGoldIsCappedByTheBank( t *testing.T ) {
 	state , rng , _ := goldGame( t , 3 )
 	state.Bank = Res{ 1 , 1 , 0 , 0 , 0 }
 	apply( t , state , rng , 0 , Action{ Type: ActRoll } )
-	if owed := []int{ state.Players[ 0 ].Gold , state.Players[ 1 ].Gold , state.Players[ 2 ].Gold }; owed[ 0 ] != 1 || owed[ 1 ] != 1 || owed[ 2 ] != 0 { t.Fatalf( "owed %v from a bank of two" , owed ) }
-	refused( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
-	apply( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: one( Wood , 1 ) } )
-	refused( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: one( Wood , 1 ) } )
-	apply( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: one( Brick , 1 ) } )
+	if owed := []int{ owedGold( state , 0 ) , owedGold( state , 1 ) , owedGold( state , 2 ) }; owed[ 0 ] != 1 || owed[ 1 ] != 1 || owed[ 2 ] != 0 { t.Fatalf( "owed %v from a bank of two" , owed ) }
+	refused( t , state , rng , 0 , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
+	apply( t , state , rng , 0 , Action{ Type: ActChoose , Want: one( Wood , 1 ) } )
+	refused( t , state , rng , 1 , Action{ Type: ActChoose , Want: one( Wood , 1 ) } )
+	apply( t , state , rng , 1 , Action{ Type: ActChoose , Want: one( Brick , 1 ) } )
 	if state.Phase != PhaseMain || state.Bank.Total() != 0 { t.Errorf( "phase %s, bank %v" , state.Phase , state.Bank ) }
 
 	// A bank with nothing owes nothing, and the roll goes on.
 	state , rng , _ = goldGame( t , 3 )
 	state.Bank = Res{}
 	apply( t , state , rng , 0 , Action{ Type: ActRoll } )
-	if state.Phase != PhaseMain || state.goldOwed() { t.Errorf( "phase %s with an empty bank" , state.Phase ) }
+	if state.Phase != PhaseMain || len( state.Choices ) > 0 { t.Errorf( "phase %s with an empty bank" , state.Phase ) }
 
 	// The player on turn is served first even when a rival sits ahead of them.
 	state , rng , _ = goldGame( t , 3 )
 	state.Bank = one( Wood , 1 )
 	state.Turn , state.Actor = 1 , 1
 	apply( t , state , rng , 1 , Action{ Type: ActRoll } )
-	if owed := []int{ state.Players[ 0 ].Gold , state.Players[ 1 ].Gold , state.Players[ 2 ].Gold }; owed[ 1 ] != 1 || owed[ 0 ] != 0 || owed[ 2 ] != 0 { t.Errorf( "owed %v with seat 1 on turn" , owed ) }
+	if owed := []int{ owedGold( state , 0 ) , owedGold( state , 1 ) , owedGold( state , 2 ) }; owed[ 1 ] != 1 || owed[ 0 ] != 0 || owed[ 2 ] != 0 { t.Errorf( "owed %v with seat 1 on turn" , owed ) }
 }
 
 // ---------------------------------------------------------------- the longest route
@@ -893,7 +893,7 @@ func TestMistTurnsOverOnPlacing( t *testing.T ) {
 	}{
 		{ "land" , Forest , []int{ 9 , 6 , 5 } , 9 , one( Wood , 1 ) , 0 },
 		{ "red land" , Hills , []int{ 8 , 6 , 5 } , 8 , one( Brick , 1 ) , 0 },
-		{ "gold" , Gold , []int{ 6 , 8 , 5 , 4 } , 5 , Res{} , 1 },
+		{ "gold" , GoldField , []int{ 6 , 8 , 5 , 4 } , 5 , Res{} , 1 },
 		{ "sea" , Sea , []int{ 9 , 6 , 5 } , 0 , Res{} , 0 },
 		{ "desert" , Desert , []int{ 9 , 6 , 5 } , 0 , Res{} , 0 },
 	}
@@ -913,13 +913,13 @@ func TestMistTurnsOverOnPlacing( t *testing.T ) {
 		if len( state.FogHexes ) != hidden - 1 { t.Errorf( "%s: %d hexes left under the fog" , c.name , len( state.FogHexes ) ) }
 		if c.number > 0 && len( state.FogNumbers ) != len( c.numbers ) - 1 { t.Errorf( "%s: %d discs left" , c.name , len( state.FogNumbers ) ) }
 		if c.number == 0 && len( state.FogNumbers ) != len( c.numbers ) { t.Errorf( "%s: a disc was used on a hex with none" , c.name ) }
-		if c.terrain == Gold && red( hex.Number ) { t.Errorf( "%s: a red number on gold" , c.name ) }
-		if c.terrain == Gold && ( len( state.FogNumbers ) != 3 || state.FogNumbers[ 0 ] != 6 || state.FogNumbers[ 1 ] != 8 ) { t.Errorf( "%s: discs left %v" , c.name , state.FogNumbers ) }
+		if c.terrain == GoldField && red( hex.Number ) { t.Errorf( "%s: a red number on gold" , c.name ) }
+		if c.terrain == GoldField && ( len( state.FogNumbers ) != 3 || state.FogNumbers[ 0 ] != 6 || state.FogNumbers[ 1 ] != 8 ) { t.Errorf( "%s: discs left %v" , c.name , state.FogNumbers ) }
 		if state.Players[ 0 ].Hand != c.hand { t.Errorf( "%s: hand %v want %v" , c.name , state.Players[ 0 ].Hand , c.hand ) }
 		if c.gold == 0 && state.Phase != PhaseMain { t.Errorf( "%s: phase %s" , c.name , state.Phase ) }
 		if c.gold > 0 {
-			if state.Phase != PhaseGold || state.Players[ 0 ].Gold != 1 || state.AfterGold != PhaseMain { t.Fatalf( "%s: phase %s, gold %d" , c.name , state.Phase , state.Players[ 0 ].Gold ) }
-			apply( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: one( Grain , 1 ) } )
+			if state.Phase != PhaseChoice || owedGold( state , 0 ) != 1 || next( state ) != PhaseMain { t.Fatalf( "%s: phase %s, gold %d" , c.name , state.Phase , owedGold( state , 0 ) ) }
+			apply( t , state , rng , 0 , Action{ Type: ActChoose , Want: one( Grain , 1 ) } )
 			if state.Phase != PhaseMain { t.Errorf( "%s: phase %s after the pick" , c.name , state.Phase ) }
 		}
 		if entry := lastLog( state , "discover" ); entry == nil || entry.Args[ "terrain" ] != c.terrain { t.Errorf( "%s: log %+v" , c.name , entry ) }
@@ -928,7 +928,7 @@ func TestMistTurnsOverOnPlacing( t *testing.T ) {
 
 // Setup places a ship or road by the fog the same way (S-9.2, S-3.2).
 func TestMistTurnsOverDuringSetup( t *testing.T ) {
-	for _ , terrain := range []string{ Forest , Gold } {
+	for _ , terrain := range []string{ Forest , GoldField } {
 		var state *State
 		var near , edge , fog int
 		found := false
@@ -945,11 +945,11 @@ func TestMistTurnsOverDuringSetup( t *testing.T ) {
 		if state.Board.Hexes[ fog ].Terrain != Fog { t.Fatal( "the settlement alone turned a hex" ) }
 		apply( t , state , rng , seat , Action{ Type: ActBuildShip , Edge: edge } )
 		hex := state.Board.Hexes[ fog ]
-		if hex.Terrain != terrain || hex.Number == 0 || ( terrain == Gold && hex.Number != 5 ) { t.Errorf( "%s: the hex is %s %d" , terrain , hex.Terrain , hex.Number ) }
+		if hex.Terrain != terrain || hex.Number == 0 || ( terrain == GoldField && hex.Number != 5 ) { t.Errorf( "%s: the hex is %s %d" , terrain , hex.Terrain , hex.Number ) }
 		if terrain == Forest && state.Players[ seat ].Hand != one( Wood , 1 ) { t.Errorf( "forest: hand %v" , state.Players[ seat ].Hand ) }
-		if terrain == Gold {
-			if state.Phase != PhaseGold || state.AfterGold != PhaseSetupSettlement || state.Players[ seat ].Gold != 1 { t.Fatalf( "gold: phase %s back to %q" , state.Phase , state.AfterGold ) }
-			apply( t , state , rng , seat , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
+		if terrain == GoldField {
+			if state.Phase != PhaseChoice || next( state ) != PhaseSetupSettlement || owedGold( state , seat ) != 1 { t.Fatalf( "gold: phase %s back to %q" , state.Phase , next( state ) ) }
+			apply( t , state , rng , seat , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
 		}
 		if state.Phase != PhaseSetupSettlement || state.SetupIndex != 1 { t.Errorf( "%s: phase %s, index %d" , terrain , state.Phase , state.SetupIndex ) }
 	}
@@ -978,13 +978,13 @@ func TestMistMovedShipsAndRoadBuildingGold( t *testing.T ) {
 	board.Pirate = -1
 	near , edge , fog , _ = mistEdge( state , false , 0 )
 	settle( state , 0 , near , false )
-	state.FogHexes , state.FogNumbers = []string{ Gold , Sea } , []int{ 5 , 3 }
+	state.FogHexes , state.FogNumbers = []string{ GoldField , Sea } , []int{ 5 , 3 }
 	addDev( state , 0 , 1 , RoadBuilding )
 	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: RoadBuilding } )
 	apply( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: edge } )
-	if state.Phase != PhaseGold || state.AfterGold != PhaseRoadBuilding || state.FreeRoads != 1 { t.Fatalf( "phase %s back to %q, %d free" , state.Phase , state.AfterGold , state.FreeRoads ) }
+	if state.Phase != PhaseChoice || next( state ) != PhaseRoadBuilding || state.FreeRoads != 1 { t.Fatalf( "phase %s back to %q, %d free" , state.Phase , next( state ) , state.FreeRoads ) }
 	refused( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: edgeAt( state , near , func( e int ) bool { return state.shipSpot( 0 , e , -1 ) } ) } )
-	apply( t , state , rng , 0 , Action{ Type: ActTakeGold , Want: one( Wood , 1 ) } )
+	apply( t , state , rng , 0 , Action{ Type: ActChoose , Want: one( Wood , 1 ) } )
 	if state.Phase != PhaseRoadBuilding { t.Fatalf( "phase %s after the pick" , state.Phase ) }
 	apply( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: state.ViewFor( 0 ).Legal.Ships[ 0 ] } )
 	if state.Phase != PhaseMain || board.Hexes[ fog ].Number != 5 { t.Errorf( "phase %s, number %d" , state.Phase , board.Hexes[ fog ].Number ) }
@@ -1151,7 +1151,7 @@ func TestCastawaysNumberedHexesOnly( t *testing.T ) {
 		give( state , 0 , CostSettlement )
 		refused( t , state , rng , 0 , Action{ Type: ActBuildSettlement , Vertex: bare } )
 		shore := pickHex( t , state , "of bare land" , func( i int ) bool { return board.Hexes[ i ].land() && board.Hexes[ i ].Number == 0 } )
-		state.Phase , state.Resume = PhaseRobber , PhaseMain
+		state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 		refused( t , state , rng , 0 , Action{ Type: ActMoveRobber , Hex: shore } )
 	}
 }
@@ -1313,7 +1313,7 @@ func TestWeaversLinkedShipsAndPirate( t *testing.T ) {
 
 	// The pirate waits for a link.
 	state.Board.Pirate = anotherSea( t , state , linking )
-	state.Phase , state.Resume = PhaseRobber , PhaseMain
+	state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 	if len( state.pirateSpots() ) == 0 { t.Error( "no pirate spots for a player with a link" ) }
 	unlinked := copyState( t , state )
 	unlinked.Players[ 0 ].Villages = nil
@@ -1348,7 +1348,7 @@ func weaverRobbery( t *testing.T , cards bool , cloth int ) ( state *State , rng
 	state.Players[ 0 ].Villages = []int{ 0 }
 	state.Players[ 1 ].Cloth = cloth
 	if cards { give( state , 1 , Res{ 1 , 1 , 0 , 0 , 0 } ) }
-	state.Phase , state.Resume = PhaseRobber , PhaseMain
+	state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 	return
 }
 
@@ -1609,7 +1609,7 @@ func sail( state *State , seat int , count int ) {
 	for count != 0 {
 		next := state.lineNext( seat )
 		if len( next ) == 0 { return }
-		state.Board.Edges[ next[ 0 ] ].Owner , state.Board.Edges[ next[ 0 ] ].Ship = seat , true
+		state.Board.Edges[ next[ 0 ] ].Owner , state.Board.Edges[ next[ 0 ] ].Kind = seat , KindShip
 		player.Line = append( player.Line , next[ 0 ] )
 		player.Ships--
 		count--
@@ -1726,8 +1726,8 @@ func TestCorsairRaids( t *testing.T ) {
 	arm( state , 1 , 3 )
 	before := state.Players[ 1 ].Hand.Total()
 	apply( t , state , rng , 0 , Action{ Type: ActRoll } )
-	if state.Phase != PhaseGold || state.AfterGold != PhaseResolve || state.Players[ 1 ].Gold != 1 || state.Players[ 1 ].Hand.Total() != before { t.Fatalf( "phase %s back to %q, gold %d" , state.Phase , state.AfterGold , state.Players[ 1 ].Gold ) }
-	apply( t , state , rng , 1 , Action{ Type: ActTakeGold , Want: one( Ore , 1 ) } )
+	if state.Phase != PhaseChoice || next( state ) != StepResolve || owedGold( state , 1 ) != 1 || state.Players[ 1 ].Hand.Total() != before { t.Fatalf( "phase %s back to %q, gold %d" , state.Phase , next( state ) , owedGold( state , 1 ) ) }
+	apply( t , state , rng , 1 , Action{ Type: ActChoose , Want: one( Ore , 1 ) } )
 	if state.Phase != PhaseMain || state.Players[ 1 ].Hand[ Ore ] != 1 { t.Errorf( "phase %s, hand %v" , state.Phase , state.Players[ 1 ].Hand ) }
 	if entry := lastLog( state , "raid" ); entry == nil || entry.Args[ "result" ] != "won" { t.Errorf( "log %+v" , entry ) }
 
@@ -1737,7 +1737,7 @@ func TestCorsairRaids( t *testing.T ) {
 	arm( state , 1 , 2 )
 	before = state.Players[ 1 ].Hand.Total()
 	apply( t , state , rng , 0 , Action{ Type: ActRoll } )
-	if state.Phase != PhaseMain || state.Players[ 1 ].Gold != 0 || state.Players[ 1 ].Hand.Total() != before { t.Errorf( "phase %s, gold %d, hand %v" , state.Phase , state.Players[ 1 ].Gold , state.Players[ 1 ].Hand ) }
+	if state.Phase != PhaseMain || owedGold( state , 1 ) != 0 || state.Players[ 1 ].Hand.Total() != before { t.Errorf( "phase %s, gold %d, hand %v" , state.Phase , owedGold( state , 1 ) , state.Players[ 1 ].Hand ) }
 	if entry := lastLog( state , "raid" ); entry == nil || entry.Args[ "result" ] != "even" { t.Errorf( "log %+v" , entry ) }
 }
 
@@ -1847,11 +1847,11 @@ func TestCorsairLandingSettledOnceReached( t *testing.T ) {
 	// Joined by a piece of ours, but not reached by the line.
 	edge := edgeAt( state , landing , func( e int ) bool { return board.Edges[ e ].Owner < 0 && !has( state.lineNext( 0 ) , e ) } )
 	if edge < 0 { edge = edgeAt( state , landing , func( e int ) bool { return board.Edges[ e ].Owner < 0 } ) }
-	board.Edges[ edge ].Owner , board.Edges[ edge ].Ship = 0 , true
+	board.Edges[ edge ].lay( 0 , KindShip )
 	if _ , landed := state.lineTip( 0 ); landed { t.Fatal( "landed before sailing" ) }
 	if state.settlementSpot( 0 , landing , false ) { t.Error( "the landing may be settled before the line gets there" ) }
 	refused( t , state , rng , 0 , Action{ Type: ActBuildSettlement , Vertex: landing } )
-	board.Edges[ edge ].Owner , board.Edges[ edge ].Ship = -1 , false
+	board.Edges[ edge ].lift()
 	// Sailing on until the line has called there.
 	for landed := false; !landed && len( state.lineNext( 0 ) ) > 0; _ , landed = state.lineTip( 0 ) { sail( state , 0 , 1 ) }
 	if _ , landed := state.lineTip( 0 ); !landed { t.Fatal( "the line never reached the landing" ) }
@@ -1890,7 +1890,7 @@ func TestCorsairAssaults( t *testing.T ) {
 		if len( state.Players[ 0 ].Line ) != len( line ) - c.sunk || state.Players[ 0 ].Ships != ships + c.sunk { t.Errorf( "die %d: line %d, ships %d" , c.die , len( state.Players[ 0 ].Line ) , state.Players[ 0 ].Ships ) }
 		for i , edge := range line {
 			sunk := i >= len( line ) - c.sunk
-			if ( state.Board.Edges[ edge ].Owner < 0 ) != sunk || ( sunk && ( state.Board.Edges[ edge ].Ship || state.Board.Edges[ edge ].War ) ) { t.Errorf( "die %d: ship %d of the line is %+v" , c.die , i , state.Board.Edges[ edge ] ) }
+			if ( state.Board.Edges[ edge ].Owner < 0 ) != sunk || ( sunk && ( state.Board.Edges[ edge ].ship() || state.Board.Edges[ edge ].War ) ) { t.Errorf( "die %d: ship %d of the line is %+v" , c.die , i , state.Board.Edges[ edge ] ) }
 		}
 		if state.Phase != PhaseRoll || state.Turn != 1 { t.Errorf( "die %d: phase %s, turn %d" , c.die , state.Phase , state.Turn ) }
 		if c.sunk > 0 && state.reached( 0 ) { t.Errorf( "die %d: the line still touches the stronghold" , c.die ) }
@@ -1963,7 +1963,7 @@ func TestCorsairHomesAndFirstShips( t *testing.T ) {
 			hold := state.stronghold( seat )
 			first := state.Board.Edges[ player.Line[ 0 ] ]
 			if hold.Seat != seat || state.Board.Vertices[ hold.Home ].Owner != seat || !has( state.Board.regions( hold.Home ) , 1 ) { t.Errorf( "%d seats: seat %d home %+v" , seats , seat , hold ) }
-			if len( player.Line ) != 1 || player.LineFrom != hold.Home || ( first.A != hold.Home && first.B != hold.Home ) || first.Owner != seat || !first.Ship { t.Errorf( "%d seats: seat %d line %v from %d" , seats , seat , player.Line , player.LineFrom ) }
+			if len( player.Line ) != 1 || player.LineFrom != hold.Home || ( first.A != hold.Home && first.B != hold.Home ) || first.Owner != seat || !first.ship() { t.Errorf( "%d seats: seat %d line %v from %d" , seats , seat , player.Line , player.LineFrom ) }
 			if player.Settlements != PiecesSettlements - 2 || player.Ships != PiecesShips - 1 || hold.Lairs != LairsEach { t.Errorf( "%d seats: seat %d has %d settlements, %d ships, %d lairs" , seats , seat , player.Settlements , player.Ships , hold.Lairs ) }
 		}
 	}
@@ -1992,7 +1992,7 @@ func TestOpenSeaBlockersStartOffTheBoard( t *testing.T ) {
 	for edge := range board.Edges {
 		if board.seaSide( edge ) && state.pirateBlocks( edge ) { t.Fatalf( "edge %d blocked with no pirate" , edge ) }
 	}
-	state.Phase , state.Resume = PhaseRobber , PhaseMain
+	state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 	legal := state.ViewFor( 0 ).Legal
 	if len( legal.Pirate ) == 0 || len( legal.Robber ) == 0 { t.Fatalf( "pirate spots %v, bandit spots %v" , legal.Pirate , legal.Robber ) }
 	other := copyState( t , state )
@@ -2013,7 +2013,7 @@ func ended( t *testing.T , state *State , label string ) {
 	t.Helper()
 	if state.Phase != PhaseRoll || state.Turn != 1 || state.Actor != 1 { t.Errorf( "%s: phase %s, turn %d, actor %d" , label , state.Phase , state.Turn , state.Actor ) }
 	for seat , player := range state.Players {
-		if player.Gold != 0 || player.Discard != 0 { t.Errorf( "%s: seat %d still owes gold %d, discard %d" , label , seat , player.Gold , player.Discard ) }
+		if owedGold( state , seat ) != 0 || player.Discard != 0 { t.Errorf( "%s: seat %d still owes gold %d, discard %d" , label , seat , owedGold( state , seat ) , player.Discard ) }
 	}
 }
 
@@ -2024,14 +2024,15 @@ func TestForceEndTurnFromSeaPhases( t *testing.T ) {
 		by := "Root"
 		// Gold owed to two seats.
 		state , rng := seaMain( sea , 3 , 1 )
-		state.Phase , state.AfterGold = PhaseGold , PhaseMain
-		state.Players[ 0 ].Gold , state.Players[ 1 ].Gold = 1 , 2
+		state.owe( 0 , ChoiceGold , 1 )
+		state.owe( 1 , ChoiceGold , 2 )
+		state.openChoices()
 		if err := ForceEndTurn( state , rng , by ); err != nil { t.Errorf( "%s: gold: %v" , sea , err ) } else { ended( t , state , sea + " gold" ) }
 
 		// The bandit or the pirate to move, or on a map with no bandit a robbery.
 		state , rng = seaMain( sea , 3 , 1 )
 		for seat := 1; seat < 3; seat++ { give( state , seat , Res{ 1 , 1 , 1 , 0 , 0 } ) }
-		state.Phase , state.Resume = PhaseRobber , PhaseMain
+		state.Phase , state.Steps = PhaseRobber , []string{ PhaseMain }
 		if seaModes[ sea ].no_bandit {
 			state.Phase = PhaseSteal
 			state.StealBy , state.StealFrom = StealAny , []int{ 1 , 2 }
@@ -2052,7 +2053,7 @@ func TestForceEndTurnFromSeaPhases( t *testing.T ) {
 			if state.SetupIndex != index + 1 || state.Phase != PhaseSetupSettlement { t.Errorf( "%s: setup (no roads %v): index %d, phase %s" , sea , spent , state.SetupIndex , state.Phase ) }
 			mine := 0
 			for _ , edge := range state.Board.Edges {
-				if edge.Owner == seat && ( !spent || edge.Ship ) { mine++ }
+				if edge.Owner == seat && ( !spent || edge.ship() ) { mine++ }
 			}
 			if mine == 0 && sea != "corsairs" { t.Errorf( "%s: setup (no roads %v): no road or ship placed" , sea , spent ) }
 		}
@@ -2064,7 +2065,7 @@ func TestForceEndTurnFromSeaPhases( t *testing.T ) {
 		vertex := pickVertex( t , state , "with a sea edge" , func( v int ) bool { return board.dry( v ) && board.clearSpot( v ) && state.settleable( 0 , v , false ) && edgeAt( state , v , func( e int ) bool { return state.shipSpot( 0 , e , v ) } ) >= 0 } )
 		settle( state , 0 , vertex , false )
 		state.Players[ 0 ].Roads = 0
-		state.Phase , state.Resume , state.FreeRoads = PhaseRoadBuilding , PhaseMain , 2
+		state.Phase , state.Steps , state.FreeRoads = PhaseRoadBuilding , []string{ PhaseMain } , 2
 		if len( state.shipSpots( 0 , -1 ) ) == 0 { t.Fatalf( "%s: no ship to place" , sea ) }
 		if err := ForceEndTurn( state , rng , by ); err != nil { t.Errorf( "%s: road building: %v" , sea , err ) } else { ended( t , state , sea + " road building" ) }
 		if state.Players[ 0 ].Ships > PiecesShips - 1 { t.Errorf( "%s: road building placed no ship" , sea ) }
@@ -2208,7 +2209,7 @@ func TestBaseGameWithoutSeaFieldsStillPlays( t *testing.T ) {
 		for seat := -1; seat < seats; seat++ {
 			view := old.ViewFor( seat )
 			if view.Board.Pirate != -1 || view.Map != nil || view.Options.Sea != "" { t.Errorf( "seat %d: pirate %d, map %v" , seat , view.Board.Pirate , view.Map ) }
-			if view.Legal != nil && ( len( view.Legal.Ships ) != 0 || len( view.Legal.ShipMoves ) != 0 || len( view.Legal.Pirate ) != 0 || view.Legal.Gold != 0 ) { t.Errorf( "seat %d is offered sea moves %+v" , seat , view.Legal ) }
+			if view.Legal != nil && ( len( view.Legal.Ships ) != 0 || len( view.Legal.ShipMoves ) != 0 || len( view.Legal.Pirate ) != 0 || view.Legal.Choice != nil ) { t.Errorf( "seat %d is offered sea moves %+v" , seat , view.Legal ) }
 		}
 		if !botsMove( t , old , rng , arenaMoveLimit ) { t.Errorf( "%d seats: the old game never finished" , seats ) }
 		if old.Board.Pirate > 0 || old.Winner < 0 { t.Errorf( "%d seats: pirate %d, winner %d" , seats , old.Board.Pirate , old.Winner ) }
@@ -2273,14 +2274,15 @@ func viewAgrees( t *testing.T , state *State , seat int , label string , tried m
 		return
 	}
 	// A seat owed gold picks whoever's turn it is.
-	if state.Phase == PhaseGold && player.Gold > 0 {
-		if legal.Gold != player.Gold { t.Errorf( "%s: the view shows %d gold owed, %d are" , label , legal.Gold , player.Gold ) }
-		want , left := Res{} , player.Gold
+	if state.Phase == PhaseChoice && owedGold( state , seat ) > 0 {
+		owed := owedGold( state , seat )
+		if legal.Choice == nil || legal.Choice.Kind != ChoiceGold || legal.Choice.Count != owed { t.Errorf( "%s: the view shows %+v, %d are owed" , label , legal.Choice , owed ) }
+		want , left := Res{} , owed
 		for r := 0; r < NumResources && left > 0; r++ {
 			take := min( state.Bank[ r ] , left )
 			want[ r ] , left = take , left - take
 		}
-		try( "gold" , nil , Action{ Type: ActTakeGold , Want: want } , seat )
+		try( "gold" , nil , Action{ Type: ActChoose , Want: want } , seat )
 		return
 	}
 	if seat != state.Actor { return }

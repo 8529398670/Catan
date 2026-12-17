@@ -155,7 +155,7 @@ func TestForceEndTurnThroughASeven( t *testing.T ) {
 	// The state a 7 leaves behind: two seats owing a discard.
 	state.Phase = PhaseDiscard
 	state.Rolled = true
-	state.Resume = PhaseMain
+	state.Steps = []string{ PhaseMain }
 	state.Players[ 1 ].Discard = 4
 	state.Players[ 2 ].Discard = 4
 	before := cardTotals( state )

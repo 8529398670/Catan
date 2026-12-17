@@ -42,10 +42,11 @@ func BotNext( state *State , bots []bool ) ( seat int , action Action , ok bool 
 func BotNextWith( state *State , profiles []*BotProfile ) ( seat int , action Action , ok bool ) {
 	if state.Phase == PhaseFinished { return }
 	isBot := func( s int ) bool { return s >= 0 && s < len( profiles ) && profiles[ s ] != nil }
-	if state.Phase == PhaseGold {
-		for s , player := range state.Players {
-			if isBot( s ) && player.Gold > 0 {
-				seat , action , ok = s , Action{ Type: ActTakeGold , Want: state.botGold( state.botNeed( profiles[ s ] , s ) , player.Gold ) } , true
+	if state.Phase == PhaseChoice {
+		for s := range state.Players {
+			if !isBot( s ) { continue }
+			if choice := state.choiceOf( s ); choice != nil {
+				seat , action , ok = s , state.botChoice( profiles[ s ] , *choice ) , true
 				return
 			}
 		}
@@ -82,13 +83,13 @@ func BotFallback( state *State , seat int ) ( action Action ) {
 	case state.Phase == PhaseDiscard:
 		give , left := Res{} , state.Players[ seat ].Discard
 		hand := state.Players[ seat ].Hand
-		for r := 0; r < NumResources && left > 0; r++ {
+		for r := 0; r < NumCards && left > 0; r++ {
 			take := min( hand[ r ] , left )
 			give[ r ] , left = take , left - take
 		}
 		action = Action{ Type: ActDiscard , Give: give }
-	case state.Phase == PhaseGold:
-		action = Action{ Type: ActTakeGold , Want: state.botGold( Res{} , state.Players[ seat ].Gold ) }
+	case state.Phase == PhaseChoice:
+		if choice := state.choiceOf( seat ); choice != nil { action = state.anyChoice( *choice ) }
 	case seat != state.Actor:
 		action = Action{ Type: ActRespondTrade , Answer: "decline" }
 	case state.Phase == PhaseSetupSettlement:
@@ -133,7 +134,7 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 		total[ resource ] += pips( hex.Number )
 		all += pips( hex.Number )
 	}
-	for r := range weight {
+	for r := 0; r < NumResources; r++ {
 		weight[ r ] = 10
 		if total[ r ] > 0 && all > 0 {
 			// average share / this share, toned by ScarcityStrength and
@@ -152,14 +153,11 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 // twice and the bandit's hex nothing.
 func ( state *State ) production( seat int ) ( made Res ) {
 	for hex_index , hex := range state.Board.Hexes {
-		resource , produces := terrainResource[ hex.Terrain ]
-		if !produces || hex_index == state.Board.Robber { continue }
+		if hex.Number == 0 || hex_index == state.Board.Robber { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner != seat { continue }
-			amount := 1
-			if vertex.City { amount = 2 }
-			made[ resource ] += pips( hex.Number ) * amount
+			for r , count := range state.hexYield( hex.Terrain , vertex.City ) { made[ r ] += pips( hex.Number ) * count }
 		}
 	}
 	return
@@ -169,9 +167,7 @@ func ( state *State ) production( seat int ) ( made Res ) {
 func ( state *State ) vertexYield( vertex int ) ( made Res ) {
 	for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ hex_index ]
-		if resource , produces := terrainResource[ hex.Terrain ]; produces {
-			made[ resource ] += pips( hex.Number )
-		}
+		for r , count := range state.hexYield( hex.Terrain , false ) { made[ r ] += pips( hex.Number ) * count }
 	}
 	return
 }
@@ -281,7 +277,7 @@ func ( state *State ) botRobberHex( p *BotProfile , seat int ) ( hex int , best 
 func ( state *State ) blockValue( p *BotProfile , seat int , hex int ) ( value int ) {
 	if hex < 0 { return }
 	h := state.Board.Hexes[ hex ]
-	if _ , produces := terrainResource[ h.Terrain ]; !produces && h.Terrain != Gold { return }
+	if _ , produces := terrainResource[ h.Terrain ]; !produces && h.Terrain != GoldField { return }
 	for _ , vertex_index := range h.Vertices {
 		vertex := state.Board.Vertices[ vertex_index ]
 		if vertex.Owner < 0 { continue }
@@ -482,7 +478,7 @@ func ( state *State ) botTradeToward( seat int , cost Res ) ( give Res , want Re
 	if credit < missing { return }
 	// Give from the resource we have the most spare of, cheapest rate first.
 	giveFrom , bestSpare := -1 , -1
-	for r := range hand {
+	for r := 0; r < state.kinds(); r++ {
 		spare := hand[ r ] - cost[ r ]
 		if spare < rates[ r ] { continue }
 		score := spare * 10 / rates[ r ]
@@ -561,7 +557,7 @@ func ( state *State ) botMostWanted( p *BotProfile , seat int ) ( resource int )
 	}
 	made := state.production( seat )
 	resource = 0
-	for r := range made {
+	for r := 0; r < NumResources; r++ {
 		if made[ r ] + hand[ r ] < made[ resource ] + hand[ resource ] { resource = r }
 	}
 	return

@@ -1,0 +1,177 @@
+package engine
+
+import (
+	rand "math/rand/v2"
+)
+
+// What is left to do before play stands still again, and what players owe the
+// table in between.
+//
+// State.Steps is a queue: each entry is something to carry out (the Step
+// constants) or the phase to go back to. While Phase is PhaseSteps the queue
+// runs, from the front; it stops when a step sets a phase that waits for
+// somebody. Whatever interrupts play goes to the front (interrupt), so
+// interruptions nest, and when it is over resume carries on with the rest.
+//
+// State.Choices is what players must decide before the queue goes on. Several
+// seats may owe one at once, and they answer in any order.
+
+const (
+	// StepResolve is what the dice do: pay out, or on a 7 the discards and
+	// then the bandit.
+	StepResolve = "resolve"
+	// StepRob moves the bandit after a 7, once nobody owes a discard.
+	StepRob     = "rob"
+)
+
+// Kinds of choice.
+const (
+	// ChoiceGold is Count cards of the seat's own choosing from the bank.
+	ChoiceGold = "gold"
+)
+
+// Choice is one thing a seat must decide. ID tells one from the next, so a
+// late answer never lands on another choice.
+type Choice struct {
+	ID    int    `json:"id"`
+	Kind  string `json:"kind"`
+	Seat  int    `json:"seat"`
+	Count int    `json:"count"`
+}
+
+// queue puts steps at the front, in this order.
+func ( state *State ) queue( steps ...string ) {
+	state.Steps = append( append( []string{} , steps... ) , state.Steps... )
+}
+
+// interrupt goes to phase, to come back to the present one afterwards.
+func ( state *State ) interrupt( phase string ) {
+	if state.Phase != PhaseSteps { state.queue( state.Phase ) }
+	state.Phase = phase
+}
+
+// resume ends an interruption: the next step follows.
+func ( state *State ) resume() { state.Phase = PhaseSteps }
+
+// proceed runs steps until a phase waits for somebody. It ends every move.
+func ( state *State ) proceed( rng *rand.Rand ) {
+	for state.Phase != PhaseFinished {
+		if state.Phase != PhaseChoice { state.openChoices() }
+		if state.Phase != PhaseSteps { return }
+		if len( state.Steps ) == 0 {
+			// A game saved in the middle of something before steps existed.
+			state.Phase = PhaseMain
+			if !state.Rolled && !state.Paired { state.Phase = PhaseRoll }
+			return
+		}
+		step := state.Steps[ 0 ]
+		state.Steps = append( []string{} , state.Steps[ 1: ]... )
+		switch step {
+		case StepResolve:
+			state.resolveRoll()
+		case StepRob:
+			state.startRobbing( rng )
+		default:
+			state.Phase = step
+		}
+	}
+}
+
+// ---- choices -----------------------------------------------------------------
+
+// owe adds count to what seat must choose of this kind.
+func ( state *State ) owe( seat int , kind string , count int ) {
+	for i := range state.Choices {
+		choice := &state.Choices[ i ]
+		if choice.Seat == seat && choice.Kind == kind {
+			choice.Count += count
+			return
+		}
+	}
+	state.ChoiceSeq++
+	state.Choices = append( state.Choices , Choice{ ID: state.ChoiceSeq , Kind: kind , Seat: seat , Count: count } )
+}
+
+// choiceOf is the choice seat has to make next, nil for none.
+func ( state *State ) choiceOf( seat int ) ( choice *Choice ) {
+	for i := range state.Choices {
+		if state.Choices[ i ].Seat == seat {
+			choice = &state.Choices[ i ]
+			return
+		}
+	}
+	return
+}
+
+// openChoices stops play while anybody has a choice to make.
+func ( state *State ) openChoices() {
+	if len( state.Choices ) == 0 { return }
+	state.trimGold()
+	if len( state.Choices ) > 0 { state.interrupt( PhaseChoice ) }
+}
+
+// trimGold keeps the picks owed to what the bank can still pay, the actor
+// counted first (S-4.1). An empty bank pays nobody.
+func ( state *State ) trimGold() {
+	left := state.Bank.resources()
+	for i := range state.Players {
+		seat := ( state.Actor + i ) % len( state.Players )
+		for j := range state.Choices {
+			choice := &state.Choices[ j ]
+			if choice.Seat != seat || choice.Kind != ChoiceGold { continue }
+			choice.Count = min( choice.Count , left )
+			left -= choice.Count
+		}
+	}
+	kept := []Choice{}
+	for _ , choice := range state.Choices {
+		if choice.Kind != ChoiceGold || choice.Count > 0 { kept = append( kept , choice ) }
+	}
+	state.Choices = kept
+}
+
+// choose answers one of seat's choices: the one action names, or its next.
+func ( state *State ) choose( seat int , action Action ) ( err error ) {
+	index := -1
+	if state.Phase == PhaseChoice {
+		for i , choice := range state.Choices {
+			if choice.Seat == seat && ( action.Choice == 0 || action.Choice == choice.ID ) {
+				index = i
+				break
+			}
+		}
+	}
+	if index < 0 {
+		err = refuse( "you have nothing to choose" )
+		return
+	}
+	choice := state.Choices[ index ]
+	switch choice.Kind {
+	case ChoiceGold:
+		err = state.takeGold( seat , choice.Count , action.Want )
+	}
+	if err != nil { return }
+	state.Choices = append( append( []Choice{} , state.Choices[ :index ]... ) , state.Choices[ index + 1: ]... )
+	if len( state.Choices ) == 0 { state.resume() }
+	return
+}
+
+// anyChoice is an answer to choice that is always allowed.
+func ( state *State ) anyChoice( choice Choice ) ( action Action ) {
+	action = Action{ Type: ActChoose , Choice: choice.ID }
+	switch choice.Kind {
+	case ChoiceGold:
+		action.Want = state.botGold( Res{} , choice.Count )
+	}
+	return
+}
+
+// botChoice is how a computer player answers choice.
+func ( state *State ) botChoice( p *BotProfile , choice Choice ) ( action Action ) {
+	action = state.anyChoice( choice )
+	switch choice.Kind {
+	case ChoiceGold:
+		action.Want = state.botGold( state.botNeed( p , choice.Seat ) , choice.Count )
+	}
+	return
+}

@@ -59,7 +59,7 @@ func mapWeavers( rng *rand.Rand , seats int ) ( board Board ) {
 		for i , isle := range isles {
 			hex := &c.board.Hexes[ isle ]
 			hex.Terrain = Desert
-			if i % 2 == 0 { hex.Terrain = Gold }
+			if i % 2 == 0 { hex.Terrain = GoldField }
 			for k , corner := range []int{ 0 , 3 } {
 				c.board.Villages = append( c.board.Villages , Village{ Vertex: hex.Vertices[ corner ] , Number: numbers[ i * 2 + k ] , Cloth: VillageCloth } )
 			}
@@ -107,7 +107,7 @@ func ( state *State ) linked( seat int , vertex int ) ( result bool ) {
 		}
 		for _ , index := range board.Vertices[ at ].Edges {
 			edge := board.Edges[ index ]
-			if next := edge.other( at ); edge.Owner == seat && edge.Ship && !seen[ next ] {
+			if next := edge.other( at ); edge.Owner == seat && edge.ship() && !seen[ next ] {
 				seen[ next ] = true
 				queue = append( queue , next )
 			}

@@ -116,7 +116,7 @@ func castawaysBandit( state *State , hex int ) ( result bool ) {
 }
 
 func castawaysPlaced( state *State , seat int , edge int ) {
-	if !state.Board.Edges[ edge ].Ship { return }
+	if !state.Board.Edges[ edge ].ship() { return }
 	player := &state.Players[ seat ]
 	for i , gift := range state.Board.Gifts {
 		if gift.Edge != edge { continue }

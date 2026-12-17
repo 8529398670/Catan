@@ -49,7 +49,7 @@ func ( state *State ) discover( seat int , index int ) {
 		// The next disc, but the first that is not red for gold.
 		pick := 0
 		for i , number := range state.FogNumbers {
-			if hex.Terrain == Gold && red( number ) { continue }
+			if hex.Terrain == GoldField && red( number ) { continue }
 			pick = i
 			break
 		}
@@ -58,7 +58,7 @@ func ( state *State ) discover( seat int , index int ) {
 		args[ "number" ] = hex.Number
 	}
 	player := &state.Players[ seat ]
-	if hex.Terrain == Gold { player.Gold++ }
+	if hex.Terrain == GoldField { state.owe( seat , ChoiceGold , 1 ) }
 	if resource , produces := terrainResource[ hex.Terrain ]; produces && state.Bank[ resource ] > 0 {
 		player.Hand[ resource ]++
 		state.Bank[ resource ]--

@@ -226,7 +226,7 @@ const Board = {
     board.edges.forEach( ( edge ) => {
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
-      if ( !edge.ship ) {
+      if ( edge.kind !== "ship" ) {
         layers.roads.appendChild( this.drawRoad( board , edge , color ) );
         return;
       }

@@ -72,7 +72,7 @@ func TestBotSetupPicksStrongSpot( t *testing.T ) {
 func TestBotNeverRobsItself( t *testing.T ) {
 	state , _ := mainGame( 3 )
 	state.Phase = PhaseRobber
-	state.Resume = PhaseMain
+	state.Steps = []string{ PhaseMain }
 	hex := 0
 	for i , h := range state.Board.Hexes {
 		if pips( h.Number ) == 5 && i != state.Board.Robber { hex = i }

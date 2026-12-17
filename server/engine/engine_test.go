@@ -474,7 +474,7 @@ func TestRollSevenDiscardAndSteal( t *testing.T ) {
 func TestRobberSingleVictimAutomatic( t *testing.T ) {
 	state , rng := mainGame( 3 )
 	state.Phase = PhaseRobber
-	state.Resume = PhaseMain
+	state.Steps = []string{ PhaseMain }
 	hex := calmHex( state )
 	settle( state , 1 , state.Board.Hexes[ hex ].Vertices[ 1 ] , false )
 	settle( state , 2 , state.Board.Hexes[ hex ].Vertices[ 3 ] , false ) // has no cards
@@ -487,7 +487,7 @@ func TestRobberSingleVictimAutomatic( t *testing.T ) {
 func TestRobberNoVictim( t *testing.T ) {
 	state , rng := mainGame( 3 )
 	state.Phase = PhaseRobber
-	state.Resume = PhaseMain
+	state.Steps = []string{ PhaseMain }
 	apply( t , state , rng , 0 , Action{ Type: ActMoveRobber , Hex: calmHex( state ) } )
 	if state.Phase != PhaseMain { t.Errorf( "phase %s" , state.Phase ) }
 }
@@ -578,8 +578,8 @@ func TestKnight( t *testing.T ) {
 	addDev( state , 0 , 1 , Knight )
 	hex := calmHex( state )
 	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Knight } )
-	if state.Phase != PhaseRobber || state.Resume != PhaseMain || state.Players[ 0 ].Knights != 1 || !state.DevPlayed || len( state.Players[ 0 ].Dev ) != 0 {
-		t.Fatalf( "phase %s resume %s knights %d" , state.Phase , state.Resume , state.Players[ 0 ].Knights )
+	if state.Phase != PhaseRobber || next( state ) != PhaseMain || state.Players[ 0 ].Knights != 1 || !state.DevPlayed || len( state.Players[ 0 ].Dev ) != 0 {
+		t.Fatalf( "phase %s resume %s knights %d" , state.Phase , next( state ) , state.Players[ 0 ].Knights )
 	}
 	refused( t , state , rng , 0 , Action{ Type: ActBuyCard } )
 	apply( t , state , rng , 0 , Action{ Type: ActMoveRobber , Hex: hex } )
@@ -648,7 +648,7 @@ func TestRoadBuilding( t *testing.T ) {
 	addDev( state , 0 , 1 , RoadBuilding )
 	e1 , e2 := edgeBetween( state , path[ 0 ] , path[ 1 ] ) , edgeBetween( state , path[ 1 ] , path[ 2 ] )
 	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: RoadBuilding } )
-	if state.Phase != PhaseRoadBuilding || state.FreeRoads != 2 || state.Resume != PhaseMain { t.Fatalf( "phase %s free %d resume %s" , state.Phase , state.FreeRoads , state.Resume ) }
+	if state.Phase != PhaseRoadBuilding || state.FreeRoads != 2 || next( state ) != PhaseMain { t.Fatalf( "phase %s free %d resume %s" , state.Phase , state.FreeRoads , next( state ) ) }
 	refused( t , state , rng , 0 , Action{ Type: ActBuildRoad , Edge: e2 } ) // not connected yet
 	apply( t , state , rng , 0 , Action{ Type: ActBuildRoad , Edge: e1 } )
 	if state.Phase != PhaseRoadBuilding || state.FreeRoads != 1 { t.Fatalf( "phase %s free %d" , state.Phase , state.FreeRoads ) }
@@ -1086,7 +1086,7 @@ func TestFriendlyRobber( t *testing.T ) {
 		state.Options = houseRules( 10 , 7 )
 		state.Options.FriendlyRobber = on
 		state.Phase = PhaseRobber
-		state.Resume = PhaseMain
+		state.Steps = []string{ PhaseMain }
 		hex = calmHex( state )
 		settle( state , 1 , state.Board.Hexes[ hex ].Vertices[ 0 ] , false )
 		state.Players[ 1 ].Hand = Res{ 2 }

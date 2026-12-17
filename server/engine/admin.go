@@ -52,8 +52,8 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 	args := map[ string ]any{ "by": edit.By }
 
 	if edit.Hand != nil {
-		if !edit.Hand.valid() {
-			err = refuse( "card counts cannot be negative" )
+		if !state.dealt( *edit.Hand ) {
+			err = refuse( "card counts cannot be negative, and only of cards this game has" )
 			return
 		}
 		bank = bank.Plus( player.Hand ).Minus( *edit.Hand )
@@ -190,7 +190,7 @@ func SetSeatBot( state *State , seat int , bot bool , user_id uint64 , by string
 // ForceEndTurn finishes the turn of whoever is holding the game up, for a
 // player who has gone away: whatever is waiting for them is settled with the
 // simplest allowed move (cards owed to the bandit are discarded for every
-// seat that owes them, gold is spent, the dice rolled, the bandit moved, an open offer
+// seat that owes them, every open choice is made, the dice rolled, the bandit moved, an open offer
 // withdrawn), then their turn ends. During setup the placement they owe is
 // made instead. In a game with paired turns this ends the turn of one seat
 // only; the paired player's phase may need the same again.
@@ -209,9 +209,9 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 		if state.Phase == PhaseFinished { return }
 		if setup && ( state.SetupIndex != index || ( state.Phase != PhaseSetupSettlement && state.Phase != PhaseSetupRoad ) ) { return }
 		seat := state.Actor
-		if state.Phase == PhaseDiscard || state.Phase == PhaseGold {
+		if state.Phase == PhaseDiscard || state.Phase == PhaseChoice {
 			for i , player := range state.Players {
-				if player.Discard > 0 || player.Gold > 0 {
+				if player.Discard > 0 || state.choiceOf( i ) != nil {
 					seat = i
 					break
 				}

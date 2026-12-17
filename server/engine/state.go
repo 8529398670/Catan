@@ -1,11 +1,31 @@
 package engine
 
 import (
+	json "encoding/json"
 	rand "math/rand/v2"
 )
 
-// Res counts resource cards, one count per resource in ResourceNames order.
-type Res [ NumResources ]int
+// Res counts cards, one count per kind in CardNames order: the resources, then
+// the commodities.
+type Res [ NumCards ]int
+
+// MarshalJSON leaves the commodities out where there are none, so a game
+// without them has five counts everywhere. Reading fills in what is missing.
+func ( r Res ) MarshalJSON() ( data []byte , err error ) {
+	counts := r[ :NumResources ]
+	if r.Total() != r.resources() { counts = r[ : ] }
+	data , err = json.Marshal( counts )
+	return
+}
+
+// APILength is how many counts a list of cards has in the API (apidoc.Sized).
+func ( Res ) APILength() ( least int , most int ) { least , most = NumResources , NumCards; return }
+
+// resources is how many of the cards are resources.
+func ( r Res ) resources() ( total int ) {
+	for _ , n := range r[ :NumResources ] { total += n }
+	return
+}
 
 func ( r Res ) Total() ( total int ) {
 	for _ , n := range r { total += n }
@@ -74,12 +94,12 @@ const (
 	PhaseSteal           = "steal"
 	PhaseMain            = "main"
 	PhaseRoadBuilding    = "road_building"
-	// PhaseGold waits for every seat owed a pick from a gold field; what was
-	// going on resumes after it (State.AfterGold).
-	PhaseGold            = "gold"
-	// PhaseResolve is a roll not paid out yet, because picks were owed before
-	// it. It never outlasts a move: the gold phase covers it.
-	PhaseResolve         = "resolve"
+	// PhaseChoice waits for every seat with something to choose
+	// (State.Choices); what was going on resumes after it.
+	PhaseChoice          = "choice"
+	// PhaseSteps is play carrying on by itself (steps.go). It never outlasts
+	// a move.
+	PhaseSteps           = "steps"
 	PhaseFinished        = "finished"
 )
 
@@ -198,10 +218,9 @@ type Player struct {
 	RoadLength  int       `json:"road_length"`
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot,omitempty"`
-	// Sea maps. Gold is the picks owed from gold fields; Settled the regions
-	// the seat has built on, its home islands included.
+	// Sea maps. Settled is the regions the seat has built on, its home islands
+	// included.
 	Ships       int       `json:"ships,omitempty"`
-	Gold        int       `json:"gold,omitempty"`
 	Settled     []int     `json:"settled,omitempty"`
 	// Single modes: points and harbors picked up (castaways.go), cloth and
 	// the villages traded with (weavers.go), the work being built (works.go),
@@ -269,7 +288,11 @@ type State struct {
 	Rolled      bool     `json:"rolled"`
 	DevPlayed   bool     `json:"dev_played"`
 	FreeRoads   int      `json:"free_roads"`
-	Resume      string   `json:"resume"`
+	// Steps is what is left to do, and Choices what players must decide first
+	// (steps.go).
+	Steps       []string `json:"steps,omitempty"`
+	Choices     []Choice `json:"choices,omitempty"`
+	ChoiceSeq   int      `json:"choice_seq,omitempty"`
 	StealFrom   []int    `json:"steal_from"`
 	Trade       *Trade   `json:"trade"`
 	TradeSeq    int      `json:"trade_seq"`
@@ -285,8 +308,6 @@ type State struct {
 	// StealBy is what is robbing in the steal phase: StealBandit, StealPirate
 	// or StealAny.
 	StealBy     string   `json:"steal_by,omitempty"`
-	// AfterGold is the phase the gold phase goes back to.
-	AfterGold   string   `json:"after_gold,omitempty"`
 	// ShipsBuilt is the edges that got a ship this turn, which cannot move
 	// yet; ShipMoved is whether this turn's one ship move is used.
 	ShipsBuilt  []int    `json:"ships_built,omitempty"`
@@ -326,7 +347,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		bank = 24
 		deck = map[ string ]int{ Knight: 20 , VictoryPoint: 5 , RoadBuilding: 3 , YearOfPlenty: 3 , Monopoly: 3 }
 	}
-	for i := range state.Bank { state.Bank[ i ] = bank }
+	for i := 0; i < NumResources; i++ { state.Bank[ i ] = bank }
 	for _ , kind := range []string{ Knight , VictoryPoint , RoadBuilding , YearOfPlenty , Monopoly } {
 		for i := 0; i < deck[ kind ]; i++ { state.Deck = append( state.Deck , kind ) }
 	}
@@ -418,10 +439,36 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	return
 }
 
-// Rates is what a seat pays the bank for one card of each resource.
+// kinds is how many kinds of card this game has: the first so many of CardNames.
+func ( state *State ) kinds() ( count int ) {
+	count = NumResources
+	return
+}
+
+// dealt is whether cards are counts of kinds this game has.
+func ( state *State ) dealt( cards Res ) ( result bool ) {
+	for _ , n := range cards[ state.kinds(): ] {
+		if n != 0 { return }
+	}
+	result = cards.valid()
+	return
+}
+
+// hexYield is the cards a building takes from a hex of this terrain, as
+// production or, for a settlement, at the end of the setup. A gold field is
+// not among them: what it pays is chosen.
+func ( state *State ) hexYield( terrain string , city bool ) ( made Res ) {
+	resource , produces := terrainResource[ terrain ]
+	if !produces { return }
+	made[ resource ] = 1
+	if city { made[ resource ] = 2 }
+	return
+}
+
+// Rates is what a seat pays the bank for one card of each kind in the game.
 func ( state *State ) Rates( seat int ) ( rates Res ) {
 	general := 4
-	for i := range rates { rates[ i ] = 4 }
+	for i := 0; i < state.kinds(); i++ { rates[ i ] = 4 }
 	for _ , vertex := range state.Board.Vertices {
 		if vertex.Owner != seat || vertex.Harbor < 0 { continue }
 		resource := state.Board.Harbors[ vertex.Harbor ].Resource

@@ -12,6 +12,13 @@ func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
 	return
 }
 
+// blocks is whether vertex stops seat's routes: a rival has built there.
+func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
+	owner := state.Board.Vertices[ vertex ].Owner
+	result = owner >= 0 && owner != seat
+	return
+}
+
 // settlementSpot is whether seat may put a settlement on vertex: empty, no
 // building on a neighboring corner, and (after setup) touching their road or
 // ship.
@@ -54,9 +61,9 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 			result = true
 			return
 		}
-		if vertex.Owner >= 0 { continue }
+		if state.blocks( end , seat ) { continue }
 		for _ , next := range vertex.Edges {
-			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].Ship == ship {
+			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].ship() == ship {
 				result = true
 				return
 			}
@@ -106,13 +113,13 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 	var walk func( vertex int , start bool , ship bool ) int
 	walk = func( vertex int , start bool , ship bool ) ( longest int ) {
 		owner := board.Vertices[ vertex ].Owner
-		if !start && owner >= 0 && owner != seat { return }
+		if !start && state.blocks( vertex , seat ) { return }
 		for _ , edge_index := range board.Vertices[ vertex ].Edges {
 			edge := board.Edges[ edge_index ]
 			if edge.Owner != seat || used[ edge_index ] { continue }
-			if !start && edge.Ship != ship && owner != seat { continue }
+			if !start && edge.ship() != ship && owner != seat { continue }
 			used[ edge_index ] = true
-			if length := 1 + walk( edge.other( vertex ) , false , edge.Ship ); length > longest { longest = length }
+			if length := 1 + walk( edge.other( vertex ) , false , edge.ship() ); length > longest { longest = length }
 			used[ edge_index ] = false
 		}
 		return

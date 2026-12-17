@@ -2222,7 +2222,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `dev` | array of string or null | no |  | The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once. |
-| `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it. |
+| `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore), and three more for paper, cloth and coin in a game that has them. The difference goes to or comes from the bank, which must be able to cover it. |
 | `pirate` | integer or null | no | at least 0 | On sea maps, a sea hex (a board.hexes index) to put the pirate on. |
 | `robber` | integer or null | no | at least 0 | A board.hexes index to put the bandit on. |
 | `seat` | integer | yes | at least 0 | The seat to change: an index into the game's seats. |
@@ -2240,8 +2240,8 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2285,6 +2285,11 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -2308,9 +2313,13 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -2367,7 +2376,6 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -2476,8 +2484,8 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2521,6 +2529,11 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -2544,9 +2557,13 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -2603,7 +2620,6 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -2683,8 +2699,8 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2728,6 +2744,11 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -2751,9 +2772,13 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -2810,7 +2835,6 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -2891,8 +2915,8 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2936,6 +2960,11 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -2959,9 +2988,13 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -3018,7 +3051,6 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -5815,18 +5847,19 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 |---|---|---|---|---|
 | `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. |
 | `card` | string | no | one of `knight`, `road_building`, `year_of_plenty`, `monopoly` | play_card: which card. |
+| `choice` | integer | no | at least 0 | choose: the id of the choice answered, from legal.choice. Left out, your next one. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `edge` | integer | no | at least 0 | build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. |
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. |
-| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give. |
+| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
 | `hex` | integer | no | at least 0 | move_robber, move_pirate: a board.hexes index. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `any` | play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
 | `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
 | `target` | integer | no | at least 0 | steal: the seat to rob. accept_trade: the seat whose answer you take. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `take_gold`, `place_harbor`, `claim_work`, `build_work` | The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work` | The move. choose answers legal.choice, which play waits for: of kind gold, want is count cards from the bank. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city: a board.vertices index. |
-| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get. |
+| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
 
 **Reply 200**: Success
@@ -5842,8 +5875,8 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -5887,6 +5920,11 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -5910,9 +5948,13 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -5969,7 +6011,6 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -6198,8 +6239,8 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -6243,6 +6284,11 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -6266,9 +6312,13 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -6325,7 +6375,6 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |
@@ -6550,8 +6599,8 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.edges[].a` | integer | yes |  |  |
 | `view.board.edges[].b` | integer | yes |  |  |
 | `view.board.edges[].hexes` | array of integer | yes |  |  |
+| `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
-| `view.board.edges[].ship` | boolean | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -6595,6 +6644,11 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.choices` | array of object | no |  |  |
+| `view.choices[].count` | integer | yes |  |  |
+| `view.choices[].id` | integer | yes |  |  |
+| `view.choices[].kind` | string | yes |  |  |
+| `view.choices[].seat` | integer | yes |  |  |
 | `view.cloth_stock` | integer | yes |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
@@ -6618,9 +6672,13 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.can_settlement` | boolean | yes |  |  |
 | `view.legal.can_ship` | boolean | yes |  |  |
 | `view.legal.can_work` | boolean | yes |  |  |
+| `view.legal.choice` | object or null | no |  |  |
+| `view.legal.choice.count` | integer | yes |  |  |
+| `view.legal.choice.id` | integer | yes |  |  |
+| `view.legal.choice.kind` | string | yes |  |  |
+| `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
 | `view.legal.discard` | integer | yes |  |  |
-| `view.legal.gold` | integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
 | `view.legal.pirate` | array of integer | yes |  |  |
 | `view.legal.playable` | array of string | yes |  |  |
@@ -6677,7 +6735,6 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
-| `view.players[].gold` | integer | yes |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
 | `view.players[].knights` | integer | yes |  |  |

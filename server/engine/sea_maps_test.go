@@ -43,7 +43,7 @@ func TestSeaMaps( t *testing.T ) {
 		for i , hex := range board.Hexes {
 			if len( near[ i ] ) < 6 && hex.Terrain != Sea { t.Errorf( "hex %d on the rim is %s" , i , hex.Terrain ) }
 			if hex.land() || hex.Terrain == Fog { land++ }
-			if hex.Terrain == Gold { gold++ }
+			if hex.Terrain == GoldField { gold++ }
 			switch hex.Terrain {
 			case Sea , Fog , Desert:
 				if hex.Number != 0 { t.Errorf( "%s hex %d has number %d" , hex.Terrain , i , hex.Number ) }
@@ -51,7 +51,7 @@ func TestSeaMaps( t *testing.T ) {
 				if hex.Number == 0 && sea != "castaways" && sea != "weavers" { t.Errorf( "%s hex %d has no number" , hex.Terrain , i ) }
 			}
 			if red( hex.Number ) {
-				if hex.Terrain == Gold { t.Errorf( "red number on gold hex %d" , i ) }
+				if hex.Terrain == GoldField { t.Errorf( "red number on gold hex %d" , i ) }
 				for _ , other := range near[ i ] {
 					if red( board.Hexes[ other ].Number ) { t.Errorf( "red numbers touch at hexes %d and %d" , i , other ) }
 				}
@@ -120,7 +120,7 @@ func TestCorsairCourse( t *testing.T ) {
 					open++
 					if !state.shipSpot( seat , next[ 0 ] , -1 ) { t.Fatalf( "seat %d cannot sail edge %d" , seat , next[ 0 ] ) }
 					board.Edges[ next[ 0 ] ].Owner = seat
-					board.Edges[ next[ 0 ] ].Ship = true
+					board.Edges[ next[ 0 ] ].Kind = KindShip
 					state.Players[ seat ].Line = append( state.Players[ seat ].Line , next[ 0 ] )
 				}
 			}
@@ -142,7 +142,7 @@ func seaGame( sea string , seats int , seed uint64 ) ( state *State ) {
 
 func TestSeaDraw( t *testing.T ) {
 	if !*seaDraw { t.Skip( "pass -sea.draw to print the boards" ) }
-	short := map[ string ]string{ Sea: " ~ " , Fog: " ? " , Desert: "De" , Gold: "Go" , Forest: "Fo" , Hills: "Hl" , Pasture: "Pa" , Fields: "Fi" , Mountains: "Mo" }
+	short := map[ string ]string{ Sea: " ~ " , Fog: " ? " , Desert: "De" , GoldField: "Go" , Forest: "Fo" , Hills: "Hl" , Pasture: "Pa" , Fields: "Fi" , Mountains: "Mo" }
 	for _ , sea := range SeaMaps {
 		for _ , seats := range []int{ 3 , 4 , 6 } {
 			board := seaGame( sea , seats , 3 ).Board

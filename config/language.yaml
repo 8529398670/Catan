@@ -1579,7 +1579,7 @@ game:
     mountains: "Mountains"
     desert: "Desert"
     sea: "Sea"
-    gold: "Gold river"
+    gold_field: "Gold river"
     fog: "Unexplored"
   pieces:
     road: "Road"

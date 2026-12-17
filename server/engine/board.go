@@ -19,10 +19,20 @@ const (
 	Ore   = 4
 
 	NumResources = 5
+
+	// Commodities share the hand with resources but count as none: rules that
+	// speak of resources stop at NumResources.
+	Paper = 5
+	Cloth = 6
+	Coin  = 7
+
+	NumCards = 8
 )
 
-// ResourceNames are the ids the page and the API use, in Res order.
-var ResourceNames = []string{ "wood" , "brick" , "wool" , "grain" , "ore" }
+// CardNames are the ids the page and the API use, in Res order; ResourceNames
+// are those of the resources alone.
+var CardNames = []string{ "wood" , "brick" , "wool" , "grain" , "ore" , "paper" , "cloth" , "coin" }
+var ResourceNames = CardNames[ :NumResources:NumResources ]
 
 // Terrain ids. Each terrain but the desert produces one resource.
 const (
@@ -33,11 +43,11 @@ const (
 	Mountains = "mountains"
 	Desert    = "desert"
 
-	// On sea maps only (sea_maps.go). Gold pays a resource of the player's
-	// choice; fog is a hex nobody has reached yet.
-	Sea  = "sea"
-	Gold = "gold"
-	Fog  = "fog"
+	// On sea maps only (sea_maps.go). A gold field pays a resource of the
+	// player's choice; fog is a hex nobody has reached yet.
+	Sea       = "sea"
+	GoldField = "gold_field"
+	Fog       = "fog"
 )
 
 var terrainResource = map[ string ]int{ Forest: Wood , Hills: Brick , Pasture: Wool , Fields: Grain , Mountains: Ore }
@@ -92,15 +102,29 @@ type Vertex struct {
 }
 
 // Edge is a side between two vertices, where a road goes, or on a sea map a
-// ship. Owner is a seat or -1. War marks a ship as a warship (corsairs.go).
+// ship. Owner is a seat or -1, and Kind what its piece is. War marks a ship as
+// a warship (corsairs.go).
 type Edge struct {
 	A     int   `json:"a"`
 	B     int   `json:"b"`
 	Hexes []int `json:"hexes"`
 	Owner int   `json:"owner"`
-	Ship  bool  `json:"ship,omitempty"`
+	Kind  string `json:"kind,omitempty"`
 	War   bool  `json:"war,omitempty"`
 }
+
+// Kinds of piece on an edge. A road is the one that needs no saying.
+const (
+	KindRoad = ""
+	KindShip = "ship"
+)
+
+func ( edge Edge ) ship() ( result bool ) { result = edge.Kind == KindShip; return }
+
+// lay puts a piece of seat's on the edge, and lift takes whatever is there off.
+func ( edge *Edge ) lay( seat int , kind string ) { edge.Owner , edge.Kind = seat , kind }
+
+func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War = -1 , KindRoad , false }
 
 // Harbor trades 3:1 for anything (Resource -1) or 2:1 for one resource. It
 // sits off the coast at X, Y (same units, fractional) beside Edge.

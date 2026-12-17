@@ -143,8 +143,7 @@ func ( state *State ) buildShip( seat int , edge int ) ( err error ) {
 		if err = state.pay( seat , CostShip ); err != nil { return }
 	}
 	player.Ships--
-	state.Board.Edges[ edge ].Owner = seat
-	state.Board.Edges[ edge ].Ship = true
+	state.Board.Edges[ edge ].lay( seat , KindShip )
 	state.ShipsBuilt = append( state.ShipsBuilt , edge )
 	state.log( seat , "build_ship" , map[ string ]any{ "edge": edge } )
 	state.piecePlaced( seat , edge )
@@ -158,13 +157,13 @@ func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 	board := &state.Board
 	if edge_index < 0 || edge_index >= len( board.Edges ) { return }
 	edge := board.Edges[ edge_index ]
-	if edge.Owner != seat || !edge.Ship || has( state.ShipsBuilt , edge_index ) || state.pirateBlocks( edge_index ) { return }
+	if edge.Owner != seat || !edge.ship() || has( state.ShipsBuilt , edge_index ) || state.pirateBlocks( edge_index ) { return }
 	if mode := state.mode(); mode.moored != nil && mode.moored( state , seat , edge_index ) { return }
 	for _ , end := range []int{ edge.A , edge.B } {
 		vertex := board.Vertices[ end ]
 		open := vertex.Owner != seat
 		for _ , next := range vertex.Edges {
-			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].Ship { open = false }
+			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].ship() { open = false }
 		}
 		if open { result = true }
 	}
@@ -174,8 +173,7 @@ func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 // lift takes a ship off the board while work runs, then puts it back.
 func ( state *State ) lift( edge int , work func() ) {
 	kept := state.Board.Edges[ edge ]
-	state.Board.Edges[ edge ].Owner = -1
-	state.Board.Edges[ edge ].Ship = false
+	state.Board.Edges[ edge ].lift()
 	work()
 	state.Board.Edges[ edge ] = kept
 }
@@ -222,10 +220,8 @@ func ( state *State ) moveShip( seat int , from int , to int ) ( err error ) {
 		err = refuse( "you cannot move the ship there" )
 		return
 	}
-	state.Board.Edges[ from ].Owner = -1
-	state.Board.Edges[ from ].Ship = false
-	state.Board.Edges[ to ].Owner = seat
-	state.Board.Edges[ to ].Ship = true
+	state.Board.Edges[ from ].lift()
+	state.Board.Edges[ to ].lay( seat , KindShip )
 	state.ShipMoved = true
 	state.log( seat , "move_ship" , map[ string ]any{ "from": from , "edge": to } )
 	state.piecePlaced( seat , to )
@@ -253,7 +249,7 @@ func ( state *State ) pirateSpots() ( hexes []int ) {
 	board := &state.Board
 	spared := map[ int ]bool{}
 	for _ , edge := range board.Edges {
-		if !edge.Ship || edge.Owner < 0 || !state.Spared( edge.Owner ) { continue }
+		if !edge.ship() || edge.Owner < 0 || !state.Spared( edge.Owner ) { continue }
 		for _ , hex := range edge.Hexes { spared[ hex ] = true }
 	}
 	all := []int{}
@@ -272,7 +268,7 @@ func ( state *State ) pirateVictims( hex int ) ( seats []int ) {
 	seats = []int{}
 	if hex < 0 { return }
 	for _ , edge := range state.Board.Edges {
-		if !edge.Ship || edge.Owner < 0 || edge.Owner == state.Actor || has( seats , edge.Owner ) || !has( edge.Hexes , hex ) || state.Spared( edge.Owner ) { continue }
+		if !edge.ship() || edge.Owner < 0 || edge.Owner == state.Actor || has( seats , edge.Owner ) || !has( edge.Hexes , hex ) || state.Spared( edge.Owner ) { continue }
 		rival := state.Players[ edge.Owner ]
 		if rival.Hand.Total() > 0 || rival.Cloth > 0 { seats = append( seats , edge.Owner ) }
 	}
@@ -296,42 +292,10 @@ func ( state *State ) movePirate( rng *rand.Rand , seat int , hex int ) ( err er
 
 // ---- gold ------------------------------------------------------------------------
 
-func ( state *State ) goldOwed() ( result bool ) {
-	for _ , player := range state.Players {
-		if player.Gold > 0 { result = true }
-	}
-	return
-}
-
-// holdForGold pauses the game while anybody is owed a pick (S-4.1). Nobody is
-// owed more than the bank can still pay, the actor counted first.
-func ( state *State ) holdForGold( rng *rand.Rand ) {
-	if state.Phase == PhaseFinished || state.Phase == PhaseGold || !state.goldOwed() { return }
-	left := state.Bank.Total()
-	for i := range state.Players {
-		player := &state.Players[ ( state.Actor + i ) % len( state.Players ) ]
-		player.Gold = min( player.Gold , left )
-		left -= player.Gold
-	}
-	if !state.goldOwed() {
-		// An empty bank pays nobody; a roll that was waiting goes on.
-		if state.Phase == PhaseResolve {
-			state.resolveRoll( rng )
-			state.holdForGold( rng )
-		}
-		return
-	}
-	state.AfterGold = state.Phase
-	state.Phase = PhaseGold
-}
-
-func ( state *State ) takeGold( rng *rand.Rand , seat int , want Res ) ( err error ) {
-	player := &state.Players[ seat ]
-	if state.Phase != PhaseGold || player.Gold == 0 {
-		err = refuse( "you have no gold to spend" )
-		return
-	}
-	if !want.valid() || want.Total() != player.Gold {
+// takeGold pays a ChoiceGold: exactly count resources, whichever seat likes
+// (S-4.1).
+func ( state *State ) takeGold( seat int , count int , want Res ) ( err error ) {
+	if !want.valid() || want.Total() != count || want.resources() != count {
 		err = refuse( "choose exactly the number of cards asked" )
 		return
 	}
@@ -339,14 +303,10 @@ func ( state *State ) takeGold( rng *rand.Rand , seat int , want Res ) ( err err
 		err = refuse( "the bank does not have those resources" )
 		return
 	}
+	player := &state.Players[ seat ]
 	player.Hand = player.Hand.Plus( want )
 	state.Bank = state.Bank.Minus( want )
-	player.Gold = 0
 	state.log( seat , "take_gold" , map[ string ]any{ "got": want } )
-	if state.goldOwed() { return }
-	state.Phase = state.AfterGold
-	state.AfterGold = ""
-	if state.Phase == PhaseResolve { state.resolveRoll( rng ) }
 	return
 }
 

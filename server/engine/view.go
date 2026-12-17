@@ -23,7 +23,6 @@ type PlayerView struct {
 	Bot         bool      `json:"bot"`
 	// Sea maps; see Player.
 	Ships       int       `json:"ships"`
-	Gold        int       `json:"gold"`
 	Finds       int       `json:"finds,omitempty"`
 	Harbors     []string  `json:"harbors,omitempty"`
 	Cloth       int       `json:"cloth,omitempty"`
@@ -55,15 +54,17 @@ type Legal struct {
 	CanOffer       bool     `json:"can_offer"`
 	CanRespond     bool     `json:"can_respond"`
 
-	// Sea maps. Gold is the cards this seat must choose; Pirate the hexes it
-	// may move the pirate to; StealCloth whom it may rob of cloth.
+	// Choice is what this seat must choose next, if anything.
+	Choice         *Choice `json:"choice,omitempty"`
+
+	// Sea maps. Pirate is the hexes this seat may move the pirate to;
+	// StealCloth whom it may rob of cloth.
 	Ships          []int      `json:"ships"`
 	ShipMoves      []ShipMove `json:"ship_moves"`
 	Pirate         []int      `json:"pirate"`
 	StealCloth     []int      `json:"steal_cloth"`
 	Harbors        []int      `json:"harbors"`
 	Works          []string   `json:"works"`
-	Gold           int        `json:"gold"`
 	CanShip        bool       `json:"can_ship"`
 	CanWork        bool       `json:"can_work"`
 }
@@ -92,6 +93,8 @@ type View struct {
 	Dice        [ 2 ]int     `json:"dice"`
 	Rolled      bool         `json:"rolled"`
 	FreeRoads   int          `json:"free_roads"`
+	// Choices is who has something to choose before play goes on.
+	Choices     []Choice     `json:"choices,omitempty"`
 	Trade       *Trade       `json:"trade"`
 	LongestRoad int          `json:"longest_road"`
 	LargestArmy int          `json:"largest_army"`
@@ -154,9 +157,9 @@ func ( state *State ) SeatOf( user_id uint64 ) ( seat int ) {
 func ( state *State ) ViewFor( seat int ) ( view View ) {
 	finished := state.Phase == PhaseFinished
 	view = View{
-		You: seat , Resources: ResourceNames , Board: state.Board , Bank: state.Bank , DeckCount: len( state.Deck ) ,
+		You: seat , Resources: CardNames[ :state.kinds() ] , Board: state.Board , Bank: state.Bank , DeckCount: len( state.Deck ) ,
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Phase: state.Phase ,
-		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Trade: state.Trade ,
+		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
 		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips } ,
@@ -181,7 +184,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Roads: player.Roads , Settlements: player.Settlements , Cities: player.Cities ,
 			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot ,
 			Points: state.Points( i , i == seat || finished ) ,
-			Ships: player.Ships , Gold: player.Gold , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
+			Ships: player.Ships , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
 		}
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
@@ -205,7 +208,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	legal = &Legal{
 		Settlements: []int{} , Roads: []int{} , Cities: []int{} , Robber: []int{} , Steal: []int{} ,
 		Playable: state.playable( seat ) , Rates: state.Rates( seat ) , Discard: player.Discard ,
-		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Gold: player.Gold ,
+		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Choice: state.choiceOf( seat ) ,
 	}
 	if state.Phase == PhaseFinished { return }
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }

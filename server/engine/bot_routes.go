@@ -95,9 +95,9 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 	} else {
 		for v , vertex := range board.Vertices {
 			if vertex.Owner == seat { arrive( step{ vertex: v , first: -1 } ) }
-			if vertex.Owner >= 0 { continue }
+			if vertex.Owner == seat || state.blocks( v , seat ) { continue }
 			for _ , e := range vertex.Edges {
-				if board.Edges[ e ].Owner == seat { push( step{ vertex: v , first: -1 , ship: board.Edges[ e ].Ship } ) }
+				if board.Edges[ e ].Owner == seat { push( step{ vertex: v , first: -1 , ship: board.Edges[ e ].ship() } ) }
 			}
 		}
 	}
@@ -111,10 +111,10 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 		}
 		if current.depth >= depth { continue }
 		// A rival's building blocks the way on, along our own roads too.
-		if owner := board.Vertices[ current.vertex ].Owner; owner >= 0 && owner != seat { continue }
+		if state.blocks( current.vertex , seat ) { continue }
 		for _ , e := range board.Vertices[ current.vertex ].Edges {
 			edge := board.Edges[ e ]
-			if edge.Owner >= 0 && ( edge.Owner != seat || edge.Ship != current.ship ) { continue }
+			if edge.Owner >= 0 && ( edge.Owner != seat || edge.ship() != current.ship ) { continue }
 			next := current
 			next.vertex = edge.other( current.vertex )
 			if edge.Owner < 0 {
@@ -147,9 +147,11 @@ func ( state *State ) botFreeRoad( p *BotProfile , seat int ) ( action Action ) 
 	try := func( spots []int , ship bool ) {
 		for _ , spot := range spots {
 			edge := &state.Board.Edges[ spot ]
-			edge.Owner , edge.Ship = seat , ship
+			kind := KindRoad
+			if ship { kind = KindShip }
+			edge.lay( seat , kind )
 			length := state.roadLength( seat )
-			edge.Owner , edge.Ship = -1 , false
+			edge.lift()
 			if length > best { best , action = length , route{ edge: spot , ship: ship }.action() }
 		}
 	}
@@ -172,7 +174,7 @@ const (
 func ( state *State ) seaValue( seat int , vertex int ) ( value int ) {
 	if state.mode() == nil { return }
 	for _ , index := range state.Board.Vertices[ vertex ].Hexes {
-		if hex := state.Board.Hexes[ index ]; hex.Terrain == Gold { value += goldPip * pips( hex.Number ) }
+		if hex := state.Board.Hexes[ index ]; hex.Terrain == GoldField { value += goldPip * pips( hex.Number ) }
 	}
 	if state.Board.Vertices[ vertex ].Owner < 0 { value += seaPoint * state.newIsland( seat , vertex ) }
 	return
@@ -203,7 +205,7 @@ func ( state *State ) botRob( p *BotProfile , seat int ) ( action Action ) {
 			gain = max( gain , worth )
 		}
 		for _ , edge := range state.Board.Edges {
-			if edge.Ship && edge.Owner == seat && has( edge.Hexes , spot ) { gain -= 30 }
+			if edge.ship() && edge.Owner == seat && has( edge.Hexes , spot ) { gain -= 30 }
 		}
 		if gain > value { value , action = gain , Action{ Type: ActMovePirate , Hex: spot } }
 	}
@@ -217,11 +219,11 @@ func ( state *State ) robbing( target int ) ( action Action ) {
 	return
 }
 
-// botGold picks count cards the bank has, the most needed first.
+// botGold picks count resources the bank has, the most needed first.
 func ( state *State ) botGold( need Res , count int ) ( want Res ) {
 	for ; count > 0; count-- {
 		pick := -1
-		for r := range need {
+		for r := 0; r < NumResources; r++ {
 			if state.Bank[ r ] > want[ r ] && ( pick < 0 || need[ r ] > need[ pick ] ) { pick = r }
 		}
 		if pick < 0 { return }

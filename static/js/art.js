@@ -338,7 +338,7 @@ const Art = {
       scenes: [ [ [ "cactus" , -31 , 3 , 0.95 ] , [ "palm" , 31 , 9 , 0.98 ] ] ],
     },
     // Sea maps only, from here on. Open sea has no tile: the map shows through.
-    gold: {
+    gold_field: {
       ground( art ) {
         return art.rect( -60 , -62 , 120 , 124 , "#f7e3a4" )
           + art.path( "M-60 -14Q-34 -40 -8 -20Q18 -44 60 -20V62H-60Z" , "#e6c06a" )

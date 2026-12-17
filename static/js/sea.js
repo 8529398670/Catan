@@ -144,7 +144,8 @@ const Sea = {
   },
 
   goldDialog() {
-    const total = Table.view.legal.gold;
+    const choice = Table.view.legal.choice;
+    const total = choice.count;
     let send = null;
     const counter = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
     const update = ( counts ) => {
@@ -159,7 +160,7 @@ const Sea = {
     ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.dialog.take_button" ) , bind: ( button ) => { send = button; update( picker.counts ); } ,
-        click: () => Table.move( { type: "take_gold" , want: picker.counts } ) },
+        click: () => Table.move( { type: "choose" , choice: choice.id , want: picker.counts } ) },
     ] );
   },
 

@@ -725,13 +725,13 @@
             "type": "string"
           },
           "hand": {
-            "description": "The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it.",
+            "description": "The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore), and three more for paper, cloth and coin in a game that has them. The difference goes to or comes from the bank, which must be able to cover it.",
             "oneOf": [
               {
                 "items": {
                   "type": "integer"
                 },
-                "maxItems": 5,
+                "maxItems": 8,
                 "minItems": 5,
                 "type": "array"
               },
@@ -3192,6 +3192,11 @@
             ],
             "type": "string"
           },
+          "choice": {
+            "description": "choose: the id of the choice answered, from legal.choice. Left out, your next one.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "edge": {
             "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to.",
             "minimum": 0,
@@ -3207,11 +3212,11 @@
             "type": "string"
           },
           "give": {
-            "description": "discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give.",
+            "description": "discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give.",
             "items": {
               "type": "integer"
             },
-            "maxItems": 5,
+            "maxItems": 8,
             "minItems": 5,
             "type": "array"
           },
@@ -3256,7 +3261,7 @@
             "type": "integer"
           },
           "type": {
-            "description": "The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map.",
+            "description": "The move. choose answers legal.choice, which play waits for: of kind gold, want is count cards from the bank. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map.",
             "enum": [
               "roll",
               "build_road",
@@ -3276,7 +3281,7 @@
               "build_ship",
               "move_ship",
               "move_pirate",
-              "take_gold",
+              "choose",
               "place_harbor",
               "claim_work",
               "build_work"
@@ -3289,11 +3294,11 @@
             "type": "integer"
           },
           "want": {
-            "description": "bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get.",
+            "description": "bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get.",
             "items": {
               "type": "integer"
             },
-            "maxItems": 5,
+            "maxItems": 8,
             "minItems": 5,
             "type": "array"
           },

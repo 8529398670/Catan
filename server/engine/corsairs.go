@@ -191,8 +191,7 @@ func corsairsBegin( state *State , rng *rand.Rand ) {
 		player.LineFrom = hold.Home
 		state.settleRegion( seat , hold.Home , true )
 		edge := first( state.lineNext( seat ) )
-		state.Board.Edges[ edge ].Owner = seat
-		state.Board.Edges[ edge ].Ship = true
+		state.Board.Edges[ edge ].lay( seat , KindShip )
 		player.Ships--
 		player.Line = []int{ edge }
 	}
@@ -238,7 +237,7 @@ func ( state *State ) distances( seat int , goal int ) ( far []int ) {
 		for _ , index := range board.Vertices[ at ].Edges {
 			next := board.Edges[ index ].other( at )
 			if far[ next ] >= 0 || board.Edges[ index ].Owner >= 0 || !board.seaSide( index ) { continue }
-			if owner := board.Vertices[ next ].Owner; owner >= 0 && owner != seat { continue }
+			if state.blocks( next , seat ) { continue }
 			far[ next ] = far[ at ] + 1
 			queue = append( queue , next )
 		}
@@ -294,7 +293,7 @@ func corsairsMoored( state *State , seat int , edge int ) ( result bool ) {
 
 // corsairsPlaced takes a new ship into the line when it carries it on.
 func corsairsPlaced( state *State , seat int , edge int ) {
-	if !state.Board.Edges[ edge ].Ship { return }
+	if !state.Board.Edges[ edge ].ship() { return }
 	carries := false
 	state.lift( edge , func() { carries = has( state.lineNext( seat ) , edge ) } )
 	if carries { state.Players[ seat ].Line = append( state.Players[ seat ].Line , edge ) }
@@ -329,7 +328,7 @@ func corsairsRolled( state *State , rng *rand.Rand ) {
 		args := map[ string ]any{ "strength": strength , "warships": warships }
 		switch {
 		case warships > strength:
-			player.Gold++
+			state.owe( seat , ChoiceGold , 1 )
 			args[ "result" ] = "won"
 		case warships == strength:
 			args[ "result" ] = "even"
@@ -394,8 +393,7 @@ func corsairsEnding( state *State , rng *rand.Rand , seat int ) {
 	player := &state.Players[ seat ]
 	for ; sunk > 0 && len( player.Line ) > 0; sunk-- {
 		last := len( player.Line ) - 1
-		edge := &state.Board.Edges[ player.Line[ last ] ]
-		edge.Owner , edge.Ship , edge.War = -1 , false , false
+		state.Board.Edges[ player.Line[ last ] ].lift()
 		player.Line = player.Line[ :last ]
 		player.Ships++
 	}

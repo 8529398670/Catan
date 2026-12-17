@@ -364,7 +364,7 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 
 type gameActionRequest struct {
 	gameIDPath
-	Type      string     `json:"type" jsonschema:"enum=roll,enum=build_road,enum=build_settlement,enum=build_city,enum=buy_card,enum=play_card,enum=discard,enum=move_robber,enum=steal,enum=bank_trade,enum=offer_trade,enum=respond_trade,enum=accept_trade,enum=cancel_trade,enum=end_turn,enum=build_ship,enum=move_ship,enum=move_pirate,enum=take_gold,enum=place_harbor,enum=claim_work,enum=build_work" jsonschema_description:"The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map." error:"unknown move"`
+	Type      string     `json:"type" jsonschema:"enum=roll,enum=build_road,enum=build_settlement,enum=build_city,enum=buy_card,enum=play_card,enum=discard,enum=move_robber,enum=steal,enum=bank_trade,enum=offer_trade,enum=respond_trade,enum=accept_trade,enum=cancel_trade,enum=end_turn,enum=build_ship,enum=move_ship,enum=move_pirate,enum=choose,enum=place_harbor,enum=claim_work,enum=build_work" jsonschema_description:"The move. choose answers legal.choice, which play waits for: of kind gold, want is count cards from the bank. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map." error:"unknown move"`
 	Vertex    int        `json:"vertex,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_settlement, build_city: a board.vertices index."`
 	Edge      int        `json:"edge,omitempty" jsonschema:"minimum=0" jsonschema_description:"build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to."`
 	Hex       int        `json:"hex,omitempty" jsonschema:"minimum=0" jsonschema_description:"move_robber, move_pirate: a board.hexes index."`
@@ -372,12 +372,13 @@ type gameActionRequest struct {
 	Card      string     `json:"card,omitempty" jsonschema:"enum=knight,enum=road_building,enum=year_of_plenty,enum=monopoly" jsonschema_description:"play_card: which card."`
 	Resource  string     `json:"resource,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore,enum=any" jsonschema_description:"play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1."`
 	Resource2 string     `json:"resource2,omitempty" jsonschema:"enum=wood,enum=brick,enum=wool,enum=grain,enum=ore" jsonschema_description:"play_card year_of_plenty: the second resource."`
-	Give      engine.Res `json:"give,omitempty" jsonschema_description:"discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give."`
-	Want      engine.Res `json:"want,omitempty" jsonschema_description:"bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get."`
+	Give      engine.Res `json:"give,omitempty" jsonschema_description:"discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give."`
+	Want      engine.Res `json:"want,omitempty" jsonschema_description:"bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get."`
 	Answer    string     `json:"answer,omitempty" jsonschema:"enum=accept,enum=decline,enum=counter" jsonschema_description:"respond_trade: your answer to the open offer."`
 	From      int        `json:"from,omitempty" jsonschema:"minimum=0" jsonschema_description:"move_ship: the board.edges index the ship leaves."`
 	Take      string     `json:"take,omitempty" jsonschema:"enum=cloth" jsonschema_description:"steal with the pirate: cloth takes a cloth instead of a card."`
 	Work      string     `json:"work,omitempty" jsonschema:"enum=rampart,enum=strait,enum=column,enum=stage,enum=keep,enum=beacon,enum=archive" jsonschema_description:"claim_work: an id from legal.works."`
+	Choice    int        `json:"choice,omitempty" jsonschema:"minimum=0" jsonschema_description:"choose: the id of the choice answered, from legal.choice. Left out, your next one."`
 }
 
 // @route("POST /api/games/{game_id}/act", summary="Make a move",
@@ -390,7 +391,7 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 	action := engine.Action{
 		Type: in.Type , Vertex: in.Vertex , Edge: in.Edge , Hex: in.Hex , Target: in.Target , Card: in.Card ,
 		Resource: in.Resource , Resource2: in.Resource2 , Give: in.Give , Want: in.Want , Answer: in.Answer ,
-		From: in.From , Take: in.Take , Work: in.Work ,
+		From: in.From , Take: in.Take , Work: in.Work , Choice: in.Choice ,
 	}
 	game , state , err := models.PlayGame( handlers.store( c ) , in.GameID , user.ID , action )
 	if err != nil {

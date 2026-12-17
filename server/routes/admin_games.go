@@ -99,7 +99,7 @@ func ( handlers *Handlers ) adminGameReply( c fiber.Ctx , game *models.Game ) ( 
 type adminEditRequest struct {
 	gameIDPath
 	Seat   int          `json:"seat" jsonschema:"minimum=0" jsonschema_description:"The seat to change: an index into the game's seats." error:"seat must be 0 or more"`
-	Hand   *engine.Res  `json:"hand,omitempty" jsonschema_description:"The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it."`
+	Hand   *engine.Res  `json:"hand,omitempty" jsonschema_description:"The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore), and three more for paper, cloth and coin in a game that has them. The difference goes to or comes from the bank, which must be able to cover it."`
 	Dev    *[]string    `json:"dev,omitempty" jsonschema_description:"The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once."`
 	Robber *int         `json:"robber,omitempty" jsonschema:"minimum=0" jsonschema_description:"A board.hexes index to put the bandit on." error:"robber must be 0 or more"`
 	Pirate *int         `json:"pirate,omitempty" jsonschema:"minimum=0" jsonschema_description:"On sea maps, a sea hex (a board.hexes index) to put the pirate on." error:"pirate must be 0 or more"`

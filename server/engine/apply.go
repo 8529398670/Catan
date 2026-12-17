@@ -41,13 +41,14 @@ const (
 	ActAcceptTrade     = "accept_trade"
 	ActCancelTrade     = "cancel_trade"
 	ActEndTurn         = "end_turn"
+	// Answers one of the choices waiting for the seat (steps.go).
+	ActChoose          = "choose"
 
 	// Sea maps (sea.go), then the moves of single modes: castaways.go and
 	// works.go.
 	ActBuildShip       = "build_ship"
 	ActMoveShip        = "move_ship"
 	ActMovePirate      = "move_pirate"
-	ActTakeGold        = "take_gold"
 	ActPlaceHarbor     = "place_harbor"
 	ActClaimWork       = "claim_work"
 	ActBuildWork       = "build_work"
@@ -71,6 +72,8 @@ type Action struct {
 	From      int    `json:"from"`
 	Take      string `json:"take"`
 	Work      string `json:"work"`
+	// Choice is the id of the choice answered; 0 is the seat's next.
+	Choice    int    `json:"choice"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -85,11 +88,11 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 	}
 	switch action.Type {
 	case ActDiscard:
-		err = state.discard( rng , seat , action.Give )
+		err = state.discard( seat , action.Give )
 	case ActRespondTrade:
 		err = state.respondTrade( seat , action )
-	case ActTakeGold:
-		err = state.takeGold( rng , seat , action.Want )
+	case ActChoose:
+		err = state.choose( seat , action )
 	default:
 		if seat != state.Actor {
 			err = refuse( "it is not your turn" )
@@ -98,8 +101,8 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.act( rng , seat , action )
 	}
 	if err != nil { return }
+	state.proceed( rng )
 	if state.Phase != PhaseFinished && state.wins( state.Actor ) { state.finish( state.Actor ) }
-	state.holdForGold( rng )
 	// After the log entries, which are stamped with the version they make.
 	state.Version++
 	return
@@ -118,7 +121,7 @@ func ( state *State ) finish( seats ...int ) {
 	state.Winner = seats[ 0 ]
 	if len( seats ) > 1 { state.Winners = seats }
 	state.Trade = nil
-	for i := range state.Players { state.Players[ i ].Gold = 0 }
+	state.Steps , state.Choices = nil , nil
 	for _ , seat := range seats { state.log( seat , "win" , map[ string ]any{ "points": state.Points( seat , true ) } ) }
 }
 
@@ -194,25 +197,18 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 	state.Rolled = true
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	state.log( seat , "roll" , map[ string ]any{ "dice": state.Dice , "sum": sum } )
-	if mode := state.mode(); mode != nil && mode.rolled != nil {
-		mode.rolled( state , rng )
-		if state.goldOwed() {
-			state.Phase = PhaseResolve
-			return
-		}
-	}
-	state.resolveRoll( rng )
+	state.Phase = PhaseSteps
+	state.queue( StepResolve , PhaseMain )
+	if mode := state.mode(); mode != nil && mode.rolled != nil { mode.rolled( state , rng ) }
 	return
 }
 
-// resolveRoll is what the dice do: pay out, or on a 7 the discards and then
-// the bandit.
-func ( state *State ) resolveRoll( rng *rand.Rand ) {
+// resolveRoll is StepResolve.
+func ( state *State ) resolveRoll() {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	if sum != 7 {
 		state.produce( sum )
 		if mode := state.mode(); mode != nil && mode.produced != nil { mode.produced( state , sum ) }
-		state.Phase = PhaseMain
 		return
 	}
 	waiting := false
@@ -223,22 +219,18 @@ func ( state *State ) resolveRoll( rng *rand.Rand ) {
 			waiting = true
 		}
 	}
-	state.Resume = PhaseMain
-	if waiting {
-		state.Phase = PhaseDiscard
-		return
-	}
-	state.startRobbing( rng )
+	state.queue( StepRob )
+	if waiting { state.interrupt( PhaseDiscard ) }
 }
 
-// startRobbing follows a 7 once nobody owes a discard: the bandit moves, or
-// on a map without one the player whose turn it is robs anybody.
+// startRobbing is StepRob: the bandit moves, or on a map without one the
+// player whose turn it is robs anybody.
 func ( state *State ) startRobbing( rng *rand.Rand ) {
 	if mode := state.mode(); mode != nil && mode.no_bandit {
 		state.startSteal( rng , state.Actor , StealAny )
 		return
 	}
-	state.Phase = PhaseRobber
+	state.interrupt( PhaseRobber )
 }
 
 // produce pays out a roll. When the bank is short of a resource and more
@@ -248,21 +240,19 @@ func ( state *State ) produce( sum int ) {
 	owed := make( []Res , len( state.Players ) )
 	for hex_index , hex := range state.Board.Hexes {
 		if hex.Number != sum || hex_index == state.Board.Robber { continue }
-		resource , produces := terrainResource[ hex.Terrain ]
-		if !produces && hex.Terrain != Gold { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner < 0 { continue }
-			amount := 1
-			if vertex.City { amount = 2 }
-			if hex.Terrain == Gold {
-				state.Players[ vertex.Owner ].Gold += amount
+			if hex.Terrain == GoldField {
+				amount := 1
+				if vertex.City { amount = 2 }
+				state.owe( vertex.Owner , ChoiceGold , amount )
 				continue
 			}
-			owed[ vertex.Owner ][ resource ] += amount
+			owed[ vertex.Owner ] = owed[ vertex.Owner ].Plus( state.hexYield( hex.Terrain , vertex.City ) )
 		}
 	}
-	for resource := 0; resource < NumResources; resource++ {
+	for resource := 0; resource < state.kinds(); resource++ {
 		total , takers := 0 , 0
 		for _ , res := range owed {
 			if res[ resource ] > 0 {
@@ -273,7 +263,7 @@ func ( state *State ) produce( sum int ) {
 		if total <= state.Bank[ resource ] { continue }
 		if takers > 1 {
 			for seat := range owed { owed[ seat ][ resource ] = 0 }
-			state.log( -1 , "bank_short" , map[ string ]any{ "resource": ResourceNames[ resource ] } )
+			state.log( -1 , "bank_short" , map[ string ]any{ "resource": CardNames[ resource ] } )
 			continue
 		}
 		for seat := range owed {
@@ -317,7 +307,7 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 		err = refuse( "you cannot build now" )
 		return
 	}
-	state.Board.Edges[ edge ].Owner = seat
+	state.Board.Edges[ edge ].lay( seat , KindRoad )
 	player.Roads--
 	state.log( seat , "build_road" , map[ string ]any{ "edge": edge } )
 	state.piecePlaced( seat , edge )
@@ -336,7 +326,7 @@ func ( state *State ) piecePlaced( seat int , edge int ) {
 		state.FreeRoads--
 		if state.FreeRoads <= 0 || !state.freePieceFits( seat ) {
 			state.FreeRoads = 0
-			state.Phase = state.Resume
+			state.resume()
 		}
 	}
 }
@@ -376,10 +366,9 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		if state.SetupIndex >= len( state.SetupOrder ) - len( state.Players ) {
 			got := Res{}
 			for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
-				if state.Board.Hexes[ hex_index ].Terrain == Gold { player.Gold++ }
-				if resource , produces := terrainResource[ state.Board.Hexes[ hex_index ].Terrain ]; produces && state.Bank[ resource ] > got[ resource ] {
-					got[ resource ]++
-				}
+				terrain := state.Board.Hexes[ hex_index ].Terrain
+				if terrain == GoldField { state.owe( seat , ChoiceGold , 1 ) }
+				if made := got.Plus( state.hexYield( terrain , false ) ); state.Bank.Has( made ) { got = made }
 			}
 			player.Hand = player.Hand.Plus( got )
 			state.Bank = state.Bank.Minus( got )
@@ -515,18 +504,16 @@ func ( state *State ) playCard( seat int , action Action ) ( err error ) {
 		}
 		player.Knights++
 		state.updateLargestArmy( seat )
-		state.Resume = state.Phase
-		state.Phase = PhaseRobber
+		state.interrupt( PhaseRobber )
 	case RoadBuilding:
-		state.Resume = state.Phase
 		state.FreeRoads = 2
 		if left := player.Roads + player.Ships; left < 2 { state.FreeRoads = left }
-		state.Phase = PhaseRoadBuilding
+		state.interrupt( PhaseRoadBuilding )
 	}
 	return
 }
 
-func ( state *State ) discard( rng *rand.Rand , seat int , give Res ) ( err error ) {
+func ( state *State ) discard( seat int , give Res ) ( err error ) {
 	player := &state.Players[ seat ]
 	if state.Phase != PhaseDiscard || player.Discard == 0 {
 		err = refuse( "you have nothing to discard" )
@@ -543,7 +530,7 @@ func ( state *State ) discard( rng *rand.Rand , seat int , give Res ) ( err erro
 	for _ , other := range state.Players {
 		if other.Discard > 0 { return }
 	}
-	state.startRobbing( rng )
+	state.resume()
 	return
 }
 
@@ -595,7 +582,7 @@ func ( state *State ) startSteal( rng *rand.Rand , seat int , by string ) {
 	state.StealBy = by
 	targets := state.stealTargets()
 	if len( targets ) == 0 {
-		state.Phase = state.Resume
+		state.resume()
 		return
 	}
 	state.Phase = PhaseSteal
@@ -644,7 +631,7 @@ func ( state *State ) steal( rng *rand.Rand , seat int , target int , take strin
 		state.Players[ seat ].Cloth++
 		state.log( seat , "steal_cloth" , map[ string ]any{ "target": target } )
 		state.StealFrom = nil
-		state.Phase = state.Resume
+		state.resume()
 		return
 	}
 	hand := &state.Players[ target ].Hand
@@ -656,22 +643,22 @@ func ( state *State ) steal( rng *rand.Rand , seat int , target int , take strin
 	hand[ resource ]--
 	state.Players[ seat ].Hand[ resource ]++
 	entry := state.log( seat , "steal" , map[ string ]any{ "target": target } )
-	entry.Private = map[ string ]any{ "resource": ResourceNames[ resource ] }
+	entry.Private = map[ string ]any{ "resource": CardNames[ resource ] }
 	entry.Only = []int{ seat , target }
 	state.StealFrom = nil
-	state.Phase = state.Resume
+	state.resume()
 	return
 }
 
 func ( state *State ) bankTrade( seat int , give Res , want Res ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
-	if !give.valid() || !want.valid() || want.Total() == 0 {
+	if !state.dealt( give ) || !state.dealt( want ) || want.Total() == 0 {
 		err = refuse( "choose what to trade" )
 		return
 	}
 	rates := state.Rates( seat )
 	credit := 0
-	for i := range give {
+	for i := 0; i < state.kinds(); i++ {
 		if give[ i ] > 0 && want[ i ] > 0 {
 			err = refuse( "you cannot trade a resource for itself" )
 			return
@@ -703,7 +690,7 @@ func ( state *State ) offerTrade( seat int , give Res , want Res ) ( err error )
 		err = refuse( "you cannot trade with players on a paired turn" )
 		return
 	}
-	if err = checkTerms( give , want ); err != nil { return }
+	if err = state.checkTerms( give , want ); err != nil { return }
 	if !state.Players[ seat ].Hand.Has( give ) {
 		err = refuse( "you do not have what you are offering" )
 		return
@@ -714,8 +701,8 @@ func ( state *State ) offerTrade( seat int , give Res , want Res ) ( err error )
 	return
 }
 
-func checkTerms( give Res , want Res ) ( err error ) {
-	if !give.valid() || !want.valid() || give.Total() == 0 || want.Total() == 0 {
+func ( state *State ) checkTerms( give Res , want Res ) ( err error ) {
+	if !state.dealt( give ) || !state.dealt( want ) || give.Total() == 0 || want.Total() == 0 {
 		err = refuse( "a trade needs something on each side" )
 		return
 	}
@@ -745,7 +732,7 @@ func ( state *State ) respondTrade( seat int , action Action ) ( err error ) {
 	case "accept":
 	case "decline":
 	case "counter":
-		if err = checkTerms( action.Give , action.Want ); err != nil { return }
+		if err = state.checkTerms( action.Give , action.Want ); err != nil { return }
 		response.Give , response.Want = action.Give , action.Want
 	default:
 		err = refuse( "answer accept, decline or counter" )

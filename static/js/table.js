@@ -50,6 +50,8 @@ const Table = {
   },
 
   resourceName( index ) { return this.view ? this.view.resources[ index ] : [ "wood" , "brick" , "wool" , "grain" , "ore" ][ index ]; },
+  // Whether seat has a choice to make before play goes on.
+  choosing( seat ) { return ( this.view.choices || [] ).some( ( choice ) => choice.seat === seat ); },
   resources() { return this.view ? this.view.resources : [ "wood" , "brick" , "wool" , "grain" , "ore" ]; },
   // A resource's picture and its name, for a button or a row.
   named( name ) {
@@ -75,7 +77,7 @@ const Table = {
   you() { return this.view ? this.view.you : -1; },
   mine() { return this.player( this.you() ); },
 
-  // "2 Wood, 1 Brick" from five counts.
+  // "2 Wood, 1 Brick" from a list of counts.
   resText( counts ) {
     const parts = [];
     ( counts || [] ).forEach( ( n , i ) => {
@@ -301,9 +303,11 @@ const Table = {
       const owed = view.legal ? view.legal.discard : 0;
       return owed > 0 ? this.fill( "game.status.discard_you" , { count: owed } ) : I18n.get( "game.status.discard" );
     }
-    if ( view.phase === "gold" ) {
-      const owed = view.legal ? view.legal.gold : 0;
-      return owed > 0 ? this.fill( "game.status.gold_you" , { count: owed } ) : this.fill( "game.status.gold" , { names: view.players.map( ( player , seat ) => ( player.gold > 0 ? this.nameOf( seat ) : "" ) ).filter( Boolean ).join( ", " ) } );
+    if ( view.phase === "choice" ) {
+      const mine = view.legal && view.legal.choice;
+      if ( mine ) return this.fill( "game.status." + mine.kind + "_you" , { count: mine.count } );
+      const names = view.players.map( ( player , seat ) => ( this.choosing( seat ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
+      return this.fill( "game.status." + view.choices[ 0 ].kind , { names: names.join( ", " ) } );
     }
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
@@ -471,8 +475,8 @@ const Table = {
     Dom.swap( Dom.get( "table-cards" ) , ...cards );
 
     const actions = [];
-    if ( legal && legal.gold > 0 ) {
-      actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.gold , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
+    if ( legal && legal.choice ) {
+      actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
     }
     const acting = legal && view.actor === view.you;
     if ( legal && legal.discard > 0 ) {
@@ -683,7 +687,7 @@ const Table = {
       ];
       if ( this.winners().includes( seat ) ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
       if ( player.discard > 0 ) head.push( Dom.badge( I18n.get( "game.players.discarding" ) , "danger" ) );
-      if ( player.gold > 0 ) head.push( Dom.badge( I18n.get( "game.players.choosing_gold" ) , "warning" ) );
+      if ( this.choosing( seat ) ) head.push( Dom.badge( I18n.get( "game.players.choosing_gold" ) , "warning" ) );
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
       if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
@@ -798,8 +802,8 @@ const Table = {
     if ( legal.discard > 0 ) {
       kind = "discard";
       open = () => this.discardDialog();
-    } else if ( legal.gold > 0 ) {
-      kind = "gold";
+    } else if ( legal.choice ) {
+      kind = "choice" + legal.choice.id;
       open = () => Sea.goldDialog();
     } else if ( view.phase === "steal" && view.actor === view.you ) {
       kind = "steal";
@@ -858,7 +862,7 @@ const Table = {
   // and a word on the goal ( tag( index ) ). refresh() redraws the rows after
   // the counts or the hints change from outside.
   picker( limits , start , onChange , notes , hints ) {
-    const counts = ( start || [ 0 , 0 , 0 , 0 , 0 ] ).slice();
+    const counts = ( start || this.resources().map( () => 0 ) ).slice();
     const refreshers = [];
     const rows = this.resources().map( ( name , i ) => {
       const held = Dom.el( "span" , { class: "picker-held small text-body-secondary" } );

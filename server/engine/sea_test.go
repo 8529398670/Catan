@@ -41,21 +41,21 @@ func seaSound( state *State ) ( err error ) {
 		if !player.Hand.valid() { return fmt.Errorf( "seat %d holds %v" , i , player.Hand ) }
 		ships , roads := player.Ships , player.Roads
 		for _ , edge := range state.Board.Edges {
-			if edge.Owner == i && edge.Ship { ships++ }
-			if edge.Owner == i && !edge.Ship { roads++ }
+			if edge.Owner == i && edge.ship() { ships++ }
+			if edge.Owner == i && !edge.ship() { roads++ }
 		}
 		if ships != PiecesShips || roads != PiecesRoads { return fmt.Errorf( "seat %d has %d ships and %d roads in all" , i , ships , roads ) }
-		if player.Gold > 0 && state.Phase != PhaseGold { return fmt.Errorf( "seat %d is owed gold in phase %s" , i , state.Phase ) }
+		if state.choiceOf( i ) != nil && state.Phase != PhaseChoice { return fmt.Errorf( "seat %d has a choice open in phase %s" , i , state.Phase ) }
 	}
-	for _ , count := range total {
+	for _ , count := range total[ :NumResources ] {
 		if count != bank { return fmt.Errorf( "there are %v cards in all" , total ) }
 	}
-	if state.Phase == PhaseGold && !state.goldOwed() { return fmt.Errorf( "waiting for gold nobody is owed" ) }
-	if state.Phase == PhaseResolve { return fmt.Errorf( "left in the resolve phase" ) }
+	if state.Phase == PhaseChoice && len( state.Choices ) == 0 { return fmt.Errorf( "waiting for a choice nobody has" ) }
+	if state.Phase == PhaseSteps { return fmt.Errorf( "left between steps" ) }
 	for i , edge := range state.Board.Edges {
-		if edge.Owner < 0 && ( edge.Ship || edge.War ) { return fmt.Errorf( "edge %d is an empty ship" , i ) }
-		if edge.Ship && !state.Board.seaSide( i ) { return fmt.Errorf( "a ship on dry edge %d" , i ) }
-		if edge.Owner >= 0 && !edge.Ship && !state.Board.roadSide( i ) { return fmt.Errorf( "a road at sea on edge %d" , i ) }
+		if edge.Owner < 0 && ( edge.ship() || edge.War ) { return fmt.Errorf( "edge %d is an empty ship" , i ) }
+		if edge.ship() && !state.Board.seaSide( i ) { return fmt.Errorf( "a ship on dry edge %d" , i ) }
+		if edge.Owner >= 0 && !edge.ship() && !state.Board.roadSide( i ) { return fmt.Errorf( "a road at sea on edge %d" , i ) }
 	}
 	return
 }
@@ -73,7 +73,7 @@ func TestBotsFinishSeaMaps( t *testing.T ) {
 					} )
 					turns += state.TurnNo
 					for _ , edge := range state.Board.Edges {
-						if edge.Ship { ships++ }
+						if edge.ship() { ships++ }
 					}
 					if state.Winner >= 0 { points += state.Points( state.Winner , true ) }
 				}
