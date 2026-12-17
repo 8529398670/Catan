@@ -27,7 +27,7 @@ func abs( n int ) ( result int ) {
 }
 
 // BotNext is one move for a bot seat, if any bot has one to make now. Bots
-// owed a discard go first, then bots answering an open offer, then the bot
+// owing a discard or owed gold go first, then bots answering an open offer, then the bot
 // whose turn it is.
 func BotNext( state *State , bots []bool ) ( seat int , action Action , ok bool ) {
 	profiles := make( []*BotProfile , len( bots ) )
@@ -42,6 +42,15 @@ func BotNext( state *State , bots []bool ) ( seat int , action Action , ok bool 
 func BotNextWith( state *State , profiles []*BotProfile ) ( seat int , action Action , ok bool ) {
 	if state.Phase == PhaseFinished { return }
 	isBot := func( s int ) bool { return s >= 0 && s < len( profiles ) && profiles[ s ] != nil }
+	if state.Phase == PhaseGold {
+		for s , player := range state.Players {
+			if isBot( s ) && player.Gold > 0 {
+				seat , action , ok = s , Action{ Type: ActTakeGold , Want: state.botGold( state.botNeed( profiles[ s ] , s ) , player.Gold ) } , true
+				return
+			}
+		}
+		return
+	}
 	if state.Phase == PhaseDiscard {
 		for s , player := range state.Players {
 			if isBot( s ) && player.Discard > 0 {
@@ -78,20 +87,22 @@ func BotFallback( state *State , seat int ) ( action Action ) {
 			give[ r ] , left = take , left - take
 		}
 		action = Action{ Type: ActDiscard , Give: give }
+	case state.Phase == PhaseGold:
+		action = Action{ Type: ActTakeGold , Want: state.botGold( Res{} , state.Players[ seat ].Gold ) }
 	case seat != state.Actor:
 		action = Action{ Type: ActRespondTrade , Answer: "decline" }
 	case state.Phase == PhaseSetupSettlement:
 		action = Action{ Type: ActBuildSettlement , Vertex: first( state.settlementSpots( seat , true ) ) }
 	case state.Phase == PhaseSetupRoad:
-		action = Action{ Type: ActBuildRoad , Edge: first( state.roadSpots( seat , state.SetupVertex ) ) }
+		action = state.anyRoute( seat , state.SetupVertex )
 	case state.Phase == PhaseRoadBuilding:
-		action = Action{ Type: ActBuildRoad , Edge: first( state.roadSpots( seat , -1 ) ) }
+		action = state.anyRoute( seat , -1 )
 	case state.Phase == PhaseRoll:
 		action = Action{ Type: ActRoll }
 	case state.Phase == PhaseRobber:
 		action = Action{ Type: ActMoveRobber , Hex: first( state.robberSpots() ) }
 	case state.Phase == PhaseSteal:
-		action = Action{ Type: ActSteal , Target: first( state.victims( state.Board.Robber ) ) }
+		action = state.robbing( first( state.stealTargets() ) )
 	case state.Trade != nil:
 		action = Action{ Type: ActCancelTrade }
 	default:
@@ -175,6 +186,7 @@ func ( state *State ) spotValue( p *BotProfile , seat int , vertex int , scarce 
 		value += yield[ r ] * p.ResourceWeight[ r ] * scarce[ r ] / 10
 		if have[ r ] == 0 { value += p.DiversityBonus * 10 }
 	}
+	value += state.seaValue( seat , vertex )
 	if harbor := state.Board.Vertices[ vertex ].Harbor; harbor >= 0 {
 		resource := state.Board.Harbors[ harbor ].Resource
 		if resource < 0 {
@@ -186,68 +198,10 @@ func ( state *State ) spotValue( p *BotProfile , seat int , vertex int , scarce 
 	return
 }
 
-// freeSpot is a vertex nobody may be stopped from by distance: empty, with
-// no building next to it.
-func ( state *State ) freeSpot( vertex int ) ( result bool ) {
-	result = state.settlementSpot( -2 , vertex , true )
-	return
-}
-
-// roadTarget is the best open settlement spot seat can reach by road, and
-// the first edge to build toward it (-1 when seat already touches it or
-// nothing is in reach). distance is how many roads it still needs.
-func ( state *State ) roadTarget( p *BotProfile , seat int , from_vertex int ) ( target int , edge int , distance int ) {
-	board := &state.Board
-	scarce , have := state.scarcity( p ) , state.production( seat )
-	target , edge , distance = -1 , -1 , 0
-	type step struct{ vertex , first , depth int }
-	seen := map[ int ]bool{}
-	queue := []step{}
-	if from_vertex >= 0 {
-		queue = append( queue , step{ from_vertex , -1 , 0 } )
-		seen[ from_vertex ] = true
-	} else {
-		for v , vertex := range board.Vertices {
-			reach := vertex.Owner == seat
-			if !reach && vertex.Owner < 0 {
-				for _ , e := range vertex.Edges {
-					if board.Edges[ e ].Owner == seat { reach = true }
-				}
-			}
-			if reach {
-				queue = append( queue , step{ v , -1 , 0 } )
-				seen[ v ] = true
-			}
-		}
-	}
-	best := 0
-	for len( queue ) > 0 {
-		current := queue[ 0 ]
-		queue = queue[ 1: ]
-		if current.depth > 0 && state.freeSpot( current.vertex ) {
-			value := state.spotValue( p , seat , current.vertex , scarce , have ) * 10 / ( 10 + p.RoadDistancePenalty * current.depth )
-			if value > best {
-				best , target , edge , distance = value , current.vertex , current.first , current.depth
-			}
-		}
-		if current.depth >= p.RoadSearchDepth { continue }
-		// A rival's building blocks the way on, along our own roads too.
-		if owner := board.Vertices[ current.vertex ].Owner; owner >= 0 && owner != seat { continue }
-		for _ , e := range board.Vertices[ current.vertex ].Edges {
-			if board.Edges[ e ].Owner >= 0 && board.Edges[ e ].Owner != seat { continue }
-			next := board.Edges[ e ].other( current.vertex )
-			if seen[ next ] { continue }
-			seen[ next ] = true
-			firstEdge := current.first
-			if board.Edges[ e ].Owner == seat {
-				// Our own road: free to walk, no new road needed.
-				queue = append( queue , step{ next , firstEdge , current.depth } )
-				continue
-			}
-			if firstEdge < 0 { firstEdge = e }
-			queue = append( queue , step{ next , firstEdge , current.depth + 1 } )
-		}
-	}
+// freeSpot is a vertex seat could settle once a road or ship gets there:
+// empty, with no building next to it, and open to it on this map.
+func ( state *State ) freeSpot( seat int , vertex int ) ( result bool ) {
+	result = state.Board.clearSpot( vertex ) && state.settleable( seat , vertex , false )
 	return
 }
 
@@ -258,17 +212,19 @@ func ( state *State ) botSetupSettlement( p *BotProfile , seat int ) ( vertex in
 	best := -1
 	vertex = -1
 	for _ , spot := range state.settlementSpots( seat , true ) {
-		value := state.spotValue( p , seat , spot , scarce , have )
+		value := state.spotValue( p , seat , spot , scarce , have ) + state.seaStart( seat , spot )
 		if value > best { best , vertex = value , spot }
 	}
 	return
 }
 
-func ( state *State ) botSetupRoad( p *BotProfile , seat int ) ( edge int ) {
-	_ , edge , _ = state.roadTarget( p , seat , state.SetupVertex )
-	if edge < 0 || !state.roadSpot( seat , edge , state.SetupVertex ) {
-		edge = first( state.roadSpots( seat , state.SetupVertex ) )
+func ( state *State ) botSetupRoad( p *BotProfile , seat int ) ( action Action ) {
+	way := state.botRoute( p , seat , state.SetupVertex )
+	if way.edge < 0 || !state.fits( seat , way , state.SetupVertex ) {
+		action = state.anyRoute( seat , state.SetupVertex )
+		return
 	}
+	action = way.action()
 	return
 }
 
@@ -279,7 +235,7 @@ func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
 	case PhaseSetupSettlement:
 		action = Action{ Type: ActBuildSettlement , Vertex: state.botSetupSettlement( p , seat ) }
 	case PhaseSetupRoad:
-		action = Action{ Type: ActBuildRoad , Edge: state.botSetupRoad( p , seat ) }
+		action = state.botSetupRoad( p , seat )
 	case PhaseRoll:
 		if state.botKnightNow( p , seat , true ) {
 			action = Action{ Type: ActPlayCard , Card: Knight }
@@ -287,11 +243,11 @@ func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
 		}
 		action = Action{ Type: ActRoll }
 	case PhaseRobber:
-		action = Action{ Type: ActMoveRobber , Hex: state.botRobberHex( p , seat ) }
+		action = state.botRob( p , seat )
 	case PhaseSteal:
-		action = Action{ Type: ActSteal , Target: state.botVictim( p , seat ) }
+		action = state.robbing( state.botVictim( p , seat ) )
 	case PhaseRoadBuilding:
-		action = Action{ Type: ActBuildRoad , Edge: state.botRoad( p , seat ) }
+		action = state.botFreeRoad( p , seat )
 	case PhaseMain:
 		action = state.botMain( p , seat )
 	default:
@@ -311,35 +267,40 @@ func ( state *State ) threat( p *BotProfile , other int ) ( value int ) {
 
 // botRobberHex blocks the hex that costs rivals most, weighted toward the
 // leader, never one of its own, and prefers a hex with someone to rob.
-func ( state *State ) botRobberHex( p *BotProfile , seat int ) ( hex int ) {
-	best := -1 << 30
+func ( state *State ) botRobberHex( p *BotProfile , seat int ) ( hex int , best int ) {
+	best = -1 << 30
 	hex = -1
 	for _ , spot := range state.robberSpots() {
-		h := state.Board.Hexes[ spot ]
-		value := 0
-		if _ , produces := terrainResource[ h.Terrain ]; produces {
-			for _ , vertex_index := range h.Vertices {
-				vertex := state.Board.Vertices[ vertex_index ]
-				if vertex.Owner < 0 { continue }
-				amount := 1
-				if vertex.City { amount = 2 }
-				weight := pips( h.Number ) * amount
-				if vertex.Owner == seat {
-					value -= weight * 100
-					continue
-				}
-				value += weight * ( 4 + state.threat( p , vertex.Owner ) )
-				if state.Players[ vertex.Owner ].Hand.Total() > 0 { value += 5 }
-			}
-		}
+		value := state.blockValue( p , seat , spot )
 		if value > best { best , hex = value , spot }
+	}
+	return
+}
+
+// blockValue is how good it is for seat that the bandit stands on hex.
+func ( state *State ) blockValue( p *BotProfile , seat int , hex int ) ( value int ) {
+	if hex < 0 { return }
+	h := state.Board.Hexes[ hex ]
+	if _ , produces := terrainResource[ h.Terrain ]; !produces && h.Terrain != Gold { return }
+	for _ , vertex_index := range h.Vertices {
+		vertex := state.Board.Vertices[ vertex_index ]
+		if vertex.Owner < 0 { continue }
+		amount := 1
+		if vertex.City { amount = 2 }
+		weight := pips( h.Number ) * amount
+		if vertex.Owner == seat {
+			value -= weight * 100
+			continue
+		}
+		value += weight * ( 4 + state.threat( p , vertex.Owner ) )
+		if state.Players[ vertex.Owner ].Hand.Total() > 0 { value += 5 }
 	}
 	return
 }
 
 // botVictim robs the most dangerous rival, then the one with most cards.
 func ( state *State ) botVictim( p *BotProfile , seat int ) ( target int ) {
-	victims := state.victims( state.Board.Robber )
+	victims := state.stealTargets()
 	target = first( victims )
 	best := -1
 	for _ , victim := range victims {
@@ -353,11 +314,14 @@ func ( state *State ) botVictim( p *BotProfile , seat int ) ( target int ) {
 // or the knight takes or keeps the largest army in reach.
 func ( state *State ) botKnightNow( p *BotProfile , seat int , before_roll bool ) ( result bool ) {
 	if !contains( state.playable( seat ) , Knight ) { return }
-	robber := state.Board.Robber
-	for _ , vertex_index := range state.Board.Hexes[ robber ].Vertices {
-		if state.Board.Vertices[ vertex_index ].Owner == seat && pips( state.Board.Hexes[ robber ].Number ) > 0 {
-			result = true
-			return
+	// Where a knight does something else it is only playable when it helps.
+	if mode := state.mode(); mode != nil && mode.knight != nil { return true }
+	if robber := state.Board.Robber; robber >= 0 && pips( state.Board.Hexes[ robber ].Number ) > 0 {
+		for _ , vertex_index := range state.Board.Hexes[ robber ].Vertices {
+			if state.Board.Vertices[ vertex_index ].Owner == seat {
+				result = true
+				return
+			}
 		}
 	}
 	if before_roll { return }
@@ -386,6 +350,9 @@ type botGoal struct {
 	cost   Res
 	vertex int
 	edge   int
+	// For the moves of single sea maps.
+	resource string
+	work     string
 }
 
 // botGoals is what seat would like to build, best first. A city on the best
@@ -417,11 +384,11 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 		} else {
 			goals = append( goals , settle )
 		}
-	} else if player.Roads > 0 && player.Settlements > 0 {
-		if _ , edge , _ := state.roadTarget( p , seat , -1 ); edge >= 0 && state.roadSpot( seat , edge , -1 ) {
-			goals = append( goals , botGoal{ kind: ActBuildRoad , cost: CostRoad , edge: edge } )
-		}
 	}
+	if ( len( open ) == 0 && player.Settlements > 0 ) || state.lures() {
+		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) { goals = append( goals , way.goal() ) }
+	}
+	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
 	if len( state.Deck ) > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
 	return
 }
@@ -434,7 +401,7 @@ func ( state *State ) buildings( seat int ) ( count int ) {
 }
 
 func ( goal botGoal ) action() ( action Action ) {
-	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge }
+	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge , Resource: goal.resource , Work: goal.work }
 	return
 }
 
@@ -469,8 +436,8 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	}
 	// Holding too many cards invites a 7: spend on a road that goes somewhere.
 	if p.SpendOverLimit && player.Hand.Total() > state.Rules().DiscardLimit && player.Hand.Has( CostRoad ) && player.Roads > 0 {
-		if _ , edge , _ := state.roadTarget( p , seat , -1 ); edge >= 0 && state.roadSpot( seat , edge , -1 ) {
-			action = Action{ Type: ActBuildRoad , Edge: edge }
+		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && !way.ship && state.fits( seat , way , -1 ) {
+			action = way.action()
 			return
 		}
 		if spots := state.roadSpots( seat , -1 ); len( spots ) > 0 {
@@ -558,8 +525,8 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 			}
 		}
 	}
-	if contains( playable , RoadBuilding ) && player.Roads >= 1 {
-		if _ , edge , _ := state.roadTarget( p , seat , -1 ); edge >= 0 && state.roadSpot( seat , edge , -1 ) {
+	if contains( playable , RoadBuilding ) {
+		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) {
 			action , ok = Action{ Type: ActPlayCard , Card: RoadBuilding } , true
 			return
 		}
@@ -596,29 +563,6 @@ func ( state *State ) botMostWanted( p *BotProfile , seat int ) ( resource int )
 	resource = 0
 	for r := range made {
 		if made[ r ] + hand[ r ] < made[ resource ] + hand[ resource ] { resource = r }
-	}
-	return
-}
-
-func ( state *State ) botRoad( p *BotProfile , seat int ) ( edge int ) {
-	_ , edge , _ = state.roadTarget( p , seat , -1 )
-	if edge < 0 || !state.roadSpot( seat , edge , -1 ) {
-		// Nowhere new to reach: lengthen the longest road instead.
-		edge = state.botLongestRoadEdge( seat )
-	}
-	return
-}
-
-// botLongestRoadEdge is the legal road that makes seat's road longest.
-func ( state *State ) botLongestRoadEdge( seat int ) ( edge int ) {
-	spots := state.roadSpots( seat , -1 )
-	edge = first( spots )
-	best := -1
-	for _ , spot := range spots {
-		state.Board.Edges[ spot ].Owner = seat
-		length := state.roadLength( seat )
-		state.Board.Edges[ spot ].Owner = -1
-		if length > best { best , edge = length , spot }
 	}
 	return
 }

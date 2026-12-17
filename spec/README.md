@@ -28,6 +28,13 @@ Fishermen of Catan**. They are the same scenarios.
 Rule ids (`B-5.2`) can be cited in code comments and tests. Renumber freely
 when restructuring a file; just update any citations with it.
 
+## Not covered yet
+
+Wikipedia's [List of Catan products](https://en.wikipedia.org/wiki/List_of_Catan_products)
+lists the other expansions and scenario packs. It is not complete; more
+official rulebooks are linked in
+[official-docs/RULES_INDEX.md](../official-docs/RULES_INDEX.md).
+
 ## Getting the rulebooks
 
 ```bash

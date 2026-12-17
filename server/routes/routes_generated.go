@@ -224,8 +224,8 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.adminDeleteGame , handlers.Guard.RequireAdmin )
 	apidoc.Mount( app , "POST" , "/api/admin/games/{game_id}/edit" , apidoc.Op{
-		Summary: "Change a player's cards or the bandit",
-		Description: "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+		Summary: "Change a player's cards, the bandit or the pirate",
+		Description: "Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
 		Tag: "Admin",
 		Role: apidoc.Admin,
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
@@ -1715,8 +1715,8 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	} ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/edit" , handlers.adminEditGame , mcp.Tool{
 		Name: "admin_edit_game",
-		Title: "Change a player's cards or the bandit (admin)",
-		Description: "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+		Title: "Change a player's cards, the bandit or the pirate (admin)",
+		Description: "Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
 		AdminOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/games/{game_id}/end" , handlers.adminEndGame , mcp.Tool{

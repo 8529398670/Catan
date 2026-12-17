@@ -1339,6 +1339,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .board-waves { pointer-events: none; }
 .board-shallows { fill: var(--board-shallows); stroke: var(--board-shallows); stroke-width: 14; stroke-linejoin: round; }
 .board-beach { fill: var(--board-sand); stroke: var(--board-sand); stroke-width: 6; stroke-linejoin: round; }
+.board-deep { fill: none; stroke: var(--board-shallows); stroke-opacity: 0.28; stroke-width: 1.6; stroke-linejoin: round; pointer-events: bounding-box; }
+.ship-lane { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 7; }
+.fleet-course { fill: none; stroke: #fff4d6; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 2 10; stroke-linecap: round; }
+.fleet-haven { fill: #fff4d6; fill-opacity: 0.22; stroke: #fff4d6; stroke-opacity: 0.6; stroke-width: 2; }
 .harbor-pier { stroke: var(--board-pier); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2.5 5.5; }
 .seat-fill-0 { fill: var(--seat-0); }
 .seat-fill-1 { fill: var(--seat-1); }
@@ -1346,12 +1350,24 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .seat-fill-3 { fill: var(--seat-3); }
 .seat-fill-4 { fill: var(--seat-4); }
 .seat-fill-5 { fill: var(--seat-5); }
+.seat-stroke-0 { stroke: var(--seat-0); }
+.seat-stroke-1 { stroke: var(--seat-1); }
+.seat-stroke-2 { stroke: var(--seat-2); }
+.seat-stroke-3 { stroke: var(--seat-3); }
+.seat-stroke-4 { stroke: var(--seat-4); }
+.seat-stroke-5 { stroke: var(--seat-5); }
 
 /* Spots that can be pressed now: they breathe so they are easy to find. */
 .pick { cursor: pointer; outline: none; }
 .pick-vertex { fill: #ffffff; fill-opacity: 0.55; stroke: var(--board-ink); stroke-width: 2.5; animation: pick-pulse 1.4s ease-in-out infinite; }
 .pick-edge { stroke: #ffffff; stroke-opacity: 0.6; stroke-width: 16; stroke-linecap: round; animation: pick-pulse 1.4s ease-in-out infinite; }
 .pick-hex { fill: #ffffff; fill-opacity: 0.12; stroke: #ffffff; stroke-width: 3; stroke-dasharray: 6 5; }
+/* A ship's spots are blue, a side that takes either has both, and the pirate's
+   hexes stand out from the bandit's. */
+.pick-build_ship, .pick-move_ship { stroke: #bfe9ff; stroke-opacity: 0.75; }
+.pick-build_route { stroke: #ffe9a8; stroke-opacity: 0.8; }
+.pick-pick_ship, .pick-place_harbor { stroke: #ffd36a; stroke-opacity: 0.75; }
+.pick-move_pirate { fill: #3a2c47; fill-opacity: 0.16; stroke: #cdb9dd; }
 .pick-vertex:hover, .pick-vertex:focus-visible { fill-opacity: 0.95; stroke-width: 4; }
 .pick-edge:hover, .pick-edge:focus-visible { stroke-opacity: 1; }
 .pick-hex:hover, .pick-hex:focus-visible { fill-opacity: 0.3; stroke-dasharray: none; }
@@ -1760,6 +1776,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .player-turn { box-shadow: inset 3px 0 0 var(--bs-primary); }
 .turn-marker { color: var(--bs-primary); }
 .player-stat { white-space: nowrap; }
+.play-map { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--bs-border-color); }
+.play-map[hidden] { display: none; }
 .player-award { color: var(--bs-warning-text-emphasis); font-weight: 600; }
 .seat-swatch-sm { width: 0.6rem; height: 0.6rem; margin-top: 0.35rem; }
 .seat-swatch-none { visibility: hidden; }

@@ -207,6 +207,17 @@ const Art = {
           + art.path( "M-10 2.600h9.400v1.400h-9.400ZM0.600 2.600h9.400v1.400h-9.400ZM-4.700 -3.100h9.400v1.400h-9.400Z" , "#a94e33" , 'opacity="0.6"' );
       },
     },
+    nuggets: {
+      hull: [ [ -11 , 5 ] , [ -10 , -3 ] , [ -3 , -8 ] , [ 4 , -8 ] , [ 10 , -3 ] , [ 11 , 5 ] ],
+      draw( art ) {
+        const edge = 'stroke="#8f5f16" stroke-width="0.9" stroke-linejoin="round"';
+        return art.ellipse( 0 , 4.2 , 10 , 1.2 , "#8f5f16" , 'opacity="0.45"' )
+          + art.path( "M-5 -1L-3 -6.500L2 -7.500L6 -4L5 1L-3 2Z" , "#ffd75e" , edge )
+          + art.path( "M-10.400 4L-9.500 -1.500L-4 -3L0 0.500L-1 4Z" , "#ffca45" , edge )
+          + art.path( "M-0.500 4L0 -0.500L5 -2.500L9.500 -0.500L10.400 4Z" , "#eeb02e" , edge )
+          + art.line( "M-8 0L-5.500 -1.200M-1.800 -4.700L1.500 -5.600M2 0.800L4.800 -0.400" , "#fff6cf" , 1.3 );
+      },
+    },
     boulder: {
       hull: [ [ -9 , 5 ] , [ -8 , -2 ] , [ -2 , -7 ] , [ 5 , -5 ] , [ 9 , 1 ] , [ 9 , 5 ] ],
       draw( art ) {
@@ -325,6 +336,33 @@ const Art = {
           + art.line( "M-16 29q8 -4 16 0M6 34q6 -3 12 0M-22 -20q7 -4 14 -1" , "#c18f55" , 1.4 );
       },
       scenes: [ [ [ "cactus" , -31 , 3 , 0.95 ] , [ "palm" , 31 , 9 , 0.98 ] ] ],
+    },
+    // Sea maps only, from here on. Open sea has no tile: the map shows through.
+    gold: {
+      ground( art ) {
+        return art.rect( -60 , -62 , 120 , 124 , "#f7e3a4" )
+          + art.path( "M-60 -14Q-34 -40 -8 -20Q18 -44 60 -20V62H-60Z" , "#e6c06a" )
+          + art.path( "M-60 6Q-30 -12 4 4T60 0V62H-60Z" , "#c99a4b" )
+          + art.path( "M-60 34Q0 18 60 34V62H-60Z" , "#b07f3a" )
+          + art.path( "M34 -62Q16 -34 30 -14Q44 6 18 22Q-4 36 8 62H30Q20 42 36 28Q62 8 46 -14Q34 -34 52 -62Z" , "#7cc3c9" )
+          + art.line( "M40 -50Q28 -32 37 -16M42 4Q38 18 24 27M16 40Q14 48 18 56" , "#d3efe9" , 1.6 , 'opacity="0.8"' )
+          + [ [ -40 , -8 ] , [ -18 , -38 ] , [ -24 , 18 ] , [ 4 , -32 ] , [ -38 , 36 ] , [ 48 , 30 ] ].map( ( [ x , y ] ) => art.path( `M${x} ${y - 3}l1 2l2 1l-2 1l-1 2l-1 -2l-2 -1l2 -1Z` , "#fff6cf" ) ).join( "" );
+      },
+      scenes: [
+        [ [ "nuggets" , 0 , -25 , 1.05 ] , [ "bush" , -32 , 5 , 1 ] , [ "nuggets" , 31 , 4 , 0.85 ] , [ "nuggets" , -10 , 34 , 0.85 ] , [ "bush" , 17 , 35 , 0.85 ] ],
+        [ [ "nuggets" , -31 , 4 , 0.9 ] , [ "nuggets" , 0 , 33 , 1 ] , [ "bush" , 32 , 5 , 0.9 ] , [ "bush" , 0 , -23 , 1 ] ],
+      ],
+    },
+    // A hex nobody has reached yet.
+    fog: {
+      ground( art ) {
+        const puff = ( x , y , r , fill ) => art.path( `M${x - r * 1.7} ${y + r * 0.6}a${r * 0.7} ${r * 0.7} 0 0 1 ${r * 0.5} ${-r * 1.2}a${r} ${r} 0 0 1 ${r * 1.8} ${-r * 0.35}a${r * 0.75} ${r * 0.75} 0 0 1 ${r * 1.1} ${r * 1.55}Z` , fill );
+        return art.rect( -60 , -62 , 120 , 124 , "#93a7b4" )
+          + puff( -26 , -30 , 17 , "#a9bac5" ) + puff( 26 , -22 , 19 , "#b5c4cd" ) + puff( -14 , 6 , 22 , "#c3d0d7" )
+          + puff( 30 , 22 , 17 , "#b5c4cd" ) + puff( -28 , 40 , 18 , "#b5c4cd" ) + puff( 10 , 48 , 17 , "#a9bac5" )
+          + art.line( "M-40 -8h18M8 -44h14M22 4h16M-8 28h20" , "#e6edf0" , 2 , 'opacity="0.7"' );
+      },
+      scenes: [ [] ],
     },
   },
 
@@ -473,7 +511,8 @@ const Art = {
   },
 
   // Each icon is shapes of [ path , color , part ]: part is nothing for a
-  // filled shape, "shade", "light" or "line". They sit in a 50 square, 0,0 in
+  // filled shape, "shade", "light" or "line". A color is a palette name or
+  // its own code. They sit in a 50 square, 0,0 in
   // its middle; move and scale put the middle of a drawing there and make its
   // longer side 46, so they all sit centered and look one size.
   icons: {
@@ -514,9 +553,9 @@ const Art = {
         case "shade": return this.path( d , this.shadow , 'opacity="0.2"' );
         case "light": return this.path( d , "#fff6dc" , 'opacity="0.5"' );
         case "shine": return this.line( d , "#fff6dc" , 1.6 , 'opacity="0.7"' );
-        case "line": return this.line( d , this.palette[ color ] , 1.8 );
-        case "edge": return this.path( d , this.palette[ color ] , 'stroke="#b9a99c" stroke-width="1"' );
-        default: return this.path( d , this.palette[ color ] );
+        case "line": return this.line( d , ( this.palette[ color ] || color ) , 1.8 );
+        case "edge": return this.path( d , ( this.palette[ color ] || color ) , 'stroke="#b9a99c" stroke-width="1"' );
+        default: return this.path( d , ( this.palette[ color ] || color ) );
       }
     } ).join( "" );
     return `<g transform="scale(${icon.scale}) translate(${x} ${y})">${body}</g>`;

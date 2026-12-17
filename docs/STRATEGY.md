@@ -343,6 +343,9 @@ the next thing to settle.
 4. **Bots offering trades** to people, with a time limit so a game never
    stalls.
 5. **Hidden VP estimate** and one-turn win planning.
+6. **Sea maps**: the bots sail, pick up gold and play every sea map's own
+   goals to a finish (`bot_routes.go` and each map's file), but none of those
+   weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
 
 ## Sources
 

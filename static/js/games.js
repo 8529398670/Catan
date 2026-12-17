@@ -4,6 +4,9 @@
 const Games = {
   me: null,
   source: null,
+  // The maps in the order the form lists them ("": the base game), each with
+  // the points it is usually played to (server/engine/sea_modes.go).
+  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 },
 
   async init( me ) {
     this.me = me;
@@ -11,7 +14,11 @@ const Games = {
     // Five or six seats suggest the large board and allow paired turns; the
     // host can still pick any board.
     Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged( true ) );
+    Dom.swap( Dom.get( "game-sea" ) , ...Object.keys( this.maps ).map( ( id ) =>
+      Dom.el( "option" , { text: I18n.get( "games.maps." + ( id || "base" ) ) , attrs: { value: id } } ) ) );
+    Dom.get( "game-sea" ).addEventListener( "change" , () => this.mapChanged( true ) );
     this.seatsChanged( false );
+    this.mapChanged( false );
     window.addEventListener( "nav" , () => {
       if ( Nav.current() === "games" ) this.refresh();
     } );
@@ -42,10 +49,18 @@ const Games = {
     if ( !many && board.value === "large" ) board.value = "standard";
   },
 
+  // A sea map sets its own size from the seats, so it has no board to pick.
+  mapChanged( suggest ) {
+    const id = Dom.get( "game-sea" ).value;
+    Dom.get( "game-board" ).disabled = id !== "";
+    Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
+    if ( suggest ) Dom.get( "game-points" ).value = String( this.maps[ id ] );
+  },
+
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
   summary( game ) {
     const options = game.options || {};
-    const parts = [ I18n.get( "games.summary_board_" + ( options.board || "standard" ) ) ,
+    const parts = [ options.sea ? I18n.get( "games.maps." + options.sea ) : I18n.get( "games.summary_board_" + ( options.board || "standard" ) ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
@@ -162,6 +177,7 @@ const Games = {
     const name = Dom.get( "game-name" ).value.trim();
     const players = Number( Dom.get( "game-players" ).value );
     const options = {
+      sea: Dom.get( "game-sea" ).value,
       board: Dom.get( "game-board" ).value,
       win_points: Number( Dom.get( "game-points" ).value ),
       discard_limit: Number( Dom.get( "game-discard" ).value ),
@@ -184,6 +200,7 @@ const Games = {
     }
     form.reset();
     this.seatsChanged( false );
+    this.mapChanged( false );
     Undo.saved( form );
     Dom.toast( I18n.get( "games.created_toast" ) , "ok" );
     await this.refresh();

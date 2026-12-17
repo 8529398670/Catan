@@ -51,6 +51,7 @@ var (
 	CostSettlement = Res{ 1 , 1 , 1 , 1 , 0 }
 	CostCity       = Res{ 0 , 0 , 0 , 2 , 3 }
 	CostCard       = Res{ 0 , 0 , 1 , 1 , 1 }
+	CostShip       = Res{ 1 , 0 , 1 , 0 , 0 }
 )
 
 // Development card kinds.
@@ -73,6 +74,12 @@ const (
 	PhaseSteal           = "steal"
 	PhaseMain            = "main"
 	PhaseRoadBuilding    = "road_building"
+	// PhaseGold waits for every seat owed a pick from a gold field; what was
+	// going on resumes after it (State.AfterGold).
+	PhaseGold            = "gold"
+	// PhaseResolve is a roll not paid out yet, because picks were owed before
+	// it. It never outlasts a move: the gold phase covers it.
+	PhaseResolve         = "resolve"
 	PhaseFinished        = "finished"
 )
 
@@ -80,6 +87,7 @@ const (
 	PiecesRoads       = 15
 	PiecesSettlements = 5
 	PiecesCities      = 4
+	PiecesShips       = 15
 
 	WinningPoints = 10
 	HandLimit     = 7
@@ -102,9 +110,12 @@ const (
 // Board is the island size; WinPoints the points that win; DiscardLimit the
 // most cards a player may hold on a 7 without discarding half; a friendly
 // robber cannot be put next to, or rob, a player with 2 points or fewer;
-// Paired turns the 5-6 player paired phase on.
+// Paired turns the 5-6 player paired phase on. Sea is a sea map's id
+// (sea_modes.go) or empty for the base game; a sea map's size follows the
+// seats, so it ignores Board.
 type Options struct {
 	Board          string `json:"board"`
+	Sea            string `json:"sea"`
 	WinPoints      int    `json:"win_points"`
 	DiscardLimit   int    `json:"discard_limit"`
 	FriendlyRobber bool   `json:"friendly_robber"`
@@ -122,6 +133,16 @@ func DefaultOptions( seats int ) ( options Options ) {
 	return
 }
 
+// SeaOptions is DefaultOptions on a sea map, with that map's own points.
+func SeaOptions( seats int , sea string ) ( options Options ) {
+	options = DefaultOptions( seats )
+	if mode , found := seaModes[ sea ]; found {
+		options.Sea = sea
+		options.WinPoints = mode.win
+	}
+	return
+}
+
 // ValidBoard is whether size names a board.
 func ValidBoard( size string ) ( result bool ) {
 	_ , result = layouts[ size ]
@@ -132,10 +153,13 @@ func ValidBoard( size string ) ( result bool ) {
 // board at all (a game saved before options existed) become the defaults.
 func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
-		result = DefaultOptions( seats )
+		result = SeaOptions( seats , options.Sea )
 		return
 	}
 	result = options
+	mode , at_sea := seaModes[ result.Sea ]
+	if !at_sea { result.Sea = "" }
+	if at_sea && result.WinPoints == 0 { result.WinPoints = mode.win }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
@@ -174,6 +198,23 @@ type Player struct {
 	RoadLength  int       `json:"road_length"`
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot,omitempty"`
+	// Sea maps. Gold is the picks owed from gold fields; Settled the regions
+	// the seat has built on, its home islands included.
+	Ships       int       `json:"ships,omitempty"`
+	Gold        int       `json:"gold,omitempty"`
+	Settled     []int     `json:"settled,omitempty"`
+	// Single modes: points and harbors picked up (castaways.go), cloth and
+	// the villages traded with (weavers.go), the work being built (works.go),
+	// and the line of ships to the stronghold, as edges from its start with
+	// the corner it starts at (corsairs.go).
+	Finds       int       `json:"finds,omitempty"`
+	Harbors     []int     `json:"harbors,omitempty"`
+	Cloth       int       `json:"cloth,omitempty"`
+	Villages    []int     `json:"villages,omitempty"`
+	Work        string    `json:"work,omitempty"`
+	WorkLevel   int       `json:"work_level,omitempty"`
+	Line        []int     `json:"line,omitempty"`
+	LineFrom    int       `json:"line_from,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -239,6 +280,24 @@ type State struct {
 	LogSeq      int      `json:"log_seq"`
 	Version     int      `json:"version"`
 	Options     Options  `json:"options"`
+	// Winners is every seat that shares a win; empty when Winner alone has it.
+	Winners     []int    `json:"winners,omitempty"`
+	// StealBy is what is robbing in the steal phase: StealBandit, StealPirate
+	// or StealAny.
+	StealBy     string   `json:"steal_by,omitempty"`
+	// AfterGold is the phase the gold phase goes back to.
+	AfterGold   string   `json:"after_gold,omitempty"`
+	// ShipsBuilt is the edges that got a ship this turn, which cannot move
+	// yet; ShipMoved is whether this turn's one ship move is used.
+	ShipsBuilt  []int    `json:"ships_built,omitempty"`
+	ShipMoved   bool     `json:"ship_moved,omitempty"`
+	// What nobody may see yet. It lives here and not on the board because
+	// every view carries the whole board.
+	FogHexes    []string `json:"fog_hexes,omitempty"`
+	FogNumbers  []int    `json:"fog_numbers,omitempty"`
+	GiftCards   []string `json:"gift_cards,omitempty"`
+	// ClothStock is the cloth kept beside the board (weavers.go).
+	ClothStock  int      `json:"cloth_stock,omitempty"`
 }
 
 // New starts a game for these seats, in this order: a random board, a
@@ -246,15 +305,20 @@ type State struct {
 // or five or more players get the bigger bank and deck.
 func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State ) {
 	options = options.Normalize( len( seats ) )
-	large := len( seats ) >= 5 || options.Board != BoardStandard
+	mode := seaModes[ options.Sea ]
+	large := len( seats ) >= 5 || ( mode == nil && options.Board != BoardStandard )
 	state = &State{
 		Options:     options,
-		Board:       NewBoard( rng , options.Board ),
 		LongestRoad: -1,
 		LargestArmy: -1,
 		Winner:      -1,
 		SetupVertex: -1,
 		Phase:       PhaseSetupSettlement,
+	}
+	if mode == nil {
+		state.Board = NewBoard( rng , options.Board )
+	} else {
+		state.Board = mode.board( rng , len( seats ) )
 	}
 	bank := 19
 	deck := map[ string ]int{ Knight: 14 , VictoryPoint: 5 , RoadBuilding: 2 , YearOfPlenty: 2 , Monopoly: 2 }
@@ -277,6 +341,10 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
+	if mode != nil {
+		for i := range state.Players { state.Players[ i ].Ships = PiecesShips }
+		if mode.begin != nil { mode.begin( state , rng ) }
+	}
 	state.Turn = state.First
 	state.Actor = state.First
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
@@ -337,7 +405,9 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 		} else {
 			points++
 		}
+		points += vertex.Bonus
 	}
+	if mode := state.mode(); mode != nil && mode.points != nil { points += mode.points( state , seat ) }
 	if state.LongestRoad == seat { points += 2 }
 	if state.LargestArmy == seat { points += 2 }
 	if hidden {

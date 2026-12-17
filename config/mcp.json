@@ -700,9 +700,9 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
-        "title": "Change a player's cards or the bandit (admin)"
+        "title": "Change a player's cards, the bandit or the pirate (admin)"
       },
-      "description": "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+      "description": "Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -740,6 +740,14 @@
               }
             ]
           },
+          "pirate": {
+            "description": "On sea maps, a sea hex (a board.hexes index) to put the pirate on.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "robber": {
             "description": "A board.hexes index to put the bandit on.",
             "minimum": 0,
@@ -762,7 +770,7 @@
       },
       "name": "admin_edit_game",
       "route": "POST /api/admin/games/{game_id}/edit",
-      "title": "Change a player's cards or the bandit (admin)"
+      "title": "Change a player's cards, the bandit or the pirate (admin)"
     },
     {
       "adminOnly": true,
@@ -2575,7 +2583,7 @@
         "additionalProperties": false,
         "properties": {
           "board": {
-            "description": "Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats.",
+            "description": "Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this.",
             "enum": [
               "standard",
               "large",
@@ -2614,9 +2622,23 @@
               "null"
             ]
           },
+          "sea": {
+            "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
+            "enum": [
+              "islets",
+              "archipelago",
+              "mist",
+              "divide",
+              "castaways",
+              "weavers",
+              "corsairs",
+              "works",
+              "open"
+            ],
+            "type": "string"
+          },
           "win_points": {
-            "default": 10,
-            "description": "Points that win, 8-15. Default 10.",
+            "description": "Points that win, 8-15. Default 10, or the sea map's own (10-14).",
             "maximum": 15,
             "minimum": 8,
             "type": "integer"
@@ -3171,7 +3193,12 @@
             "type": "string"
           },
           "edge": {
-            "description": "build_road: a board.edges index.",
+            "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "from": {
+            "description": "move_ship: the board.edges index the ship leaves.",
             "minimum": 0,
             "type": "integer"
           },
@@ -3189,18 +3216,19 @@
             "type": "array"
           },
           "hex": {
-            "description": "move_robber: a board.hexes index.",
+            "description": "move_robber, move_pirate: a board.hexes index.",
             "minimum": 0,
             "type": "integer"
           },
           "resource": {
-            "description": "play_card monopoly or year_of_plenty: a resource.",
+            "description": "play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1.",
             "enum": [
               "wood",
               "brick",
               "wool",
               "grain",
-              "ore"
+              "ore",
+              "any"
             ],
             "type": "string"
           },
@@ -3215,13 +3243,20 @@
             ],
             "type": "string"
           },
+          "take": {
+            "description": "steal with the pirate: cloth takes a cloth instead of a card.",
+            "enum": [
+              "cloth"
+            ],
+            "type": "string"
+          },
           "target": {
             "description": "steal: the seat to rob. accept_trade: the seat whose answer you take.",
             "minimum": 0,
             "type": "integer"
           },
           "type": {
-            "description": "The move.",
+            "description": "The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map.",
             "enum": [
               "roll",
               "build_road",
@@ -3237,7 +3272,14 @@
               "respond_trade",
               "accept_trade",
               "cancel_trade",
-              "end_turn"
+              "end_turn",
+              "build_ship",
+              "move_ship",
+              "move_pirate",
+              "take_gold",
+              "place_harbor",
+              "claim_work",
+              "build_work"
             ],
             "type": "string"
           },
@@ -3247,13 +3289,26 @@
             "type": "integer"
           },
           "want": {
-            "description": "bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get.",
+            "description": "bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get.",
             "items": {
               "type": "integer"
             },
             "maxItems": 5,
             "minItems": 5,
             "type": "array"
+          },
+          "work": {
+            "description": "claim_work: an id from legal.works.",
+            "enum": [
+              "rampart",
+              "strait",
+              "column",
+              "stage",
+              "keep",
+              "beacon",
+              "archive"
+            ],
+            "type": "string"
           }
         },
         "required": [

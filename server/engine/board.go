@@ -32,6 +32,12 @@ const (
 	Fields    = "fields"
 	Mountains = "mountains"
 	Desert    = "desert"
+
+	// On sea maps only (sea_maps.go). Gold pays a resource of the player's
+	// choice; fog is a hex nobody has reached yet.
+	Sea  = "sea"
+	Gold = "gold"
+	Fog  = "fog"
 )
 
 var terrainResource = map[ string ]int{ Forest: Wood , Hills: Brick , Pasture: Wool , Fields: Grain , Mountains: Ore }
@@ -53,15 +59,26 @@ func Resource( name string ) ( index int ) {
 // size, so every corner lands on whole numbers here.
 var cornerOffsets = [ 6 ][ 2 ]int{ { 0 , -2 } , { 1 , -1 } , { 1 , 1 } , { 0 , 2 } , { -1 , 1 } , { -1 , -1 } }
 
+// Region numbers the islands of a sea map from 1; 0 is sea, or land that
+// belongs to none.
 type Hex struct {
 	X        int    `json:"x"`
 	Y        int    `json:"y"`
 	Terrain  string `json:"terrain"`
 	Number   int    `json:"number"`
 	Vertices [ 6 ]int `json:"vertices"`
+	Region   int    `json:"region,omitempty"`
+}
+
+// land is a hex that can be walked on: anything but sea and fog.
+func ( hex Hex ) land() ( result bool ) {
+	result = hex.Terrain != Sea && hex.Terrain != Fog
+	return
 }
 
 // Vertex is a corner where a settlement or city stands. Owner is a seat or -1.
+// Bonus is the points its building earned for settling a new island. Mark is
+// what a mode says about the corner (works.go).
 type Vertex struct {
 	X        int   `json:"x"`
 	Y        int   `json:"y"`
@@ -70,14 +87,19 @@ type Vertex struct {
 	Harbor   int   `json:"harbor"`
 	Owner    int   `json:"owner"`
 	City     bool  `json:"city"`
+	Bonus    int    `json:"bonus,omitempty"`
+	Mark     string `json:"mark,omitempty"`
 }
 
-// Edge is a side between two vertices, where a road goes. Owner is a seat or -1.
+// Edge is a side between two vertices, where a road goes, or on a sea map a
+// ship. Owner is a seat or -1. War marks a ship as a warship (corsairs.go).
 type Edge struct {
 	A     int   `json:"a"`
 	B     int   `json:"b"`
 	Hexes []int `json:"hexes"`
 	Owner int   `json:"owner"`
+	Ship  bool  `json:"ship,omitempty"`
+	War   bool  `json:"war,omitempty"`
 }
 
 // Harbor trades 3:1 for anything (Resource -1) or 2:1 for one resource. It
@@ -95,6 +117,20 @@ type Board struct {
 	Edges    []Edge   `json:"edges"`
 	Harbors  []Harbor `json:"harbors"`
 	Robber   int      `json:"robber"`
+	// Pirate is the sea hex the pirate is on, -1 for none. A base game saved
+	// before sea maps reads 0 here, so nothing looks at it unless the game
+	// has a sea map (State.piratePlaced).
+	Pirate   int      `json:"pirate"`
+	// Start is the regions a starting settlement may go on; empty is any.
+	Start    []int    `json:"start,omitempty"`
+	// What single modes put on the board: castaways.go, weavers.go and
+	// corsairs.go.
+	Gifts       []Gift       `json:"gifts,omitempty"`
+	Villages    []Village    `json:"villages,omitempty"`
+	Strongholds []Stronghold `json:"strongholds,omitempty"`
+	Loop        []int        `json:"loop,omitempty"`
+	LoopAt      int          `json:"loop_at,omitempty"`
+	Haven       int          `json:"haven,omitempty"`
 }
 
 // layout is what goes on one size of board.
@@ -140,7 +176,7 @@ func NewBoard( rng *rand.Rand , size string ) ( board Board ) {
 		for i := 0; i < plan.terrain[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
-	board.Robber = -1
+	board.Robber , board.Pirate = -1 , -1
 	for i := range board.Hexes {
 		board.Hexes[ i ].Terrain = terrains[ i ]
 		if terrains[ i ] == Desert && board.Robber < 0 { board.Robber = i }

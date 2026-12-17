@@ -2,18 +2,27 @@ package engine
 
 // Where pieces may go, and the two awards.
 
+// clearSpot is an empty corner with no building on a neighboring one.
+func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
+	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 { return }
+	for _ , edge := range board.Vertices[ vertex ].Edges {
+		if board.Vertices[ board.Edges[ edge ].other( vertex ) ].Owner >= 0 { return }
+	}
+	result = true
+	return
+}
+
 // settlementSpot is whether seat may put a settlement on vertex: empty, no
-// building on a neighboring corner, and (after setup) touching their road.
+// building on a neighboring corner, and (after setup) touching their road or
+// ship.
 func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( result bool ) {
 	board := &state.Board
-	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 { return }
-	connected := false
-	for _ , edge_index := range board.Vertices[ vertex ].Edges {
-		edge := board.Edges[ edge_index ]
-		if board.Vertices[ edge.other( vertex ) ].Owner >= 0 { return }
-		if edge.Owner == seat { connected = true }
+	if !board.clearSpot( vertex ) { return }
+	connected := setup
+	for _ , edge := range board.Vertices[ vertex ].Edges {
+		if board.Edges[ edge ].Owner == seat { connected = true }
 	}
-	result = setup || connected
+	result = connected && state.settleable( seat , vertex , setup )
 	return
 }
 
@@ -23,6 +32,17 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) ( result bool ) {
 	board := &state.Board
 	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 { return }
+	if !board.roadSide( edge_index ) { return }
+	result = state.joins( seat , edge_index , setup_vertex , false )
+	return
+}
+
+// joins is whether a road (or, with ship, a ship) on edge would be connected:
+// to the settlement just placed during setup, or else to seat's own building
+// or a piece of the same kind through a corner no rival holds. A road and a
+// ship meet only at a building.
+func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship bool ) ( result bool ) {
+	board := &state.Board
 	edge := board.Edges[ edge_index ]
 	if setup_vertex >= 0 {
 		result = edge.A == setup_vertex || edge.B == setup_vertex
@@ -36,7 +56,7 @@ func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) (
 		}
 		if vertex.Owner >= 0 { continue }
 		for _ , next := range vertex.Edges {
-			if next != edge_index && board.Edges[ next ].Owner == seat {
+			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].Ship == ship {
 				result = true
 				return
 			}
@@ -77,25 +97,28 @@ func ( state *State ) citySpots( seat int ) ( spots []int ) {
 }
 
 // roadLength is seat's longest unbroken road: a trail that uses each road
-// once and does not pass through a corner a rival has built on.
+// once and does not pass through a corner a rival has built on. Ships count
+// like roads, but the trail changes between the two only at seat's own
+// building.
 func ( state *State ) roadLength( seat int ) ( best int ) {
 	board := &state.Board
 	used := make( []bool , len( board.Edges ) )
-	var walk func( vertex int , start bool ) int
-	walk = func( vertex int , start bool ) ( longest int ) {
+	var walk func( vertex int , start bool , ship bool ) int
+	walk = func( vertex int , start bool , ship bool ) ( longest int ) {
 		owner := board.Vertices[ vertex ].Owner
 		if !start && owner >= 0 && owner != seat { return }
 		for _ , edge_index := range board.Vertices[ vertex ].Edges {
 			edge := board.Edges[ edge_index ]
 			if edge.Owner != seat || used[ edge_index ] { continue }
+			if !start && edge.Ship != ship && owner != seat { continue }
 			used[ edge_index ] = true
-			if length := 1 + walk( edge.other( vertex ) , false ); length > longest { longest = length }
+			if length := 1 + walk( edge.other( vertex ) , false , edge.Ship ); length > longest { longest = length }
 			used[ edge_index ] = false
 		}
 		return
 	}
 	for vertex := range board.Vertices {
-		if length := walk( vertex , true ); length > best { best = length }
+		if length := walk( vertex , true , false ); length > best { best = length }
 	}
 	return
 }
@@ -104,6 +127,7 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 // keeps it on a tie; a holder who is passed or broken loses it to a single
 // longest road of 5 or more, or to nobody when that is tied.
 func ( state *State ) updateLongestRoad() {
+	if mode := state.mode(); mode != nil && mode.no_route { return }
 	most := 0
 	for seat := range state.Players {
 		length := state.roadLength( seat )
@@ -139,6 +163,7 @@ func ( state *State ) updateLargestArmy( seat int ) {
 // a card in hand.
 func ( state *State ) victims( hex int ) ( seats []int ) {
 	seats = []int{}
+	if hex < 0 { return }
 	seen := map[ int ]bool{}
 	for _ , vertex_index := range state.Board.Hexes[ hex ].Vertices {
 		owner := state.Board.Vertices[ vertex_index ].Owner
@@ -156,7 +181,7 @@ func ( state *State ) robberSpots() ( hexes []int ) {
 	hexes = []int{}
 	all := []int{}
 	for i , hex := range state.Board.Hexes {
-		if i == state.Board.Robber { continue }
+		if i == state.Board.Robber || !state.banditHex( i ) { continue }
 		all = append( all , i )
 		spared := false
 		for _ , vertex_index := range hex.Vertices {
@@ -184,6 +209,7 @@ func ( state *State ) playable( seat int ) ( kinds []string ) {
 	seen := map[ string ]bool{}
 	for _ , card := range state.Players[ seat ].Dev {
 		if card.Kind == VictoryPoint || card.Turn >= state.TurnNo || seen[ card.Kind ] { continue }
+		if mode := state.mode(); card.Kind == Knight && mode != nil && mode.knight != nil && mode.knight( state , seat , false ) != nil { continue }
 		seen[ card.Kind ] = true
 		kinds = append( kinds , card.Kind )
 	}

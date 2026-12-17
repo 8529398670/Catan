@@ -5,7 +5,7 @@ import (
 )
 
 // What an admin may do to a game that is being played, outside the rules:
-// change a player's cards, move the bandit, hand a seat to a computer
+// change a player's cards, move the bandit or the pirate, hand a seat to a computer
 // player, or push a stuck turn along. Each leaves one version behind it,
 // with a log entry naming who did it, so it can be looked at and rewound
 // like any move. The log says what was touched and how many cards it holds,
@@ -13,13 +13,14 @@ import (
 
 // Edit is what AdminEdit changes. A field left nil is left as it is.
 // Hand is the seat's whole hand; Dev is the kinds of development card the
-// seat holds; Robber is the hex the bandit stands on. By is the admin's
-// name, for the log.
+// seat holds; Robber is the hex the bandit stands on and Pirate the pirate's.
+// By is the admin's name, for the log.
 type Edit struct {
 	Seat   int
 	Hand   *Res
 	Dev    *[]string
 	Robber *int
+	Pirate *int
 	By     string
 }
 
@@ -41,7 +42,7 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 		err = refuse( "there is no such seat" )
 		return
 	}
-	if edit.Hand == nil && edit.Dev == nil && edit.Robber == nil {
+	if edit.Hand == nil && edit.Dev == nil && edit.Robber == nil && edit.Pirate == nil {
 		err = refuse( "there is nothing to change" )
 		return
 	}
@@ -120,7 +121,29 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 			err = refuse( "the bandit is already there" )
 			return
 		}
+		if !state.banditHex( hex ) {
+			err = refuse( "the bandit cannot stand there on this map" )
+			return
+		}
 		args[ "hex" ] = hex
+	}
+
+	if edit.Pirate != nil {
+		hex := *edit.Pirate
+		mode := state.mode()
+		if mode == nil || mode.no_pirate {
+			err = refuse( "there is no pirate to move on this map" )
+			return
+		}
+		if hex < 0 || hex >= len( state.Board.Hexes ) || state.Board.Hexes[ hex ].Terrain != Sea {
+			err = refuse( "the pirate belongs on the sea" )
+			return
+		}
+		if hex == state.Board.Pirate {
+			err = refuse( "the pirate is already there" )
+			return
+		}
+		args[ "pirate" ] = hex
 	}
 
 	// Nothing was refused: now it is written.
@@ -128,6 +151,7 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 	state.Bank = bank
 	state.Deck = deck
 	if edit.Robber != nil { state.Board.Robber = *edit.Robber }
+	if edit.Pirate != nil { state.Board.Pirate = *edit.Pirate }
 	state.log( edit.Seat , "admin_edit" , args )
 	state.Version++
 	return
@@ -166,7 +190,7 @@ func SetSeatBot( state *State , seat int , bot bool , user_id uint64 , by string
 // ForceEndTurn finishes the turn of whoever is holding the game up, for a
 // player who has gone away: whatever is waiting for them is settled with the
 // simplest allowed move (cards owed to the bandit are discarded for every
-// seat that owes them, the dice rolled, the bandit moved, an open offer
+// seat that owes them, gold is spent, the dice rolled, the bandit moved, an open offer
 // withdrawn), then their turn ends. During setup the placement they owe is
 // made instead. In a game with paired turns this ends the turn of one seat
 // only; the paired player's phase may need the same again.
@@ -185,9 +209,9 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 		if state.Phase == PhaseFinished { return }
 		if setup && ( state.SetupIndex != index || ( state.Phase != PhaseSetupSettlement && state.Phase != PhaseSetupRoad ) ) { return }
 		seat := state.Actor
-		if state.Phase == PhaseDiscard {
+		if state.Phase == PhaseDiscard || state.Phase == PhaseGold {
 			for i , player := range state.Players {
-				if player.Discard > 0 {
+				if player.Discard > 0 || player.Gold > 0 {
 					seat = i
 					break
 				}

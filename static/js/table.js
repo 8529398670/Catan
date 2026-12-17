@@ -18,6 +18,8 @@ const Table = {
   mode: null,
   busy: false,
   prompted: "",
+  // How many dialogs have opened: a choice only closes its own.
+  dialogs: 0,
   modal: null,
   // What the trades are for: a guideItems key, null when cleared, undefined
   // until one is picked (the closest one is suggested).
@@ -25,7 +27,7 @@ const Table = {
 
   init( me ) {
     this.me = me;
-    Board.init( Dom.get( "board-svg" ) , ( kind , index ) => this.pick( kind , index ) );
+    Board.init( Dom.get( "board-svg" ) , ( act , index ) => this.pick( act , index ) );
     Dom.get( "table-start" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.start() ) );
     Dom.get( "table-add-bot" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.lobbyChange( () => Api.addBot( this.game.id ) ) ) );
     Dom.get( "table-zoom-in" ).addEventListener( "click" , () => Board.zoomBy( 1.25 ) );
@@ -54,6 +56,10 @@ const Table = {
     return Dom.el( "span" , { class: "art-label" , children: [ Art.icon( name ) , Dom.el( "span" , { text: this.word( name ) } ) ] } );
   },
   word( name ) { return I18n.get( "game.resources." + name ); },
+  // "2:1 Wood", or "3:1" for a harbor that takes anything ("any").
+  harborName( name ) {
+    return name === "any" ? I18n.get( "game.board.harbor_any" ) : I18n.get( "game.board.harbor" ) + " " + this.word( name );
+  },
   fill( key , values ) {
     let text = I18n.get( key );
     Object.entries( values || {} ).forEach( ( [ name , value ] ) => {
@@ -251,35 +257,34 @@ const Table = {
     const legal = view.legal;
     if ( Replay.active || !legal || view.actor !== view.you ) return null;
     switch ( view.phase ) {
-      case "setup_settlement": return { kind: "vertex" , spots: legal.settlements };
+      case "setup_settlement": return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
       case "setup_road":
-      case "road_building": return { kind: "edge" , spots: legal.roads };
-      case "robber": return { kind: "hex" , spots: legal.robber };
+      case "road_building": return Sea.routePicks( legal );
+      case "robber": return [ { kind: "hex" , act: "move_robber" , spots: legal.robber } , { kind: "hex" , act: "move_pirate" , spots: legal.pirate } ];
       case "main":
-        if ( this.mode === "road" ) return { kind: "edge" , spots: legal.roads };
-        if ( this.mode === "settlement" ) return { kind: "vertex" , spots: legal.settlements };
-        if ( this.mode === "city" ) return { kind: "vertex" , spots: legal.cities };
-        return null;
+        if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
+        if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
+        if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
+        return this.mode ? Sea.picks( this.mode , legal ) : null;
       default: return null;
     }
   },
 
-  pick( kind , index ) {
+  // act is the move a spot makes (picks); Sea has the sea maps' own.
+  pick( act , index ) {
     if ( Replay.active ) return;
-    const phase = this.view.phase;
-    if ( kind === "hex" ) {
-      this.move( { type: "move_robber" , hex: index } );
-    } else if ( kind === "edge" ) {
-      this.move( { type: "build_road" , edge: index } );
-    } else if ( phase === "setup_settlement" || this.mode === "settlement" ) {
-      this.move( { type: "build_settlement" , vertex: index } );
-    } else if ( this.mode === "city" ) {
-      this.move( { type: "build_city" , vertex: index } );
+    switch ( act ) {
+      case "move_robber": this.move( { type: act , hex: index } ); break;
+      case "build_road": this.move( { type: act , edge: index } ); break;
+      case "build_settlement":
+      case "build_city": this.move( { type: act , vertex: index } ); break;
+      default: Sea.pick( act , index );
     }
   },
 
   setMode( mode ) {
     this.mode = this.mode === mode ? null : mode;
+    Sea.from = -1;
     this.render();
   },
 
@@ -289,19 +294,33 @@ const Table = {
     const name = this.nameOf( view.actor );
     if ( view.phase === "finished" ) {
       if ( view.winner < 0 ) return I18n.get( "game.status.ended" );
+      if ( this.winners().length > 1 ) return this.fill( "game.status.finished_shared" , { names: this.winners().map( ( seat ) => this.nameOf( seat ) ).join( ", " ) } );
       return view.winner === view.you ? I18n.get( "game.status.finished_you" ) : this.fill( "game.status.finished" , { name: this.nameOf( view.winner ) } );
     }
     if ( view.phase === "discard" ) {
       const owed = view.legal ? view.legal.discard : 0;
       return owed > 0 ? this.fill( "game.status.discard_you" , { count: owed } ) : I18n.get( "game.status.discard" );
     }
+    if ( view.phase === "gold" ) {
+      const owed = view.legal ? view.legal.gold : 0;
+      return owed > 0 ? this.fill( "game.status.gold_you" , { count: owed } ) : this.fill( "game.status.gold" , { names: view.players.map( ( player , seat ) => ( player.gold > 0 ? this.nameOf( seat ) : "" ) ).filter( Boolean ).join( ", " ) } );
+    }
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
-    const values = { name: name , count: view.free_roads };
-    let text = this.fill( "game.status." + key + ( youAct ? "_you" : "" ) , values );
-    if ( youAct && this.mode ) text += " " + I18n.get( "game.dock.pick_spot" );
+    key += youAct ? "_you" : "";
+    // These three say more where there are ships and a pirate.
+    if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
+    let text = this.fill( "game.status." + key , { name: name , count: view.free_roads } );
+    if ( youAct && this.mode ) text += " " + Sea.modeHint( this.mode );
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
+  },
+
+  // Whoever won: more than one seat when a game ends in a tie.
+  winners() {
+    const view = this.view;
+    if ( view.winners && view.winners.length ) return view.winners;
+    return view.winner >= 0 ? [ view.winner ] : [];
   },
 
   renderStatus() {
@@ -441,7 +460,7 @@ const Table = {
     const cards = Object.keys( counts ).map( ( kind ) => {
       const playable = legal && legal.playable.includes( kind );
       const label = I18n.get( "game.cards." + kind ) + ( counts[ kind ] > 1 ? " ×" + counts[ kind ] : "" );
-      let help = I18n.get( "game.card_help." + kind );
+      let help = this.cardHelp( kind );
       if ( fresh[ kind ] === counts[ kind ] && kind !== "victory_point" ) help += " (" + I18n.get( "game.dock.new_card" ) + ")";
       if ( playable ) {
         return Dom.el( "button" , { class: "btn btn-sm btn-warning dev-card" , children: [ Art.icon( kind ) , Dom.el( "span" , { text: I18n.get( "game.dock.play" ) + ": " + label } ) ] ,
@@ -452,6 +471,9 @@ const Table = {
     Dom.swap( Dom.get( "table-cards" ) , ...cards );
 
     const actions = [];
+    if ( legal && legal.gold > 0 ) {
+      actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.gold , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
+    }
     const acting = legal && view.actor === view.you;
     if ( legal && legal.discard > 0 ) {
       actions.push( this.button( this.fill( "game.dock.discard" ) + " " + legal.discard , "bi-trash" , { tone: "btn-danger" , click: () => this.discardDialog() } ) );
@@ -472,9 +494,11 @@ const Table = {
     if ( acting && view.phase === "main" ) {
       const costs = view.costs;
       builds.push( this.button( I18n.get( "game.dock.road" ) , Art.piece( "road" , me.color ) , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
+      if ( view.map ) builds.push( Sea.shipButton( legal , costs , me ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
       builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
       end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
@@ -492,13 +516,36 @@ const Table = {
   // pieces they have left and why it can or can't be built now. It opens
   // from the builds piece as a sheet: from the bottom on a phone, the side
   // otherwise.
-  guideItems: [
+  allItems: [
     { key: "road" , pieces: "roads" , can: "can_road" },
+    { key: "ship" , pieces: "ships" , can: "can_ship" , sea: true },
     { key: "settlement" , pieces: "settlements" , can: "can_settlement" },
     { key: "city" , pieces: "cities" , can: "can_city" },
     { key: "card" , can: "can_buy" },
   ],
+  get guideItems() { return this.allItems.filter( ( item ) => !item.sea || ( this.view && this.view.map ) ); },
+  itemIcon( item , color ) {
+    if ( !item.pieces ) return Art.icon( "development" );
+    return item.key === "ship" ? ArtSea.piece( "ship" , color ) : Art.piece( item.key , color );
+  },
   guideCards: [ "knight" , "road_building" , "year_of_plenty" , "monopoly" , "victory_point" ],
+
+  // What a card does, which a map may change.
+  cardHelp( kind ) {
+    const map = this.view.map;
+    let key = kind;
+    if ( map && kind === "knight" ) key = map.army ? ( map.pirate ? "knight_pirate" : kind ) : "knight_warship";
+    if ( map && kind === "road_building" ) key = "road_building_sea";
+    return I18n.get( "game.card_help." + key );
+  },
+
+  // What a build does: a road counts for nothing more on a map without the
+  // longest route.
+  guideEffect( item ) {
+    const map = this.view.map;
+    if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
+    return I18n.get( "game.guide.effect." + item.key );
+  },
 
   // What hand lacks of cost, per resource.
   shortOf( cost , hand ) {
@@ -592,13 +639,13 @@ const Table = {
         on: { click: () => this.guideBuild( item ) } } );
       build.disabled = !state.ready;
       return Dom.el( "li" , { class: "guide-item list-group-item" + ( state.ready ? " guide-ready" : state.affordable ? " guide-affordable" : "" ) , children: [
-        Dom.el( "div" , { class: "guide-icon" , children: [ item.pieces ? Art.piece( item.key , me.color ) : Art.icon( "development" ) ] } ),
+        Dom.el( "div" , { class: "guide-icon" , children: [ this.itemIcon( item , me.color ) ] } ),
         Dom.el( "div" , { class: "guide-main" , children: [
           Dom.el( "div" , { class: "guide-head" , children: [
             Dom.el( "strong" , { text: name } ),
             Dom.el( "span" , { class: "guide-left text-body-secondary small" , text: left } ),
           ] } ),
-          Dom.el( "div" , { class: "guide-effect small text-body-secondary" , text: I18n.get( "game.guide.effect." + item.key ) } ),
+          Dom.el( "div" , { class: "guide-effect small text-body-secondary" , text: this.guideEffect( item ) } ),
           Dom.el( "div" , { class: "guide-cost" , children: [ this.guideChips( state.cost , state.short ) ] } ),
           Dom.el( "div" , { class: "guide-status small" , text: state.status } ),
         ] } ),
@@ -613,7 +660,7 @@ const Table = {
         Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
         held[ kind ] ? Dom.el( "span" , { class: "badge text-bg-warning" , text: this.fill( "game.guide.held" , { count: held[ kind ] } ) } ) : null,
       ].filter( Boolean ) } ),
-      Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.card_help." + kind ) } ),
+      Dom.el( "div" , { class: "small text-body-secondary" , text: this.cardHelp( kind ) } ),
     ] } ) );
     Dom.swap( body ,
       Dom.el( "ul" , { class: "list-group guide-list" , children: rows } ),
@@ -634,20 +681,22 @@ const Table = {
         Dom.el( "span" , { class: "me-auto text-truncate fw-semibold" , text: this.nameOf( seat ) } ),
         Dom.el( "span" , { class: "badge text-bg-primary" , text: this.fill( "game.players.points" , { n: player.points } ) } ),
       ];
-      if ( view.winner === seat ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
+      if ( this.winners().includes( seat ) ) head.push( Dom.badge( I18n.get( "game.players.winner" ) , "success" ) );
       if ( player.discard > 0 ) head.push( Dom.badge( I18n.get( "game.players.discarding" ) , "danger" ) );
+      if ( player.gold > 0 ) head.push( Dom.badge( I18n.get( "game.players.choosing_gold" ) , "warning" ) );
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
       if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
-        Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ), Dom.el( "span" , { text: " " + text } ) ] } );
+        typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
         stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
         stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
-        stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
-        stat( "bi-signpost-split" , this.fill( "game.players.road" , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
-      ];
+        view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        view.map && !view.map.route ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
+        ...Sea.stats( player ).map( ( [ icon , text ] ) => stat( icon , text ) ),
+      ].filter( Boolean );
       const awards = [];
-      if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( "game.awards.longest_road" ) , "warning" ) );
+      if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( Sea.key( "game.awards.longest_road" ) ) , "warning" ) );
       if ( view.largest_army === seat ) awards.push( Dom.badge( I18n.get( "game.awards.largest_army" ) , "warning" ) );
       return Dom.el( "li" , { class: "list-group-item d-flex flex-column gap-1" + ( turn ? " player-turn" : "" ) , attrs: { "data-key": "player-" + seat } , children: [
         Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: head } ),
@@ -655,11 +704,14 @@ const Table = {
         awards.length ? Dom.el( "div" , { class: "d-flex flex-wrap gap-1 ps-4" , children: awards } ) : Dom.el( "span" , { attrs: { hidden: "" } } ),
       ] } );
     } ) );
+    Sea.renderPanel();
   },
 
   logLine( entry ) {
     const args = entry.args || {};
     const values = { name: this.nameOf( entry.seat ) };
+    const sea = Sea.logLine( entry , values );
+    if ( sea !== null ) return sea;
     switch ( entry.kind ) {
       case "start": values.first = this.nameOf( args.first ); break;
       case "ended": break;
@@ -692,9 +744,8 @@ const Table = {
         break;
       case "respond_trade": values.answer = I18n.get( "game.trade.answer_" + args.answer ); break;
       case "longest_road":
-        if ( entry.seat < 0 ) return I18n.get( "game.log.longest_road_none" );
-        values.length = args.length;
-        break;
+        if ( entry.seat < 0 ) return I18n.get( Sea.key( "game.log.longest_road_none" ) );
+        return this.fill( Sea.key( "game.log.longest_road" ) , Object.assign( values , { length: args.length } ) );
       case "largest_army": values.knights = args.knights; break;
       case "win": values.points = args.points; break;
       case "rollback": values.by = args.by; values.to = args.to; break;
@@ -708,6 +759,7 @@ const Table = {
         if ( args.cards !== undefined ) parts.push( this.fill( "game.log.admin_edit_cards" , Object.assign( {} , values , { n: args.cards } ) ) );
         if ( args.dev !== undefined ) parts.push( this.fill( "game.log.admin_edit_dev" , Object.assign( {} , values , { n: args.dev } ) ) );
         if ( args.hex !== undefined ) parts.push( this.fill( "game.log.admin_edit_robber" , values ) );
+        if ( args.pirate !== undefined ) parts.push( this.fill( "game.log.admin_edit_pirate" , values ) );
         return parts.join( " " );
       }
       default: break;
@@ -735,8 +787,8 @@ const Table = {
     if ( nearBottom ) list.scrollTop = list.scrollHeight;
   },
 
-  // A discard or a robbery waiting on you opens its dialog once by itself;
-  // the dock button opens it again if it is closed.
+  // A discard, a gold choice or a robbery waiting on you opens its dialog once
+  // by itself; the dock button opens it again if it is closed.
   prompt() {
     const view = this.view;
     const legal = view.legal;
@@ -746,11 +798,17 @@ const Table = {
     if ( legal.discard > 0 ) {
       kind = "discard";
       open = () => this.discardDialog();
+    } else if ( legal.gold > 0 ) {
+      kind = "gold";
+      open = () => Sea.goldDialog();
     } else if ( view.phase === "steal" && view.actor === view.you ) {
       kind = "steal";
       open = () => this.stealDialog();
     }
-    if ( !open ) return;
+    if ( !open ) {
+      this.prompted = "";
+      return;
+    }
     const key = kind + ":" + view.turn_no;
     if ( this.prompted === key ) return;
     this.prompted = key;
@@ -762,6 +820,8 @@ const Table = {
   // One modal for every choice: a title, a body, and buttons whose click
   // returns true to close it.
   dialog( title , body , buttons ) {
+    this.dialogs += 1;
+    const mine = this.dialogs;
     const element = Dom.get( "game-modal" );
     Dom.text( Dom.get( "game-modal-title" ) , title );
     Dom.swap( Dom.get( "game-modal-body" ) , ...body );
@@ -776,7 +836,8 @@ const Table = {
         button.disabled = true;
         const done = await spec.click();
         button.disabled = false;
-        if ( done ) modal.hide();
+        // The move may have opened the next choice in this same modal.
+        if ( done && this.dialogs === mine ) modal.hide();
       } );
       if ( spec.bind ) spec.bind( button );
       return button;
@@ -858,20 +919,22 @@ const Table = {
   },
 
   stealDialog() {
-    const seats = this.view.legal.steal;
-    const buttons = seats.map( ( seat ) => {
+    const legal = this.view.legal;
+    const cards = legal.steal.map( ( seat ) => ( { seat: seat , count: "game.players.cards" + ( this.player( seat ).cards === 1 ? "_one" : "" ) , n: this.player( seat ).cards } ) );
+    const cloth = legal.steal_cloth.map( ( seat ) => ( { seat: seat , count: "game.players.cloth" , n: this.player( seat ).cloth , take: "cloth" } ) );
+    const buttons = cards.concat( cloth ).map( ( { seat , count , n , take } ) => {
       const player = this.player( seat );
       return Dom.el( "button" , { class: "btn btn-outline-danger d-flex align-items-center gap-2" , attrs: { type: "button" } , children: [
         Dom.el( "span" , { class: "seat-swatch seat-color-" + player.color , attrs: { "aria-hidden": "true" } } ),
         Avatar.of( player.user_id , player.name , "sm" ),
         Dom.el( "span" , { class: "me-auto" , text: this.nameOf( seat ) } ),
-        Dom.el( "span" , { class: "small" , text: this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) } ),
+        Dom.el( "span" , { class: "small" , text: this.fill( count , { n: n } ) } ),
       ] , on: { click: async () => {
-        if ( await this.move( { type: "steal" , target: seat } ) ) this.close();
+        if ( await this.move( Object.assign( { type: "steal" , target: seat } , take ? { take: take } : {} ) ) ) this.close();
       } } } );
     } );
     this.dialog( I18n.get( "game.dialog.steal_heading" ) , [
-      Dom.el( "p" , { text: I18n.get( "game.dialog.steal_hint" ) } ),
+      Dom.el( "p" , { text: I18n.get( cloth.length ? "game.dialog.steal_cloth_hint" : "game.dialog.steal_hint" ) } ),
       Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: buttons } ),
     ] , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
   },
@@ -1015,7 +1078,7 @@ const Table = {
     // lines under them are redrawn.
     const detail = Dom.el( "div" );
     const buttons = this.guideItems.map( ( item ) => Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } , children: [
-      item.pieces ? Art.piece( item.key , this.mine().color ) : Art.icon( "development" ),
+      this.itemIcon( item , this.mine().color ),
       Dom.el( "span" , { text: item.key === "card" ? I18n.get( "game.trade.goal_card" ) : this.guideName( item ) } ),
     ] , on: { click: () => {
       goal = goal === item.key ? null : item.key;

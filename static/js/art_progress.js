@@ -1,0 +1,235 @@
+// The Cities & Knights progress card pictures, in the format of Art.icons and
+// drawn by Art.paint: each is shapes of [ path , color , part ] with a move and
+// scale that put the middle of the drawing at 0,0 and make its longer side 46.
+// Load it after art.js. Road Building has no picture here: the base game's
+// Art.icons.road_building serves. Treason is treason_progress, since Traders
+// & Barbarians has its own Treason card, whose key is treason_attack.
+// Light comes from the upper left.
+const ArtProgress = {
+  // Colors beyond Art.palette, for water, glass and the blue of politics.
+  palette: { blue: "#4f7fb0" , blueDark: "#2f4f78" , sky: "#cfe6f2" , water: "#5aa8d8" },
+
+  // Art.paint reads its colors from Art.palette, which lacks the four above, so
+  // this paints with both. Nothing else differs.
+  paint( icon ) {
+    const both = Object.create( Art );
+    both.palette = Object.assign( {} , Art.palette , this.palette );
+    return Art.paint.call( both , icon );
+  },
+
+  // An icon for the page, sized by its text (style.css .art-icon). A name Art
+  // draws itself (road_building) is painted from Art.icons.
+  icon( name ) { return Art.svg( this.paint( this.icons[ name ] || Art.icons[ name ] ) , "-26 -26 52 52" , "art-icon" ); },
+
+  icons: {
+    alchemy: { move: [ -4.5 , 1.77 ] , scale: 0.99 , shapes: [
+      [ "M-4 -22H4V-8A15 15 0 1 1 -4 -8Z" , "sky" , "edge" ] ,
+      [ "M-14.800 4Q-7 1 0 4T14.800 4A15 15 0 1 1 -14.800 4Z" , "green" ] ,
+      [ "M0 4Q7 7 14.800 4A15 15 0 0 1 4 21Z" , "" , "shade" ] ,
+      [ "M-10 8Q-9 13 -5 16" , "" , "shine" ] ,
+      [ "M-0.8 -3a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z" , "wool" ] ,
+      [ "M-3.3 -11a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0Z" , "wool" ] ,
+      [ "M-6.500 -25H6.500V-21H-6.500Z" , "steelDark" ] ,
+      [ "M12.500 -21H20.500Q24 -21 24 -17.500V-9.500Q24 -6 20.500 -6H12.500Q9 -6 9 -9.500V-17.500Q9 -21 12.500 -21Z" , "wool" , "edge" ] ,
+      [ "M11.5 -17a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM18.5 -10a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM15 -13.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z" , "face" ] ] },
+    crane: { move: [ -2.5 , 3 ] , scale: 0.92 , shapes: [
+      [ "M-3 22V-16H3V22Z" , "wood" ] ,
+      [ "M0 22V-16H3V22Z" , "" , "shade" ] ,
+      [ "M-3 10L-17 22H-11L-3 16ZM3 10L17 22H11L3 16Z" , "woodDark" ] ,
+      [ "M-6 -8L19 -27L21.500 -23L-2 -4Z" , "wood" ] ,
+      [ "M-6 -8L19 -27L20 -25L-5 -6Z" , "" , "light" ] ,
+      [ "M3 6L14 -17" , "woodDark" , "line" ] ,
+      [ "M-20 6a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z" , "woodLight" ] ,
+      [ "M-13 -1V13M-20 6H-6M-18 1L-8 11M-8 1L-18 11" , "woodDark" , "line" ] ,
+      [ "M19 -24V7" , "ink" , "line" ] ,
+      [ "M16.5 -25a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z" , "steelDark" ] ,
+      [ "M16.500 7H21.500V11H16.500Z" , "steelDark" ] ,
+      [ "M10 11H25V22H10Z" , "ore" ] ,
+      [ "M18 11H25V22H18Z" , "" , "shade" ] ,
+      [ "M10 16H25M17 11V16" , "oreLight" , "line" ] ] },
+    engineering: { move: [ 0 , -2.45 ] , scale: 1 , shapes: [
+      [ "M-22 20V-16H-14V-8H-4V-16H4V-8H14V-16H22V20Z" , "oreLight" ] ,
+      [ "M10 20V-8H14V-16H22V20Z" , "" , "shade" ] ,
+      [ "M-22 -2H22M-22 11H22M-9 -8V-2M5 -2V11M-12 11V20M10 11V20" , "ore" , "line" ] ,
+      [ "M-9 5H9M0 -4V14M-6.400 -1.400L6.400 11.400M6.400 -1.400L-6.400 11.400" , "steelDark" , "line" ] ,
+      [ "M-6.5 5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z" , "steelDark" ] ,
+      [ "M-2.3 5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z" , "oreLight" ] ] },
+    invention: { move: [ 0 , 0 ] , scale: 0.96 , shapes: [
+      [ "M-2 -20Q14 -22 20 -8" , "woodDark" , "line" ] ,
+      [ "M24 -3L14 -5L22 -13Z" , "woodDark" ] ,
+      [ "M2 20Q-14 22 -20 8" , "woodDark" , "line" ] ,
+      [ "M-24 3L-14 5L-22 13Z" , "woodDark" ] ,
+      [ "M-22 -10a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z" , "paper" , "edge" ] ,
+      [ "M0 10a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z" , "paper" , "edge" ] ,
+      [ "M-16.7 -10a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM-9.7 -10a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z" , "red" ] ,
+      [ "M5.3 12.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM12.3 12.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM8.8 6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z" , "red" ] ] },
+    irrigation: { move: [ 0 , 2 ] , scale: 0.96 , shapes: [
+      [ "M-23 22V14Q0 8 23 14V22Z" , "wood" ] ,
+      [ "M-23 18Q0 12 23 18" , "woodDark" , "line" ] ,
+      [ "M-13 14V4M13 14V4" , "green" , "line" ] ,
+      [ "M-13 8Q-21 7 -22 0Q-14 0 -13 8ZM13 8Q21 7 22 0Q14 0 13 8Z" , "green" ] ,
+      [ "M0 -26Q10 -14 10 -8A10 10 0 0 1 -10 -8Q-10 -14 0 -26Z" , "water" ] ,
+      [ "M4 -18Q10 -12 10 -8A10 10 0 0 1 0 2Q9 -4 4 -18Z" , "" , "shade" ] ,
+      [ "M-5.500 -8Q-5.500 -4 -2.500 -2" , "" , "shine" ] ] },
+    medicine: { move: [ -0.12 , 1.79 ] , scale: 0.93 , shapes: [
+      [ "M-8 -4Q-12 -14 -14 -22" , "green" , "line" ] ,
+      [ "M-12 -12Q-21 -13 -22 -20Q-13 -21 -12 -12Z" , "green" ] ,
+      [ "M-12 -17Q-4 -18 -3 -25Q-11 -25 -12 -17Z" , "green" ] ,
+      [ "M14.18 -22.83L20.36 -19.55L7.6 7.65L-1.23 2.95Z" , "woodLight" ] ,
+      [ "M13.24 -22.07a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z" , "woodLight" ] ,
+      [ "M-20 -5H20V0H-20Z" , "steelDark" ] ,
+      [ "M-18 0H18Q18 16 6 20H-6Q-18 16 -18 0Z" , "ore" ] ,
+      [ "M8 0H18Q18 16 6 20H2Q8 12 8 0Z" , "" , "shade" ] ,
+      [ "M-14 4Q-13 12 -8 16" , "" , "shine" ] ,
+      [ "M-9 20H9V23H-9Z" , "steelDark" ] ] },
+    mining: { move: [ -3.68 , 0.84 ] , scale: 1.01 , shapes: [
+      [ "M8.37 -13.86L12.2 -10.65L-12.23 18.46L-16.06 15.25Z" , "wood" ] ,
+      [ "M-16.33 -16.32Q-1.95 -30.35 14.78 -17.62Q30.23 -3.35 18.9 13.25Q17.95 -5.83 9 -10.72Q2.62 -18.68 -16.33 -16.32Z" , "steel" ] ,
+      [ "M14.78 -17.62Q30.23 -3.35 18.9 13.25Q17.95 -5.83 9 -10.72Z" , "" , "shade" ] ,
+      [ "M4 22L7 14L16 12L21 22Z" , "oreLight" ] ,
+      [ "M16 12L21 22H15Z" , "" , "shade" ] ,
+      [ "M7 14L16 12L12 16Z" , "" , "light" ] ,
+      [ "M-4 22L-2.500 18L3 18L4 22Z" , "ore" ] ] },
+    smithing: { move: [ 0.95 , 8.88 ] , scale: 0.82 , shapes: [
+      [ "M-10 -9H22V-3Q22 1 16 1H8Q6 7 8 12H18V19H-14V12H-6Q-4 7 -6 1H-10Q-18 0 -24 -3Q-14 -4 -10 -9Z" , "steelDark" ] ,
+      [ "M-10 -9H22V-6H-10Z" , "" , "light" ] ,
+      [ "M-8 -14H17L23 -11.500L17 -9H-8Z" , "steel" ] ,
+      [ "M-8 -11.500H23L17 -9H-8Z" , "" , "shade" ] ,
+      [ "M-11 -17H-7V-6H-11Z" , "gold" ] ,
+      [ "M2.58 -23.6L7.36 -36.76L13 -34.71L8.21 -21.55Z" , "wood" ] ,
+      [ "M-4 -26L14.79 -19.16L12.05 -11.64L-6.74 -18.48Z" , "steelDark" ] ,
+      [ "M-4 -26L14.79 -19.16L13.77 -16.34L-5.03 -23.18Z" , "" , "light" ] ,
+      [ "M-14 -16L-19 -20M-12 -20L-13 -26M-18 -11L-24 -13" , "gold" , "line" ] ] },
+    printing: { move: [ -2.06 , 2.75 ] , scale: 0.93 , shapes: [
+      [ "M-22 22H22V17H-22Z" , "wood" ] ,
+      [ "M-17 17V-6H-12V17ZM12 17V-6H17V17Z" , "wood" ] ,
+      [ "M-19 -6H19V-1H-19Z" , "woodDark" ] ,
+      [ "M-2.500 -13V11H2.500V-13Z" , "steelDark" ] ,
+      [ "M-22 -17L22 -10V-7L-22 -14Z" , "wood" ] ,
+      [ "M-10 11H10V15H-10Z" , "steel" ] ,
+      [ "M-12 15H12V17H-12Z" , "paper" , "edge" ] ,
+      [ "M19 -27.5L21 -22.75L26.13 -22.32L22.23 -18.95L23.41 -13.93L19 -16.6L14.59 -13.93L15.77 -18.95L11.87 -22.32L17 -22.75Z" , "gold" , "edge" ] ] },
+    commercial_harbor: { move: [ 0 , 0.75 ] , scale: 0.96 , shapes: [
+      [ "M-5.5 -18a5.5 5.5 0 1 1 11 0a5.5 5.5 0 1 1 -11 0ZM-2.8 -18a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z" , "steelDark" ] ,
+      [ "M-2.500 -13H2.500V18H-2.500Z" , "steelDark" ] ,
+      [ "M-2.500 -13H-0.500V18H-2.500Z" , "" , "light" ] ,
+      [ "M-10 -9H10V-5H-10Z" , "wood" ] ,
+      [ "M0 22Q-16 20 -21 5L-24 7L-19 -3L-12 3L-15 5Q-11 14 0 16Q11 14 15 5L12 3L19 -3L24 7L21 5Q16 20 0 22Z" , "steelDark" ] ,
+      [ "M0 16Q11 14 15 5L12 3L19 -3L24 7L21 5Q16 20 0 22Z" , "" , "shade" ] ] },
+    guild_dues: { move: [ 0 , -1 ] , scale: 1.1 , shapes: [
+      [ "M-6 -10Q-14 -4 -19 8Q-23 19 -10 22H10Q23 19 19 8Q14 -4 6 -10Z" , "wood" ] ,
+      [ "M2 -10Q14 -4 19 8Q23 19 10 22H4Q12 12 2 -10Z" , "" , "shade" ] ,
+      [ "M-8 -10L-11 -18L-4 -14L0 -20L4 -14L11 -18L8 -10Z" , "wood" ] ,
+      [ "M-7.500 -11H7.500V-6H-7.500Z" , "red" ] ,
+      [ "M-7.5 8a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0Z" , "gold" ] ,
+      [ "M-4.5 8a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z" , "goldDark" , "line" ] ,
+      [ "M-17 6Q-14 0 -10 -4" , "" , "shine" ] ] },
+    merchant: { move: [ 0 , 0 ] , scale: 1.05 , shapes: [
+      [ "M-19 -6V21H-16V-6ZM16 -6V21H19V-6Z" , "woodDark" ] ,
+      [ "M-22 -6L-18 -22H18L22 -6Q18 -2 15 -6Q11 -2 7.500 -6Q3.500 -2 0 -6Q-3.500 -2 -7.500 -6Q-11 -2 -15 -6Q-18 -2 -22 -6Z" , "red" ] ,
+      [ "M-12 -22H-6L-7.300 -6H-14.700ZM0 -22H6L7.300 -6H0ZM12 -22H18L22 -6H14.700Z" , "wool" ] ,
+      [ "M-20 8H20V22H-20Z" , "wood" ] ,
+      [ "M5 8H20V22H5Z" , "" , "shade" ] ,
+      [ "M-13 8V1H-5V8Z" , "brickLight" ] ,
+      [ "M-0.5 4.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z" , "grain" ] ,
+      [ "M10 8V2H16V8Z" , "green" ] ] },
+    merchant_fleet: { move: [ 0 , -0.7 ] , scale: 0.93 , shapes: [
+      [ "M-20 23Q-15 20 -10 23T0 23T10 23T20 23" , "water" , "line" ] ,
+      [ "M-22 6H22Q18 18 10 20H-10Q-18 18 -22 6Z" , "wood" ] ,
+      [ "M0 20H10Q18 18 22 6H4Z" , "" , "shade" ] ,
+      [ "M-1.500 -24H1.500V6H-1.500Z" , "woodDark" ] ,
+      [ "M3 -22Q22 -14 20 2H3Z" , "wool" , "edge" ] ,
+      [ "M3 -22Q22 -14 20 2H12Q16 -8 3 -22Z" , "" , "shade" ] ,
+      [ "M-3 -20V0H-18Q-14 -10 -3 -20Z" , "wool" , "edge" ] ,
+      [ "M0 -24L8 -22L0 -20Z" , "red" ] ] },
+    resource_monopoly: { move: [ 0 , 2 ] , scale: 1.05 , shapes: [
+      [ "M-20 10V-4A20 20 0 0 1 20 -4V10H8V-4A8 8 0 0 0 -8 -4V10Z" , "red" ] ,
+      [ "M14 -4V10H20V-4Z" , "" , "shade" ] ,
+      [ "M-17 -6Q-14 -17 -4 -22" , "" , "shine" ] ,
+      [ "M-20 10V3H-8V10ZM8 10V3H20V10Z" , "steel" ] ,
+      [ "M-19 12H-9V20H-19Z" , "brick" ] ,
+      [ "M9 12H19V20H9Z" , "brick" ] ,
+      [ "M-19 15H-9M9 15H19" , "" , "shine" ] ] },
+    trade_monopoly: { move: [ 0 , -0.25 ] , scale: 0.89 , shapes: [
+      [ "M-10 22H10L6 17H-6Z" , "goldDark" ] ,
+      [ "M-2 -16H2V18H-2Z" , "goldDark" ] ,
+      [ "M-18 -17L18 -9V-5L-18 -13Z" , "gold" ] ,
+      [ "M-17 -15L-25 4M-17 -15L-9 4M17 -7L9 11M17 -7L25 11" , "goldDark" , "line" ] ,
+      [ "M-25 4H-9Q-11 10 -17 10Q-23 10 -25 4Z" , "gold" ] ,
+      [ "M9 11H25Q23 17 17 17Q11 17 9 11Z" , "gold" ] ,
+      [ "M11 2H23V11H11Z" , "blue" ] ,
+      [ "M17 2V11" , "blueDark" , "line" ] ,
+      [ "M-3.5 -18a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z" , "gold" ] ] },
+    constitution: { move: [ -4.56 , 0.75 ] , scale: 0.86 , shapes: [
+      [ "M-14 -20H14V18H-14Z" , "paper" , "edge" ] ,
+      [ "M6 -20H14V18H6Z" , "" , "shade" ] ,
+      [ "M-9 -8H9M-9 -2H9M-9 4H3" , "ink" , "line" ] ,
+      [ "M-18 -22Q-18 -26 -14 -26H14Q18 -26 18 -22V-18Q18 -14 14 -14H-14Q-18 -14 -18 -18Z" , "woodLight" ] ,
+      [ "M-18 18Q-18 14 -14 14H14Q18 14 18 18V22Q18 26 14 26H-14Q-18 26 -18 22Z" , "woodLight" ] ,
+      [ "M2 -14H18V-18Q18 -14 14 -14Z" , "" , "shade" ] ,
+      [ "M0.5 8.5a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z" , "red" ] ,
+      [ "M20 -27.5L22 -22.75L27.13 -22.32L23.23 -18.95L24.41 -13.93L20 -16.6L15.59 -13.93L16.77 -18.95L12.87 -22.32L18 -22.75Z" , "gold" , "edge" ] ] },
+    diplomacy: { move: [ 0 , 1.83 ] , scale: 0.96 , shapes: [
+      [ "M-24 10H-8V19H-24ZM8 10H24V19H8Z" , "red" ] ,
+      [ "M8 10H24V19H17Z" , "" , "shade" ] ,
+      [ "M-7 10H7V19H-7Z" , "" , "shade" ] ,
+      [ "M0 17V7" , "woodDark" , "line" ] ,
+      [ "M-5.500 6L0 -1L5.500 6Z" , "woodDark" ] ,
+      [ "M-7.35 -19.12L9.27 -22.66L11.35 -12.88L-5.27 -9.34Z" , "red" ] ,
+      [ "M-6.11 -13.25L10.52 -16.79L11.35 -12.88L-5.27 -9.34Z" , "" , "shade" ] ,
+      [ "M-4.49 -17.69L7.25 -20.18" , "" , "shine" ] ] },
+    encouragement: { move: [ -4.23 , 6.56 ] , scale: 0.83 , shapes: [
+      [ "M-23.44 6.52L-17.1 3.56L-13.72 10.81L-20.06 13.77Z" , "goldDark" ] ,
+      [ "M-16.25 5.37L4.59 -4.35L6.28 -0.72L-14.56 9Z" , "gold" ] ,
+      [ "M-11.72 3.26L-14.26 -2.18L-10.63 -3.87L-8.1 1.57ZM-5.38 0.3L-7.91 -5.14L-4.29 -6.83L-1.75 -1.39Z" , "gold" ] ,
+      [ "M1.03 -4.89L11.85 -24.28L26.22 6.53L4.41 2.36Z" , "gold" ] ,
+      [ "M2.72 -1.27L19.03 -8.87L26.22 6.53L4.41 2.36Z" , "" , "shade" ] ,
+      [ "M10.52 -24.77Q23.56 -10.99 25.73 7.86" , "goldDark" , "line" ] ,
+      [ "M17 -22L22 -26M24 -14L30 -17M24 -5H31" , "red" , "line" ] ] },
+    espionage: { move: [ -2.26 , -1.82 ] , scale: 1.01 , shapes: [
+      [ "M-20.58 -5.58L-3.46 -11.14L4.58 13.58L-12.54 19.14Z" , "blue" ] ,
+      [ "M-14.92 -1.11L-8 4L-10.59 12.2L-17.51 7.09Z" , "sky" ] ,
+      [ "M1.41 -12.79L18.88 -8.44L12.59 16.79L-4.88 12.44Z" , "wool" , "edge" ] ,
+      [ "M2.86 -4.67a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0ZM6.74 8.67a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z" , "red" ] ,
+      [ "M11.3 4.84L14.84 1.3L24.74 11.2L21.2 14.74Z" , "wood" ] ,
+      [ "M18.73 12.97L22.97 8.73L25.09 10.85L20.85 15.09Z" , "woodDark" ] ,
+      [ "M-2.5 -4a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z" , "" , "light" ] ,
+      [ "M-5.5 -4a11.5 11.5 0 1 1 23 0a11.5 11.5 0 1 1 -23 0ZM-2.5 -4a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0Z" , "steelDark" ] ,
+      [ "M0 -8Q1 -11 5 -12" , "" , "shine" ] ] },
+    intrigue: { move: [ 0.02 , 0.36 ] , scale: 1.13 , shapes: [
+      [ "M-17.36 -20.68L1.77 -8.01L7.55 -1.11L-2.41 7.24L-8.19 0.35Z" , "steel" ] ,
+      [ "M-17.36 -20.68L1.77 -8.01L7.55 -1.11L2.57 3.06Z" , "" , "shade" ] ,
+      [ "M-6.62 10.78L11.76 -4.65L14.98 -0.82L-3.41 14.61Z" , "gold" ] ,
+      [ "M3.49 8.82L8.08 4.97L14.51 12.63L9.91 16.48Z" , "red" ] ,
+      [ "M10.32 16.47a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z" , "gold" ] ,
+      [ "M-12.86 -15.32L0 0" , "" , "shine" ] ] },
+    sabotage: { move: [ -5 , 4 ] , scale: 0.92 , shapes: [
+      [ "M-19 5a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z" , "steelDark" ] ,
+      [ "M-14 -2Q-12 -9 -5 -10" , "" , "shine" ] ,
+      [ "M3 -12L9 -17L13 -13L7 -7Z" , "steel" ] ,
+      [ "M11 -15Q14 -23 20 -21" , "ink" , "line" ] ,
+      [ "M22 -29L23.7 -23.7L29 -22L23.7 -20.3L22 -15L20.3 -20.3L15 -22L20.3 -23.7Z" , "gold" ] ] },
+    taxation: { move: [ 0 , 4.75 ] , scale: 0.93 , shapes: [
+      [ "M-20 -2H20V20H-20Z" , "wood" ] ,
+      [ "M-20 -2V-10Q-20 -19 -10 -19H10Q20 -19 20 -10V-2Z" , "woodLight" ] ,
+      [ "M8 -19Q20 -19 20 -10V-2H8Z" , "" , "shade" ] ,
+      [ "M8 -2H20V20H8Z" , "" , "shade" ] ,
+      [ "M-15 -19V20H-10V-19ZM10 -19V20H15V-19Z" , "goldDark" ] ,
+      [ "M-4 -7H4V3H-4Z" , "gold" ] ,
+      [ "M-1.4 -2a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z" , "face" ] ,
+      [ "M6.5 -24a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z" , "gold" ] ,
+      [ "M8.8 -24a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" , "goldDark" , "line" ] ] },
+    treason_progress: { move: [ 0 , -0.5 ] , scale: 0.98 , shapes: [
+      [ "M-17 -22H0V23Q-17 12 -17 -4Z" , "blue" ] ,
+      [ "M0 -22H17V-4Q17 12 0 23Z" , "red" ] ,
+      [ "M-17 -22H-13V10Q-17 6 -17 -4Z" , "" , "light" ] ,
+      [ "M0 -22L-5 -12L3 -6L-3 2L3 9L0 23" , "wool" , "line" ] ,
+      [ "M-17 -22H17V-4Q17 12 0 23Q-17 12 -17 -4Z" , "goldDark" , "line" ] ] },
+    wedding: { move: [ 0 , 3 ] , scale: 1.1 , shapes: [
+      [ "M-21 3a14 14 0 1 1 28 0a14 14 0 1 1 -28 0ZM-16 3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z" , "goldDark" ] ,
+      [ "M-7 3a14 14 0 1 1 28 0a14 14 0 1 1 -28 0ZM-2 3a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z" , "gold" ] ,
+      [ "M-4.57 -10.79A14 14 0 0 1 6.16 -1.79L1.46 -0.08A9 9 0 0 0 -5.44 -5.86Z" , "goldDark" ] ,
+      [ "M-11 -13L-3 -13L-1 -17L-7 -23L-13 -17Z" , "sky" , "edge" ] ,
+      [ "M-11 -13L-7 -23L-13 -17Z" , "" , "light" ] ] },
+  },
+};

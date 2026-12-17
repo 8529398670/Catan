@@ -26,7 +26,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`admin_delete_mirror`](#admin_delete_mirror) | [`POST /api/admin/mirrors/{mirror_id}/delete`](api.md#post-apiadminmirrorsmirror_iddelete) | admin keys | End a mirror (admin) |
 | [`admin_delete_user`](#admin_delete_user) | [`POST /api/admin/users/{user_id}/delete`](api.md#post-apiadminusersuser_iddelete) | admin keys | Delete an account (admin) |
 | [`admin_delete_user_bulk`](#admin_delete_user_bulk) | [`POST /api/bulk/admin/users/delete`](api.md#post-apibulkadminusersdelete) | admin keys | Delete an account, for many at once (admin) |
-| [`admin_edit_game`](#admin_edit_game) | [`POST /api/admin/games/{game_id}/edit`](api.md#post-apiadmingamesgame_idedit) | admin keys | Change a player's cards or the bandit (admin) |
+| [`admin_edit_game`](#admin_edit_game) | [`POST /api/admin/games/{game_id}/edit`](api.md#post-apiadmingamesgame_idedit) | admin keys | Change a player's cards, the bandit or the pirate (admin) |
 | [`admin_end_game`](#admin_end_game) | [`POST /api/admin/games/{game_id}/end`](api.md#post-apiadmingamesgame_idend) | admin keys | End any game (admin) |
 | [`admin_end_turn`](#admin_end_turn) | [`POST /api/admin/games/{game_id}/end-turn`](api.md#post-apiadmingamesgame_idend-turn) | admin keys | Force the turn to end (admin) |
 | [`admin_get_theme_defaults`](#admin_get_theme_defaults) | [`GET /api/admin/theme-defaults`](api.md#get-apiadmintheme-defaults) | admin keys | Default themes (admin) |
@@ -373,7 +373,7 @@ Runs admin_delete_user once per item: items holds each call's arguments, shared 
 
 ## admin_edit_game
 
-Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.
+Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.
 
 |  |  |
 |---|---|
@@ -388,6 +388,7 @@ Sets a seat's hand and development cards, and the bandit's hex, in a game being 
 | `dev` | array of string or null | no |  | The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 | `hand` | array of integer or null | no |  | The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it. |
+| `pirate` | integer or null | no | at least 0 | On sea maps, a sea hex (a board.hexes index) to put the pirate on. |
 | `robber` | integer or null | no | at least 0 | A board.hexes index to put the bandit on. |
 | `seat` | integer | yes | at least 0 | The seat to change: an index into the game's seats. |
 
@@ -1145,13 +1146,14 @@ Opens a lobby with you in the first seat.
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. |
+| `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
 | `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
-| `win_points` | integer | no | 8 to 15; default `10` | Points that win, 8-15. Default 10. |
+| `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
+| `win_points` | integer | no | 8 to 15 | Points that win, 8-15. Default 10, or the sea map's own (10-14). |
 
 ## create_my_login_link
 
@@ -1425,16 +1427,19 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 |---|---|---|---|---|
 | `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. |
 | `card` | string | no | one of `knight`, `road_building`, `year_of_plenty`, `monopoly` | play_card: which card. |
-| `edge` | integer | no | at least 0 | build_road: a board.edges index. |
+| `edge` | integer | no | at least 0 | build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to. |
+| `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 | `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore). For a counter, what the offering player would give. |
-| `hex` | integer | no | at least 0 | move_robber: a board.hexes index. |
-| `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card monopoly or year_of_plenty: a resource. |
+| `hex` | integer | no | at least 0 | move_robber, move_pirate: a board.hexes index. |
+| `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `any` | play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
+| `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
 | `target` | integer | no | at least 0 | steal: the seat to rob. accept_trade: the seat whose answer you take. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn` | The move. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `take_gold`, `place_harbor`, `claim_work`, `build_work` | The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city: a board.vertices index. |
-| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get. |
+| `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get. |
+| `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
 
 ## get_game
 

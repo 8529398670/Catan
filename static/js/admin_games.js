@@ -186,7 +186,9 @@ const AdminGames = {
       Dom.el( "option" , { text: Avatar.name( player.user_id , player.name ) , attrs: { value: String( seat ) } } ) ) } );
     const hand = this.numberRow( I18n.get( "admin_games.edit_hand" ) , Table.resources().map( ( name ) => Table.word( name ) ) );
     const dev = this.numberRow( I18n.get( "admin_games.edit_dev" ) , this.cards.map( ( card ) => I18n.get( "game.cards." + card ) ) );
-    const robber = Dom.el( "input" , { class: "form-control" , attrs: { id: "admin-edit-robber" , type: "number" , min: "0" , step: "1" , inputmode: "numeric" , placeholder: String( view.board.robber ) } } );
+    const robber = Dom.el( "input" , { class: "form-control" , attrs: { id: "admin-edit-robber" , type: "number" , min: "0" , step: "1" , inputmode: "numeric" , placeholder: view.board.robber >= 0 ? String( view.board.robber ) : "" } } );
+    const sails = Boolean( view.map && view.map.pirate );
+    const pirate = Dom.el( "input" , { class: "form-control" , attrs: { id: "admin-edit-pirate" , type: "number" , min: "0" , step: "1" , inputmode: "numeric" , placeholder: view.board.pirate >= 0 ? String( view.board.pirate ) : "" } } );
     // Your own seat's cards are known: start from them.
     const fillFrom = () => {
       const player = view.players[ Number( seats.value ) ];
@@ -207,6 +209,8 @@ const AdminGames = {
       dev.node,
       Dom.el( "div" , { class: "mb-1" , children: [
         Dom.el( "label" , { class: "form-label fw-semibold" , text: I18n.get( "admin_games.edit_robber" ) , attrs: { for: "admin-edit-robber" } } ), robber ] } ),
+      sails ? Dom.el( "div" , { class: "mt-3 mb-1" , children: [
+        Dom.el( "label" , { class: "form-label fw-semibold" , text: I18n.get( "admin_games.edit_pirate" ) , attrs: { for: "admin-edit-pirate" } } ), pirate ] } ) : null,
     ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "admin_games.edit_button" ) , click: async () => {
@@ -216,6 +220,7 @@ const AdminGames = {
         const held = this.counts( dev.inputs );
         if ( held ) edit.dev = held.flatMap( ( count , i ) => Array( count ).fill( this.cards[ i ] ) );
         if ( robber.value.trim() !== "" ) edit.robber = Math.max( 0 , Math.floor( Number( robber.value ) ) );
+        if ( pirate.value.trim() !== "" ) edit.pirate = Math.max( 0 , Math.floor( Number( pirate.value ) ) );
         if ( Object.keys( edit ).length === 1 ) {
           App.showError( I18n.get( "admin_games.edit_nothing" ) );
           return false;

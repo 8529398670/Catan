@@ -296,6 +296,10 @@
                   </select>
                 </div>
                 <div class="col-6 col-md-4">
+                  <label for="game-sea" class="form-label" data-i18n="games.map_label"></label>
+                  <select id="game-sea" class="form-select" aria-describedby="game-sea-help"></select>
+                </div>
+                <div class="col-6 col-md-4">
                   <label for="game-board" class="form-label" data-i18n="games.board_label"></label>
                   <select id="game-board" class="form-select">
                     <option value="standard" data-i18n="games.board_standard" selected></option>
@@ -303,11 +307,11 @@
                     <option value="huge" data-i18n="games.board_huge"></option>
                   </select>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                   <label for="game-points" class="form-label" data-i18n="games.points_label"></label>
                   <input id="game-points" class="form-control" type="number" min="8" max="15" step="1" value="10" required />
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                   <label for="game-discard" class="form-label" data-i18n="games.discard_label"></label>
                   <input id="game-discard" class="form-control" type="number" min="7" max="12" step="1" value="7" required
                          aria-describedby="game-discard-help" />
@@ -323,6 +327,7 @@
                   </div>
                 </div>
                 <div class="col-12 small text-body-secondary">
+                  <div id="game-sea-help" class="mb-1" aria-live="polite"></div>
                   <div id="game-friendly-help" data-i18n="games.friendly_help"></div>
                   <div id="game-discard-help" data-i18n="games.discard_help"></div>
                   <div id="game-paired-help" data-i18n="games.paired_help"></div>
@@ -514,6 +519,8 @@
             <div id="play-panels" hidden>
               <div id="panel-players" class="play-panel-node">
                 <ul id="play-seats" class="list-group list-group-flush"></ul>
+                <!-- A sea map's rules and numbers (js/sea.js). -->
+                <div id="play-map" class="play-map" hidden></div>
               </div>
               <div id="panel-chat" class="play-panel-node">
                 <div id="play-chat"></div>
@@ -2081,9 +2088,11 @@
   <script src="/js/chat.js"></script>
   <script src="/js/games.js"></script>
   <script src="/js/art.js"></script>
+  <script src="/js/art_sea.js"></script>
   <script src="/js/board.js"></script>
   <script src="/js/admin_games.js"></script>
   <script src="/js/trade_plan.js"></script>
+  <script src="/js/sea.js"></script>
   <script src="/js/table.js"></script>
   <script src="/js/replay.js"></script>
   <script src="/js/layout.js"></script>

@@ -102,11 +102,12 @@ type adminEditRequest struct {
 	Hand   *engine.Res  `json:"hand,omitempty" jsonschema_description:"The seat's whole hand, five counts in resources order (wood, brick, wool, grain, ore). The difference goes to or comes from the bank, which must be able to cover it."`
 	Dev    *[]string    `json:"dev,omitempty" jsonschema_description:"The development cards the seat holds, one entry per card: knight, road_building, year_of_plenty, monopoly or victory_point. [] takes them all. Cards come from and go back to the deck, which must have them; new ones can be played at once."`
 	Robber *int         `json:"robber,omitempty" jsonschema:"minimum=0" jsonschema_description:"A board.hexes index to put the bandit on." error:"robber must be 0 or more"`
+	Pirate *int         `json:"pirate,omitempty" jsonschema:"minimum=0" jsonschema_description:"On sea maps, a sea hex (a board.hexes index) to put the pirate on." error:"pirate must be 0 or more"`
 }
 
-// @route("POST /api/admin/games/{game_id}/edit", summary="Change a player's cards or the bandit",
+// @route("POST /api/admin/games/{game_id}/edit", summary="Change a player's cards, the bandit or the pirate",
 //     tag="Admin", role=ADMIN, errors=(400, 404, 409),
-//     description="Sets a seat's hand and development cards, and the bandit's hex, in a game being played. "
+//     description="Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. "
 //         "Cards move to and from the bank and the deck, so there are never more of any card than the game has; "
 //         "a change they cannot cover is refused with 409 and nothing changes. The log tells the table "
 //         "what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
@@ -114,7 +115,7 @@ type adminEditRequest struct {
 // )
 func ( handlers *Handlers ) adminEditGame( c fiber.Ctx , in *adminEditRequest ) ( reply *gameStateReply , err error ) {
 	user := security.UserFrom( c )
-	edit := engine.Edit{ Seat: in.Seat , Hand: in.Hand , Dev: in.Dev , Robber: in.Robber , By: user.DisplayName }
+	edit := engine.Edit{ Seat: in.Seat , Hand: in.Hand , Dev: in.Dev , Robber: in.Robber , Pirate: in.Pirate , By: user.DisplayName }
 	game , err := models.AdminEditGame( handlers.store( c ) , in.GameID , edit )
 	if err != nil {
 		err = gameRefusal( err )

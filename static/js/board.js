@@ -2,12 +2,13 @@
 // The server sends every hex, corner and side with whole-number coordinates
 // (X in half hex widths, Y in quarter hex heights), so nothing here works out
 // geometry: it scales those and places the pictures, which are all in
-// js/art.js. Colors are CSS classes (style.css) or attributes, never inline
-// styles.
+// js/art.js and, for the sea maps, js/art_sea.js. Colors are CSS classes
+// (style.css) or attributes, never inline styles.
 //
-// Board.draw( view , picks ) redraws everything. picks, when set, is
-// { kind: "vertex" | "edge" | "hex", spots: [ indexes ] }: those spots are
-// highlighted and pressing one calls the onPick given to init.
+// Board.draw( view , picks ) redraws everything. picks, when set, is a list of
+// { kind: "vertex" | "edge" | "hex" , act , spots: [ indexes ] }: those spots
+// are highlighted and pressing one calls the onPick given to init with act
+// and the index.
 //
 // Zoom and pan change only the viewBox: the wheel and a pinch zoom around
 // the pointer, a drag pans, and zoomBy / fit serve the buttons and keys. The
@@ -191,17 +192,29 @@ const Board = {
     const layers = {
       defs: this.defs,
       sea: this.node( "rect" , { class: "board-waves" , x: -6000 , y: -6000 , width: 12000 , height: 12000 , fill: "url(#art-waves)" } ),
+      deep: this.node( "g" , { class: "board-deep" } ),
       shallows: this.node( "g" , { class: "board-shallows" } ),
       beach: this.node( "g" , { class: "board-beach" } ),
       harbors: this.node( "g" ),
       land: this.node( "g" ),
+      course: this.node( "g" ),
       roads: this.node( "g" ),
+      ships: this.node( "g" ),
+      marks: this.node( "g" ),
       buildings: this.node( "g" ),
       robber: this.node( "g" ),
       picks: this.node( "g" ),
     };
     const seen = {};
     board.hexes.forEach( ( hex , index ) => {
+      if ( hex.terrain === "sea" ) {
+        layers.deep.appendChild( this.titled( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 0.97 ) ) } ) , this.hexLabel( hex ) ) );
+        return;
+      }
+      if ( hex.terrain === "fog" ) {
+        layers.land.appendChild( this.drawHex( hex , index , 0 , false ) );
+        return;
+      }
       layers.shallows.appendChild( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 1.14 ) ) } ) );
       layers.beach.appendChild( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 1.06 ) ) } ) );
       // Each terrain's scenes are dealt out in turn.
@@ -211,16 +224,28 @@ const Board = {
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     board.edges.forEach( ( edge ) => {
-      if ( edge.owner >= 0 ) layers.roads.appendChild( this.drawRoad( board , edge , view.players[ edge.owner ].color ) );
+      if ( edge.owner < 0 ) return;
+      const color = view.players[ edge.owner ].color;
+      if ( !edge.ship ) {
+        layers.roads.appendChild( this.drawRoad( board , edge , color ) );
+        return;
+      }
+      layers.roads.appendChild( this.node( "line" , Object.assign( { class: "ship-lane seat-stroke-" + color } , this.roadEnds( board , edge ) ) ) );
+      layers.ships.appendChild( this.drawShip( board , edge , color ) );
     } );
     board.vertices.forEach( ( vertex , index ) => {
       if ( vertex.owner >= 0 ) layers.buildings.appendChild( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) );
     } );
+    if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( this.drawRobber( board.hexes[ board.robber ] ) );
-    if ( picks ) this.drawPicks( board , picks , layers.picks );
+    if ( board.pirate >= 0 ) layers.robber.appendChild( this.drawPirate( board , !view.map || view.map.pirate ) );
+    if ( picks ) picks.forEach( ( group ) => this.drawPicks( board , group , layers.picks ) );
 
-    const xs = board.vertices.map( ( vertex ) => this.px( vertex.x ) ).concat( board.harbors.map( ( harbor ) => this.px( harbor.x ) ) );
-    const ys = board.vertices.map( ( vertex ) => this.py( vertex.y ) ).concat( board.harbors.map( ( harbor ) => this.py( harbor.y ) ) );
+    // The land's corners, the harbors and the middles of the sea round them.
+    const shown = board.vertices.filter( ( vertex ) => vertex.hexes.some( ( index ) => board.hexes[ index ].terrain !== "sea" ) )
+      .concat( board.harbors , board.hexes.filter( ( hex ) => hex.terrain === "sea" ) );
+    const xs = shown.map( ( spot ) => this.px( spot.x ) );
+    const ys = shown.map( ( spot ) => this.py( spot.y ) );
     // The harbor ships (a third) past their points, and a little sea around them.
     const pad = this.size * 0.45;
     const left = Math.min( ...xs ) - pad;
@@ -285,6 +310,7 @@ const Board = {
   // Half the size of what stands on a corner; 0 for nothing.
   cornerSize( board , index ) {
     const vertex = board.vertices[ index ];
+    if ( [ board.villages , board.strongholds ].some( ( list ) => ( list || [] ).some( ( one ) => one.vertex === index && one.lairs !== 0 ) ) ) return Art.cityHalf;
     if ( vertex.owner < 0 ) return 0;
     return vertex.city ? Art.cityHalf : Art.settlementHalf;
   },
@@ -312,6 +338,92 @@ const Board = {
     return this.place( city ? Art.city( color ) : Art.settlement( color ) , x , y , { class: "building" } );
   },
 
+  // ---- sea maps ------------------------------------------------------------
+
+  isSea( board , index ) { return board.hexes[ index ].terrain === "sea"; },
+
+  // Where a ship sits: in the middle of its side like a road, between what
+  // stands at the ends, and on a coast a little off the land.
+  shipPoint( board , edge ) {
+    const [ ax , ay ] = this.vertexPoint( board , edge.a );
+    const [ bx , by ] = this.vertexPoint( board , edge.b );
+    const full = Math.hypot( bx - ax , by - ay );
+    const along = [ ( bx - ax ) / full , ( by - ay ) / full ];
+    const middle = ( Art.roadStart( along , this.cornerSize( board , edge.a ) ) + full - Art.roadStart( along , this.cornerSize( board , edge.b ) ) ) / 2;
+    const point = [ ax + along[ 0 ] * middle , ay + along[ 1 ] * middle ];
+    const water = edge.hexes.filter( ( index ) => this.isSea( board , index ) );
+    if ( water.length !== 1 || edge.hexes.length !== 2 ) return point;
+    const hex = board.hexes[ water[ 0 ] ];
+    const away = [ this.px( hex.x ) - ( ax + bx ) / 2 , this.py( hex.y ) - ( ay + by ) / 2 ];
+    const far = Math.hypot( away[ 0 ] , away[ 1 ] );
+    return [ point[ 0 ] + away[ 0 ] / far * 4 , point[ 1 ] + away[ 1 ] / far * 4 ];
+  },
+
+  drawShip( board , edge , color ) {
+    const [ x , y ] = this.shipPoint( board , edge );
+    const group = this.place( edge.war ? ArtSea.warship( color ) : ArtSea.ship( color ) , x , y , { class: "ship" } );
+    return this.titled( group , I18n.get( edge.war ? "game.pieces.warship" : "game.pieces.ship" ) );
+  },
+
+  // The pirate sits in the middle of its hex, or away from a harbor's ship
+  // there. own is whether it is the pirate and not the corsair fleet.
+  drawPirate( board , own ) {
+    const hex = board.hexes[ board.pirate ];
+    let x = this.px( hex.x );
+    let y = this.py( hex.y );
+    const harbor = board.harbors.find( ( one ) => Math.hypot( this.px( one.x ) - x , this.py( one.y ) - y ) < this.size * 0.5 );
+    if ( harbor ) {
+      const away = [ x - this.px( harbor.x ) , y - this.py( harbor.y ) ];
+      const far = Math.hypot( away[ 0 ] , away[ 1 ] ) || 1;
+      x += away[ 0 ] / far * 24;
+      y += away[ 1 ] / far * 24;
+    }
+    return this.titled( this.place( ArtSea.pirate() , x , y , { class: "robber" } ) , I18n.get( own ? "game.pieces.pirate" : "game.pieces.fleet" ) );
+  },
+
+  // What a map's own rules put on it: the fleet's course, marks, villages,
+  // strongholds, finds and the points paid for new islands.
+  drawSea( view , layers ) {
+    const board = view.board;
+    const mark = ( markup , x , y , label ) => layers.marks.appendChild( this.titled( this.place( markup , x , y , { class: "board-mark" } ) , label ) );
+    if ( board.loop && board.loop.length ) {
+      layers.course.appendChild( this.node( "polygon" , { class: "fleet-course" , points: this.points( board.loop.map( ( index ) => [ this.px( board.hexes[ index ].x ) , this.py( board.hexes[ index ].y ) ] ) ) } ) );
+      if ( board.haven >= 0 ) {
+        const hex = board.hexes[ board.haven ];
+        layers.course.appendChild( this.titled( this.node( "circle" , { class: "fleet-haven" , cx: this.px( hex.x ) , cy: this.py( hex.y ) , r: 24 } ) , I18n.get( "game.sea.haven" ) ) );
+      }
+    }
+    board.vertices.forEach( ( vertex , index ) => {
+      const [ x , y ] = this.vertexPoint( board , index );
+      if ( vertex.mark && vertex.owner < 0 ) mark( ArtSea.mark( vertex.mark ) , x , y , I18n.get( "game.sea.marks." + vertex.mark ) );
+      if ( vertex.bonus ) {
+        const half = this.cornerSize( board , index );
+        layers.buildings.appendChild( this.titled( this.place( ArtSea.bonus( vertex.bonus ) , x + half , y - half , { class: "board-mark" } ) , Table.fill( "game.sea.bonus" , { n: vertex.bonus } ) ) );
+      }
+    } );
+    ( board.gifts || [] ).forEach( ( gift ) => {
+      const edge = board.edges[ gift.edge ];
+      const [ ax , ay ] = this.vertexPoint( board , edge.a );
+      const [ bx , by ] = this.vertexPoint( board , edge.b );
+      const name = gift.resource < 0 ? "" : Table.resourceName( gift.resource );
+      const label = gift.kind === "harbor" ? Table.harborName( name || "any" ) : I18n.get( "game.sea.gifts." + gift.kind );
+      mark( ArtSea.gift( gift.kind , name ) , ( ax + bx ) / 2 , ( ay + by ) / 2 , label );
+    } );
+    ( board.villages || [] ).forEach( ( village ) => {
+      const [ x , y ] = this.vertexPoint( board , village.vertex );
+      mark( ArtSea.village( village.number , village.cloth ) , x , y , Table.fill( "game.sea.village" , { number: village.number , cloth: village.cloth } ) );
+    } );
+    ( board.strongholds || [] ).forEach( ( hold ) => {
+      if ( hold.lairs === 0 ) return;
+      const color = view.players[ hold.seat ].color;
+      const [ x , y ] = this.vertexPoint( board , hold.vertex );
+      mark( ArtSea.stronghold( color , hold.lairs ) , x , y , Table.fill( "game.sea.stronghold" , { name: Table.nameOf( hold.seat ) , n: hold.lairs } ) );
+      if ( board.vertices[ hold.landing ].owner >= 0 ) return;
+      const [ lx , ly ] = this.vertexPoint( board , hold.landing );
+      mark( ArtSea.landing( color ) , lx , ly , Table.fill( "game.sea.landing" , { name: Table.nameOf( hold.seat ) } ) );
+    } );
+  },
+
   // The bandit stands above the number, or in the middle of a hex without one.
   drawRobber( hex ) {
     const x = this.px( hex.x );
@@ -331,17 +443,17 @@ const Board = {
         element = this.node( "circle" , { class: "pick pick-vertex" , cx: x , cy: y , r: this.size * 0.17 } );
         label = I18n.get( "game.board.vertex" ).replace( "{n}" , String( index ) );
       } else if ( picks.kind === "edge" ) {
-        element = this.node( "line" , Object.assign( { class: "pick pick-edge" } , this.roadEnds( board , board.edges[ index ] ) ) );
+        element = this.node( "line" , Object.assign( { class: "pick pick-edge pick-" + picks.act } , this.roadEnds( board , board.edges[ index ] ) ) );
         label = I18n.get( "game.board.edge" ).replace( "{n}" , String( index ) );
       } else {
         const hex = board.hexes[ index ];
-        element = this.node( "polygon" , { class: "pick pick-hex" , points: this.points( this.hexCorners( board , hex , 0.9 ) ) } );
+        element = this.node( "polygon" , { class: "pick pick-hex pick-" + picks.act , points: this.points( this.hexCorners( board , hex , 0.9 ) ) } );
         label = this.hexLabel( hex );
       }
       element.setAttribute( "tabindex" , "0" );
       element.setAttribute( "role" , "button" );
       element.setAttribute( "aria-label" , label );
-      const choose = () => this.onPick( picks.kind , index );
+      const choose = () => this.onPick( picks.act , index );
       element.addEventListener( "click" , choose );
       element.addEventListener( "keydown" , ( event ) => {
         if ( event.key === "Enter" || event.key === " " ) {

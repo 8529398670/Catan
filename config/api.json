@@ -209,7 +209,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), win_points, discard_limit, friendly_robber, paired.",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired.",
             "properties": {
               "board": {
                 "type": "string"
@@ -223,6 +223,9 @@
               "paired": {
                 "type": "boolean"
               },
+              "sea": {
+                "type": "string"
+              },
               "win_points": {
                 "type": "integer"
               }
@@ -232,6 +235,7 @@
               "discard_limit",
               "friendly_robber",
               "paired",
+              "sea",
               "win_points"
             ],
             "type": "object"
@@ -622,7 +626,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), win_points, discard_limit, friendly_robber, paired.",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired.",
             "properties": {
               "board": {
                 "type": "string"
@@ -636,6 +640,9 @@
               "paired": {
                 "type": "boolean"
               },
+              "sea": {
+                "type": "string"
+              },
               "win_points": {
                 "type": "integer"
               }
@@ -645,6 +652,7 @@
               "discard_limit",
               "friendly_robber",
               "paired",
+              "sea",
               "win_points"
             ],
             "type": "object"
@@ -5403,7 +5411,7 @@
     },
     "/api/admin/games/{game_id}/edit": {
       "post": {
-        "description": "Sets a seat's hand and development cards, and the bandit's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
+        "description": "Sets a seat's hand and development cards, and the bandit's or the pirate's hex, in a game being played. Cards move to and from the bank and the deck, so there are never more of any card than the game has; a change they cannot cover is refused with 409 and nothing changes. The log tells the table what was changed and how many cards the seat now holds, not which. Recorded as one more version.",
         "operationId": "post_api_admin_games_game_id_edit",
         "parameters": [
           {
@@ -5454,6 +5462,14 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "pirate": {
+                    "description": "On sea maps, a sea hex (a board.hexes index) to put the pirate on.",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
                     ]
                   },
                   "robber": {
@@ -5521,6 +5537,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -5528,6 +5550,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -5559,10 +5603,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -5594,12 +5644,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -5617,6 +5718,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -5640,16 +5744,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -5684,13 +5814,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -5742,6 +5881,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -5750,6 +5895,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -5783,9 +5943,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -5800,14 +5999,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -5857,6 +6065,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -5871,6 +6117,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -5880,6 +6129,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -5900,12 +6150,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -5919,6 +6173,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -5948,6 +6205,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -5963,7 +6226,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -5984,7 +6256,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -5995,6 +6285,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -6002,6 +6293,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -6016,6 +6308,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -6102,6 +6400,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -6110,6 +6445,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -6124,6 +6460,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -6174,7 +6511,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a player's cards or the bandit",
+        "summary": "Change a player's cards, the bandit or the pirate",
         "tags": [
           "Admin"
         ],
@@ -6343,6 +6680,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -6350,6 +6693,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -6381,10 +6746,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -6416,12 +6787,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -6439,6 +6861,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -6462,16 +6887,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -6506,13 +6957,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -6564,6 +7024,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -6572,6 +7038,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -6605,9 +7086,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -6622,14 +7142,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -6679,6 +7208,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -6693,6 +7260,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -6702,6 +7272,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -6722,12 +7293,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -6741,6 +7316,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -6770,6 +7348,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -6785,7 +7369,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -6806,7 +7399,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -6817,6 +7428,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -6824,6 +7436,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -6838,6 +7451,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -6924,6 +7543,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -6932,6 +7588,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -6946,6 +7603,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -7085,6 +7743,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -7092,6 +7756,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -7123,10 +7809,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -7158,12 +7850,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -7181,6 +7924,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -7204,16 +7950,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -7248,13 +8020,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -7306,6 +8087,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -7314,6 +8101,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -7347,9 +8149,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -7364,14 +8205,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -7421,6 +8271,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -7435,6 +8323,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -7444,6 +8335,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -7464,12 +8356,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -7483,6 +8379,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -7512,6 +8411,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -7527,7 +8432,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -7548,7 +8462,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -7559,6 +8491,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -7566,6 +8499,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -7580,6 +8514,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -7666,6 +8606,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -7674,6 +8651,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -7688,6 +8666,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -7839,6 +8818,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -7846,6 +8831,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -7877,10 +8884,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -7912,12 +8925,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -7935,6 +8999,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -7958,16 +9025,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -8002,13 +9095,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -8060,6 +9162,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -8068,6 +9176,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -8101,9 +9224,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -8118,14 +9280,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -8175,6 +9346,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -8189,6 +9398,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -8198,6 +9410,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -8218,12 +9431,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -8237,6 +9454,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -8266,6 +9486,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -8281,7 +9507,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -8302,7 +9537,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -8313,6 +9566,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -8320,6 +9574,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -8334,6 +9589,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -8420,6 +9681,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -8428,6 +9726,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -8442,6 +9741,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -15922,7 +17222,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "board": {
-                    "description": "Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats.",
+                    "description": "Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this.",
                     "enum": [
                       "standard",
                       "large",
@@ -15965,9 +17265,23 @@
                       "null"
                     ]
                   },
+                  "sea": {
+                    "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
+                    "enum": [
+                      "islets",
+                      "archipelago",
+                      "mist",
+                      "divide",
+                      "castaways",
+                      "weavers",
+                      "corsairs",
+                      "works",
+                      "open"
+                    ],
+                    "type": "string"
+                  },
                   "win_points": {
-                    "default": 10,
-                    "description": "Points that win, 8-15. Default 10.",
+                    "description": "Points that win, 8-15. Default 10, or the sea map's own (10-14).",
                     "maximum": 15,
                     "minimum": 8,
                     "type": "integer"
@@ -16178,7 +17492,12 @@
                     "type": "string"
                   },
                   "edge": {
-                    "description": "build_road: a board.edges index.",
+                    "description": "build_road, build_ship, place_harbor: a board.edges index. move_ship: the edge the ship goes to.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "from": {
+                    "description": "move_ship: the board.edges index the ship leaves.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -16192,18 +17511,19 @@
                     "type": "array"
                   },
                   "hex": {
-                    "description": "move_robber: a board.hexes index.",
+                    "description": "move_robber, move_pirate: a board.hexes index.",
                     "minimum": 0,
                     "type": "integer"
                   },
                   "resource": {
-                    "description": "play_card monopoly or year_of_plenty: a resource.",
+                    "description": "play_card monopoly or year_of_plenty: a resource. place_harbor: which of your harbors, any for a 3:1.",
                     "enum": [
                       "wood",
                       "brick",
                       "wool",
                       "grain",
-                      "ore"
+                      "ore",
+                      "any"
                     ],
                     "type": "string"
                   },
@@ -16218,13 +17538,20 @@
                     ],
                     "type": "string"
                   },
+                  "take": {
+                    "description": "steal with the pirate: cloth takes a cloth instead of a card.",
+                    "enum": [
+                      "cloth"
+                    ],
+                    "type": "string"
+                  },
                   "target": {
                     "description": "steal: the seat to rob. accept_trade: the seat whose answer you take.",
                     "minimum": 0,
                     "type": "integer"
                   },
                   "type": {
-                    "description": "The move.",
+                    "description": "The move. On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber) and take_gold (choose the cards a gold field owes you, legal.gold of them); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map.",
                     "enum": [
                       "roll",
                       "build_road",
@@ -16240,7 +17567,14 @@
                       "respond_trade",
                       "accept_trade",
                       "cancel_trade",
-                      "end_turn"
+                      "end_turn",
+                      "build_ship",
+                      "move_ship",
+                      "move_pirate",
+                      "take_gold",
+                      "place_harbor",
+                      "claim_work",
+                      "build_work"
                     ],
                     "type": "string"
                   },
@@ -16250,13 +17584,26 @@
                     "type": "integer"
                   },
                   "want": {
-                    "description": "bank_trade, offer_trade, respond_trade counter: cards wanted, same order. For a counter, what the offering player would get.",
+                    "description": "bank_trade, offer_trade, respond_trade counter, take_gold: cards wanted, same order. For a counter, what the offering player would get.",
                     "items": {
                       "type": "integer"
                     },
                     "maxItems": 5,
                     "minItems": 5,
                     "type": "array"
+                  },
+                  "work": {
+                    "description": "claim_work: an id from legal.works.",
+                    "enum": [
+                      "rampart",
+                      "strait",
+                      "column",
+                      "stage",
+                      "keep",
+                      "beacon",
+                      "archive"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -16310,6 +17657,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -16317,6 +17670,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -16348,10 +17723,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -16383,12 +17764,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -16406,6 +17838,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -16429,16 +17864,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -16473,13 +17934,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -16531,6 +18001,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -16539,6 +18015,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -16572,9 +18063,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -16589,14 +18119,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -16646,6 +18185,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -16660,6 +18237,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -16669,6 +18249,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -16689,12 +18270,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -16708,6 +18293,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -16737,6 +18325,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -16752,7 +18346,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -16773,7 +18376,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -16784,6 +18405,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -16791,6 +18413,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -16805,6 +18428,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -16891,6 +18520,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -16899,6 +18565,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -16913,6 +18580,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -17511,6 +19179,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -17518,6 +19192,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -17549,10 +19245,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -17584,12 +19286,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -17607,6 +19360,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -17630,16 +19386,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -17674,13 +19456,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -17732,6 +19523,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -17740,6 +19537,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -17773,9 +19585,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -17790,14 +19641,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -17847,6 +19707,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -17861,6 +19759,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -17870,6 +19771,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -17890,12 +19792,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -17909,6 +19815,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -17938,6 +19847,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -17953,7 +19868,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -17974,7 +19898,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -17985,6 +19927,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -17992,6 +19935,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -18006,6 +19950,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -18092,6 +20042,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -18100,6 +20087,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -18114,6 +20102,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",
@@ -18667,6 +20656,12 @@
                                   },
                                   "owner": {
                                     "type": "integer"
+                                  },
+                                  "ship": {
+                                    "type": "boolean"
+                                  },
+                                  "war": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -18674,6 +20669,28 @@
                                   "b",
                                   "hexes",
                                   "owner"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "gifts": {
+                              "items": {
+                                "properties": {
+                                  "edge": {
+                                    "type": "integer"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "resource": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "edge",
+                                  "kind",
+                                  "resource"
                                 ],
                                 "type": "object"
                               },
@@ -18705,10 +20722,16 @@
                               },
                               "type": "array"
                             },
+                            "haven": {
+                              "type": "integer"
+                            },
                             "hexes": {
                               "items": {
                                 "properties": {
                                   "number": {
+                                    "type": "integer"
+                                  },
+                                  "region": {
                                     "type": "integer"
                                   },
                                   "terrain": {
@@ -18740,12 +20763,63 @@
                               },
                               "type": "array"
                             },
+                            "loop": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "loop_at": {
+                              "type": "integer"
+                            },
+                            "pirate": {
+                              "type": "integer"
+                            },
                             "robber": {
                               "type": "integer"
+                            },
+                            "start": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            },
+                            "strongholds": {
+                              "items": {
+                                "properties": {
+                                  "home": {
+                                    "type": "integer"
+                                  },
+                                  "lairs": {
+                                    "type": "integer"
+                                  },
+                                  "landing": {
+                                    "type": "integer"
+                                  },
+                                  "seat": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "home",
+                                  "lairs",
+                                  "landing",
+                                  "seat",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "vertices": {
                               "items": {
                                 "properties": {
+                                  "bonus": {
+                                    "type": "integer"
+                                  },
                                   "city": {
                                     "type": "boolean"
                                   },
@@ -18763,6 +20837,9 @@
                                       "type": "integer"
                                     },
                                     "type": "array"
+                                  },
+                                  "mark": {
+                                    "type": "string"
                                   },
                                   "owner": {
                                     "type": "integer"
@@ -18786,16 +20863,42 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "villages": {
+                              "items": {
+                                "properties": {
+                                  "cloth": {
+                                    "type": "integer"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertex": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "cloth",
+                                  "number",
+                                  "vertex"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "edges",
                             "harbors",
                             "hexes",
+                            "pirate",
                             "robber",
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "cloth_stock": {
+                          "type": "integer"
                         },
                         "costs": {
                           "properties": {
@@ -18830,13 +20933,22 @@
                               "maxItems": 5,
                               "minItems": 5,
                               "type": "array"
+                            },
+                            "ship": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "maxItems": 5,
+                              "minItems": 5,
+                              "type": "array"
                             }
                           },
                           "required": [
                             "card",
                             "city",
                             "road",
-                            "settlement"
+                            "settlement",
+                            "ship"
                           ],
                           "type": "object"
                         },
@@ -18888,6 +21000,12 @@
                                 "can_settlement": {
                                   "type": "boolean"
                                 },
+                                "can_ship": {
+                                  "type": "boolean"
+                                },
+                                "can_work": {
+                                  "type": "boolean"
+                                },
                                 "cities": {
                                   "items": {
                                     "type": "integer"
@@ -18896,6 +21014,21 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "gold": {
+                                  "type": "integer"
+                                },
+                                "harbors": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "pirate": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "playable": {
                                   "items": {
@@ -18929,9 +21062,48 @@
                                   },
                                   "type": "array"
                                 },
+                                "ship_moves": {
+                                  "items": {
+                                    "properties": {
+                                      "from": {
+                                        "type": "integer"
+                                      },
+                                      "to": {
+                                        "items": {
+                                          "type": "integer"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ships": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "steal": {
                                   "items": {
                                     "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "steal_cloth": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "works": {
+                                  "items": {
+                                    "type": "string"
                                   },
                                   "type": "array"
                                 }
@@ -18946,14 +21118,23 @@
                                 "can_road",
                                 "can_roll",
                                 "can_settlement",
+                                "can_ship",
+                                "can_work",
                                 "cities",
                                 "discard",
+                                "gold",
+                                "harbors",
+                                "pirate",
                                 "playable",
                                 "rates",
                                 "roads",
                                 "robber",
                                 "settlements",
-                                "steal"
+                                "ship_moves",
+                                "ships",
+                                "steal",
+                                "steal_cloth",
+                                "works"
                               ],
                               "type": "object"
                             },
@@ -19003,6 +21184,44 @@
                         "longest_road": {
                           "type": "integer"
                         },
+                        "map": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "army": {
+                                  "type": "boolean"
+                                },
+                                "bandit": {
+                                  "type": "boolean"
+                                },
+                                "bonus": {
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "pirate": {
+                                  "type": "boolean"
+                                },
+                                "route": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "army",
+                                "bandit",
+                                "bonus",
+                                "id",
+                                "pirate",
+                                "route"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "options": {
                           "properties": {
                             "board": {
@@ -19017,6 +21236,9 @@
                             "paired": {
                               "type": "boolean"
                             },
+                            "sea": {
+                              "type": "string"
+                            },
                             "win_points": {
                               "type": "integer"
                             }
@@ -19026,6 +21248,7 @@
                             "discard_limit",
                             "friendly_robber",
                             "paired",
+                            "sea",
                             "win_points"
                           ],
                           "type": "object"
@@ -19046,12 +21269,16 @@
                             },
                             "settlements": {
                               "type": "integer"
+                            },
+                            "ships": {
+                              "type": "integer"
                             }
                           },
                           "required": [
                             "cities",
                             "roads",
-                            "settlements"
+                            "settlements",
+                            "ships"
                           ],
                           "type": "object"
                         },
@@ -19065,6 +21292,9 @@
                                 "type": "integer"
                               },
                               "cities": {
+                                "type": "integer"
+                              },
+                              "cloth": {
                                 "type": "integer"
                               },
                               "color": {
@@ -19094,6 +21324,12 @@
                               "discard": {
                                 "type": "integer"
                               },
+                              "finds": {
+                                "type": "integer"
+                              },
+                              "gold": {
+                                "type": "integer"
+                              },
                               "hand": {
                                 "oneOf": [
                                   {
@@ -19109,7 +21345,16 @@
                                   }
                                 ]
                               },
+                              "harbors": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "knights": {
+                                "type": "integer"
+                              },
+                              "lairs": {
                                 "type": "integer"
                               },
                               "name": {
@@ -19130,7 +21375,25 @@
                               "settlements": {
                                 "type": "integer"
                               },
+                              "ships": {
+                                "type": "integer"
+                              },
                               "user_id": {
+                                "type": "integer"
+                              },
+                              "villages": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "warships": {
+                                "type": "integer"
+                              },
+                              "work": {
+                                "type": "string"
+                              },
+                              "work_level": {
                                 "type": "integer"
                               }
                             },
@@ -19141,6 +21404,7 @@
                               "color",
                               "dev_count",
                               "discard",
+                              "gold",
                               "knights",
                               "name",
                               "points",
@@ -19148,6 +21412,7 @@
                               "roads",
                               "seat",
                               "settlements",
+                              "ships",
                               "user_id"
                             ],
                             "type": "object"
@@ -19162,6 +21427,12 @@
                         },
                         "rolled": {
                           "type": "boolean"
+                        },
+                        "ship_moved": {
+                          "type": "boolean"
+                        },
+                        "steal_by": {
+                          "type": "string"
                         },
                         "trade": {
                           "oneOf": [
@@ -19248,6 +21519,43 @@
                         "winner": {
                           "type": "integer"
                         },
+                        "winners": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "works": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "maxItems": 5,
+                                "minItems": 5,
+                                "type": "array"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "integer"
+                              },
+                              "owner": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "id",
+                              "level",
+                              "owner"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "you": {
                           "type": "integer"
                         }
@@ -19256,6 +21564,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "cloth_stock",
                         "costs",
                         "deck_count",
                         "dice",
@@ -19270,6 +21579,7 @@
                         "players",
                         "resources",
                         "rolled",
+                        "ship_moved",
                         "trade",
                         "turn",
                         "turn_no",

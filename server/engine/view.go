@@ -21,6 +21,17 @@ type PlayerView struct {
 	Points      int       `json:"points"`
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot"`
+	// Sea maps; see Player.
+	Ships       int       `json:"ships"`
+	Gold        int       `json:"gold"`
+	Finds       int       `json:"finds,omitempty"`
+	Harbors     []string  `json:"harbors,omitempty"`
+	Cloth       int       `json:"cloth,omitempty"`
+	Villages    []int     `json:"villages,omitempty"`
+	Work        string    `json:"work,omitempty"`
+	WorkLevel   int       `json:"work_level,omitempty"`
+	Warships    int       `json:"warships,omitempty"`
+	Lairs       int       `json:"lairs,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -43,6 +54,27 @@ type Legal struct {
 	CanBankTrade   bool     `json:"can_bank_trade"`
 	CanOffer       bool     `json:"can_offer"`
 	CanRespond     bool     `json:"can_respond"`
+
+	// Sea maps. Gold is the cards this seat must choose; Pirate the hexes it
+	// may move the pirate to; StealCloth whom it may rob of cloth.
+	Ships          []int      `json:"ships"`
+	ShipMoves      []ShipMove `json:"ship_moves"`
+	Pirate         []int      `json:"pirate"`
+	StealCloth     []int      `json:"steal_cloth"`
+	Harbors        []int      `json:"harbors"`
+	Works          []string   `json:"works"`
+	Gold           int        `json:"gold"`
+	CanShip        bool       `json:"can_ship"`
+	CanWork        bool       `json:"can_work"`
+}
+
+// WorkView is one great building: what a level costs and whose it is, -1 for
+// nobody's yet (works.go).
+type WorkView struct {
+	ID    string `json:"id"`
+	Cost  Res    `json:"cost"`
+	Owner int    `json:"owner"`
+	Level int    `json:"level"`
 }
 
 type View struct {
@@ -70,6 +102,23 @@ type View struct {
 	Legal       *Legal       `json:"legal,omitempty"`
 	Costs       Costs        `json:"costs"`
 	Pieces      Pieces       `json:"pieces"`
+	Winners     []int        `json:"winners,omitempty"`
+	StealBy     string       `json:"steal_by,omitempty"`
+	ShipMoved   bool         `json:"ship_moved"`
+	ClothStock  int          `json:"cloth_stock"`
+	Works       []WorkView   `json:"works,omitempty"`
+	// Map is what the sea map changes, nil on a base board.
+	Map         *MapRules    `json:"map,omitempty"`
+}
+
+// MapRules is what a page needs to know of a sea map's own rules.
+type MapRules struct {
+	ID       string `json:"id"`
+	Bonus    int    `json:"bonus"`
+	Bandit   bool   `json:"bandit"`
+	Pirate   bool   `json:"pirate"`
+	Route    bool   `json:"route"`
+	Army     bool   `json:"army"`
 }
 
 // Costs is what each build takes, in resource order.
@@ -78,6 +127,7 @@ type Costs struct {
 	Settlement Res `json:"settlement"`
 	City       Res `json:"city"`
 	Card       Res `json:"card"`
+	Ship       Res `json:"ship"`
 }
 
 // Pieces is how many of each a player starts with.
@@ -85,6 +135,7 @@ type Pieces struct {
 	Roads       int `json:"roads"`
 	Settlements int `json:"settlements"`
 	Cities      int `json:"cities"`
+	Ships       int `json:"ships"`
 }
 
 // SeatOf is the seat of user_id, or -1 for a spectator.
@@ -107,8 +158,21 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
-		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard } ,
-		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities } ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip } ,
+		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips } ,
+		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock ,
+	}
+	if mode := state.mode(); mode != nil {
+		view.Map = &MapRules{ ID: state.Options.Sea , Bonus: mode.bonus , Bandit: !mode.no_bandit , Pirate: !mode.no_pirate , Route: !mode.no_route , Army: mode.knight == nil }
+	} else {
+		view.Board.Pirate = -1
+	}
+	for _ , work := range state.works() {
+		row := WorkView{ ID: work.ID , Cost: work.Cost , Owner: -1 }
+		for i , player := range state.Players {
+			if player.Work == work.ID { row.Owner , row.Level = i , player.WorkLevel }
+		}
+		view.Works = append( view.Works , row )
 	}
 	for i , player := range state.Players {
 		row := PlayerView{
@@ -117,7 +181,11 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Roads: player.Roads , Settlements: player.Settlements , Cities: player.Cities ,
 			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot ,
 			Points: state.Points( i , i == seat || finished ) ,
+			Ships: player.Ships , Gold: player.Gold , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
+			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
 		}
+		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
+		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
 		if i == seat {
 			hand := player.Hand
 			row.Hand = &hand
@@ -137,6 +205,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	legal = &Legal{
 		Settlements: []int{} , Roads: []int{} , Cities: []int{} , Robber: []int{} , Steal: []int{} ,
 		Playable: state.playable( seat ) , Rates: state.Rates( seat ) , Discard: player.Discard ,
+		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Gold: player.Gold ,
 	}
 	if state.Phase == PhaseFinished { return }
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
@@ -146,14 +215,20 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		legal.Settlements = state.settlementSpots( seat , true )
 	case PhaseSetupRoad:
 		legal.Roads = state.roadSpots( seat , state.SetupVertex )
+		legal.Ships = state.shipSpots( seat , state.SetupVertex )
 	case PhaseRoll:
 		legal.CanRoll = true
 	case PhaseRobber:
 		legal.Robber = state.robberSpots()
+		legal.Pirate = state.pirateSpots()
 	case PhaseSteal:
-		legal.Steal = state.victims( state.Board.Robber )
+		for _ , rival := range state.stealTargets() {
+			if state.Players[ rival ].Hand.Total() > 0 { legal.Steal = append( legal.Steal , rival ) }
+			if state.StealBy == StealPirate && state.Players[ rival ].Cloth > 0 { legal.StealCloth = append( legal.StealCloth , rival ) }
+		}
 	case PhaseRoadBuilding:
-		legal.Roads = state.roadSpots( seat , -1 )
+		if player.Roads > 0 { legal.Roads = state.roadSpots( seat , -1 ) }
+		if player.Ships > 0 { legal.Ships = state.shipSpots( seat , -1 ) }
 	case PhaseMain:
 		legal.CanEnd = true
 		legal.CanBankTrade = true
@@ -162,6 +237,16 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		if player.Roads > 0 {
 			legal.Roads = state.roadSpots( seat , -1 )
 			legal.CanRoad = len( legal.Roads ) > 0 && player.Hand.Has( CostRoad )
+		}
+		if player.Ships > 0 {
+			legal.Ships = state.shipSpots( seat , -1 )
+			legal.CanShip = len( legal.Ships ) > 0 && player.Hand.Has( CostShip )
+		}
+		legal.ShipMoves = state.shipMoves( seat )
+		legal.Harbors = state.harborSpots( seat )
+		for _ , work := range state.works() {
+			if state.claimable( seat , work ) { legal.Works = append( legal.Works , work.ID ) }
+			if player.Work == work.ID { legal.CanWork = player.Hand.Has( work.Cost ) }
 		}
 		if player.Settlements > 0 {
 			legal.Settlements = state.settlementSpots( seat , false )

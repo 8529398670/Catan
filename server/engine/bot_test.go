@@ -78,7 +78,7 @@ func TestBotNeverRobsItself( t *testing.T ) {
 		if pips( h.Number ) == 5 && i != state.Board.Robber { hex = i }
 	}
 	settle( state , 0 , state.Board.Hexes[ hex ].Vertices[ 0 ] , true )
-	if choice := state.botRobberHex( &DefaultBot , 0 ); choice == hex { t.Fatalf( "bot put the bandit on its own city's hex" ) }
+	if choice , _ := state.botRobberHex( &DefaultBot , 0 ); choice == hex { t.Fatalf( "bot put the bandit on its own city's hex" ) }
 }
 
 func TestBotDiscardsExactly( t *testing.T ) {
@@ -105,7 +105,7 @@ func TestBotRespondsToOffers( t *testing.T ) {
 
 // A road never leads on through a rival's building, even along our own road:
 // the bot must not aim at (or play road building for) an edge beyond it.
-func TestBotRoadTargetStopsAtRivals( t *testing.T ) {
+func TestBotRouteStopsAtRivals( t *testing.T ) {
 	state , _ := mainGame( 3 )
 	board := &state.Board
 	for a := range board.Vertices {
@@ -118,9 +118,9 @@ func TestBotRoadTargetStopsAtRivals( t *testing.T ) {
 			for _ , e := range board.Vertices[ a ].Edges {
 				if e != ab { board.Edges[ e ].Owner = 2 }
 			}
-			_ , edge , _ := state.roadTarget( &DefaultBot , 0 , -1 )
-			if edge >= 0 && !state.roadSpot( 0 , edge , -1 ) {
-				t.Fatalf( "vertex %d: road target %d lies past a rival's settlement" , a , edge )
+			way := state.botRoute( &DefaultBot , 0 , -1 )
+			if way.edge >= 0 && !state.roadSpot( 0 , way.edge , -1 ) {
+				t.Fatalf( "vertex %d: road target %d lies past a rival's settlement" , a , way.edge )
 			}
 			return
 		}

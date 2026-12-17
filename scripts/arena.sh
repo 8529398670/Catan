@@ -10,6 +10,7 @@
 #   scripts/arena.sh -all -a ore_grain            every profile vs ore_grain
 #   scripts/arena.sh -games 5000 -seats 3         more games, another table size
 #   scripts/arena.sh -board huge -points 12       house rules
+#   scripts/arena.sh -sea islets                  a sea map (the list is in sea_modes.go)
 #   scripts/arena.sh -seed 1000                   a fresh set of boards
 #   scripts/arena.sh -list                        the profiles and what each changes
 #
@@ -22,13 +23,13 @@ cd "$( dirname "${BASH_SOURCE[0]}" )/.."
 args=( -arena.games=1000 )
 while (( $# > 0 )); do
 	case "$1" in
-		-a|-b|-games|-seats|-board|-points|-seed)
+		-a|-b|-games|-seats|-board|-sea|-points|-seed)
 			[[ $# -ge 2 ]] || { echo "$1 needs a value" >&2; exit 2; }
 			args+=( "-arena.${1#-}=$2" ); shift 2 ;;
 		-all|-list)
 			args+=( "-arena.${1#-}" ); shift ;;
 		-h|--help)
-			sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+			sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*)
 			echo "unknown option $1 (try -h)" >&2; exit 2 ;;
 	esac

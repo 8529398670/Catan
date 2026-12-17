@@ -18,6 +18,7 @@ var (
 	arenaGames = flag.Int( "arena.games" , 0 , "games each way round (0: a quick smoke test)" )
 	arenaSeats = flag.Int( "arena.seats" , 4 , "seats, 2-6" )
 	arenaBoard = flag.String( "arena.board" , "" , "standard, large or huge (default: for the seats)" )
+	arenaSea   = flag.String( "arena.sea" , "" , "a sea map (sea_modes.go); empty is the base game" )
 	arenaWin   = flag.Int( "arena.points" , 0 , "points to win (default 10)" )
 	arenaSeed  = flag.Uint64( "arena.seed" , 1 , "first game's seed" )
 	arenaList  = flag.Bool( "arena.list" , false , "list the profiles and stop" )
@@ -40,8 +41,9 @@ func TestArena( t *testing.T ) {
 	games := *arenaGames
 	if smoke { games = 6 }
 	options := Options{}
-	if *arenaBoard != "" || *arenaWin != 0 {
-		options = DefaultOptions( *arenaSeats )
+	if *arenaBoard != "" || *arenaWin != 0 || *arenaSea != "" {
+		if *arenaSea != "" && !ValidSea( *arenaSea ) { t.Fatalf( "no sea map %q; maps: %s" , *arenaSea , strings.Join( SeaMaps , ", " ) ) }
+		options = SeaOptions( *arenaSeats , *arenaSea )
 		if *arenaBoard != "" { options.Board = *arenaBoard }
 		if *arenaWin != 0 { options.WinPoints = *arenaWin }
 	}

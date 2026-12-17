@@ -1373,15 +1373,40 @@ through a building; the 2025 text states the same.
 
 ## S-13 Engine status
 
-The engine (`server/engine/`) implements the base game and its 5-6 paired
-turns (B-11), on random all-land boards only (`board.go`: standard, large,
-huge; terrains are the five resources plus desert). None of Seafarers is
-implemented: no sea hexes, frame edges, gold, ships, ship moves, pirate,
-scenario maps, fog, bonus VP, cloth, Pirate Islands fleet or Wonders. Longest
-Route counts roads only (`rules.go`).
+The engine (`server/engine/`) plays Seafarers with 2 to 6 seats on nine maps.
+The game option `sea` picks the map; empty is the base game. Each map is dealt
+fresh by our own generator (`sea_maps.go`) under our own name, so the fixed
+layout tables in S-8 to S-10 are not used, only their rules.
 
-The paired-turn structure S-10.2 needs already exists for the base game
-(`endTurn` in `apply.go` hands the action phase to the seat three to the left,
-and player-to-player trade is refused while `Paired` is set); Seafarers 5-6
-would add the ship move to player 2's phase. Check `server/engine/rules.go`
-and `apply.go` before relying on this list.
+| `sea` | Map | Rules | Points |
+|---|---|---|---|
+| `islets` | Outlying Isles | S-8.1 | 14 |
+| `archipelago` | Archipelago | S-8.2 | 13 |
+| `mist` | Into the Mist | S-8.3, S-9.2 | 12 |
+| `divide` | The Great Waste | S-8.4 | 14 |
+| `castaways` | Castaway Shores | S-9.1 | 13 |
+| `weavers` | Weaver Isles | S-9.3 | 14 |
+| `corsairs` | Corsair Coast | S-9.4 | 10 and the own stronghold |
+| `works` | Great Works | S-9.5 | 10 and the highest work, or a finished work |
+| `open` | Open Sea | S-9.6 | 12 |
+
+What all maps share is in `sea.go`, the table of maps and their hooks in
+`sea_modes.go`, and the larger modes in `mist.go`, `castaways.go`,
+`weavers.go`, `corsairs.go` and `works.go`. The bots' sailing is in
+`bot_routes.go`.
+
+Choices the engine makes where this spec is open or leaves it to the table:
+
+- A ring of sea hexes surrounds every map, so there are no frame edges.
+- Gold is chosen by everyone owed at the same time. What is owed is capped by
+  what the bank holds, the player whose turn it is first.
+- Open Sea harbors are laid by the generator rather than by the players. Its
+  bandit and pirate start off the board.
+- A harbor found on Castaway Shores is kept until its owner places it, at any
+  time in an action phase of theirs.
+- On Weaver Isles the game ends once five of every eight villages are empty
+  (8 of 12 with 5-6 seats). A tie in points and in cloth is a shared win.
+- On Corsair Coast the attack on the stronghold is compulsory, and a seat's
+  line starts from the ship placed for it.
+- Great Works costs are our own: five cards a level, not the printed ones. A
+  work is claimed for free and takes four payments.
