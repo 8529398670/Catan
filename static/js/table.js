@@ -992,6 +992,8 @@ const Table = {
       case "largest_army": values.knights = args.knights; break;
       case "win": values.points = args.points; break;
       case "rollback": values.by = args.by; values.to = args.to; break;
+      case "undo":
+      case "redo": values.by = args.by; break;
       case "autoplay_on":
       case "autoplay_off": break;
       case "seat_bot":

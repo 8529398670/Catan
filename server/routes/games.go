@@ -32,7 +32,8 @@ type gameRow struct {
 	MaxPlayers int           `json:"max_players"`
 	Status     string        `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Seats      []models.Seat `json:"seats"`
-	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice)."`
+	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same)."`
+	Takeback   *takebackRow  `json:"takeback,omitempty" jsonschema_description:"Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
 }
@@ -45,6 +46,7 @@ func newGameRow( game *models.Game ) ( row gameRow ) {
 		Status: game.Status , Seats: game.Seats , Options: game.Rules() , CreatedAt: game.CreatedAt , UpdatedAt: game.UpdatedAt ,
 	}
 	if row.Seats == nil { row.Seats = []models.Seat{} }
+	if game.Status != models.GameLobby { row.Takeback = newTakebackRow( game ) }
 	return
 }
 
@@ -110,6 +112,8 @@ type createGameRequest struct {
 	Paired         *bool  `json:"paired,omitempty" jsonschema_description:"5-6 player games: give the player three seats on an action phase after each turn. Default true."`
 	Ports          bool   `json:"ports,omitempty" jsonschema_description:"Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points."`
 	Events         bool   `json:"events,omitempty" jsonschema_description:"Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities."`
+	Takebacks      string `json:"takebacks,omitempty" jsonschema:"enum=off,enum=request,enum=free" jsonschema_description:"What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks." error:"takebacks must be off, request or free"`
+	SameDice       bool   `json:"same_dice,omitempty" jsonschema_description:"When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new."`
 }
 
 type gameReply struct {
@@ -167,6 +171,11 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 		options.DiscardLimit = in.DiscardLimit
 	}
 	options.FriendlyRobber = in.FriendlyRobber
+	if in.Takebacks != "" && !engine.ValidTakebacks( in.Takebacks ) {
+		err = refuse( fiber.StatusBadRequest , "takebacks must be off, request or free" )
+		return
+	}
+	options.Takebacks , options.SameDice = in.Takebacks , in.SameDice
 	if in.Paired != nil { options.Paired = *in.Paired }
 	game , err := models.CreateGame( handlers.store( c ) , in.Name , max_players , options , user.ID , user.DisplayName )
 	if errors.Is( err , models.ErrBadGameName ) {

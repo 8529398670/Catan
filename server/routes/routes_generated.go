@@ -946,6 +946,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/redo" , apidoc.Op{
+		Summary: "Put back a move taken back",
+		Description: "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.redoMove , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/rename" , apidoc.Op{
 		Summary: "Rename a game",
 		Description: "The host, or an admin, gives a table a new name.",
@@ -958,6 +964,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.restoreGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/resume" , apidoc.Op{
+		Summary: "Let the bots go on",
+		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.resumeBots , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/seat" , apidoc.Op{
 		Summary: "Your options at a table",
 		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
@@ -976,6 +988,24 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 404 , 409 },
 	} , handlers.gameState , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/takeback/answer" , apidoc.Op{
+		Summary: "Allow or refuse a take-back",
+		Description: "The host's answer to the take-back a player asked for (takeback.request on the game).",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.answerTakeback , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/takebacks" , apidoc.Op{
+		Summary: "Choose who may take back moves",
+		Description: "The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.setTakebacks , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/undo" , apidoc.Op{
+		Summary: "Take back the latest move",
+		Description: "Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.undoMove , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "GET" , "/api/health" , apidoc.Op{
 		Summary: "Is the process up",
 		Tag: "Monitoring",
@@ -1994,6 +2024,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Runs the mirror's sync now and answers with it; the sync also runs on its own every 30 seconds or so.",
 		AdminOnly: true,
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/takeback/answer" , handlers.answerTakeback , mcp.Tool{
+		Name: "answer_takeback",
+		Title: "Allow or refuse a take-back",
+		Description: "The host's answer to the take-back a player asked for (takeback.request on the game).",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/login-link/cancel" , handlers.cancelMyLoginLink , mcp.Tool{
 		Name: "cancel_my_login_link",
 		Title: "Stop your own login link working",
@@ -2106,6 +2141,16 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "game_move",
 		Title: "Make a move",
 		Description: "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/redo" , handlers.redoMove , mcp.Tool{
+		Name: "game_redo",
+		Title: "Put back a move taken back",
+		Description: "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/undo" , handlers.undoMove , mcp.Tool{
+		Name: "game_undo",
+		Title: "Take back the latest move",
+		Description: "Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/games/{game_id}" , handlers.getGame , mcp.Tool{
 		Name: "get_game",
@@ -2225,6 +2270,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "Undo deleting a game",
 		Description: "Puts back a game deleted in the last 10 minutes, as it was, with its history and chat. Whoever deleted it, or an admin, may restore it.",
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/resume" , handlers.resumeBots , mcp.Tool{
+		Name: "resume_bots",
+		Title: "Let the bots go on",
+		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/sessions/revoke-others" , handlers.revokeMyOtherSessions , mcp.Tool{
 		Name: "revoke_my_other_sessions",
 		Title: "Sign out all your devices",
@@ -2272,6 +2322,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_shortcuts",
 		Title: "Change your keyboard shortcuts",
 		Description: "Replace your changed keyboard shortcuts: action name to binding, such as \"search\": \"Mod+K\" (Mod is Cmd on a Mac, Ctrl elsewhere). Send the whole set; an empty binding switches a key off, and {} puts every key back to its default. whoami shows the current set.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/takebacks" , handlers.setTakebacks , mcp.Tool{
+		Name: "set_takebacks",
+		Title: "Choose who may take back moves",
+		Description: "The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/theme" , handlers.setMyTheme , mcp.Tool{
 		Name: "set_theme",

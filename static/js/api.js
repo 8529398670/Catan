@@ -193,6 +193,11 @@ const Api = {
   deleteGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/delete" , {} ); },
   restoreGame( id ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/restore" , {} ); },
   renameGame( id , name ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/rename" , { name: name } ); },
+  undoMove( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/undo" , {} ); },
+  redoMove( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/redo" , {} ); },
+  answerTakeback( id , allow ) { return this.post( "/api/games/" + encodeURIComponent( id ) + "/takeback/answer" , { allow: allow } ); },
+  resumeBots( id )             { return this.post( "/api/games/" + encodeURIComponent( id ) + "/resume" , {} ); },
+  setTakebacks( id , mode )    { return this.post( "/api/games/" + encodeURIComponent( id ) + "/takebacks" , { takebacks: mode } ); },
   joinGame( id )               { return this.post( "/api/games/" + encodeURIComponent( id ) + "/join" ); },
   leaveGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/leave" ); },
   // Admin tools for tables (admin_games.js).

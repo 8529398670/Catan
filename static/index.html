@@ -338,6 +338,21 @@
                     <label for="game-paired" class="form-check-label" data-i18n="games.paired_label"></label>
                   </div>
                 </div>
+                <div class="col-12 col-md-6">
+                  <label for="game-takebacks" class="form-label" data-i18n="games.takebacks_label"></label>
+                  <select id="game-takebacks" class="form-select" aria-describedby="game-takebacks-help">
+                    <option value="off" data-i18n="games.takebacks_off" selected></option>
+                    <option value="request" data-i18n="games.takebacks_request"></option>
+                    <option value="free" data-i18n="games.takebacks_free"></option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="game-same-dice" class="form-label" data-i18n="games.same_dice_label"></label>
+                  <select id="game-same-dice" class="form-select" aria-describedby="game-takebacks-help">
+                    <option value="new" data-i18n="games.same_dice_new" selected></option>
+                    <option value="same" data-i18n="games.same_dice_same"></option>
+                  </select>
+                </div>
                 <div class="col-12 small text-body-secondary">
                   <div id="game-sea-help" class="mb-1" aria-live="polite"></div>
                   <div id="game-cities-help" class="mb-1" data-i18n="games.cities_help"></div>
@@ -346,6 +361,7 @@
                   <div id="game-friendly-help" data-i18n="games.friendly_help"></div>
                   <div id="game-discard-help" data-i18n="games.discard_help"></div>
                   <div id="game-paired-help" data-i18n="games.paired_help"></div>
+                  <div id="game-takebacks-help" data-i18n="games.takebacks_help"></div>
                 </div>
                 <div class="col-12 d-flex justify-content-center">
                   <button type="submit" class="btn btn-primary px-5" data-i18n="games.create_button"></button>
@@ -582,6 +598,32 @@
                 <button id="play-leave" type="button" class="btn btn-sm btn-outline-danger" data-write hidden>
                   <i class="bi bi-box-arrow-left" aria-hidden="true"></i> <span data-i18n="play.leave"></span>
                 </button>
+                </div>
+                <div id="takeback-section" class="play-options-section d-flex flex-column gap-2 border-top pt-2" hidden>
+                <h4 class="h6 mb-0" data-i18n="game.takeback.heading"></h4>
+                <div class="btn-group btn-group-sm" role="group" data-i18n-attr="aria-label:game.takeback.heading">
+                  <button id="takeback-undo" type="button" class="btn btn-outline-primary" data-write>
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> <span data-i18n="game.takeback.undo"></span>
+                  </button>
+                  <button id="takeback-redo" type="button" class="btn btn-outline-primary" data-write>
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> <span data-i18n="game.takeback.redo"></span>
+                  </button>
+                </div>
+                <p id="takeback-status" class="small text-body-secondary mb-0" aria-live="polite"></p>
+                <button id="takeback-resume" type="button" class="btn btn-sm btn-primary" data-write hidden>
+                  <i class="bi bi-play-fill" aria-hidden="true"></i> <span data-i18n="game.takeback.resume"></span>
+                </button>
+                <button id="takeback-withdraw" type="button" class="btn btn-sm btn-outline-secondary" data-write hidden>
+                  <span data-i18n="game.takeback.withdraw"></span>
+                </button>
+                <div id="takeback-mode-row" class="d-flex flex-column gap-1" hidden>
+                  <label class="form-label small mb-0" for="takeback-mode" data-i18n="game.takeback.mode_label"></label>
+                  <select id="takeback-mode" class="form-select form-select-sm" data-write>
+                    <option value="off" data-i18n="games.takebacks_off"></option>
+                    <option value="request" data-i18n="games.takebacks_request"></option>
+                    <option value="free" data-i18n="games.takebacks_free"></option>
+                  </select>
+                </div>
                 </div>
                 <div id="play-pace-options" class="play-options-section d-flex flex-column gap-2 border-top pt-2" hidden>
                 <h4 class="h6 mb-0" data-i18n="game.pace.heading"></h4>
@@ -2138,6 +2180,7 @@
   <script src="/js/table.js"></script>
   <script src="/js/play_keys.js"></script>
   <script src="/js/replay.js"></script>
+  <script src="/js/takeback.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/play.js"></script>
   <script src="/js/layout_page.js"></script>

@@ -146,6 +146,25 @@ type Options struct {
 	// and the event deck in place of the dice, on a base board only.
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
+	// Take-backs (models/takeback.go). Takebacks is what players other than
+	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
+	// one) or TakebacksFree. SameDice keeps a roll or a draw made again after
+	// an undo the same as it was the first time.
+	Takebacks      string `json:"takebacks"`
+	SameDice       bool   `json:"same_dice"`
+}
+
+// What Options.Takebacks lets players other than the host do.
+const (
+	TakebacksOff     = "off"
+	TakebacksRequest = "request"
+	TakebacksFree    = "free"
+)
+
+// ValidTakebacks is whether mode names a take-back setting.
+func ValidTakebacks( mode string ) ( result bool ) {
+	result = mode == TakebacksOff || mode == TakebacksRequest || mode == TakebacksFree
+	return
 }
 
 // FriendlyPoints is the most public points a player can have and still be
@@ -154,7 +173,7 @@ const FriendlyPoints = 2
 
 // DefaultOptions is the standard rules for this many seats.
 func DefaultOptions( seats int ) ( options Options ) {
-	options = Options{ Board: BoardStandard , WinPoints: WinningPoints , DiscardLimit: HandLimit , Paired: true }
+	options = Options{ Board: BoardStandard , WinPoints: WinningPoints , DiscardLimit: HandLimit , Paired: true , Takebacks: TakebacksOff }
 	if seats >= 5 { options.Board = BoardLarge }
 	return
 }
@@ -183,9 +202,12 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
 		result.Ports = options.Ports
 		result.Events = options.Events && !result.Cities && result.Sea == ""
+		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
+		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
 	}
 	result = options
+	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 	mode , at_sea := seaModes[ result.Sea ]
 	if !at_sea { result.Sea = "" }
 	if at_sea {
@@ -348,6 +370,10 @@ type State struct {
 	// masters award, -1 for nobody, and the event deck, nil without it.
 	PortsHolder int      `json:"ports_holder"`
 	Events      *Events  `json:"events,omitempty"`
+	// Seed is where the next move's dice and shuffles come from when the
+	// game keeps the same dice after an undo (Options.SameDice): rewinding
+	// brings back the seed with the rest of the state. Never in a view.
+	Seed        []byte   `json:"seed,omitempty"`
 }
 
 // New starts a game for these seats, in this order: a random board, a
@@ -531,11 +557,14 @@ func ( state *State ) Rates( seat int ) ( rates Res ) {
 // state as it was at version to, and current is the state now. The result
 // keeps counting versions and log numbers on from current, so clients and
 // the history see it as one more move, and the log says who rewound it.
-func Restore( current *State , target *State , to int , by string ) ( state *State ) {
+//
+// kind is the log entry's: "rollback" for an admin's rewind, "undo" or
+// "redo" for a take-back.
+func Restore( current *State , target *State , to int , by string , kind string ) ( state *State ) {
 	state = target
 	state.Version = current.Version
 	state.LogSeq = current.LogSeq
-	state.log( -1 , "rollback" , map[ string ]any{ "to": to , "by": by } )
+	state.log( -1 , kind , map[ string ]any{ "to": to , "by": by } )
 	state.Version++
 	return
 }

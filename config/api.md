@@ -2493,7 +2493,9 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -2832,7 +2834,9 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -3142,7 +3146,9 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -3453,7 +3459,9 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -6156,11 +6164,16 @@ Text, as `image/png`.
 | GET | [`/api/games/{game_id}/history/{version}`](#get-apigamesgame_idhistoryversion) | See a game as it was | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/redo`](#post-apigamesgame_idredo) | Put back a move taken back | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/resume`](#post-apigamesgame_idresume) | Let the bots go on | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/seat`](#post-apigamesgame_idseat) | Your options at a table | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/start`](#post-apigamesgame_idstart) | Start a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/takeback/answer`](#post-apigamesgame_idtakebackanswer) | Allow or refuse a take-back | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/takebacks`](#post-apigamesgame_idtakebacks) | Choose who may take back moves | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/undo`](#post-apigamesgame_idundo) | Take back the latest move | browser session or API key, anyone signed in |
 
 ### GET /api/games
 
@@ -6215,7 +6228,9 @@ Opens a lobby with you in the first seat.
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
+| `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
+| `takebacks` | string | no | one of `off`, `request`, `free` | What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks. |
 | `win_points` | integer | no | 8 to 15 | Points that win, 8-15. Default 10, 13 with cities, or the sea map's own (10-14). |
 
 **Reply 201**: Success
@@ -6515,7 +6530,9 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -6974,7 +6991,9 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -7108,6 +7127,37 @@ Gives up your seat in a game that has not started. The last player leaving remov
 | `deleted` | boolean | yes |  | True when you were the last player, which removes the game. |
 | `ok` | boolean | yes |  |  |
 
+### POST /api/games/{game_id}/redo
+
+Put back a move taken back
+
+Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_redo`](mcp.md#game_redo) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `requested` | boolean | yes |  | true when the take-back waits for the host, who has been asked; false when it was made. |
+
 ### POST /api/games/{game_id}/rename
 
 Rename a game
@@ -7150,6 +7200,36 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 | Who may call | browser session or API key, anyone signed in |
 | MCP tool | [`restore_game`](mcp.md#restore_game) |
 | Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/resume
+
+Let the bots go on
+
+After a take-back the bots wait, so they do not make the move again at once. This lets them play.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`resume_bots`](mcp.md#resume_bots) |
+| Errors | 400, 401, 403, 404, 429, 503 |
 
 **Parameters**
 
@@ -7408,7 +7488,9 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -7741,7 +7823,9 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
+| `view.options.same_dice` | boolean | yes |  |  |
 | `view.options.sea` | string | yes |  |  |
+| `view.options.takebacks` | string | yes |  |  |
 | `view.options.win_points` | integer | yes |  |  |
 | `view.paired` | boolean | yes |  |  |
 | `view.phase` | string | yes |  |  |
@@ -7813,6 +7897,99 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.works[].level` | integer | yes |  |  |
 | `view.works[].owner` | integer | yes |  |  |
 | `view.you` | integer | yes |  |  |
+
+### POST /api/games/{game_id}/takeback/answer
+
+Allow or refuse a take-back
+
+The host's answer to the take-back a player asked for (takeback.request on the game).
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`answer_takeback`](mcp.md#answer_takeback) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `allow` | boolean | yes |  | true makes the take-back; false refuses it. The player who asked may refuse their own, to withdraw it. |
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/takebacks
+
+Choose who may take back moves
+
+The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_takebacks`](mcp.md#set_takebacks) |
+| Errors | 400, 401, 403, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `takebacks` | string | yes | one of `off`, `request`, `free` | What players other than the host may do: off, never; request, ask the host each time; free, undo and redo as they like. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+
+### POST /api/games/{game_id}/undo
+
+Take back the latest move
+
+Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_undo`](mcp.md#game_undo) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game` | [`Game`](#game) | yes |  |  |
+| `requested` | boolean | yes |  | true when the take-back waits for the host, who has been asked; false when it was made. |
 
 ## Instances
 
@@ -8287,7 +8464,7 @@ The shapes the routes above refer to by name.
 | `last_move_at` | string (date-time) | yes |  | When the game last changed. |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
@@ -8295,7 +8472,9 @@ The shapes the routes above refer to by name.
 | `options.friendly_robber` | boolean | yes |  |  |
 | `options.paired` | boolean | yes |  |  |
 | `options.ports` | boolean | yes |  |  |
+| `options.same_dice` | boolean | yes |  |  |
 | `options.sea` | string | yes |  |  |
+| `options.takebacks` | string | yes |  |  |
 | `options.win_points` | integer | yes |  |  |
 | `phase` | string | yes |  | What the game is waiting for (roll, main, discard, ...), or empty before it starts. |
 | `seats` | array of object | yes |  |  |
@@ -8307,6 +8486,17 @@ The shapes the routes above refer to by name.
 | `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
+| `takeback` | object or null | no |  | Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host. |
+| `takeback.bot_waiting` | boolean | yes |  | A bot would move now but for held: POST /api/games/{game_id}/resume lets it. |
+| `takeback.can_redo` | boolean | yes |  | A move was taken back and can be put back: any new move clears it. |
+| `takeback.can_undo` | boolean | yes |  | There is a move to take back. |
+| `takeback.held` | boolean | yes |  | The bots wait after a take-back until a person moves or someone resumes them. |
+| `takeback.request` | object or null | no |  | A take-back waiting for the host to allow or refuse it. |
+| `takeback.request.at` | string (date-time) | yes |  |  |
+| `takeback.request.kind` | string | yes | one of `undo`, `redo` |  |
+| `takeback.request.name` | string | yes |  |  |
+| `takeback.request.seat` | integer | yes |  | The seat that asked. |
+| `takeback.request.user_id` | integer | yes |  |  |
 | `turn_no` | integer | yes |  | The turn the game is in: 0 until the game starts, and during setup. |
 | `updated_at` | string (date-time) | yes |  |  |
 | `version` | integer | yes |  | The rules state's version: 0 until the game starts. |
@@ -8399,7 +8589,7 @@ The shapes the routes above refer to by name.
 | `id` | string | yes |  |  |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
@@ -8407,7 +8597,9 @@ The shapes the routes above refer to by name.
 | `options.friendly_robber` | boolean | yes |  |  |
 | `options.paired` | boolean | yes |  |  |
 | `options.ports` | boolean | yes |  |  |
+| `options.same_dice` | boolean | yes |  |  |
 | `options.sea` | string | yes |  |  |
+| `options.takebacks` | string | yes |  |  |
 | `options.win_points` | integer | yes |  |  |
 | `seats` | array of object | yes |  |  |
 | `seats[].bot` | boolean | no |  |  |
@@ -8418,6 +8610,17 @@ The shapes the routes above refer to by name.
 | `seats[].pace_ms` | integer or null | no |  |  |
 | `seats[].user_id` | integer | yes |  |  |
 | `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
+| `takeback` | object or null | no |  | Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host. |
+| `takeback.bot_waiting` | boolean | yes |  | A bot would move now but for held: POST /api/games/{game_id}/resume lets it. |
+| `takeback.can_redo` | boolean | yes |  | A move was taken back and can be put back: any new move clears it. |
+| `takeback.can_undo` | boolean | yes |  | There is a move to take back. |
+| `takeback.held` | boolean | yes |  | The bots wait after a take-back until a person moves or someone resumes them. |
+| `takeback.request` | object or null | no |  | A take-back waiting for the host to allow or refuse it. |
+| `takeback.request.at` | string (date-time) | yes |  |  |
+| `takeback.request.kind` | string | yes | one of `undo`, `redo` |  |
+| `takeback.request.name` | string | yes |  |  |
+| `takeback.request.seat` | integer | yes |  | The seat that asked. |
+| `takeback.request.user_id` | integer | yes |  |  |
 | `updated_at` | string (date-time) | yes |  |  |
 
 ### IPNames

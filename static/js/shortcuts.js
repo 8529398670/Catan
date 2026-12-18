@@ -429,9 +429,11 @@ Shortcuts.register( { id: "search" , label: "shortcuts.search" , keys: [ "/" ] ,
   run: () => ( Shortcuts.focusSearch() ? undefined : false ) } );
 Shortcuts.register( { id: "help" , label: "shortcuts.help" , keys: [ "?" ] ,
   run: () => ( Shortcuts.listed() ? Shortcuts.showList() : false ) } );
-Shortcuts.register( { id: "undo" , label: "shortcuts.undo" , keys: [ "Mod+Z" ] , run: () => { Undo.undo(); } } );
+// At a game table they take back a move instead (takeback.js).
+const gameTakeback = ( kind ) => typeof Takeback !== "undefined" && Takeback.key( kind );
+Shortcuts.register( { id: "undo" , label: "shortcuts.undo" , keys: [ "Mod+Z" ] , run: () => { if ( !gameTakeback( "undo" ) ) Undo.undo(); } } );
 Shortcuts.register( { id: "redo" , label: "shortcuts.redo" ,
-  keys: { mac: [ "Mod+Shift+Z" ] , other: [ "Mod+Y" , "Mod+Shift+Z" ] } , run: () => { Undo.redo(); } } );
+  keys: { mac: [ "Mod+Shift+Z" ] , other: [ "Mod+Y" , "Mod+Shift+Z" ] } , run: () => { if ( !gameTakeback( "redo" ) ) Undo.redo(); } } );
 Shortcuts.register( { id: "edit_save" , label: "shortcuts.edit_save" , keys: [ "Enter" ] , context: "editing" } );
 Shortcuts.register( { id: "edit_cancel" , label: "shortcuts.edit_cancel" , keys: [ "Escape" ] , context: "editing" } );
 // Bootstrap closes a dialog on Esc itself; this is for any other keys chosen.

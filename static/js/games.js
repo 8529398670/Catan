@@ -80,6 +80,8 @@ const Games = {
     if ( options.events ) parts.push( I18n.get( "games.summary_events" ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
     if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
+    if ( options.takebacks && options.takebacks !== "off" ) parts.push( I18n.get( "games.summary_takebacks_" + options.takebacks ) );
+    if ( options.same_dice ) parts.push( I18n.get( "games.summary_same_dice" ) );
     return parts.join( I18n.get( "games.summary_separator" ) );
   },
 
@@ -201,6 +203,8 @@ const Games = {
       ports: Dom.get( "game-ports" ).checked,
       events: Dom.get( "game-events" ).checked,
       paired: Dom.get( "game-paired" ).checked,
+      takebacks: Dom.get( "game-takebacks" ).value,
+      same_dice: Dom.get( "game-same-dice" ).value === "same",
     };
     let game = null;
     try {

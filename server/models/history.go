@@ -136,15 +136,21 @@ func GameSnapshot( store *db.Store , game_id string , version int ) ( state *eng
 func RollbackGame( store *db.Store , game_id string , version int , by string ) ( game *Game , err error ) {
 	target , err := GameSnapshot( store , game_id , version )
 	if err != nil { return }
-	game , err = UpdateGame( store , game_id , func( found *Game ) ( roll_err error ) {
-		current , roll_err := found.Engine()
-		if roll_err != nil { return }
-		restored := engine.Restore( current , target , version , by )
-		if found.State , roll_err = json.Marshal( restored ); roll_err != nil { return }
-		found.Status = GamePlaying
-		if restored.Phase == engine.PhaseFinished { found.Status = GameFinished }
-		return
+	game , err = UpdateGame( store , game_id , func( found *Game ) error {
+		return found.restore( target , version , by , "rollback" )
 	} )
+	return
+}
+
+// restore puts target, the state at version, in place of game's current
+// state, as one more version whose log entry of kind names who did it.
+func ( game *Game ) restore( target *engine.State , version int , by string , kind string ) ( err error ) {
+	current , err := game.Engine()
+	if err != nil { return }
+	restored := engine.Restore( current , target , version , by , kind )
+	if game.State , err = json.Marshal( restored ); err != nil { return }
+	game.Status = GamePlaying
+	if restored.Phase == engine.PhaseFinished { game.Status = GameFinished }
 	return
 }
 

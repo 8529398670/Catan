@@ -38,6 +38,7 @@ const Play = {
     this.me = me;
     Table.init( me );
     Replay.init( me );
+    Takeback.init( me );
     const root = document.documentElement;
     Layout.init( me );
     const fullscreen = Boolean( document.fullscreenEnabled );
@@ -200,6 +201,7 @@ const Play = {
     Dom.show( Dom.get( "play-end" ) , host && this.game.status === "playing" );
     Dom.show( Dom.get( "play-delete" ) , host && this.game.status === "finished" );
     Dom.text( Dom.get( "play-settings" ) , Games.summary( this.game ) );
+    Takeback.render( this.game );
   },
 
   // The lobby's seats. Once the game is dealt, Table draws the players with

@@ -209,7 +209,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -232,7 +232,13 @@
               "ports": {
                 "type": "boolean"
               },
+              "same_dice": {
+                "type": "boolean"
+              },
               "sea": {
+                "type": "string"
+              },
+              "takebacks": {
                 "type": "string"
               },
               "win_points": {
@@ -247,7 +253,9 @@
               "friendly_robber",
               "paired",
               "ports",
+              "same_dice",
               "sea",
+              "takebacks",
               "win_points"
             ],
             "type": "object"
@@ -302,6 +310,82 @@
               "finished"
             ],
             "type": "string"
+          },
+          "takeback": {
+            "description": "Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host.",
+            "oneOf": [
+              {
+                "properties": {
+                  "bot_waiting": {
+                    "description": "A bot would move now but for held: POST /api/games/{game_id}/resume lets it.",
+                    "type": "boolean"
+                  },
+                  "can_redo": {
+                    "description": "A move was taken back and can be put back: any new move clears it.",
+                    "type": "boolean"
+                  },
+                  "can_undo": {
+                    "description": "There is a move to take back.",
+                    "type": "boolean"
+                  },
+                  "held": {
+                    "description": "The bots wait after a take-back until a person moves or someone resumes them.",
+                    "type": "boolean"
+                  },
+                  "request": {
+                    "description": "A take-back waiting for the host to allow or refuse it.",
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "undo",
+                              "redo"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "seat": {
+                            "description": "The seat that asked.",
+                            "type": "integer"
+                          },
+                          "user_id": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "kind",
+                          "name",
+                          "seat",
+                          "user_id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "bot_waiting",
+                  "can_redo",
+                  "can_undo",
+                  "held"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "turn_no": {
             "description": "The turn the game is in: 0 until the game starts, and during setup.",
@@ -644,7 +728,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -667,7 +751,13 @@
               "ports": {
                 "type": "boolean"
               },
+              "same_dice": {
+                "type": "boolean"
+              },
               "sea": {
+                "type": "string"
+              },
+              "takebacks": {
                 "type": "string"
               },
               "win_points": {
@@ -682,7 +772,9 @@
               "friendly_robber",
               "paired",
               "ports",
+              "same_dice",
               "sea",
+              "takebacks",
               "win_points"
             ],
             "type": "object"
@@ -733,6 +825,82 @@
               "finished"
             ],
             "type": "string"
+          },
+          "takeback": {
+            "description": "Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host.",
+            "oneOf": [
+              {
+                "properties": {
+                  "bot_waiting": {
+                    "description": "A bot would move now but for held: POST /api/games/{game_id}/resume lets it.",
+                    "type": "boolean"
+                  },
+                  "can_redo": {
+                    "description": "A move was taken back and can be put back: any new move clears it.",
+                    "type": "boolean"
+                  },
+                  "can_undo": {
+                    "description": "There is a move to take back.",
+                    "type": "boolean"
+                  },
+                  "held": {
+                    "description": "The bots wait after a take-back until a person moves or someone resumes them.",
+                    "type": "boolean"
+                  },
+                  "request": {
+                    "description": "A take-back waiting for the host to allow or refuse it.",
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "undo",
+                              "redo"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "seat": {
+                            "description": "The seat that asked.",
+                            "type": "integer"
+                          },
+                          "user_id": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "kind",
+                          "name",
+                          "seat",
+                          "user_id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "bot_waiting",
+                  "can_redo",
+                  "can_undo",
+                  "held"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "updated_at": {
             "format": "date-time",
@@ -6882,7 +7050,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -6897,7 +7071,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -8620,7 +8796,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -8635,7 +8817,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -10278,7 +10462,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -10293,7 +10483,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -11948,7 +12140,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -11963,7 +12161,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -19872,6 +20072,10 @@
                     "description": "Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points.",
                     "type": "boolean"
                   },
+                  "same_dice": {
+                    "description": "When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new.",
+                    "type": "boolean"
+                  },
                   "sea": {
                     "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
                     "enum": [
@@ -19884,6 +20088,15 @@
                       "corsairs",
                       "works",
                       "open"
+                    ],
+                    "type": "string"
+                  },
+                  "takebacks": {
+                    "description": "What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks.",
+                    "enum": [
+                      "off",
+                      "request",
+                      "free"
                     ],
                     "type": "string"
                   },
@@ -21456,7 +21669,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -21471,7 +21690,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -23573,7 +23794,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -23588,7 +23815,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -24191,6 +24420,98 @@
         ]
       }
     },
+    "/api/games/{game_id}/redo": {
+      "post": {
+        "description": "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
+        "operationId": "post_api_games_game_id_redo",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    },
+                    "requested": {
+                      "description": "true when the take-back waits for the host, who has been asked; false when it was made.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "game",
+                    "requested"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Put back a move taken back",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
     "/api/games/{game_id}/rename": {
       "post": {
         "description": "The host, or an admin, gives a table a new name.",
@@ -24366,6 +24687,90 @@
           }
         ],
         "summary": "Undo deleting a game",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/resume": {
+      "post": {
+        "description": "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+        "operationId": "post_api_games_game_id_resume",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Let the bots go on",
         "tags": [
           "Games"
         ]
@@ -25600,7 +26005,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -25615,7 +26026,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -27319,7 +27732,13 @@
                             "ports": {
                               "type": "boolean"
                             },
+                            "same_dice": {
+                              "type": "boolean"
+                            },
                             "sea": {
+                              "type": "string"
+                            },
+                            "takebacks": {
                               "type": "string"
                             },
                             "win_points": {
@@ -27334,7 +27753,9 @@
                             "friendly_robber",
                             "paired",
                             "ports",
+                            "same_dice",
                             "sea",
+                            "takebacks",
                             "win_points"
                           ],
                           "type": "object"
@@ -27756,6 +28177,288 @@
           }
         ],
         "summary": "See a game being played",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/takeback/answer": {
+      "post": {
+        "description": "The host's answer to the take-back a player asked for (takeback.request on the game).",
+        "operationId": "post_api_games_game_id_takeback_answer",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "allow": {
+                    "description": "true makes the take-back; false refuses it. The player who asked may refuse their own, to withdraw it.",
+                    "type": "boolean"
+                  },
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allow"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Allow or refuse a take-back",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/takebacks": {
+      "post": {
+        "description": "The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.",
+        "operationId": "post_api_games_game_id_takebacks",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "takebacks": {
+                    "description": "What players other than the host may do: off, never; request, ask the host each time; free, undo and redo as they like.",
+                    "enum": [
+                      "off",
+                      "request",
+                      "free"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "takebacks"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    }
+                  },
+                  "required": [
+                    "game"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose who may take back moves",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/undo": {
+      "post": {
+        "description": "Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.",
+        "operationId": "post_api_games_game_id_undo",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "game": {
+                      "$ref": "#/components/schemas/Game"
+                    },
+                    "requested": {
+                      "description": "true when the take-back waits for the host, who has been asked; false when it was made.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "game",
+                    "requested"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Take back the latest move",
         "tags": [
           "Games"
         ]

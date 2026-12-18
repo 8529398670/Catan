@@ -2537,6 +2537,37 @@
     {
       "adminOnly": false,
       "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Allow or refuse a take-back"
+      },
+      "description": "The host's answer to the take-back a player asked for (takeback.request on the game).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "allow": {
+            "description": "true makes the take-back; false refuses it. The player who asked may refuse their own, to withdraw it.",
+            "type": "boolean"
+          },
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allow",
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "answer_takeback",
+      "route": "POST /api/games/{game_id}/takeback/answer",
+      "title": "Allow or refuse a take-back"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
         "destructiveHint": true,
         "openWorldHint": false,
         "readOnlyHint": false,
@@ -2634,6 +2665,10 @@
             "description": "Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points.",
             "type": "boolean"
           },
+          "same_dice": {
+            "description": "When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new.",
+            "type": "boolean"
+          },
           "sea": {
             "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
             "enum": [
@@ -2646,6 +2681,15 @@
               "corsairs",
               "works",
               "open"
+            ],
+            "type": "string"
+          },
+          "takebacks": {
+            "description": "What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks.",
+            "enum": [
+              "off",
+              "request",
+              "free"
             ],
             "type": "string"
           },
@@ -3400,6 +3444,58 @@
       "annotations": {
         "destructiveHint": false,
         "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Put back a move taken back"
+      },
+      "description": "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "game_redo",
+      "route": "POST /api/games/{game_id}/redo",
+      "title": "Put back a move taken back"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Take back the latest move"
+      },
+      "description": "Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "game_undo",
+      "route": "POST /api/games/{game_id}/undo",
+      "title": "Take back the latest move"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
         "readOnlyHint": true,
         "title": "Get a game"
       },
@@ -4025,6 +4121,32 @@
     {
       "adminOnly": false,
       "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Let the bots go on"
+      },
+      "description": "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id"
+        ],
+        "type": "object"
+      },
+      "name": "resume_bots",
+      "route": "POST /api/games/{game_id}/resume",
+      "title": "Let the bots go on"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
         "destructiveHint": true,
         "openWorldHint": false,
         "readOnlyHint": false,
@@ -4335,6 +4457,42 @@
       "name": "set_shortcuts",
       "route": "POST /api/account/shortcuts",
       "title": "Change your keyboard shortcuts"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Choose who may take back moves"
+      },
+      "description": "The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "game_id": {
+            "description": "The game's id, from GET /api/games.",
+            "type": "string"
+          },
+          "takebacks": {
+            "description": "What players other than the host may do: off, never; request, ask the host each time; free, undo and redo as they like.",
+            "enum": [
+              "off",
+              "request",
+              "free"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "game_id",
+          "takebacks"
+        ],
+        "type": "object"
+      },
+      "name": "set_takebacks",
+      "route": "POST /api/games/{game_id}/takebacks",
+      "title": "Choose who may take back moves"
     },
     {
       "adminOnly": false,

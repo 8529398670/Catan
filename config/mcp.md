@@ -65,6 +65,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`admin_switch_on_invite_link`](#admin_switch_on_invite_link) | [`POST /api/admin/invite-links/{link_id}/switch-on`](api.md#post-apiadmininvite-linkslink_idswitch-on) | admin keys | Switch an invite link back on (admin) |
 | [`admin_switch_on_invite_link_bulk`](#admin_switch_on_invite_link_bulk) | [`POST /api/bulk/admin/invite-links/switch-on`](api.md#post-apibulkadmininvite-linksswitch-on) | admin keys | Switch an invite link back on, for many at once (admin) |
 | [`admin_sync_mirror`](#admin_sync_mirror) | [`POST /api/admin/mirrors/{mirror_id}/sync`](api.md#post-apiadminmirrorsmirror_idsync) | admin keys | Bring a mirror up to date now (admin) |
+| [`answer_takeback`](#answer_takeback) | [`POST /api/games/{game_id}/takeback/answer`](api.md#post-apigamesgame_idtakebackanswer) | any key | Allow or refuse a take-back |
 | [`cancel_my_login_link`](#cancel_my_login_link) | [`POST /api/account/login-link/cancel`](api.md#post-apiaccountlogin-linkcancel) | any key | Stop your own login link working |
 | [`clear_avatar`](#clear_avatar) | [`POST /api/account/avatar/clear`](api.md#post-apiaccountavatarclear) | any key | Remove your avatar |
 | [`create_game`](#create_game) | [`POST /api/games`](api.md#post-apigames) | any key | Create a game |
@@ -84,6 +85,8 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`files_restore_bulk`](#files_restore_bulk) | [`POST /api/bulk/files/restore`](api.md#post-apibulkfilesrestore) | any key | Restore a deleted file, for many at once |
 | [`files_start_upload`](#files_start_upload) | [`POST /api/files`](api.md#post-apifiles) | any key | Start uploading a file |
 | [`game_move`](#game_move) | [`POST /api/games/{game_id}/act`](api.md#post-apigamesgame_idact) | any key | Make a move |
+| [`game_redo`](#game_redo) | [`POST /api/games/{game_id}/redo`](api.md#post-apigamesgame_idredo) | any key | Put back a move taken back |
+| [`game_undo`](#game_undo) | [`POST /api/games/{game_id}/undo`](api.md#post-apigamesgame_idundo) | any key | Take back the latest move |
 | [`get_game`](#get_game) | [`GET /api/games/{game_id}`](api.md#get-apigamesgame_id) | any key | Get a game |
 | [`get_game_history`](#get_game_history) | [`GET /api/games/{game_id}/history`](api.md#get-apigamesgame_idhistory) | any key | List a game's moves |
 | [`get_game_state`](#get_game_state) | [`GET /api/games/{game_id}/state`](api.md#get-apigamesgame_idstate) | any key | See a game being played |
@@ -105,6 +108,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`rename_game`](#rename_game) | [`POST /api/games/{game_id}/rename`](api.md#post-apigamesgame_idrename) | any key | Rename a game |
 | [`restore_game`](#restore_game) | [`POST /api/games/{game_id}/restore`](api.md#post-apigamesgame_idrestore) | any key | Undo deleting a game |
+| [`resume_bots`](#resume_bots) | [`POST /api/games/{game_id}/resume`](api.md#post-apigamesgame_idresume) | any key | Let the bots go on |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
@@ -114,6 +118,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set how fast computer moves are shown |
 | [`set_seat_options`](#set_seat_options) | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) | any key | Your options at a table |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
+| [`set_takebacks`](#set_takebacks) | [`POST /api/games/{game_id}/takebacks`](api.md#post-apigamesgame_idtakebacks) | any key | Choose who may take back moves |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
 | [`set_trade_window`](#set_trade_window) | [`POST /api/account/trade-window`](api.md#post-apiaccounttrade-window) | any key | Keep the trade window open after a trade |
@@ -1105,6 +1110,23 @@ Runs the mirror's sync now and answers with it; the sync also runs on its own ev
 |---|---|---|---|---|
 | `mirror_id` | integer | yes | at least 1 | The mirror's id, from GET /api/admin/mirrors (admin_list_mirrors over MCP). |
 
+## answer_takeback
+
+The host's answer to the take-back a player asked for (takeback.request on the game).
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/takeback/answer`](api.md#post-apigamesgame_idtakebackanswer) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `allow` | boolean | yes |  | true makes the take-back; false refuses it. The player who asked may refuse their own, to withdraw it. |
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## cancel_my_login_link
 
 Void your account's live login link without making a new one. Devices it already signed in stay signed in. Answers with removed: 0 or 1.
@@ -1158,7 +1180,9 @@ Opens a lobby with you in the first seat.
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
+| `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
+| `takebacks` | string | no | one of `off`, `request`, `free` | What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks. |
 | `win_points` | integer | no | 8 to 15 | Points that win, 8-15. Default 10, 13 with cities, or the sea map's own (10-14). |
 
 ## create_my_login_link
@@ -1450,6 +1474,38 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. |
 | `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
+
+## game_redo
+
+Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/redo`](api.md#post-apigamesgame_idredo) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
+## game_undo
+
+Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/undo`](api.md#post-apigamesgame_idundo) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
 ## get_game
 
@@ -1801,6 +1857,22 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 |---|---|---|---|---|
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 
+## resume_bots
+
+After a take-back the bots wait, so they do not make the move again at once. This lets them play.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/resume`](api.md#post-apigamesgame_idresume) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+
 ## revoke_my_other_sessions
 
 End every session your account has: through an API key there is no current device to keep, so every browser signs in again. API keys keep working. Answers with how many were removed.
@@ -1952,6 +2024,23 @@ Replace your changed keyboard shortcuts: action name to binding, such as "search
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `shortcuts` | map of string | yes |  | Action name to binding, such as "search": "Mod+K". Mod is Cmd on a Mac and Ctrl elsewhere. Only changed shortcuts are listed; an empty binding switches that key off. Replaces the whole set; {} puts every key back to its default. |
+
+## set_takebacks
+
+The host sets what players other than the host may do about take-backs. A person playing alone against bots may always.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/games/{game_id}/takebacks`](api.md#post-apigamesgame_idtakebacks) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `game_id` | string | yes |  | The game's id, from GET /api/games. |
+| `takebacks` | string | yes | one of `off`, `request`, `free` | What players other than the host may do: off, never; request, ask the host each time; free, undo and redo as they like. |
 
 ## set_theme
 

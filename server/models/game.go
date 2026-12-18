@@ -1,6 +1,7 @@
 package models
 
 import (
+	sha256 "crypto/sha256"
 	json "encoding/json"
 	errors "errors"
 	rand "math/rand/v2"
@@ -83,8 +84,14 @@ type Game struct {
 	Seats      []Seat          `json:"seats"`
 	Options    engine.Options  `json:"options"`
 	State      json.RawMessage `json:"state,omitempty"`
+	// Undo is the take-back bookkeeping (takeback.go); nil until the game
+	// is dealt.
+	Undo       *GameUndo       `json:"undo,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
+	// takeback is set by an undo or a redo while it saves, so UpdateGame
+	// does not count the version it makes as a move of its own.
+	takeback   bool
 }
 
 func ValidGameName( name string ) ( result bool ) {
@@ -169,8 +176,11 @@ func UpdateGame( store *db.Store , game_id string , mutate func( game *Game ) er
 		before , had := markOf( found.State )
 		if tx_err = mutate( found ); tx_err != nil { return }
 		found.UpdatedAt = time.Now().UTC()
+		after , has := markOf( found.State )
+		changed := has && ( !had || after.Version != before.Version )
+		if changed && !found.takeback { found.moved( after.Version ) }
 		if tx_err = tx.Put( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
-		if after , has := markOf( found.State ); has && ( !had || after.Version != before.Version ) {
+		if changed {
 			since := before.LogSeq
 			if !had { since = 0 }
 			if tx_err = recordHistory( tx , game_id , found.State , since ); tx_err != nil { return }
@@ -301,7 +311,11 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 			step_err = errNoBotMove
 			return
 		}
-		rng := gameRNG()
+		if found.Undo != nil && found.Undo.Held {
+			step_err = errNoBotMove
+			return
+		}
+		rng := found.moveRNG( current )
 		if step_err = engine.Apply( current , rng , seat , action ); step_err != nil {
 			if !engine.IsRule( step_err ) { return }
 			if step_err = engine.Apply( current , rng , seat , engine.BotFallback( current , seat ) ); step_err != nil { return }
@@ -320,7 +334,7 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 
 // BotDue is whether a bot has a move to make in game now.
 func ( game *Game ) BotDue() ( due bool ) {
-	if game.Status != GamePlaying { return }
+	if game.Status != GamePlaying || game.BotsHeld() { return }
 	state , err := game.Engine()
 	if err != nil { return }
 	_ , _ , due = engine.BotNext( state , state.Bots() )
@@ -333,6 +347,31 @@ func gameRNG() ( rng *rand.Rand ) {
 	var seed [ 32 ]byte
 	copy( seed[ : ] , encryption.GenerateRandomBytes( 32 ) )
 	rng = rand.New( rand.NewChaCha8( seed ) )
+	return
+}
+
+// moveRNG is the generator for one move of game. With the same dice after
+// an undo, it comes from the state's seed, which is then replaced by a fresh
+// one for the move after: rewinding brings the old seed back, so the same
+// move rolls and draws the same again. The seed never leaves the server, so
+// the rolls still cannot be foreseen at the table. Otherwise each move gets a fresh one.
+func ( game *Game ) moveRNG( state *engine.State ) ( rng *rand.Rand ) {
+	if !game.Rules().SameDice {
+		state.Seed = nil
+		rng = gameRNG()
+		return
+	}
+	var seed [ 32 ]byte
+	if len( state.Seed ) == len( seed ) {
+		copy( seed[ : ] , state.Seed )
+	} else {
+		copy( seed[ : ] , encryption.GenerateRandomBytes( 32 ) )
+	}
+	rng = rand.New( rand.NewChaCha8( seed ) )
+	// The next seed follows from this one, so making the same move again
+	// after an undo also leaves the same seed for the move after it.
+	next := sha256.Sum256( append( []byte( "next move:" ) , seed[ : ]... ) )
+	state.Seed = next[ : ]
 	return
 }
 
@@ -373,6 +412,7 @@ func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 			seats = append( seats , engine.SeatInfo{ UserID: seat.UserID , Name: seat.Name , Color: seat.Color , Bot: seat.Bot } )
 		}
 		state := engine.New( gameRNG() , seats , found.Rules() )
+		if found.Rules().SameDice { state.Seed = encryption.GenerateRandomBytes( 32 ) }
 		if found.State , start_err = json.Marshal( state ); start_err != nil { return }
 		found.Status = GamePlaying
 		return
@@ -395,7 +435,9 @@ func PlayGame( store *db.Store , game_id string , user_id uint64 , action engine
 			play_err = ErrNotInGame
 			return
 		}
-		if play_err = engine.Apply( current , gameRNG() , seat , action ); play_err != nil { return }
+		if play_err = engine.Apply( current , found.moveRNG( current ) , seat , action ); play_err != nil { return }
+		// A person moving again lets the bots go on after an undo.
+		if found.Undo != nil { found.Undo.Held = false }
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
 		if found.State , play_err = json.Marshal( current ); play_err != nil { return }
 		state = current
@@ -574,7 +616,7 @@ func AdminEditGame( store *db.Store , game_id string , edit engine.Edit ) ( game
 // away.
 func AdminEndTurn( store *db.Store , game_id string , by string ) ( game *Game , err error ) {
 	game , err = adminMove( store , game_id , func( found *Game , current *engine.State ) error {
-		return engine.ForceEndTurn( current , gameRNG() , by )
+		return engine.ForceEndTurn( current , found.moveRNG( current ) , by )
 	} )
 	return
 }
