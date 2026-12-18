@@ -112,10 +112,11 @@ func ( state *State ) citySpots( seat int ) ( spots []int ) {
 // roadLength is seat's longest unbroken road: a trail that uses each road
 // once and does not pass through a corner a rival has built on. Ships count
 // like roads, but the trail changes between the two only at seat's own
-// building.
+// building. A road under a Merchant Trains wagon counts twice.
 func ( state *State ) roadLength( seat int ) ( best int ) {
 	board := &state.Board
 	used := make( []bool , len( board.Edges ) )
+	on := state.wagons()
 	var walk func( vertex int , start bool , ship bool ) int
 	walk = func( vertex int , start bool , ship bool ) ( longest int ) {
 		owner := board.Vertices[ vertex ].Owner
@@ -125,7 +126,7 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 			if edge.Owner != seat || used[ edge_index ] { continue }
 			if !start && edge.ship() != ship && owner != seat { continue }
 			used[ edge_index ] = true
-			if length := 1 + walk( edge.other( vertex ) , false , edge.ship() ); length > longest { longest = length }
+			if length := routeWorth( on , edge_index ) + walk( edge.other( vertex ) , false , edge.ship() ); length > longest { longest = length }
 			used[ edge_index ] = false
 		}
 		return

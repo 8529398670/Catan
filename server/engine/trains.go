@@ -1,0 +1,430 @@
+package engine
+
+import (
+	rand "math/rand/v2"
+)
+
+// Merchant Trains (spec/04, T-9), a scenario on the 3-4 player base board. A
+// watering hole takes the desert's place in the middle of the island. A turn
+// in which the player builds a settlement or a city earns a wagon; at the end
+// of that turn everyone may bid wool and grain on where it goes. Wagons make
+// up to three trains running out from the hole. A road under a wagon counts
+// twice toward the longest route, and a building on a corner where two
+// wagons meet is worth a point more.
+//
+// The trains are public and live in State.Trains; the board only knows the
+// watering hole as a terrain.
+
+// ScenarioTrains is Options.Scenario for Merchant Trains.
+const ScenarioTrains = "trains"
+
+const (
+	// WateringHole is the middle hex that replaces the desert: no number,
+	// no production, and the bandit never stands on it.
+	WateringHole = "watering_hole"
+	// TrainsWagons is the wagons in the supply at the start.
+	TrainsWagons = 22
+	// TrainsWinPoints is the scenario's points to win, without the harbor
+	// masters award.
+	TrainsWinPoints = 12
+	// WagonRoute is what a road under a wagon counts toward the longest
+	// route, and WagonCorner how many wagons must meet at a corner for its
+	// building to earn WagonBonus.
+	WagonRoute  = 2
+	WagonCorner = 2
+	WagonBonus  = 1
+)
+
+// trainStarts are the watering hole's corners a train starts at (T-9.4):
+// upper left, upper right and bottom, as the hex numbers its corners.
+var trainStarts = []int{ 5 , 1 , 3 }
+
+// ChoiceBid is a seat's bid in a voting round: Give holds the wool and grain
+// laid out (none is a pass) and Edge the location they vote for, one of
+// Spots. ChoiceWagon is the seat that won the vote picking where the wagon
+// goes: Edge, one of Spots.
+const (
+	ChoiceBid   = "bid"
+	ChoiceWagon = "wagon"
+)
+
+// Train is one merchant train: its wagons from the watering hole outward, as
+// edges, the start edge it began on, and the corner at its front, which the
+// next wagon is laid from.
+type Train struct {
+	Start int   `json:"start"`
+	Edges []int `json:"edges"`
+	Front int   `json:"front"`
+}
+
+// Bid is one seat's part in a voting round: how many cards it laid out and
+// the location they vote for (-1 for a pass).
+type Bid struct {
+	Seat  int `json:"seat"`
+	Votes int `json:"votes"`
+	Edge  int `json:"edge"`
+}
+
+// Trains is the table's side of the scenario: the watering hole, the start
+// edges, the wagons left, the trains laid, whether the player on turn has
+// earned a wagon this turn, and the bids of a voting round under way (nil
+// when none is).
+type Trains struct {
+	Hole   int     `json:"hole"`
+	Starts []int   `json:"starts"`
+	Supply int     `json:"supply"`
+	Trains []Train `json:"trains"`
+	Earned bool    `json:"earned,omitempty"`
+	Bids   []Bid   `json:"bids,omitempty"`
+}
+
+// NewTrainsBoard lays out the Merchant Trains island: the watering hole in
+// the middle, the 18 other base hexes at random round it, every number on
+// them, and no bandit on the island until the first 7 or Knight.
+func NewTrainsBoard( rng *rand.Rand ) ( board Board ) {
+	board = buildGrid( standardLayout.rows )
+	board.Robber , board.Pirate = -1 , -1
+	terrains := []string{}
+	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
+		for i := 0; i < standardLayout.terrain[ name ]; i++ { terrains = append( terrains , name ) }
+	}
+	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
+	for i := range board.Hexes {
+		if board.Hexes[ i ].X == 0 && board.Hexes[ i ].Y == 0 {
+			board.Hexes[ i ].Terrain = WateringHole
+			continue
+		}
+		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
+	}
+	placeNumbers( &board , rng , standardLayout.numbers )
+	placeHarbors( &board , rng , standardLayout.harbors )
+	return
+}
+
+// trains is whether the game is Merchant Trains.
+func ( state *State ) trains() ( result bool ) {
+	result = state.Options.Scenario == ScenarioTrains && state.Trains != nil
+	return
+}
+
+// startTrains finds the watering hole and the edges that lead away from it at
+// its three start corners, and fills the supply.
+func ( state *State ) startTrains() {
+	board := &state.Board
+	trains := &Trains{ Hole: -1 , Starts: []int{} , Supply: TrainsWagons , Trains: []Train{} }
+	for i , hex := range board.Hexes {
+		if hex.Terrain == WateringHole { trains.Hole = i }
+	}
+	if trains.Hole >= 0 {
+		hole := board.Hexes[ trains.Hole ]
+		for _ , corner := range trainStarts {
+			vertex := hole.Vertices[ corner ]
+			for _ , edge := range board.Vertices[ vertex ].Edges {
+				if !has( board.Edges[ edge ].Hexes , trains.Hole ) { trains.Starts = append( trains.Starts , edge ) }
+			}
+		}
+	}
+	state.Trains = trains
+}
+
+// wagons is which edges carry a wagon, nil outside the scenario.
+func ( state *State ) wagons() ( on []bool ) {
+	if !state.trains() { return }
+	on = make( []bool , len( state.Board.Edges ) )
+	for _ , train := range state.Trains.Trains {
+		for _ , edge := range train.Edges { on[ edge ] = true }
+	}
+	return
+}
+
+// wagonCorner is how many wagons meet at vertex, given wagons().
+func ( state *State ) wagonCorner( on []bool , vertex int ) ( count int ) {
+	if on == nil { return }
+	for _ , edge := range state.Board.Vertices[ vertex ].Edges {
+		if on[ edge ] { count++ }
+	}
+	return
+}
+
+// trainPoints is what seat's buildings earn from the trains (T-9.5): a point
+// for each that stands where two wagons meet.
+func ( state *State ) trainPoints( seat int ) ( points int ) {
+	on := state.wagons()
+	if on == nil { return }
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner == seat && state.wagonCorner( on , i ) >= WagonCorner { points += WagonBonus }
+	}
+	return
+}
+
+// routeWorth is what the road on edge counts toward a route: twice under a
+// wagon (T-9.5). on is wagons().
+func routeWorth( on []bool , edge int ) ( worth int ) {
+	worth = 1
+	if on != nil && on[ edge ] { worth = WagonRoute }
+	return
+}
+
+// trainEnds is where the next wagon of each train could go: the free edges at
+// its front. A train with none is finished.
+func ( state *State ) trainEnds( on []bool , train Train ) ( edges []int ) {
+	edges = []int{}
+	for _ , edge := range state.Board.Vertices[ train.Front ].Edges {
+		if !on[ edge ] { edges = append( edges , edge ) }
+	}
+	return
+}
+
+// wagonSpots is every location a wagon may go now (T-9.4): the start edges no
+// train has used and nothing lies on, and the ends of the unfinished trains.
+// Empty when the supply is.
+func ( state *State ) wagonSpots() ( spots []int ) {
+	spots = []int{}
+	if !state.trains() || state.Trains.Supply == 0 { return }
+	on := state.wagons()
+	for _ , train := range state.Trains.Trains {
+		for _ , edge := range state.trainEnds( on , train ) {
+			if !has( spots , edge ) { spots = append( spots , edge ) }
+		}
+	}
+	for _ , start := range state.Trains.Starts {
+		used := on[ start ]
+		for _ , train := range state.Trains.Trains {
+			if train.Start == start { used = true }
+		}
+		if !used && !has( spots , start ) { spots = append( spots , start ) }
+	}
+	return
+}
+
+// earnWagon marks a building put up in the action phase (T-9.2): the turn
+// ends with a voting round.
+func ( state *State ) earnWagon() {
+	if state.trains() { state.Trains.Earned = true }
+}
+
+// startVote is endTurn's part: a voting round when a wagon was earned and has
+// somewhere to go. It reports whether one began.
+func ( state *State ) startVote() ( started bool ) {
+	if !state.trains() || !state.Trains.Earned { return }
+	state.Trains.Earned = false
+	if len( state.wagonSpots() ) == 0 { return }
+	state.Trains.Bids = []Bid{}
+	state.log( state.Turn , "vote" , nil )
+	state.queue( StepVote , StepEndTurn )
+	state.resume()
+	started = true
+	return
+}
+
+// voteCards is the wool and grain seat could bid.
+func ( state *State ) voteCards( seat int ) ( count int ) {
+	hand := state.Players[ seat ].Hand
+	count = hand[ Wool ] + hand[ Grain ]
+	return
+}
+
+// nextBid is StepVote: the next seat round the table from the player on turn
+// is asked for its bid, a seat with nothing to bid passing at once; once all
+// have bid, the vote is counted.
+func ( state *State ) nextBid() {
+	trains := state.Trains
+	if trains == nil || trains.Bids == nil { return }
+	count := len( state.Players )
+	for len( trains.Bids ) < count {
+		seat := ( state.Turn + len( trains.Bids ) ) % count
+		if state.voteCards( seat ) == 0 {
+			trains.Bids = append( trains.Bids , Bid{ Seat: seat , Edge: -1 } )
+			state.log( seat , "bid" , map[ string ]any{ "votes": 0 } )
+			continue
+		}
+		state.ask( Choice{ Kind: ChoiceBid , Seat: seat , Count: state.voteCards( seat ) , Spots: state.wagonSpots() } )
+		state.queue( StepVote )
+		return
+	}
+	state.countVotes()
+}
+
+// bid is seat's answer to ChoiceBid: the cards go to the bank at once, face
+// up for all to see.
+func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
+	seat := choice.Seat
+	give := action.Give
+	for i := range give {
+		if i != Wool && i != Grain && give[ i ] != 0 {
+			err = refuse( "only wool and grain are votes" )
+			return
+		}
+	}
+	if !give.valid() || !state.Players[ seat ].Hand.Has( give ) {
+		err = refuse( "you do not have those cards" )
+		return
+	}
+	votes := give.Total()
+	edge := -1
+	if votes > 0 {
+		if !has( choice.Spots , action.Edge ) {
+			err = refuse( "choose one of the places shown" )
+			return
+		}
+		edge = action.Edge
+		state.Players[ seat ].Hand = state.Players[ seat ].Hand.Minus( give )
+		state.Bank = state.Bank.Plus( give )
+	}
+	state.Trains.Bids = append( state.Trains.Bids , Bid{ Seat: seat , Votes: votes , Edge: edge } )
+	args := map[ string ]any{ "votes": votes }
+	if votes > 0 { args[ "edge" ] = edge }
+	state.log( seat , "bid" , args )
+	return
+}
+
+// countVotes decides the round (T-9.3): a seat with more than half of the
+// votes picks the place; failing that the place with the most votes gets the
+// wagon; failing that the seat that bid most picks; failing that the player
+// on turn does.
+func ( state *State ) countVotes() {
+	bids := state.Trains.Bids
+	total := 0
+	places := map[ int ]int{}
+	for _ , bid := range bids {
+		total += bid.Votes
+		if bid.Votes > 0 { places[ bid.Edge ] += bid.Votes }
+	}
+	picker := -1
+	for _ , bid := range bids {
+		if bid.Votes * 2 > total { picker = bid.Seat }
+	}
+	if picker < 0 {
+		if edge , single := top( places ); single {
+			state.log( -1 , "votes" , map[ string ]any{ "total": total , "edge": edge } )
+			state.layWagon( edge )
+			return
+		}
+		seats := map[ int ]int{}
+		for _ , bid := range bids {
+			if bid.Votes > 0 { seats[ bid.Seat ] = bid.Votes }
+		}
+		if seat , single := top( seats ); single { picker = seat }
+	}
+	if picker < 0 { picker = state.Turn }
+	state.log( picker , "votes" , map[ string ]any{ "total": total , "picker": picker } )
+	state.ask( Choice{ Kind: ChoiceWagon , Seat: picker , Count: 1 , Spots: state.wagonSpots() } )
+}
+
+// top is the key with the most, and whether it has it alone; nothing for an
+// empty map.
+func top( counts map[ int ]int ) ( key int , single bool ) {
+	most := 0
+	for k , n := range counts {
+		if n > most {
+			key , most , single = k , n , true
+		} else if n == most {
+			single = false
+		}
+	}
+	return
+}
+
+// layWagon puts the round's wagon on edge, one of wagonSpots: the next wagon
+// of the train whose end it is, or the first of a new train on a start edge.
+// The round is over.
+func ( state *State ) layWagon( edge int ) {
+	trains := state.Trains
+	on := state.wagons()
+	laid := false
+	for i := range trains.Trains {
+		train := &trains.Trains[ i ]
+		if laid || !has( state.trainEnds( on , *train ) , edge ) { continue }
+		train.Edges = append( train.Edges , edge )
+		train.Front = state.Board.Edges[ edge ].other( train.Front )
+		laid = true
+	}
+	if !laid {
+		// A new train points away from the hole: its front is the end of the
+		// start edge that is not one of the hole's corners.
+		front := state.Board.Edges[ edge ].A
+		if has( state.Board.Hexes[ trains.Hole ].Vertices[ : ] , front ) { front = state.Board.Edges[ edge ].B }
+		trains.Trains = append( trains.Trains , Train{ Start: edge , Edges: []int{ edge } , Front: front } )
+	}
+	trains.Supply--
+	trains.Bids = nil
+	state.log( -1 , "wagon" , map[ string ]any{ "edge": edge , "left": trains.Supply } )
+	state.updateLongestRoad()
+}
+
+// chooseTrains answers ChoiceBid and ChoiceWagon; handled is false for other
+// kinds.
+func ( state *State ) chooseTrains( choice Choice , action Action ) ( handled bool , err error ) {
+	handled = true
+	switch choice.Kind {
+	case ChoiceBid:
+		err = state.bid( choice , action )
+	case ChoiceWagon:
+		if !has( choice.Spots , action.Edge ) {
+			err = refuse( "choose one of the places shown" )
+			return
+		}
+		state.log( choice.Seat , "pick_wagon" , map[ string ]any{ "edge": action.Edge } )
+		state.layWagon( action.Edge )
+	default:
+		handled = false
+	}
+	return
+}
+
+// anyTrains is an answer always allowed: a pass, or the first place.
+func ( state *State ) anyTrains( choice Choice , action *Action ) ( handled bool ) {
+	handled = true
+	switch choice.Kind {
+	case ChoiceBid:
+		action.Give = Res{}
+	case ChoiceWagon:
+		action.Edge = first( choice.Spots )
+	default:
+		handled = false
+	}
+	return
+}
+
+// ---- bots ----------------------------------------------------------------------
+
+// wagonValue is what a wagon on edge is worth to seat, in points of a sort:
+// 10 for each of its buildings it would make worth a point more, 3 when it
+// lies on one of its roads. on is wagons().
+func ( state *State ) wagonValue( on []bool , seat int , edge int ) ( value int ) {
+	board := &state.Board
+	if board.Edges[ edge ].Owner == seat { value += 3 }
+	for _ , end := range []int{ board.Edges[ edge ].A , board.Edges[ edge ].B } {
+		if board.Vertices[ end ].Owner == seat && state.wagonCorner( on , end ) == WagonCorner - 1 { value += 10 }
+	}
+	return
+}
+
+// botTrainsChoice is how a computer player bids and picks: it votes for the
+// place worth most to it, with a card for a road and two for a point, and
+// picks that place when it may.
+func ( state *State ) botTrainsChoice( choice Choice , action *Action ) ( handled bool ) {
+	if handled = state.anyTrains( choice , action ); !handled { return }
+	seat := choice.Seat
+	on := state.wagons()
+	best , value := -1 , 0
+	for _ , edge := range choice.Spots {
+		if worth := state.wagonValue( on , seat , edge ); best < 0 || worth > value { best , value = edge , worth }
+	}
+	switch choice.Kind {
+	case ChoiceWagon:
+		action.Edge = best
+	case ChoiceBid:
+		if value == 0 { return }
+		votes := 1
+		if value >= 10 { votes = 2 }
+		hand := state.Players[ seat ].Hand
+		for _ , kind := range []int{ Wool , Grain } {
+			take := min( votes , hand[ kind ] )
+			action.Give[ kind ] += take
+			votes -= take
+		}
+		action.Edge = best
+	}
+	return
+}

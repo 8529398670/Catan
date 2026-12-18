@@ -18,7 +18,7 @@ import (
 const ScenarioRivers = "rivers"
 
 // Scenarios is every scenario's id, in the order the page lists them.
-var Scenarios = []string{ ScenarioFishing , ScenarioRivers }
+var Scenarios = []string{ ScenarioFishing , ScenarioRivers , ScenarioTrains }
 
 // ValidScenario is whether id names a scenario.
 func ValidScenario( id string ) ( result bool ) {

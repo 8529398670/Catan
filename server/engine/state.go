@@ -155,7 +155,7 @@ type Options struct {
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
-	// fishing.go), or empty
+	// fishing.go, trains.go), or empty
 	// for none. A scenario has its own board: the 3-4 player one, so not with
 	// more seats, a sea map, Cities & Knights or the beginner board.
 	Scenario       string `json:"scenario,omitempty"`
@@ -241,6 +241,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
 	if result.Sea != "" || result.Cities { result.Events = false }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
+	if result.WinPoints == 0 && result.Scenario == ScenarioTrains && seats <= ScenarioSeats { result.WinPoints = TrainsWinPoints }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
 	if result.WinPoints > WinMax { result.WinPoints = WinMax }
@@ -416,6 +417,8 @@ type State struct {
 	Events      *Events  `json:"events,omitempty"`
 	// Fishing on Catan's pile and boot (fishing.go), nil without it.
 	Fishing     *Fishing `json:"fishing,omitempty"`
+	// Merchant Trains' wagons and voting round (trains.go), nil without it.
+	Trains      *Trains  `json:"trains,omitempty"`
 	// Seed is where the next move's dice and shuffles come from when the
 	// game keeps the same dice after an undo (Options.SameDice): rewinding
 	// brings back the seed with the rest of the state. Never in a view.
@@ -444,6 +447,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewRiversBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioFishing {
 		state.Board = NewFishingBoard( rng )
+	} else if mode == nil && options.Scenario == ScenarioTrains {
+		state.Board = NewTrainsBoard( rng )
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -470,6 +475,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Events { state.Events = &Events{ Deck: eventDeck( rng ) } }
 	if options.Scenario == ScenarioRivers { state.startRivers() }
 	if options.Scenario == ScenarioFishing { state.startFishing( rng ) }
+	if options.Scenario == ScenarioTrains { state.startTrains() }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -562,6 +568,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	if state.LargestArmy == seat { points += 2 }
 	if state.Options.Ports && state.PortsHolder == seat { points += PortsWorth }
 	points += state.wealthPoints( seat )
+	points += state.trainPoints( seat )
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }

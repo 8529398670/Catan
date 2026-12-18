@@ -1090,7 +1090,7 @@ const Table = {
       kind = "choice" + legal.choice.id;
       open = () => Sea.goldDialog();
     } else if ( legal.choice && Traders.mine( legal.choice ) ) {
-      if ( legal.choice.kind !== "quake" ) {
+      if ( !Traders.onMap.includes( legal.choice.kind ) ) {
         kind = "choice" + legal.choice.id;
         open = () => Traders.choiceDialog();
       }

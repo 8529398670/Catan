@@ -478,6 +478,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		return
 	}
 	state.settleRegion( seat , vertex , false )
+	state.earnWagon()
 	state.updateLongestRoad()
 	return
 }
@@ -511,6 +512,7 @@ func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
 	}
 	if err = state.pay( seat , CostCity ); err != nil { return }
 	state.raiseCity( seat , vertex )
+	state.earnWagon()
 	return
 }
 
@@ -933,6 +935,8 @@ func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 		state.resume()
 		return
 	}
+	// A wagon earned this turn is voted on first (T-9.3).
+	if state.startVote() { return }
 	state.passTurn()
 	return
 }

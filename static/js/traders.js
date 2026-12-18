@@ -3,12 +3,15 @@
 // masters award, roads an earthquake damaged and their repair, the choices an
 // event puts to a player, and the log lines only they write; the River
 // Crossings scenario's bridges and wealth tiles (options.scenario "rivers");
-// and the Fishing Grounds scenario's fish tokens, what they buy, and the old
-// boot (options.scenario "fishing"). In a game with none of them view.events
-// is missing, ports_holder is -1 and nothing here shows.
+// the Fishing Grounds scenario's fish tokens, what they buy, and the old
+// boot (options.scenario "fishing"); and the Caravan Trails scenario's voting
+// round for a wagon (options.scenario "trains", view.trains). In a game with
+// none of them view.events is missing, ports_holder is -1 and nothing here
+// shows.
 const Traders = {
-  // The choices this file answers, and the one answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" ],
+  // The choices this file answers; quake, bid and wagon are answered on the map.
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" ],
+  onMap: [ "quake" , "wagon" ],
 
   eventName( kind ) { return I18n.get( "game.traders.events." + kind ); },
   eventHelp( kind ) { return I18n.get( "game.traders.event_help." + kind ); },
@@ -40,8 +43,11 @@ const Traders = {
   // The quake's road, picked on the map by whoever is asked.
   choicePicks() {
     const choice = Table.view.legal ? Table.view.legal.choice : null;
-    if ( !choice || choice.kind !== "quake" ) return null;
-    return [ { kind: "edge" , act: "choose_quake" , spots: choice.spots } ];
+    if ( !choice ) return null;
+    if ( choice.kind === "quake" ) return [ { kind: "edge" , act: "choose_quake" , spots: choice.spots } ];
+    if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
+    if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
+    return null;
   },
 
   picks( mode ) {
@@ -56,7 +62,9 @@ const Traders = {
   // A press on one of them; false for a spot that is not this file's.
   pick( act , index ) {
     switch ( act ) {
-      case "choose_quake": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
+      case "choose_quake":
+      case "choose_wagon": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
+      case "bid_place": this.bidDialog( index ); return true;
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
@@ -68,6 +76,7 @@ const Traders = {
 
   // Whether the game is River Crossings, or Fishing Grounds.
   rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
+  trains() { return Boolean( Table.view && Table.view.trains ); },
   fishing() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "fishing" ); },
 
   // ---- the dock ------------------------------------------------------------
@@ -252,7 +261,13 @@ const Traders = {
   // The button that opens a choice's dialog again; nothing for the quake,
   // which the map answers.
   choiceButtons( choice ) {
-    if ( choice.kind === "quake" ) return [];
+    if ( this.onMap.includes( choice.kind ) ) return [];
+    if ( choice.kind === "bid" ) {
+      return [
+        Table.button( I18n.get( "game.traders.trains.pass" ) , "bi-x-circle" , { tone: "btn-outline-secondary" , click: () => this.passBid() } ),
+        Table.button( I18n.get( "game.traders.trains.vote_heading" ) , "bi-hand-index" , { tone: "btn-warning" , click: () => this.choiceDialog() } ),
+      ];
+    }
     return [ Table.button( I18n.get( "game.traders.dock.choose" ) , "bi-hand-index" , { tone: "btn-warning" , click: () => this.choiceDialog() } ) ];
   },
 
@@ -276,8 +291,59 @@ const Traders = {
         Cities.buttonsDialog( I18n.get( "game.traders.choice.rob_heading" ) , I18n.get( "game.traders.choice.rob_hint" ) ,
           choice.spots.map( ( seat ) => Cities.seatChoice( seat , () => answer( { target: seat } ) ) ) );
         break;
+      case "bid": this.voteDialog(); break;
       default: break;
     }
+  },
+
+  // ---- the caravan vote (T-9) -----------------------------------------------
+
+  // The round so far and what to do: pick a place on the map, or pass.
+  voteDialog() {
+    const trains = Table.view.trains;
+    const bids = ( trains && trains.bids ) || [];
+    const lines = bids.map( ( bid ) => Dom.el( "li" , { text: bid.votes > 0
+      ? Table.fill( "game.traders.trains.bid_votes" , { name: Table.nameOf( bid.seat ) , n: bid.votes , edge: bid.edge } )
+      : Table.fill( "game.traders.trains.bid_pass" , { name: Table.nameOf( bid.seat ) } ) } ) );
+    Table.dialog( I18n.get( "game.traders.trains.vote_heading" ) , [
+      Dom.el( "p" , { text: I18n.get( "game.traders.trains.vote_hint" ) } ),
+      Dom.el( "p" , { class: "small text-body-secondary" , text: Table.fill( "game.traders.trains.wagons" , { n: trains ? trains.supply : 0 } ) } ),
+      Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.traders.trains.bids" ) } ),
+      lines.length ? Dom.el( "ul" , { class: "small" , children: lines } ) : Dom.el( "p" , { class: "small text-body-secondary" , text: I18n.get( "game.traders.trains.no_bids" ) } ),
+    ] , [
+      { label: I18n.get( "game.traders.trains.pass" ) , tone: "btn-outline-secondary" , click: () => this.passBid() },
+      { label: I18n.get( "game.traders.trains.pick" ) , tone: "btn-primary" , click: () => true },
+    ] );
+  },
+
+  passBid() {
+    const choice = Table.view.legal && Table.view.legal.choice;
+    if ( !choice || choice.kind !== "bid" ) return false;
+    return Table.move( { type: "choose" , choice: choice.id , give: [ 0 , 0 , 0 , 0 , 0 ] } );
+  },
+
+  // Wool and grain laid on the place at edge.
+  bidDialog( edge ) {
+    const choice = Table.view.legal && Table.view.legal.choice;
+    if ( !choice || choice.kind !== "bid" ) return;
+    const hand = Table.mine().hand;
+    const limits = hand.map( ( n , i ) => ( i === 2 || i === 3 ? n : 0 ) );
+    let send = null;
+    const counter = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
+    const update = ( counts ) => {
+      const chosen = TradePlan.total( counts );
+      counter.textContent = Table.fill( "game.traders.trains.wagons" , { n: Table.view.trains.supply } );
+      if ( send ) send.disabled = chosen < 1;
+    };
+    const picker = Table.picker( limits , null , update , null , null , true );
+    Table.dialog( I18n.get( "game.traders.trains.bid_heading" ) , [
+      Dom.el( "p" , { text: I18n.get( "game.traders.trains.bid_hint" ) } ), picker.node, counter,
+    ] , [
+      { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
+      { label: I18n.get( "game.traders.trains.bid_button" ) , bind: ( button ) => { send = button; update( picker.counts ); } ,
+        click: () => Table.move( { type: "choose" , choice: choice.id , edge: edge , give: picker.counts.slice( 0 , 5 ) } ) },
+    ] );
+    update( picker.counts );
   },
 
   // Plus and minus for exactly choice.count cards out of limits; to is the
@@ -356,6 +422,11 @@ const Traders = {
         return say( "spend_fish" , more );
       }
       case "pass_boot": return say( "pass_boot" , { target: Table.nameOf( args.target ) } );
+      case "vote": return say( "vote" );
+      case "bid": return args.votes > 0 ? say( "bid" , { votes: args.votes , edge: args.edge } ) : say( "bid_pass" );
+      case "votes": return args.picker === undefined ? say( "votes_place" , { edge: args.edge , total: args.total } ) : say( args.total === 1 ? "votes_picker_one" : "votes_picker" , { total: args.total } );
+      case "pick_wagon": return say( "pick_wagon" , { edge: args.edge } );
+      case "wagon": return say( "wagon" , { edge: args.edge , left: args.left } );
       case "ports":
         if ( entry.seat < 0 ) return say( "ports_none" );
         return say( "ports" , { points: args.points } );

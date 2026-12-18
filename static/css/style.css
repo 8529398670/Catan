@@ -1344,6 +1344,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .board-beach { fill: var(--board-sand); stroke: var(--board-sand); stroke-width: 6; stroke-linejoin: round; }
 .board-deep { fill: none; stroke: var(--board-shallows); stroke-opacity: 0.28; stroke-width: 1.6; stroke-linejoin: round; pointer-events: bounding-box; }
 .ship-lane { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 7; }
+/* Caravan Trails: a start side no trail has used yet. */
+.trail-start { stroke: #b07a3c; stroke-opacity: 0.75; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 8; }
 .fleet-course { fill: none; stroke: #fff4d6; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 2 10; stroke-linecap: round; }
 .fleet-haven { fill: #fff4d6; fill-opacity: 0.22; stroke: #fff4d6; stroke-opacity: 0.6; stroke-width: 2; }
 .harbor-pier { stroke: var(--board-pier); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2.5 5.5; }

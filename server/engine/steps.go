@@ -30,6 +30,9 @@ const (
 	// StepCard is what the event card drawn in place of the dice does
 	// (traders.go).
 	StepCard    = "card"
+	// StepVote asks the next seat for its bid in a Merchant Trains voting
+	// round, or counts the votes (trains.go).
+	StepVote    = "vote"
 )
 
 // Kinds of choice.
@@ -97,6 +100,8 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 			state.drawnEvent( rng )
 		case StepGifts:
 			state.handGifts()
+		case StepVote:
+			state.nextBid()
 		default:
 			state.Phase = step
 		}
@@ -194,6 +199,7 @@ func ( state *State ) choose( rng *rand.Rand , seat int , action Action ) ( err 
 		err = state.takeGold( seat , choice.Count , action.Want )
 	default:
 		var handled bool
+		if handled , err = state.chooseTrains( choice , action ); handled { break }
 		if handled , err = state.chooseTraders( rng , choice , action ); !handled { err = state.chooseCities( choice , action ) }
 	}
 	if err != nil { return }
@@ -209,7 +215,7 @@ func ( state *State ) anyChoice( choice Choice ) ( action Action ) {
 	case ChoiceGold:
 		action.Want = state.botGold( Res{} , choice.Count )
 	default:
-		if !state.anyTraders( choice , &action ) { state.anyCities( choice , &action ) }
+		if !state.anyTrains( choice , &action ) && !state.anyTraders( choice , &action ) { state.anyCities( choice , &action ) }
 	}
 	return
 }
@@ -221,7 +227,7 @@ func ( state *State ) botChoice( p *BotProfile , choice Choice ) ( action Action
 	case ChoiceGold:
 		action.Want = state.botGold( state.botNeed( p , choice.Seat ) , choice.Count )
 	default:
-		if !state.botTradersChoice( p , choice , &action ) { state.botCitiesChoice( p , choice , &action ) }
+		if !state.botTrainsChoice( choice , &action ) && !state.botTradersChoice( p , choice , &action ) { state.botCitiesChoice( p , choice , &action ) }
 	}
 	return
 }

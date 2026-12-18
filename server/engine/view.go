@@ -220,6 +220,9 @@ type View struct {
 	// the actor has bought with it this turn.
 	GoldOn      bool         `json:"gold_on,omitempty"`
 	GoldBought  int          `json:"gold_bought,omitempty"`
+	// Trains is Merchant Trains' wagons, trains and voting round, all public;
+	// nil without it.
+	Trains      *Trains      `json:"trains,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -281,7 +284,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
-		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought ,
+		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
 	}
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {

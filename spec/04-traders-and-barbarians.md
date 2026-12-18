@@ -1025,9 +1025,9 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and Fishing on Catan (T-7) and Rivers of Catan (T-8) for 3-4
-players. The other scenarios (T-9 to T-11), Catan for Two (T-4.4) and the
-5-6 scenario setups (T-12) do not exist yet.
+game, gold, and Fishing on Catan (T-7), Rivers of Catan (T-8) and Merchant
+Trains (T-9) for 3-4 players. The other scenarios (T-10, T-11), Catan for
+Two (T-4.4) and the 5-6 scenario setups (T-12) do not exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1077,6 +1077,27 @@ players. The other scenarios (T-9 to T-11), Catan for Two (T-4.4) and the
   the leader, take the bandit off their own hexes, and spend fish on cards,
   a missing resource, or a road or a theft when at the limit.
 
+- Merchant Trains (T-9): option `scenario: "trains"` (`trains.go`), 3-4
+  seats on the standard board, with the same limits as Rivers; a new game
+  defaults to 12 points (13 with the harbor masters). The watering hole is
+  terrain `watering_hole` on the middle hex; the bandit starts off the island
+  and never stands on the hole. `State.Trains` (public, `view.trains`) holds
+  the hole, the three start edges (the edges leading away from its upper
+  left, upper right and bottom corners), the supply, each train as its edges
+  from the hole out with its front corner, and the bids of a round under way.
+  Building a settlement or city in the main phase sets `Earned`; `end_turn`
+  then runs the voting round before the turn passes: seat by seat from the
+  player on turn, choice `bid` (`give`: wool and grain, none to pass; `edge`:
+  one of its spots), a seat with neither passing by itself; the cards go to
+  the bank at once. Then T-9.3's order decides, with choice `wagon` for a
+  seat that picks. A train's places are the free edges at its front, so it
+  never branches, and two trains whose fronts meet share their one free
+  edge. A road under a wagon counts 2 toward the longest route
+  (`routeWorth`), and a building on a corner with two or more wagons is
+  worth 1 more (`trainPoints`), which does not count for the harbor masters.
+  Bots bid one card for a wagon on their road and two for one that earns a
+  point, and pick that place when they win.
+
 The table shows our own names for these variants, the event cards and the
-scenarios: River Crossings, with the Richest and Poorest tiles, and Fishing
-Grounds.
+scenarios: River Crossings, with the Richest and Poorest tiles, Fishing
+Grounds, and Caravan Trails, with its oasis and caravan wagons.

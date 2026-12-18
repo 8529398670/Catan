@@ -257,6 +257,7 @@ const Board = {
       layers.roads.appendChild( this.node( "line" , Object.assign( { class: "ship-lane seat-stroke-" + color } , this.roadEnds( board , edge ) ) ) );
       layers.ships.appendChild( mark( this.drawShip( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
     } );
+    if ( view.trains ) this.drawTrains( board , view.trains , layers.marks );
     board.vertices.forEach( ( vertex , index ) => {
       const changed = same && before.vertices[ index ] !== now.vertices[ index ];
       if ( vertex.owner >= 0 ) layers.buildings.appendChild( mark( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) , changed ) );
@@ -361,6 +362,41 @@ const Board = {
     if ( angle <= -90 ) angle += 180;
     const group = this.place( ArtTraders.bridge( to - from , color ) , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road bridge" } , ` rotate(${angle.toFixed( 2 )})` );
     return this.titled( group , I18n.get( "game.pieces.bridge" ) );
+  },
+
+  // Caravan Trails: each wagon beside its side, its front toward the front of
+  // its trail, and a faint mark on each start side no trail has used.
+  drawTrains( board , trains , layer ) {
+    const used = new Set();
+    trains.trains.forEach( ( train ) => {
+      used.add( train.start );
+      train.edges.forEach( ( edge ) => used.add( edge ) );
+      // From the front back to the oasis: each wagon points from its back
+      // corner to its front one.
+      let front = train.front;
+      train.edges.slice().reverse().forEach( ( index ) => {
+        const edge = board.edges[ index ];
+        const back = edge.a === front ? edge.b : edge.a;
+        layer.appendChild( this.drawWagon( board , back , front ) );
+        front = back;
+      } );
+    } );
+    trains.starts.forEach( ( index ) => {
+      if ( used.has( index ) ) return;
+      const line = this.node( "line" , Object.assign( { class: "trail-start" } , this.roadEnds( board , board.edges[ index ] ) ) );
+      layer.appendChild( this.titled( line , I18n.get( "game.pieces.trail_start" ) ) );
+    } );
+  },
+
+  // A wagon on the side from corner back to corner front, a little to one
+  // side of it so a road there still shows.
+  drawWagon( board , back , front ) {
+    const [ ax , ay ] = this.vertexPoint( board , back );
+    const [ bx , by ] = this.vertexPoint( board , front );
+    const angle = Math.atan2( by - ay , bx - ax ) * 180 / Math.PI;
+    const group = this.place( ArtTraders.caravan() , ( ax + bx ) / 2 , ( ay + by ) / 2 , { class: "wagon" } ,
+      ` rotate(${angle.toFixed( 2 )}) translate(0 ${ArtTraders.caravanY.toFixed( 2 )}) scale(1.4)` );
+    return this.titled( group , I18n.get( "game.pieces.wagon" ) );
   },
 
   // A fishing ground (Fishing Grounds) off the coast, its posts toward the
