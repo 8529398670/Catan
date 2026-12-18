@@ -461,13 +461,14 @@ const Art = {
       + this.line( `M${left + 3} -1.700H${left + width - 3}` , "#ffffff" , 1.1 , 'opacity="0.55"' );
   },
 
-  // How far from its corner a road starts. With nothing there it stops short
-  // of the other roads that meet at the corner. With a piece there it runs
-  // the same distance in on every side, slanted or upright, and its end goes
-  // under the piece, which is drawn over the roads; a square kept clear round
-  // the piece cut slanted roads short. along is the side's direction.
+  // How far from its corner a road starts: the same at every corner, so each
+  // road is centered on its side whatever stands at its ends. With nothing
+  // there it stops short of the other roads that meet at the corner; with a
+  // piece there its end goes under the piece, which is drawn over the roads.
+  // Starting further in under a piece pushed the road toward a narrow piece
+  // (a knight) at the other end. along is the side's direction.
   roadStart( along , half ) {
-    return half ? half - 1 : 7;
+    return 7;
   },
 
   // How far from its corner something on a side starts so it keeps clear of

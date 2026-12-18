@@ -92,6 +92,12 @@ check( "a road runs the same way into a piece on every side and ends under it" ,
   } );
 } );
 
+check( "a road is centered on its side whatever stands at either end" , () => {
+  const along = [ Math.sqrt( 3 ) / 2 , 0.5 ];
+  const starts = [ 0 , Art.settlementHalf , Art.cityHalf ].map( ( size ) => Art.roadStart( along , size ) );
+  assert.ok( starts.every( ( start ) => start === starts[ 0 ] ) , "starts differ by piece: " + starts.join( " " ) );
+} );
+
 check( "a ship clears the whole square of a piece at its end" , () => {
   [ [ 0 , 1 ] , [ Math.sqrt( 3 ) / 2 , 0.5 ] ].forEach( ( along ) => [ Art.settlementHalf , Art.cityHalf ].forEach( ( size ) => {
     const start = Art.clearStart( along , size );
