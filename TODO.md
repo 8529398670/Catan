@@ -6,11 +6,9 @@ exists; this is the list of what does not.
 ## Traders & Barbarians (spec/04)
 
 Done: Friendly Robber (T-4.1), Harbor lord (T-4.2), event cards and the
-earthquake (T-4.3, T-4.3.1), gold (T-6), and Rivers of Catan (T-8) for 3-4
-players.
+earthquake (T-4.3, T-4.3.1), gold (T-6), and Fishing on Catan (T-7) and
+Rivers of Catan (T-8) for 3-4 players.
 
-- [ ] Fishing on Catan (T-7): lake, fishing grounds, fish tokens, old boot,
-      spending fish.
 - [ ] Merchant Trains (T-9): watering hole, voting rounds, wagons, the
       Longest Route and building bonuses.
 - [ ] Barbarian Attack (T-10): castle, coastal hexes, barbarian landings,
@@ -21,7 +19,7 @@ players.
       cards.
 - [ ] Catan for Two (T-4.4): neutral players, trade tokens, two production
       phases a turn, and its adaptations in each scenario.
-- [ ] 5-6 players for each scenario (T-12), Rivers (T-12.4) included: its
+- [ ] 5-6 players for each scenario (T-12), Fishing (T-12.3) and Rivers (T-12.4) included: its
       board has a third strip, and the flow of each strip has to be read
       from the 5-6 rulebook's picture.
 - [ ] Event-card overrides for the scenarios (T-4.3 table) once they exist.

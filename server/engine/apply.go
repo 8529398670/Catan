@@ -45,6 +45,10 @@ const (
 	ActBuyResource     = "buy_resource"
 	// A bridge in Rivers of Catan (rivers.go).
 	ActBuildBridge     = "build_bridge"
+	// Fishing on Catan (fishing.go): fish spent on an action, and the old
+	// boot handed on.
+	ActSpendFish       = "spend_fish"
+	ActPassBoot        = "pass_boot"
 	// Answers one of the choices waiting for the seat (steps.go).
 	ActChoose          = "choose"
 
@@ -96,6 +100,8 @@ type Action struct {
 	// GiveGold and WantGold are gold in a trade (T-6).
 	GiveGold  int      `json:"give_gold"`
 	WantGold  int      `json:"want_gold"`
+	// Fish is what fish buy (FishBuys).
+	Fish      string   `json:"fish"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -145,7 +151,7 @@ var buildingMoves = map[ string ]bool{
 
 // wins is whether seat has what it takes to win on its own turn.
 func ( state *State ) wins( seat int ) ( result bool ) {
-	result = state.Points( seat , true ) >= state.Rules().WinPoints
+	result = state.Points( seat , true ) >= state.Rules().WinPoints + state.bootBurden( seat )
 	if mode := state.mode(); mode != nil && mode.won != nil { result = mode.won( state , seat , result ) }
 	return
 }
@@ -190,6 +196,10 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.buyResource( seat , action.Resource )
 	case ActBuildBridge:
 		err = state.buildBridge( seat , action.Edge )
+	case ActSpendFish:
+		err = state.spendFish( rng , seat , action )
+	case ActPassBoot:
+		err = state.passBoot( seat , action.Target )
 	case ActAcceptTrade:
 		err = state.acceptTrade( seat , action.Target )
 	case ActCancelTrade:
@@ -279,10 +289,11 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 }
 
 // resolveRoll is StepResolve.
-func ( state *State ) resolveRoll() {
+func ( state *State ) resolveRoll( rng *rand.Rand ) {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	if sum != 7 {
 		state.produce( sum )
+		state.produceFish( rng , sum )
 		if mode := state.mode(); mode != nil && mode.produced != nil { mode.produced( state , sum ) }
 		return
 	}
@@ -462,6 +473,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 			player.Hand = player.Hand.Plus( got )
 			state.Bank = state.Bank.Minus( got )
 			if got.Total() > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": map[ string ]any{ strconv.Itoa( seat ): got } } ) }
+			state.fishStart( seat , vertex )
 		}
 		return
 	}

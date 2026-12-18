@@ -154,7 +154,8 @@ type Options struct {
 	// and the event deck in place of the dice, on a base board only.
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
-	// Scenario is a Traders & Barbarians scenario's id (rivers.go), or empty
+	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
+	// fishing.go), or empty
 	// for none. A scenario has its own board: the 3-4 player one, so not with
 	// more seats, a sea map, Cities & Knights or the beginner board.
 	Scenario       string `json:"scenario,omitempty"`
@@ -222,7 +223,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	defer func() {
 		if result.Building { result.Paired = false }
 		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
-		if result.Sea != "" || result.Cities || result.Fixed || seats > RiversSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
+		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
 		if result.Scenario != "" { result.Board = BoardStandard }
 		if result.Fixed {
 			result.Board = BoardStandard
@@ -306,6 +307,11 @@ type Player struct {
 	Gold        int       `json:"gold,omitempty"`
 	// Bridges left to build in Rivers of Catan (rivers.go).
 	Bridges     int       `json:"bridges,omitempty"`
+	// Fishing on Catan (fishing.go): the worth of each fish token held, kept
+	// from the others, and one more than the turn the seat last swapped a
+	// token at the limit.
+	Fish        []int     `json:"fish,omitempty"`
+	FishSwap    int       `json:"fish_swap,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -408,6 +414,8 @@ type State struct {
 	// masters award, -1 for nobody, and the event deck, nil without it.
 	PortsHolder int      `json:"ports_holder"`
 	Events      *Events  `json:"events,omitempty"`
+	// Fishing on Catan's pile and boot (fishing.go), nil without it.
+	Fishing     *Fishing `json:"fishing,omitempty"`
 	// Seed is where the next move's dice and shuffles come from when the
 	// game keeps the same dice after an undo (Options.SameDice): rewinding
 	// brings back the seed with the rest of the state. Never in a view.
@@ -434,6 +442,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewFixedBoard( len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioRivers {
 		state.Board = NewRiversBoard( rng )
+	} else if mode == nil && options.Scenario == ScenarioFishing {
+		state.Board = NewFishingBoard( rng )
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -459,6 +469,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Cities { state.startCities( rng , large ) }
 	if options.Events { state.Events = &Events{ Deck: eventDeck( rng ) } }
 	if options.Scenario == ScenarioRivers { state.startRivers() }
+	if options.Scenario == ScenarioFishing { state.startFishing( rng ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }

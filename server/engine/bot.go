@@ -182,7 +182,7 @@ func ( state *State ) spotValue( p *BotProfile , seat int , vertex int , scarce 
 		value += yield[ r ] * p.ResourceWeight[ r ] * scarce[ r ] / 10
 		if have[ r ] == 0 { value += p.DiversityBonus * 10 }
 	}
-	value += state.seaValue( seat , vertex ) + state.riverValue( vertex )
+	value += state.seaValue( seat , vertex ) + state.riverValue( vertex ) + state.fishValue( vertex )
 	if harbor := state.Board.Vertices[ vertex ].Harbor; harbor >= 0 {
 		resource , worth := state.Board.Harbors[ harbor ].Resource , 0
 		if resource < 0 {
@@ -243,6 +243,10 @@ func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
 		}
 		if state.botKnightNow( p , seat , true ) {
 			action = Action{ Type: ActPlayCard , Card: Knight }
+			return
+		}
+		if move , ok := state.botFish( p , seat ); ok {
+			action = move
 			return
 		}
 		action = Action{ Type: ActRoll }
@@ -441,6 +445,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 			action = goal.action()
 			return
 		}
+	}
+	if move , ok := state.botFish( p , seat ); ok {
+		action = move
+		return
 	}
 	// Buy with gold toward the first goal short of a resource the bank has.
 	if state.canBuy( seat ) {

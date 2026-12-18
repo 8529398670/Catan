@@ -209,7 +209,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (rivers, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -739,7 +739,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (rivers, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -5991,6 +5991,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -6580,6 +6609,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -6715,6 +6750,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -6980,6 +7033,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -6997,6 +7051,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -7202,6 +7259,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -7245,6 +7305,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -7825,6 +7894,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -8414,6 +8512,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -8549,6 +8653,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -8814,6 +8936,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -8831,6 +8954,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -9036,6 +9162,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -9079,6 +9208,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -9579,6 +9717,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -10168,6 +10335,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -10303,6 +10476,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -10568,6 +10759,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -10585,6 +10777,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -10790,6 +10985,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -10833,6 +11031,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -11345,6 +11552,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -11934,6 +12170,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -12069,6 +12311,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -12334,6 +12594,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -12351,6 +12612,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -12556,6 +12820,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -12599,6 +12866,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -20459,8 +20735,9 @@
                     "type": "boolean"
                   },
                   "scenario": {
-                    "description": "A scenario with its own board and rules; leave out for none. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. 3-4 seats, on the standard board; not with sea, cities or fixed.",
+                    "description": "A scenario with its own board and rules; leave out for none. fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. 3-4 seats, on the standard board; not with sea, cities or fixed.",
                     "enum": [
+                      "fishing",
                       "rivers"
                     ],
                     "type": "string"
@@ -20737,9 +21014,20 @@
                     "type": "array"
                   },
                   "edge": {
-                    "description": "build_road, build_ship, build_bridge, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
+                    "description": "build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "fish": {
+                    "description": "spend_fish: what the fish buy. robber (2 fish): the bandit leaves the island. steal (3): a random card from target. resource (4): one resource from the bank. road (5): a road on edge, free. card (7): a development card, free.",
+                    "enum": [
+                      "robber",
+                      "steal",
+                      "resource",
+                      "road",
+                      "card"
+                    ],
+                    "type": "string"
                   },
                   "from": {
                     "description": "move_ship: the board.edges index the ship leaves. move_knight: the board.vertices index the knight leaves.",
@@ -20771,7 +21059,7 @@
                     "type": "integer"
                   },
                   "resource": {
-                    "description": "play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1.",
+                    "description": "play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1. buy_resource and spend_fish resource: the resource bought.",
                     "enum": [
                       "wood",
                       "brick",
@@ -20804,7 +21092,7 @@
                     "type": "string"
                   },
                   "target": {
-                    "description": "steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player.",
+                    "description": "steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -20818,7 +21106,7 @@
                     "type": "string"
                   },
                   "type": {
-                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold).",
+                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll.",
                     "enum": [
                       "roll",
                       "build_road",
@@ -20852,7 +21140,9 @@
                       "offer_harbor",
                       "repair_road",
                       "buy_resource",
-                      "build_bridge"
+                      "build_bridge",
+                      "spend_fish",
+                      "pass_boot"
                     ],
                     "type": "string"
                   },
@@ -20984,6 +21274,35 @@
                                   "edge",
                                   "kind",
                                   "resource"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
                                 ],
                                 "type": "object"
                               },
@@ -21578,6 +21897,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -21713,6 +22038,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -21978,6 +22321,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -21995,6 +22339,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -22200,6 +22547,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -22243,6 +22593,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -23202,6 +23561,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -23791,6 +24179,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -23926,6 +24320,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -24191,6 +24603,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -24208,6 +24621,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -24413,6 +24829,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -24456,6 +24875,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -25501,6 +25929,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -26090,6 +26547,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -26225,6 +26688,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -26490,6 +26971,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -26507,6 +26989,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -26712,6 +27197,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -26755,6 +27243,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {
@@ -27316,6 +27813,35 @@
                               },
                               "type": "array"
                             },
+                            "grounds": {
+                              "items": {
+                                "properties": {
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "vertices": {
+                                    "items": {
+                                      "type": "integer"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "number",
+                                  "vertices",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "harbors": {
                               "items": {
                                 "properties": {
@@ -27905,6 +28431,12 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "boot_to": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "bridges": {
                                   "items": {
                                     "type": "integer"
@@ -28040,6 +28572,24 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "fish_buys": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_roads": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "fish_steal": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "harbors": {
                                   "items": {
@@ -28305,6 +28855,7 @@
                                 }
                               },
                               "required": [
+                                "boot_to",
                                 "bridges",
                                 "can_bank_trade",
                                 "can_bridge",
@@ -28322,6 +28873,9 @@
                                 "can_work",
                                 "cities",
                                 "discard",
+                                "fish_buys",
+                                "fish_roads",
+                                "fish_steal",
                                 "harbors",
                                 "pirate",
                                 "playable",
@@ -28527,6 +29081,9 @@
                               "auto": {
                                 "type": "boolean"
                               },
+                              "boot": {
+                                "type": "boolean"
+                              },
                               "bot": {
                                 "type": "boolean"
                               },
@@ -28570,6 +29127,15 @@
                                 "type": "integer"
                               },
                               "finds": {
+                                "type": "integer"
+                              },
+                              "fish": {
+                                "items": {
+                                  "type": "integer"
+                                },
+                                "type": "array"
+                              },
+                              "fish_count": {
                                 "type": "integer"
                               },
                               "gold": {

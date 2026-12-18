@@ -18,7 +18,7 @@ import (
 const ScenarioRivers = "rivers"
 
 // Scenarios is every scenario's id, in the order the page lists them.
-var Scenarios = []string{ ScenarioRivers }
+var Scenarios = []string{ ScenarioFishing , ScenarioRivers }
 
 // ValidScenario is whether id names a scenario.
 func ValidScenario( id string ) ( result bool ) {
@@ -42,8 +42,9 @@ const (
 	// What the wealth tiles are worth.
 	WealthiestWorth = 1
 	PoorWorth       = 2
-	// RiversSeats is the most seats the scenario is played with.
-	RiversSeats = 4
+	// ScenarioSeats is the most seats a scenario is played with: each has
+	// only its 3-4 player board so far.
+	ScenarioSeats = 4
 )
 
 var CostBridge = Res{ 1 , 2 , 0 , 0 , 0 }

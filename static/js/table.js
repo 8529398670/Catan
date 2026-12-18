@@ -475,6 +475,8 @@ const Table = {
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
         return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : null;
+      // Fish may buy a road before the roll (Fishing Grounds).
+      case "roll": return this.mode === "fish_road" ? Traders.picks( this.mode ) : null;
       default: return null;
     }
   },
@@ -738,6 +740,8 @@ const Table = {
     }
     const roll = [];
     if ( acting && legal.can_roll ) roll.push( this.button( I18n.get( view.events ? "game.traders.dock.draw" : "game.dock.roll" ) , view.events ? "bi-card-heading" : "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
+    // Fish can be spent before the roll too.
+    if ( acting && legal.can_roll && Traders.fishing() ) roll.push( Traders.fishButton() );
     // Discard and steal, roll, end turn, the builds and the trade button are
     // separate pieces, so each can sit where the person wants it.
     const builds = [];

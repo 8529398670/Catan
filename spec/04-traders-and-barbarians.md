@@ -1025,9 +1025,9 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and Rivers of Catan (T-8) for 3-4 players. The other scenarios
-(T-7, T-9 to T-11), Catan for Two (T-4.4) and the 5-6 scenario setups (T-12)
-do not exist yet.
+game, gold, and Fishing on Catan (T-7) and Rivers of Catan (T-8) for 3-4
+players. The other scenarios (T-9 to T-11), Catan for Two (T-4.4) and the
+5-6 scenario setups (T-12) do not exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1061,5 +1061,22 @@ do not exist yet.
   points are counted (`wealth`). With the event deck, Bandit Retreats takes
   the bandit off the island. Bots value river corners and build bridges.
 
+- Fishing on Catan (T-7): option `scenario: "fishing"` (`fishing.go`), 3-4
+  seats on the standard board, with the same limits as Rivers. The lake is
+  terrain `lake`, on one of the 7 inner hexes, and produces on 2, 3, 11 and
+  12; the grounds are `Board.Grounds`, each with its number and its three
+  corners, at the six frame spots of T-7.1 (no harbor goes on their sides).
+  The pile and the boot's holder are `State.Fishing`, never in a view; a
+  seat sees its own tokens' worth (`fish`), everyone sees how many each
+  holds (`fish_count`) and who has the boot. The swap at the limit takes the
+  smallest token, automatically. Move `spend_fish` (field `fish`: robber,
+  steal, resource, road, card) is allowed on the seat's own turn before or
+  after the roll and pays with the tokens that waste the fewest fish (fewest
+  tokens on a tie); move `pass_boot` takes `target`. The boot adds 1 to the
+  holder's win target (`wins`). Bots value fishing corners, pass the boot to
+  the leader, take the bandit off their own hexes, and spend fish on cards,
+  a missing resource, or a road or a theft when at the limit.
+
 The table shows our own names for these variants, the event cards and the
-scenario: River Crossings, with the Richest and Poorest tiles.
+scenarios: River Crossings, with the Richest and Poorest tiles, and Fishing
+Grounds.

@@ -242,6 +242,7 @@ const Board = {
       layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant , board ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
+    ( board.grounds || [] ).forEach( ( ground ) => layers.harbors.appendChild( this.drawGround( board , ground ) ) );
     board.edges.forEach( ( edge , index ) => {
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
@@ -360,6 +361,34 @@ const Board = {
     if ( angle <= -90 ) angle += 180;
     const group = this.place( ArtTraders.bridge( to - from , color ) , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road bridge" } , ` rotate(${angle.toFixed( 2 )})` );
     return this.titled( group , I18n.get( "game.pieces.bridge" ) );
+  },
+
+  // A fishing ground (Fishing Grounds) off the coast, its posts toward the
+  // three corners it touches; the number is drawn upright on its plaque.
+  drawGround( board , ground ) {
+    const [ ax , ay ] = this.vertexPoint( board , ground.vertices[ 0 ] );
+    const [ mx , my ] = this.vertexPoint( board , ground.vertices[ 1 ] );
+    const [ bx , by ] = this.vertexPoint( board , ground.vertices[ 2 ] );
+    // From the middle of the frame hex toward the coast, and along it.
+    const cx = this.px( ground.x );
+    const cy = this.py( ground.y );
+    const toward = Math.hypot( mx - cx , my - cy );
+    const [ ux , uy ] = [ ( mx - cx ) / toward , ( my - cy ) / toward ];
+    const angle = Math.atan2( uy , ux ) * 180 / Math.PI - 90;
+    // The posts sit fishingPosts[ 0 ][ 1 ] below the middle of the drawing:
+    // put them where the ends of the coast are, on average.
+    const reach = ( ( ax + bx ) / 2 - cx ) * ux + ( ( ay + by ) / 2 - cy ) * uy;
+    const back = reach - ArtTraders.fishingPosts[ 0 ][ 1 ] * Math.hypot( bx - ax , by - ay ) / ( ArtTraders.fishingPosts[ 2 ][ 0 ] - ArtTraders.fishingPosts[ 0 ][ 0 ] );
+    const x = cx + ux * back;
+    const y = cy + uy * back;
+    // Stretched so the end posts stand on the end corners.
+    const posts = ArtTraders.fishingPosts;
+    const stretch = Math.hypot( bx - ax , by - ay ) / ( posts[ posts.length - 1 ][ 0 ] - posts[ 0 ][ 0 ] );
+    const group = this.node( "g" , { class: "fishing-ground" } );
+    group.appendChild( this.place( ArtTraders.fishingGround( null ) , x , y , {} , ` rotate(${angle.toFixed( 2 )}) scale(${stretch.toFixed( 3 )})` ) );
+    const hot = ground.number === 6 || ground.number === 8;
+    group.appendChild( this.place( Art.number( ground.number , 0 , 0 , 11 , hot ? Art.red : Art.ink ) , x , y , {} ) );
+    return this.titled( group , Table.fill( "game.board.fishing_ground" , { n: ground.number } ) );
   },
 
   // A ship off the coast, with a pier to each of the two corners that use it.

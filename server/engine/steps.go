@@ -84,7 +84,7 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 		state.Steps = append( []string{} , state.Steps[ 1: ]... )
 		switch step {
 		case StepResolve:
-			state.resolveRoll()
+			state.resolveRoll( rng )
 		case StepRob:
 			state.startRobbing( rng )
 		case StepEvent:

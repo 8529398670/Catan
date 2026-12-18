@@ -6,10 +6,11 @@ const Games = {
   source: null,
   // The maps in the order the form lists them ("": the base game), each with
   // the points it is usually played to (server/engine/sea_modes.go).
-  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , rivers: 10 },
+  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , fishing: 10 , rivers: 10 },
   // The entries of the map list that are scenarios on the base island rather
-  // than sea maps (server/engine/rivers.go), with the most seats each takes.
-  scenarios: { rivers: 4 },
+  // than sea maps (server/engine/fishing.go, rivers.go), with the most seats
+  // each takes.
+  scenarios: { fishing: 4 , rivers: 4 },
 
   async init( me ) {
     this.me = me;

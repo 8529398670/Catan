@@ -90,9 +90,13 @@ func ( hex Hex ) rolls( sum int ) ( result bool ) {
 	return
 }
 
-// pips is how often the hex produces, in pips.
+// pips is how often the hex produces, in pips: the lake of Fishing on Catan
+// (fishing.go) on each of its four numbers.
 func ( hex Hex ) pips() ( count int ) {
 	count = pips( hex.Number ) + pips( hex.Second )
+	if hex.Terrain == Lake {
+		for _ , number := range LakeNumbers { count += pips( number ) }
+	}
 	return
 }
 
@@ -186,6 +190,8 @@ type Board struct {
 	Haven       int          `json:"haven,omitempty"`
 	// Bridges is the bridge sites of Rivers of Catan, as edges (rivers.go).
 	Bridges     []int        `json:"bridges,omitempty"`
+	// Grounds is the fishing grounds of Fishing on Catan (fishing.go).
+	Grounds     []Ground     `json:"grounds,omitempty"`
 }
 
 // layout is what goes on one size of board.
@@ -326,14 +332,17 @@ func placeNumbers( board *Board , rng *rand.Rand , numbers []int ) {
 
 // placeHarbors spaces the harbors evenly round the coast, starting from a
 // random place, and shuffles which is which.
-func placeHarbors( board *Board , rng *rand.Rand , kinds []int ) {
+func placeHarbors( board *Board , rng *rand.Rand , kinds []int ) { placeHarborsAvoiding( board , rng , kinds , nil ) }
+
+// placeHarborsAvoiding is placeHarbors on the coast but for the skip edges.
+func placeHarborsAvoiding( board *Board , rng *rand.Rand , kinds []int , skip map[ int ]bool ) {
 	type coast struct {
 		edge  int
 		angle float64
 	}
 	coasts := []coast{}
 	for i , edge := range board.Edges {
-		if len( edge.Hexes ) != 1 { continue }
+		if len( edge.Hexes ) != 1 || skip[ i ] { continue }
 		a , b := board.Vertices[ edge.A ] , board.Vertices[ edge.B ]
 		x := float64( a.X + b.X ) / 2 * math.Sqrt( 3 ) / 2
 		y := float64( a.Y + b.Y ) / 2 / 2

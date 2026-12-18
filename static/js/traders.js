@@ -1,10 +1,11 @@
 // What the Traders & Barbarians variants add to the table (js/table.js asks
 // for each part): the event card drawn in place of the dice, the harbor
 // masters award, roads an earthquake damaged and their repair, the choices an
-// event puts to a player, and the log lines only they write; and the River
-// Crossings scenario's bridges and wealth tiles (options.scenario "rivers").
-// In a game with none of them view.events is missing, ports_holder is -1 and
-// nothing here shows.
+// event puts to a player, and the log lines only they write; the River
+// Crossings scenario's bridges and wealth tiles (options.scenario "rivers");
+// and the Fishing Grounds scenario's fish tokens, what they buy, and the old
+// boot (options.scenario "fishing"). In a game with none of them view.events
+// is missing, ports_holder is -1 and nothing here shows.
 const Traders = {
   // The choices this file answers, and the one answered on the map.
   kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" ],
@@ -48,6 +49,7 @@ const Traders = {
     if ( !legal ) return null;
     if ( mode === "repair" ) return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
     if ( mode === "bridge" ) return [ { kind: "edge" , act: "build_bridge" , spots: legal.bridges || [] } ];
+    if ( mode === "fish_road" ) return [ { kind: "edge" , act: "fish_road" , spots: legal.fish_roads || [] } ];
     return null;
   },
 
@@ -57,14 +59,16 @@ const Traders = {
       case "choose_quake": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
+      case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
       default: return false;
     }
   },
 
-  modeHint( mode ) { return mode === "repair" || mode === "bridge" ? I18n.get( "game.traders.hint." + mode ) : ""; },
+  modeHint( mode ) { return [ "repair" , "bridge" , "fish_road" ].includes( mode ) ? I18n.get( "game.traders.hint." + mode ) : ""; },
 
-  // Whether the game is River Crossings.
+  // Whether the game is River Crossings, or Fishing Grounds.
   rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
+  fishing() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "fishing" ); },
 
   // ---- the dock ------------------------------------------------------------
 
@@ -84,7 +88,91 @@ const Traders = {
       list.push( Table.button( I18n.get( "game.traders.dock.repair" ) , this.piece( ArtTraders.damagedRoad( 28 , me.color ) ) ,
         { disabled: !legal.can_repair , active: Table.mode === "repair" , title: Table.costText( Table.view.costs.repair ) , click: () => Table.setMode( "repair" ) } ) );
     }
+    if ( this.fishing() ) list.push( this.fishButton() );
     return list;
+  },
+
+  // ---- fish (T-7) ------------------------------------------------------------
+
+  // What fish buy, cheapest first, and the price of each (server/engine/fishing.go).
+  fishPrices: { robber: 2 , steal: 3 , resource: 4 , road: 5 , card: 7 },
+
+  // A fish token's picture: its worth (1-3) face up, the boot, or the back.
+  fishIcon( worth ) {
+    const name = worth === "boot" ? "boot" : worth >= 1 && worth <= 3 ? "fish_" + worth : "fish_back";
+    const icon = ArtTradersCards.icon( name );
+    icon.classList.add( "fish-icon" );
+    return icon;
+  },
+
+  // The button that opens the fish dialog: on your turn, before the roll
+  // too, when there is something to buy or a boot to hand on.
+  fishButton() {
+    const legal = Table.view.legal;
+    const me = Table.mine();
+    const total = ( me.fish || [] ).reduce( ( sum , n ) => sum + n , 0 );
+    const open = legal && ( ( legal.fish_buys || [] ).length > 0 || ( legal.boot_to || [] ).length > 0 );
+    return Table.button( I18n.get( "game.traders.fish.button" ) , this.fishIcon( 0 ) ,
+      { disabled: !open , active: Table.mode === "fish_road" , title: Table.fill( "game.traders.fish.total" , { n: total } ) , click: () => this.fishDialog() } );
+  },
+
+  // Your tokens, and a button for each purchase and for the boot.
+  fishDialog() {
+    const view = Table.view;
+    const legal = view.legal;
+    if ( !legal ) return;
+    const me = Table.mine();
+    const fish = me.fish || [];
+    const total = fish.reduce( ( sum , n ) => sum + n , 0 );
+    const buys = legal.fish_buys || [];
+    const send = ( more ) => Table.move( Object.assign( { type: "spend_fish" } , more ) );
+    const tokens = Dom.el( "div" , { class: "d-flex flex-wrap gap-1 align-items-center fish-tokens" , children: fish.map( ( worth ) => this.fishIcon( worth ) ) } );
+    if ( me.boot ) tokens.appendChild( this.fishIcon( "boot" ) );
+    const pick = {
+      robber: () => send( { fish: "robber" } ),
+      card: () => send( { fish: "card" } ),
+      road: () => {
+        if ( Table.mode !== "fish_road" ) Table.setMode( "fish_road" );
+        return true;
+      },
+      steal: () => {
+        Cities.buttonsDialog( I18n.get( "game.traders.fish.steal_heading" ) , I18n.get( "game.traders.fish.steal_hint" ) ,
+          ( legal.fish_steal || [] ).map( ( seat ) => Cities.seatChoice( seat , () => send( { fish: "steal" , target: seat } ) ) ) );
+        return false;
+      },
+      resource: () => {
+        Cities.buttonsDialog( I18n.get( "game.traders.fish.resource_heading" ) , I18n.get( "game.traders.fish.resource_hint" ) ,
+          Table.resources().slice( 0 , 5 ).map( ( name , i ) => ( { icon: Table.icon( name ) , text: Table.word( name ) , disabled: view.bank[ i ] === 0 ,
+            click: () => send( { fish: "resource" , resource: name } ) } ) ) );
+        return false;
+      },
+    };
+    const list = Object.keys( this.fishPrices ).map( ( kind ) => ( {
+      icon: Dom.el( "span" , { class: "badge text-bg-info" , text: Table.fill( "game.traders.fish.price" , { n: this.fishPrices[ kind ] } ) } ),
+      text: I18n.get( "game.traders.fish.buy." + kind ),
+      disabled: !buys.includes( kind ) || ( kind === "road" && view.phase !== "main" && view.phase !== "roll" ),
+      click: pick[ kind ],
+    } ) );
+    if ( ( legal.boot_to || [] ).length ) {
+      list.push( { icon: this.fishIcon( "boot" ) , text: I18n.get( "game.traders.fish.pass_boot" ) , click: () => {
+        Cities.buttonsDialog( I18n.get( "game.traders.fish.boot_heading" ) , I18n.get( "game.traders.fish.boot_hint" ) ,
+          legal.boot_to.map( ( seat ) => Cities.seatChoice( seat , () => Table.move( { type: "pass_boot" , target: seat } ) ) ) );
+        return false;
+      } } );
+    }
+    let mine = 0;
+    Table.dialog( I18n.get( "game.traders.fish.heading" ) , [
+      Dom.el( "p" , { text: Table.fill( "game.traders.fish.hint" , { n: total , count: fish.length } ) } ),
+      fish.length || me.boot ? tokens : null,
+      Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: list.map( ( one ) => {
+        const button = Dom.el( "button" , { class: "btn btn-outline-primary d-flex align-items-center gap-2" , attrs: { type: "button" } ,
+          children: [ one.icon , Dom.el( "span" , { class: "me-auto text-start" , text: one.text } ) ] ,
+          on: { click: async () => { if ( await one.click() && Table.dialogs === mine ) Table.close(); } } } );
+        button.disabled = Boolean( one.disabled );
+        return button;
+      } ) } ),
+    ].filter( Boolean ) , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
+    mine = Table.dialogs;
   },
 
   // ---- gold (T-6) ------------------------------------------------------------
@@ -223,6 +311,13 @@ const Traders = {
     if ( view.gold_on ) list.push( [ "bi-coin" , Table.fill( "game.traders.gold.count" , { n: player.gold || 0 } ) , false ] );
     if ( view.options && view.options.ports ) list.push( [ "bi-life-preserver" , Table.fill( "game.traders.port_points" , { n: player.port_points || 0 } ) , view.ports_holder === seat ] );
     if ( player.poor ) list.push( [ "bi-emoji-frown" , I18n.get( "game.traders.poorest" ) , false ] );
+    if ( this.fishing() ) {
+      const count = player.fish_count || 0;
+      let text = Table.fill( "game.traders.fish.count" + ( count === 1 ? "_one" : "" ) , { n: count } );
+      if ( player.fish ) text += " " + Table.fill( "game.traders.fish.worth" , { n: player.fish.reduce( ( sum , n ) => sum + n , 0 ) } );
+      list.push( [ this.fishIcon( 0 ) , text , false ] );
+      if ( player.boot ) list.push( [ this.fishIcon( "boot" ) , Table.fill( "game.traders.fish.boot" , { n: ( view.options.win_points || 10 ) + 1 } ) , false ] );
+    }
     return list;
   },
 
@@ -246,6 +341,21 @@ const Traders = {
       case "build_bridge":
       case "repair_road": return say( entry.kind );
       case "river_gold": return say( entry.kind , { gold: args.gold } );
+      case "fish": {
+        const parts = [];
+        if ( entry.private && entry.private.fish ) parts.push( say( "fish_private" , { fish: entry.private.fish.join( ", " ) , n: entry.private.fish.reduce( ( sum , n ) => sum + n , 0 ) } ) );
+        else if ( args.count ) parts.push( say( args.count === 1 ? "fish_one" : "fish" , { count: args.count } ) );
+        if ( args.boot ) parts.push( say( "boot_found" ) );
+        return parts.join( " " );
+      }
+      case "spend_fish": {
+        const more = { paid: args.paid , buy: I18n.get( "game.traders.fish.did." + args.buy ) };
+        if ( args.buy === "steal" ) return say( "spend_fish_steal" , Object.assign( more , { target: Table.nameOf( args.target ) } ) );
+        if ( args.buy === "resource" ) return say( "spend_fish_resource" , Object.assign( more , { resource: Table.word( args.resource ) } ) );
+        if ( args.buy === "card" && entry.private && entry.private.card ) return say( "spend_fish_card" , Object.assign( more , { card: I18n.get( "game.cards." + entry.private.card ) } ) );
+        return say( "spend_fish" , more );
+      }
+      case "pass_boot": return say( "pass_boot" , { target: Table.nameOf( args.target ) } );
       case "ports":
         if ( entry.seat < 0 ) return say( "ports_none" );
         return say( "ports" , { points: args.points } );

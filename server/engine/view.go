@@ -52,6 +52,12 @@ type PlayerView struct {
 	Bridges       int      `json:"bridges,omitempty"`
 	Wealthiest    bool     `json:"wealthiest,omitempty"`
 	Poor          bool     `json:"poor,omitempty"`
+	// Fishing on Catan: how many fish tokens the seat holds, open to
+	// everyone; their worth, to the seat itself (and to all at the end);
+	// and whether it has the old boot, which raises its target by 1.
+	FishCount     int      `json:"fish_count,omitempty"`
+	Fish          []int    `json:"fish,omitempty"`
+	Boot          bool     `json:"boot,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -85,6 +91,13 @@ type Legal struct {
 	// CanBridge whether it can pay for one now.
 	Bridges        []int    `json:"bridges"`
 	CanBridge      bool     `json:"can_bridge"`
+	// Fishing on Catan: what the seat may buy with fish now (FishBuys), the
+	// players a fish theft may take from, the sides a fish road may go on,
+	// and the players the seat may hand the old boot to.
+	FishBuys       []string `json:"fish_buys"`
+	FishSteal      []int    `json:"fish_steal"`
+	FishRoads      []int    `json:"fish_roads"`
+	BootTo         []int    `json:"boot_to"`
 
 	// Choice is what this seat must choose next, if anything.
 	Choice         *Choice `json:"choice,omitempty"`
@@ -297,6 +310,10 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Bridges: player.Bridges ,
 		}
 		row.Wealthiest , row.Poor = state.wealth( i )
+		if state.fishing() {
+			row.FishCount , row.Boot = len( player.Fish ) , state.Fishing.Boot == i
+			if i == seat || finished { row.Fish = append( []int{} , player.Fish... ) }
+		}
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
@@ -322,6 +339,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		Settlements: []int{} , Roads: []int{} , Cities: []int{} , Robber: []int{} , Steal: []int{} ,
 		Playable: state.playable( seat ) , Rates: state.Rates( seat ) , Discard: player.Discard ,
 		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Choice: state.choiceOf( seat ) , Repairs: []int{} , Bridges: []int{} ,
+		FishBuys: []string{} , FishSteal: []int{} , FishRoads: []int{} , BootTo: []int{} ,
 	}
 	if state.Phase == PhaseFinished { return }
 	if state.Cities != nil {
@@ -330,6 +348,14 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	}
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
 	if seat != state.Actor { return }
+	if state.fishing() && state.fishTime() == nil {
+		for _ , kind := range FishBuys {
+			if state.fishBuyable( seat , kind ) { legal.FishBuys = append( legal.FishBuys , kind ) }
+		}
+		legal.FishSteal = state.fishVictims( seat )
+		if player.Roads > 0 { legal.FishRoads = state.roadSpots( seat , -1 ) }
+		legal.BootTo = state.bootTargets( seat )
+	}
 	switch state.Phase {
 	case PhaseSetupSettlement:
 		legal.Settlements = state.settlementSpots( seat , true )
