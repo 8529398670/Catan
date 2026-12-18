@@ -69,6 +69,7 @@ func BotNextWith( state *State , profiles []*BotProfile ) ( seat int , action Ac
 		}
 	}
 	if !isBot( state.Actor ) { return }
+	if state.offerWaits( profiles ) { return }
 	seat = state.Actor
 	action = state.botAct( profiles[ seat ] , seat )
 	ok = true
@@ -442,7 +443,7 @@ func ( goal botGoal ) action() ( action Action ) {
 func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	player := state.Players[ seat ]
 	if state.Trade != nil && state.Trade.From == seat {
-		action = Action{ Type: ActCancelTrade }
+		action = state.botClose( p , seat )
 		return
 	}
 	// Once its knights march, or its wagon moves, the turn holds nothing
@@ -478,8 +479,15 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	goals := state.botGoals( p , seat )
-	// Build the first goal we can afford, in order.
-	for _ , goal := range goals {
+	// Build the first goal we can afford, in order, asking the others first
+	// for what the best one lacks.
+	for i , goal := range goals {
+		if i == 0 && p.OfferFirst {
+			if offer , ok := state.botOffer( p , seat , goals[ :1 ] ); ok {
+				action = offer
+				return
+			}
+		}
 		if player.Hand.Has( goal.cost ) {
 			action = goal.action()
 			return
@@ -497,6 +505,11 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 				return
 			}
 		}
+	}
+	// Ask the other players, who may take one card for one.
+	if offer , ok := state.botOffer( p , seat , goals ); ok {
+		action = offer
+		return
 	}
 	// Trade with the bank toward the first goal that trading can reach.
 	if !state.Building && state.botBankTrades( seat ) < p.BankTradesPerTurn {
@@ -671,7 +684,7 @@ func ( state *State ) botMostWanted( p *BotProfile , seat int ) ( resource int )
 	return
 }
 
-// ---- discards and trades -----------------------------------------------------
+// ---- needs and discards -----------------------------------------------------
 
 // botNeed is how much seat wants one more of each resource: what its goals
 // still lack, most for the first.
@@ -710,29 +723,6 @@ func ( state *State ) botSpare( p *BotProfile , seat int , count int ) ( give Re
 		if pick < 0 { break }
 		give[ pick ]++
 		need[ pick ]--
-	}
-	return
-}
-
-// botRespond answers another player's offer: yes when the cards we get are
-// worth more to us than the ones we give, and the offering player is not
-// about to win.
-func ( state *State ) botRespond( p *BotProfile , seat int ) ( action Action ) {
-	action = Action{ Type: ActRespondTrade , Answer: "decline" }
-	trade := state.Trade
-	if !p.AcceptOffers || state.Points( trade.From , false ) >= state.Rules().WinPoints - p.LeaderMargin { return }
-	hand := state.Players[ seat ].Hand
-	// We give what they want and get what they give. Bots leave gold out of
-	// trades with players.
-	if !hand.Has( trade.Want ) || trade.GiveGold > 0 || trade.WantGold > 0 { return }
-	need := state.botNeed( p , seat )
-	gain , loss := 0 , 0
-	for r := range need {
-		gain += trade.Give[ r ] * need[ r ]
-		loss += trade.Want[ r ] * need[ r ]
-	}
-	if gain > loss && trade.Give.Total() >= trade.Want.Total() - 1 {
-		action.Answer = "accept"
 	}
 	return
 }

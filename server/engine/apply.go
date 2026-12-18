@@ -887,6 +887,7 @@ func ( state *State ) offerTrade( seat int , action Action ) ( err error ) {
 	}
 	state.TradeSeq++
 	state.Trade = &Trade{ ID: state.TradeSeq , From: seat , Give: terms.Give , Want: terms.Want , GiveGold: terms.GiveGold , WantGold: terms.WantGold , Responses: make( []*TradeResponse , len( state.Players ) ) }
+	state.remember( seat , terms.Give , terms.Want )
 	state.log( seat , "offer_trade" , terms.args() )
 	return
 }

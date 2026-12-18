@@ -19,10 +19,13 @@ local (official-docs/rules/ is gitignored).
     python3 -I official-docs/pdf-to-md.py oil      only paths containing "oil"
 
 Needs poppler, tesseract for pages without text, and ImageMagick for PDFs
-stored upside down.
+stored upside down. Corrections from proofreading the OCR go in
+rules/tools/ocr-fixes.tsv and are applied on every run.
 """
 import collections
+import concurrent.futures
 import html
+import os
 import pathlib
 import re
 import statistics
@@ -37,6 +40,9 @@ BULLET = re.compile(r"^([•●▪■◆◦‣·]\s*|[-–]\s+)")
 LIGATURE = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
 PRINTER = re.compile(r"\.indd\s+\d+|^\d{1,2}/\d{1,2}/\d{2}\s+\d{1,2}:\d{2}")  # crop-mark notes
 OCR_BELOW = 15  # words on a page
+FIXES = RULES / "tools" / "ocr-fixes.tsv"
+DICT = pathlib.Path("/usr/share/dict/words")
+WORDS = {w.strip().lower() for w in DICT.open()} if DICT.exists() else set()
 
 
 def run(*cmd):
@@ -177,30 +183,135 @@ def add_runs(para, new):
 			para.append([key, text])
 
 
-def ocr(pdf, number):
-	"""Read one page with tesseract: [(line height, text)], one per paragraph."""
-	with tempfile.TemporaryDirectory() as tmp:
-		run("pdftoppm", "-r", "300", "-png", "-singlefile", "-f", str(number), "-l", str(number), str(pdf), f"{tmp}/p")
-		lang = "deu" if "German" in pdf.stem else "eng"
-		tsv = run("tesseract", f"{tmp}/p.png", "-", "-l", lang, "--dpi", "300", "--psm", "1", "tsv")
-	paras = collections.OrderedDict()
+def read_words(image, lang, dpi, mode):
+	"""One tesseract pass: [word], with boxes scaled to 300 dpi."""
+	tsv = run("tesseract", image, "-", "-l", lang, "--dpi", str(dpi), "--psm", str(mode), "tsv")
+	words, k = [], 300 / dpi
 	for row in tsv.splitlines()[1:]:
 		c = row.split("\t")
-		if len(c) < 12 or c[0] != "5" or not c[11].strip() or float(c[10]) < 30:
+		if len(c) < 12 or c[0] != "5" or not c[11].strip():
 			continue
-		key = (c[2], c[3])
-		paras.setdefault(key, collections.OrderedDict()).setdefault(c[4], []).append((int(c[9]), c[11], float(c[10])))
+		x, y, w, h = (int(v) * k for v in c[6:10])
+		words.append({"para": (int(c[2]), int(c[3])), "line": int(c[4]), "x": x, "y": y, "w": w, "h": h,
+			"conf": float(c[10]), "text": c[11]})
+	# An unsure word stays if the rest of its line is read well ("a sea hex").
+	lines_ = collections.defaultdict(list)
+	for w in words:
+		lines_[w["para"], w["line"]].append(w["conf"])
+	return [w for w in words if w["conf"] >= 30 or w["conf"] >= 5 and re.search(r"\w", w["text"])
+		and len(lines_[w["para"], w["line"]]) > 2 and statistics.median(lines_[w["para"], w["line"]]) >= 75]
+
+
+def paragraphs(words):
+	"""Group words into (top, left, right, line height, text), dropping specks."""
+	paras = collections.OrderedDict()
+	for w in words:
+		paras.setdefault(w["para"], collections.OrderedDict()).setdefault(w["line"], []).append(w)
 	out = []
 	for rows in paras.values():
-		words = [w for row in rows.values() for w in row]
-		text = "\n".join(" ".join(w[1] for w in row) for row in rows.values())
-		text = re.sub(r"([^\W\d_])-\n(?=[a-zà-ÿ])", r"\1", text).replace("\n", " ")
-		# Specks read off artwork: short and unsure.
-		if not re.search(r"[^\W\d_]{3}", text) or (len(words) < 4 and statistics.mean(w[2] for w in words) < 70):
-			continue
-		tall = [w[0] for w in words if re.search(r"[A-ZÄÖÜbdfhklt]", w[1])] or [w[0] for w in words]
-		out.append((statistics.median(tall), text.strip()))
+		# Tesseract can put a heading or a bullet in the paragraph above it.
+		groups, prev = [], None
+		for row in rows.values():
+			first = row[0]["text"]
+			high = [w["h"] for w in row if re.search(r"[A-ZÄÖÜbdfhklt]", w["text"])]
+			tall = statistics.median(high) if len(high) > 1 else prev or row[0]["h"]
+			if (prev is None or re.fullmatch(r"[•¢*°e]", first) and len(row) > 1 and row[1]["text"][:1].isupper()
+					or re.fullmatch(r"-", first) or re.match(r"\d\.$", first) and len(row) > 1 and row[1]["text"][:1].isupper()
+					or tall > prev * 1.35):
+				groups.append([])
+			groups[-1].append(row)
+			prev = tall
+		for group in groups:
+			flat = [w for row in group for w in row]
+			text = "\n".join(" ".join(w["text"] for w in row) for row in group)
+			text = re.sub(r"([^\W\d_])-\n(?=[a-zà-ÿ])", r"\1", text).replace("\n", " ").strip()
+			sure = statistics.mean(w["conf"] for w in flat)
+			# Specks read off artwork: short and unsure.
+			if not re.search(r"[^\W\d_]{3}", text) or (len(flat) < 4 and sure < 70) or sure < 45:
+				continue
+			tall = [w["h"] for w in flat if re.search(r"[A-ZÄÖÜbdfhklt]", w["text"])] or [w["h"] for w in flat]
+			out.append((min(w["y"] for w in flat), min(w["x"] for w in flat), max(w["x"] + w["w"] for w in flat),
+				statistics.median(tall), text))
 	return out
+
+
+def ocr(pdf, number):
+	"""Read one page with tesseract: [(line height, text)], one per paragraph.
+
+	No single setting finds every box on a decorated page, so the page is read
+	twice; words only the second pass found are added where they stand.
+	"""
+	lang = "deu" if "German" in pdf.stem else "eng"
+	with tempfile.TemporaryDirectory() as tmp:
+		for name, args in (("a", ["-r", "400", "-gray"]), ("b", ["-r", "300"])):
+			run("pdftoppm", *args, "-png", "-singlefile", "-f", str(number), "-l", str(number), str(pdf), f"{tmp}/{name}")
+		main_ = read_words(f"{tmp}/a.png", lang, 400, 3)
+		other = read_words(f"{tmp}/b.png", lang, 300, 1)
+
+	def covered(w):
+		x, y = w["x"] + w["w"] / 2, w["y"] + w["h"] / 2
+		return any(m["x"] - 8 <= x <= m["x"] + m["w"] + 8 and m["y"] - 8 <= y <= m["y"] + m["h"] + 8 for m in main_)
+
+	# A word missing from a line the first pass did read goes back into that line.
+	rows, rest = collections.defaultdict(list), []
+	for w in main_:
+		rows[w["para"], w["line"]].append(w)
+	for w in [w for w in other if not covered(w)]:
+		for key, row in rows.items():
+			beside = min(abs(m["x"] - w["x"] - w["w"]) if m["x"] > w["x"] else abs(w["x"] - m["x"] - m["w"]) for m in row)
+			y = w["y"] + w["h"] / 2
+			level = [m for m in row if m["y"] - 4 <= y <= m["y"] + m["h"] + 4]
+			if level and beside < 45 and w["h"] < 2 * max(m["h"] for m in row):
+				row.append(dict(w, para=key[0], line=key[1]))
+				break
+		else:
+			rest.append(w)
+	main_ = [w for row in rows.values() for w in sorted(row, key=lambda w: w["x"])]
+
+	out = paragraphs(main_)
+	for extra in paragraphs(rest):
+		# After the last paragraph that starts above it in the same column.
+		above = [i for i, p in enumerate(out) if p[0] <= extra[0] and p[1] < extra[2] and extra[1] < p[2]]
+		out.insert(max(above, key=lambda i: out[i][0]) + 1 if above else 0 if not out or extra[0] < min(p[0] for p in out) else len(out), extra)
+	return [(p[3], tidy(p[4])) for p in out]
+
+
+def tidy(text):
+	"""Undo misreadings of the rulebooks' italic and logo lettering."""
+	text = re.sub(r"\bCA[7TZ1]{1,2}AN\b", "CATAN", text)
+	text = re.sub(r"\b7(?=(he|his|hen|hey|here|hese|hus)\b)", "T", text)
+	text = re.sub(r"\b([Ii]f)(?=(you|your|all|the|a)\b)", r"\1 ", text)
+	text = re.sub(r"\bIst\b", "1st", text)
+
+	def swash(m):
+		word = m[0].lower()
+		return "f" + m[0][1:] if word not in WORDS and "f" + word[1:] in WORDS else m[0]
+	return re.sub(r"\bJ[a-z]+\b", swash, text) if WORDS else text
+
+
+def load_fixes():
+	"""Corrections found by proofreading: name, page, wrong, right, tab-separated."""
+	fixes = collections.defaultdict(list)
+	if FIXES.exists():
+		for row in FIXES.read_text().splitlines():
+			if row.strip() and not row.startswith("#"):
+				name, page, wrong, right = row.split("\t")
+				fixes[name, int(page)].append((wrong, right))
+	return fixes
+
+
+def fix_pages(name, text, fixes):
+	"""Apply the corrections page by page; returns the text and those not found."""
+	parts, lost = re.split(r"(?m)^(?=<!-- page \d+ -->)", text), []
+	for i, part in enumerate(parts):
+		m = re.match(r"<!-- page (\d+) -->", part)
+		for wrong, right in fixes.get((name, int(m[1])), []) if m else []:
+			wrong, right = wrong.replace("\\n", "\n"), right.replace("\\n", "\n")
+			if parts[i].count(wrong) != 1:
+				lost.append(f"page {m[1]}: {wrong!r} found {parts[i].count(wrong)} times")
+				continue
+			parts[i] = parts[i].replace(wrong, right)
+	return "".join(parts), lost
 
 
 def write_ocr(out, found, body):
@@ -248,9 +359,13 @@ def convert(pdf):
 	out = ["---", f"source: {pdf.relative_to(RULES.parent.parent)}", f"title: {name.replace('-', ' ')}",
 		f"pages: {len(pages)}", MARK, "---", "", f"# {name.replace('-', ' ')}", ""]
 	if not allowed:
-		out += ["> Note (conversion): read by OCR from the page images, not proofread.", ""]
+		checked = any(key[0] == name for key in load_fixes())
+		out += ["> Note (conversion): read by OCR from the page images" + (
+			"; compared with the images and corrected (rules/tools/ocr-fixes.tsv)." if checked else ", not proofread."), ""]
 	depth, ocred = 1, []
-	scans = {n: ocr(pdf, n) for n, spans in pages if sum(len(s["text"].split()) for s in spans) < OCR_BELOW}
+	wanted = [n for n, spans in pages if sum(len(s["text"].split()) for s in spans) < OCR_BELOW]
+	with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+		scans = dict(zip(wanted, pool.map(lambda n: ocr(pdf, n), wanted)))
 	heights = [size for found in scans.values() for size, text in found for _ in text.split()]
 	ocr_body = statistics.median(heights) if heights else 1
 	for (number, spans), image in zip(pages, images):
@@ -341,12 +456,15 @@ def convert(pdf):
 			turn(pdf, number, image)
 	dest = top / "md" / f"{name}.md"
 	dest.parent.mkdir(exist_ok=True)
-	dest.write_text("\n".join(out).rstrip() + "\n")
+	text, lost = fix_pages(name, "\n".join(out).rstrip() + "\n", load_fixes())
+	dest.write_text(text)
 	note = f", OCR pages {ocred}" if ocred else ""
+	note += "".join(f"\n  correction not applied, {x}" for x in lost)
 	return f"{dest.relative_to(RULES)}: {len(pages)} pages{note}"
 
 
 def main():
+	os.environ["OMP_THREAD_LIMIT"] = "1"  # pages run in parallel instead
 	want = sys.argv[1].lower() if len(sys.argv) > 1 else ""
 	for pdf in sorted(RULES.glob("**/*.pdf")):
 		if want not in str(pdf.relative_to(RULES)).lower():

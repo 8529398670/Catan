@@ -54,7 +54,13 @@ type BotProfile struct {
 	MonopolyPerRival int
 	// AcceptOffers lets the bot accept people's trade offers.
 	AcceptOffers bool
-	// LeaderMargin refuses offers from a player this close to winning.
+	// OffersPerTurn caps the offers a bot makes to players in one turn; 0 never offers.
+	OffersPerTurn int
+	// OfferShort: it offers toward a goal at most this many cards short.
+	OfferShort int
+	// OfferFirst asks for what its best goal lacks before building a lesser one.
+	OfferFirst bool
+	// LeaderMargin: no trades with a player this close to winning.
 	LeaderMargin int
 }
 
@@ -64,7 +70,7 @@ var DefaultBot = BotProfile{
 	ResourceWeight: Res{ 10 , 10 , 7 , 10 , 9 } , Scarcity: true , ScarcityStrength: 100 , ScarcityLow: 10 , ScarcityHigh: 13 , DiversityBonus: 3 ,
 	HarborGeneric: 15 , HarborSpecific: 6 , CitiesHarbors: 33 , RoadSearchDepth: 4 , RoadDistancePenalty: 4 ,
 	SettleFirstUntil: 4 , BankTradesPerTurn: 4 , SpendOverLimit: true , KnightAlways: true ,
-	LeaderPower: 2 , MonopolyPerRival: 3 , AcceptOffers: true , LeaderMargin: 2 ,
+	LeaderPower: 2 , MonopolyPerRival: 3 , AcceptOffers: true , OffersPerTurn: 1 , OfferShort: 2 , LeaderMargin: 2 ,
 }
 
 // variant is DefaultBot with change applied.
@@ -104,6 +110,10 @@ func init() {
 		variant( "cities_first" , "a city always before a settlement" , func( p *BotProfile ) { p.SettleFirstUntil = 0 } ),
 		variant( "settle_first" , "a settlement always before a city" , func( p *BotProfile ) { p.SettleFirstUntil = 99 } ),
 		variant( "no_bank" , "never trades with the bank" , func( p *BotProfile ) { p.BankTradesPerTurn = 0 } ),
+		variant( "no_offers" , "never offers a trade to players, though it answers theirs" , func( p *BotProfile ) { p.OffersPerTurn = 0 } ),
+		variant( "two_offers" , "up to two offers a turn" , func( p *BotProfile ) { p.OffersPerTurn = 2 } ),
+		variant( "offer_first" , "offers toward its best goal before building a lesser one" , func( p *BotProfile ) { p.OfferFirst = true } ),
+		variant( "offer_last_card" , "offers only for the last card of a goal" , func( p *BotProfile ) { p.OfferShort = 1 } ),
 		variant( "no_spend" , "ends a turn over the discard limit without spending" , func( p *BotProfile ) { p.SpendOverLimit = false } ),
 		variant( "hold_knights" , "plays a knight only for its own hex or Largest Army" , func( p *BotProfile ) { p.KnightAlways = false } ),
 		variant( "blind_robber" , "bandit blocks the most production, whoever leads" , func( p *BotProfile ) { p.LeaderPower = 0 } ),

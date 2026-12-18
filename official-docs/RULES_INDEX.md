@@ -29,10 +29,15 @@ Spin-offs, the other games and the fan translations below are links only.
 The 16 PDFs added on 2026-12-18 (`07-scenario-packs` and `Seafarers+CK-3D-*`)
 are converted by software: `extract-pages.sh` makes the page images, then
 `pdf-to-md.py` writes `md/<Name>.md` with each page's image and text. Those files
-say `method: automatic` and are not proofread; check the page image for tables
-and text on artwork. Seven of them (25th Anniversary, both Helpers, Legend of
+say `method: automatic`; check the page image for tables and text on artwork.
+Seven of them (25th Anniversary, both Helpers, Legend of
 the Conquerors, both Soccer Fever files, Treasures) are read by OCR, because the
-publisher's PDFs do not permit copying text.
+publisher's PDFs do not permit copying text. Each OCR page is read twice and
+merged. Those seven were compared with their page images on 2026-12-18; the
+corrections are in `official-docs/rules/tools/ocr-fixes.tsv` (local only) and
+`pdf-to-md.py` applies them on every run. Still image-only: board maps, the
+Conquerors index and filled-in Chronicle examples (pages 3, 5, 31), and the
+Soccer Fever league sheet pairings.
 
 The 46 core and combination PDFs have a hand-checked Markdown transcription in an
 `md/` folder beside each PDF, for

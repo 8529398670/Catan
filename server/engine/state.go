@@ -333,6 +333,8 @@ type Player struct {
 	Settlers    int       `json:"settlers,omitempty"`
 	// Crews in stock, in Pirate Lairs (pirates.go).
 	Crews       int       `json:"crews,omitempty"`
+	// Offers made to the other players lately (bot_trade.go).
+	Offered     []Offered `json:"offered,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -356,6 +358,10 @@ type Trade struct {
 	GiveGold  int              `json:"give_gold,omitempty"`
 	WantGold  int              `json:"want_gold,omitempty"`
 	Responses []*TradeResponse `json:"responses"`
+	// Until is when a computer player stops waiting for people to answer its
+	// offer, in Unix milliseconds, and Lapsed that it has (bot_trade.go).
+	Until     int64            `json:"until,omitempty"`
+	Lapsed    bool             `json:"lapsed,omitempty"`
 }
 
 // LogEntry is one thing that happened. Args are public; Private is shown only
