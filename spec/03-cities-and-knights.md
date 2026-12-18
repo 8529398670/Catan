@@ -471,7 +471,7 @@ than the moving knight, reachable by a route path. The mover takes the corner
 and becomes inactive. The displaced knight must then move to an empty corner
 reachable from the corner it was displaced from, along **its own owner's**
 routes, with the same rules as C-8.1 (its own status is unchanged). If it has
-no such corner, it is removed from the board and returned to its owner's
+no such corner, it leaves the board and goes back to its owner's
 stock. A player cannot displace their own knight, and a basic knight cannot
 displace anything.
 

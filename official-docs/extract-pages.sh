@@ -1,17 +1,15 @@
 #!/bin/bash
-# Make working copies of the downloaded rulebook PDFs, for writing spec/ files.
+# Make one image per page of the downloaded rulebook PDFs:
+#   official-docs/rules/<dir>/pages/<Name>/p-NN.jpg
 #
-# For each official-docs/rules/<dir>/<Name>.pdf with no md/<Name>.md yet:
-#   <dir>/pages/<Name>/p-NN.jpg   one image per page
-#   <dir>/text/<Name>.txt         the PDF's own text layer, raw reading order
+# Skips PDFs with a hand-checked md/<Name>.md. Run official-docs/pdf-to-md.py
+# afterwards to turn the rest into Markdown. Everything stays local
+# (official-docs/rules/ is gitignored).
 #
-# Both are plain machine output and stay local (official-docs/rules/ is
-# gitignored). spec/check-wording.py compares the spec with the text files.
-#
-#   official-docs/extract-pages.sh            every PDF not converted yet
+#   official-docs/extract-pages.sh            every PDF without a hand-checked copy
 #   official-docs/extract-pages.sh oil        only paths containing "oil"
 #
-# Needs poppler (pdftoppm, pdftotext).
+# Needs poppler (pdftoppm).
 set -euo pipefail
 cd "$(dirname "$0")/rules"
 filter="${1:-}"
@@ -22,11 +20,10 @@ find . -name '*.pdf' | sort | while IFS= read -r pdf; do
 	fi
 	dir=$(dirname "$pdf")
 	name=$(basename "$pdf" .pdf)
-	if [ -f "$dir/md/$name.md" ]; then
+	if [ -f "$dir/md/$name.md" ] && ! head -8 "$dir/md/$name.md" | grep -q '^method: automatic'; then
 		continue
 	fi
-	mkdir -p "$dir/pages/$name" "$dir/text"
+	mkdir -p "$dir/pages/$name"
 	pdftoppm -r 150 -jpeg -jpegopt quality=85 "$pdf" "$dir/pages/$name/p"
-	pdftotext "$pdf" "$dir/text/$name.txt"
 	echo "$dir/$name"
 done

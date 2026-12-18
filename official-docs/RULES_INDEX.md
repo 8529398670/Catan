@@ -26,8 +26,15 @@ Spin-offs, the other games and the fan translations below are links only.
 
 ### Markdown copies
 
-The 46 core and combination PDFs have a Markdown transcription (the 16 added on
-2026-12-18, `07-scenario-packs` and `Seafarers+CK-3D-*`, do not yet) in an
+The 16 PDFs added on 2026-12-18 (`07-scenario-packs` and `Seafarers+CK-3D-*`)
+are converted by software: `extract-pages.sh` makes the page images, then
+`pdf-to-md.py` writes `md/<Name>.md` with each page's image and text. Those files
+say `method: automatic` and are not proofread; check the page image for tables
+and text on artwork. Seven of them (25th Anniversary, both Helpers, Legend of
+the Conquerors, both Soccer Fever files, Treasures) are read by OCR, because the
+publisher's PDFs do not permit copying text.
+
+The 46 core and combination PDFs have a hand-checked Markdown transcription in an
 `md/` folder beside each PDF, for
 example `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` (archive PDFs:
 `official-docs/rules/<folder>/archive/md/`). Each file keeps the booklet's section order and

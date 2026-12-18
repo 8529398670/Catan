@@ -3,8 +3,8 @@
 
 The spec in this folder must be written in our own words. This finds every
 run of N or more consecutive words (default 8) that a spec file shares with
-any Markdown transcription or extracted PDF text under official-docs/rules/ and
-prints it, so copied sentences can be rewritten. Table rows and other data (numbers, costs, hex lists) are
+any Markdown transcription under official-docs/rules/ and prints it, so copied sentences
+can be rewritten. Table rows and other data (numbers, costs, hex lists) are
 compared too, but runs that are mostly numbers (board layouts, token
 lists) or only short words are skipped: facts like those are data, not
 wording.
@@ -14,9 +14,7 @@ wording.
     python3 -I spec/check-wording.py -n 6 spec/02-seafarers.md
 
 Exit status 1 when anything is flagged. Needs the local transcriptions
-(official-docs/rules/**/md/*.md) and the text made by
-official-docs/extract-pages.sh (official-docs/rules/**/text/*.txt), which are
-not in the repository.
+(official-docs/rules/**/md/*.md), which are not in the repository.
 """
 
 import argparse
@@ -43,16 +41,12 @@ def main():
 	args = ap.parse_args()
 
 	sources = sorted(ROOT.glob("official-docs/rules/**/md/*.md"))
-	sources += sorted(ROOT.glob("official-docs/rules/**/text/*.txt"))
 	if not sources:
-		print("no rulebook text under official-docs/rules/; run official-docs/fetch-rulebooks.sh and official-docs/extract-pages.sh first", file=sys.stderr)
+		print("no transcriptions under official-docs/rules/; run official-docs/fetch-rulebooks.sh and convert first", file=sys.stderr)
 		return 2
 	source_set = set()
 	for path in sources:
-		text = path.read_text(errors="replace")
-		if path.suffix == ".txt":
-			text = re.sub(r"(\w)-\n\s*(\w)", r"\1\2", text)  # line-break hyphens
-		source_set |= shingles(words(text), args.n)
+		source_set |= shingles(words(path.read_text(errors="replace")), args.n)
 
 	files = [pathlib.Path(f) for f in args.files] or sorted((ROOT / "spec").glob("*.md"))
 	flagged = 0

@@ -27,12 +27,12 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 Played on the base game board. Taken from Wikipedia's "List of Catan
 products" (checked 2026-12-18) and the scenario packs in
-official-docs/RULES_INDEX.md. None has a spec file or a Markdown
-transcription yet; each needs those before engine work. Grouped by how easy
+official-docs/RULES_INDEX.md. None has a spec file yet; each
+needs one before engine work. Grouped by how easy
 the source is to get; links are in RULES_INDEX.md.
 
-English rulebook downloaded by fetch-rulebooks.sh (next: transcribe, then
-spec):
+English rulebook downloaded by fetch-rulebooks.sh and converted to Markdown by
+official-docs/pdf-to-md.py (next: spec, checking the page images):
 
 - [ ] Oil Springs: oil fields, disasters, sequestering oil for points; 5-6
       parts included.
