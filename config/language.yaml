@@ -1493,6 +1493,7 @@ play:
       row-reverse: "Right to left"
       column-reverse: "Bottom to top"
     presets:
+      standard: "Standard"
       classic: "Classic"
       compact: "Compact"
       board_focus: "Board focus"

@@ -36,7 +36,7 @@
 // The layout is one JSON object, kept in the account (POST /api/account/layout,
 // read back in /api/me as game_layout) and cached in localStorage:
 //
-//   { "v": 4, "preset": "classic", "custom": false,
+//   { "v": 4, "preset": "standard", "custom": false,
 //     "zones": { "left":       { "mode": "tabs", "width": 288, "panels": [] },
 //                "right":      { "mode": "tabs", "width": 288, "panels": [ "players" , "chat" , "log" , "options" ] },
 //                "bottom":     { "mode": "tabs", "height": 220, "panels": [] },
@@ -179,7 +179,8 @@ const Layout = {
   },
   // The pieces that make the old "dock" (everything but status, dice, trade).
   dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
-  presetNames: [ "classic" , "compact" , "board_focus" , "two_sided" , "overlay" ],
+  // The first is the default: what a person who never chose a layout sees.
+  presetNames: [ "standard" , "classic" , "compact" , "board_focus" , "two_sided" , "overlay" ],
 
   // A fresh copy of a preset: every zone, in the shape normalize() keeps.
   preset( name ) {
@@ -216,6 +217,15 @@ const Layout = {
       onBoard( [ "status" , "dice" , "trade" ].concat( this.dockPieces ) );
       zones.board_top_right.panels.push( "players" );
       zones.board_right_bottom.panels.push( "chat" , "log" , "options" );
+    } else if ( name === "standard" ) {
+      // Everything a turn needs down the board's left edge, the open offer
+      // at the top right, and the panels as tabs in the right aside.
+      zones.board_top_left.panels = [ "status" ];
+      zones.board_left_top.panels = [ "actions" , "roll" , "end_turn" , "hand" ];
+      zones.board_left_inner_top.panels = [ "dice" ];
+      zones.board_left_middle = { flow: "column-reverse" , stick: "top" , panels: [ "builds" , "trade_button" ] };
+      zones.board_left_bottom.panels = [ "cards" ];
+      zones.board_right_top.panels = [ "trade" ];
     } else if ( name === "two_sided" ) {
       zones.left = side( [ "players" , "log" ] , "stack" );
       zones.right = side( [ "chat" , "options" ] );
@@ -345,7 +355,7 @@ const Layout = {
   clean( raw ) {
     const loaded = raw && typeof raw === "object" && !Array.isArray( raw ) ? raw : {};
     const source = loaded.v === 4 ? loaded : {};
-    const name = this.presetNames.includes( source.preset ) ? source.preset : "classic";
+    const name = this.presetNames.includes( source.preset ) ? source.preset : this.presetNames[ 0 ];
     const base = this.preset( name );
     const given = source.zones && typeof source.zones === "object" ? source.zones : {};
     const seen = new Set();
@@ -358,9 +368,10 @@ const Layout = {
         out.mode = from.mode === "stack" ? "stack" : "tabs";
         out[ rule.key ] = this.clamp( zone , from[ rule.key ] === undefined ? base.zones[ zone ][ rule.key ] : from[ rule.key ] );
       }
-      if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : this.slots[ zone ].flow;
+      // What the layout leaves out comes from its preset.
+      if ( this.isBoard( zone ) ) out.flow = this.flows.includes( from.flow ) ? from.flow : base.zones[ zone ].flow;
       if ( this.pullDefaults[ zone ] ) out.pull = this.pulls.includes( from.pull ) ? from.pull : this.pullDefaults[ zone ];
-      if ( this.isMiddle( zone ) ) out.stick = this.sticks.includes( from.stick ) ? from.stick : "center";
+      if ( this.isMiddle( zone ) ) out.stick = this.sticks.includes( from.stick ) ? from.stick : base.zones[ zone ].stick;
       ( Array.isArray( from.panels ) ? from.panels : [] ).forEach( ( key ) => {
         if ( !this.allowed( key , zone ) || seen.has( key ) ) return;
         seen.add( key );

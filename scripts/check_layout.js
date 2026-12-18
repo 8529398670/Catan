@@ -75,7 +75,7 @@ check( "panels never go in the navbar, options is never hidden" , () => {
 check( "a layout from before v4 starts over from the default preset" , () => {
   const old = { v: 3 , preset: "overlay" , zones: { board_left: { panels: [ "options" ] } } , resizable: true };
   const layout = Layout.normalize( old );
-  assert.strictEqual( layout.preset , "classic" );
+  assert.strictEqual( layout.preset , "standard" );
   assert.strictEqual( layout.resizable , false );
   assert.deepStrictEqual( placed( layout ) , everyKey );
 } );
@@ -150,6 +150,17 @@ check( "a saved layout and a share keep their items and flows" , () => {
   assert.deepStrictEqual( plain( core.items ) , { players: { open: "modal" } } );
   assert.strictEqual( core.zones.board_bottom_center.flow , "column" );
   assert.strictEqual( core.v , 4 );
+} );
+
+check( "no layout yet is the standard preset, its flows and sticks kept" , () => {
+  const layout = Layout.normalize( null );
+  assert.strictEqual( layout.preset , "standard" );
+  assert.strictEqual( JSON.stringify( layout.zones.board_left_top.panels ) , JSON.stringify( [ "actions" , "roll" , "end_turn" , "hand" ] ) );
+  assert.strictEqual( JSON.stringify( layout.zones.board_left_inner_top.panels ) , JSON.stringify( [ "dice" ] ) );
+  assert.strictEqual( layout.zones.board_left_middle.flow , "column-reverse" );
+  assert.strictEqual( layout.zones.board_left_middle.stick , "top" );
+  assert.strictEqual( JSON.stringify( layout.zones.right.panels ) , JSON.stringify( [ "players" , "chat" , "log" , "options" ] ) );
+  assert.deepStrictEqual( placed( layout ) , everyKey );
 } );
 
 if ( failures > 0 ) {
