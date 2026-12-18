@@ -1416,9 +1416,10 @@ const Table = {
 
   // Trading on your turn: an offer to the players, or a swap with the bank
   // at your harbor rates. On a wide screen the window has two columns, the
-  // terms on the left and the open offer with its answers on the right, and
-  // an offer to the players keeps it open: the terms can be changed and sent
-  // again (a new offer replaces the open one) or the offer withdrawn. Once a
+  // terms on the left and the open offer with its answers on the right (on a
+  // narrow one they stack). An offer to the players keeps it open on every
+  // screen: as the answers come in the terms can be changed and sent again
+  // (a new offer replaces the open one) or the offer withdrawn. Once a
   // trade goes through it closes, unless the account keeps it open
   // (trade_stays_open), with the terms cleared for the next one.
   tradeDialog() {
@@ -1532,8 +1533,8 @@ const Table = {
         const bank = withBank;
         const done = await this.move( { type: bank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } );
         // A bank trade went through (the refresh above already kept or
-        // closed the window); an offer stays out on a wide screen.
-        return done && ( bank ? !keep() : !wide );
+        // closed the window); an offer keeps it open to watch the answers.
+        return done && bank && !keep();
       } },
     ] );
     const element = Dom.get( "game-modal" );
