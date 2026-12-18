@@ -62,9 +62,11 @@ type PlayerView struct {
 	// the board.
 	Prisoners     int      `json:"prisoners,omitempty"`
 	Lances        int      `json:"lances,omitempty"`
-	// Explorers & Pirates: harbor settlements and settlers left to build.
+	// Explorers & Pirates: harbor settlements, settlers and crews left to
+	// build.
 	Ports         int      `json:"ports,omitempty"`
 	Settlers      int      `json:"settlers,omitempty"`
+	Crews         int      `json:"crews,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -277,6 +279,7 @@ type Costs struct {
 	Port       Res `json:"port"`
 	Settler    Res `json:"settler"`
 	Boost      Res `json:"boost"`
+	Crew       Res `json:"crew"`
 }
 
 // Pieces is how many of each a player starts with.
@@ -309,7 +312,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Building: state.Building , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
-		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge , Port: CostPort , Settler: CostSettler , Boost: CostBoost } ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge , Port: CostPort , Settler: CostSettler , Boost: CostBoost , Crew: CostCrew } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
@@ -348,7 +351,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		}
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
 		if state.siege() { row.Prisoners , row.Lances = player.Prisoners , state.lancesLeft( i ) }
-		if state.explorers() { row.Ports , row.Settlers = player.Ports , player.Settlers }
+		if state.explorers() { row.Ports , row.Settlers , row.Crews = player.Ports , player.Settlers , player.Crews }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
 		if i == seat {
@@ -396,9 +399,14 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	switch state.Phase {
 	case PhaseSetupSettlement:
 		legal.Settlements = state.settlementSpots( seat , true )
+		// Pirate Lairs: a harbor settlement on a marked corner, then a
+		// settlement on the starting island (E-16.3).
+		if state.pirateSetup() { legal.Settlements = state.setupSpots( seat ) }
 	case PhaseSetupRoad:
 		legal.Roads = state.roadSpots( seat , state.SetupVertex )
 		legal.Ships = state.shipSpots( seat , state.SetupVertex )
+		// Pirate Lairs: the road, then the ship carrying a settler.
+		if state.pirateSetup() { legal.Roads , legal.Ships = state.setupRoute( seat ) }
 	case PhaseRoll:
 		legal.CanRoll = true
 	case PhaseRobber:

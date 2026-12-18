@@ -216,7 +216,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		result.Ports = options.Ports
 		result.Events = options.Events && !result.Cities && result.Sea == ""
 		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
-		if result.Scenario == ScenarioLandHo { result.Ports , result.Events = false , false }
+		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events = false , false }
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
@@ -227,7 +227,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
 		if result.Scenario != "" { result.Board = BoardStandard }
 		// Explorers & Pirates has no harbors to master and no event deck.
-		if result.Scenario == ScenarioLandHo { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
+		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
 		if result.Fixed {
 			result.Board = BoardStandard
 			if seats >= 5 { result.Board = BoardLarge }
@@ -322,6 +322,8 @@ type Player struct {
 	// left to build. Ships counts their ships in stock.
 	Ports       int       `json:"ports,omitempty"`
 	Settlers    int       `json:"settlers,omitempty"`
+	// Crews in stock, in Pirate Lairs (pirates.go).
+	Crews       int       `json:"crews,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -472,6 +474,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewCommerceBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioLandHo {
 		state.Board = NewLandHoBoard()
+	} else if mode == nil && options.Scenario == ScenarioPirateLairs {
+		state.Board = NewPirateLairsBoard()
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -503,9 +507,10 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Scenario == ScenarioCommerce { state.startCommerce( rng ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
-	if options.Scenario == ScenarioLandHo { state.startExplorers( rng ) }
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
+	// Explorers & Pirates: Pirate Lairs lays out its own setup.
+	if ExplorersScenario( options.Scenario ) { state.startExplorers( rng ) }
 	if mode != nil {
 		for i := range state.Players { state.Players[ i ].Ships = PiecesShips }
 		if mode.begin != nil { mode.begin( state , rng ) }
@@ -515,7 +520,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
 	// The beginner board, and Land Ho!, start with the pieces placed and the
 	// first turn.
-	if options.Fixed || state.explorers() {
+	if options.Fixed || options.Scenario == ScenarioLandHo {
 		state.SetupOrder , state.SetupIndex = nil , 0
 		if options.Fixed { state.placeFixedStarts( rng ) }
 		state.TurnNo = 1

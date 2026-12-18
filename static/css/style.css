@@ -1346,6 +1346,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .ship-lane { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 7; }
 /* Raider Coast: a conquered hex is dimmed; its raiders and knights are drawn above it. */
 .hex-conquered { fill: #1f1a26; fill-opacity: 0.45; pointer-events: none; }
+.start-mark { fill: none; stroke: #b5301f; stroke-width: 2; stroke-dasharray: 3 3; pointer-events: none; }
+.lair { pointer-events: auto; }
 .lance-moved { opacity: 0.7; }
 /* Trade Wagons: the count of commodities left at a plaza, and the pieces drawn over the board. */
 .pile-disc { fill: #fff4d6; stroke: #3f2d2a; stroke-width: 1.2; }

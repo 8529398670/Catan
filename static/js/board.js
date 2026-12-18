@@ -288,8 +288,11 @@ const Board = {
     } );
     if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
     if ( view.explorers ) {
+      Explorers.drawLairs( board , view , layers.marks );
+      Explorers.drawStarts( board , view , layers.marks );
       Explorers.drawShips( board , view , layers.ships );
       Explorers.drawCargo( board , view , layers.buildings );
+      Explorers.drawPirate( board , view , layers.robber );
     }
     if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( mark( this.drawRobber( board.hexes[ board.robber ] ) , same && before.robber !== now.robber ) );

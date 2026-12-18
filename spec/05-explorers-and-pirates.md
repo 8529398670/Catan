@@ -991,7 +991,8 @@ described in E-22.2.
 11. VP dots for the fish and spice tracks are not legible in the sources.
     Interpretation: the same 1, 1, 2, 2, 2, 3, 3 pattern as the lairs track.
 12. Lair token numbers for the base 6 tokens are printed on the tokens and not
-    in the sources.
+    in the sources. Interpretation: 3, 4, 5, 9, 10 and 11, the middle
+    numbers left over beside the two stacks' discs, avoiding 6 and 8.
 13. Exact starting-corner coordinates on the east coast: only counts (14 and
     18) are known; derive positions from the printed map. The 2025 5-6 maps
     show 18 (two per row); the 2022 transcription reads about 16 grey
@@ -1027,6 +1028,21 @@ exploring with the two hidden stacks and their discs (E-9), gold for a roll
 that pays nothing, buying with gold, the 3:1 cap, a 7 without the robber,
 and 8 points to win.
 
-Nothing else in this spec is built yet: no pirate ships or lairs, crews,
-fish, spice, the council, or scenarios 2 to 5, and no missions. Check
-`server/engine/explorers.go` before relying on this note.
+Scenario 2, Pirate Lairs (E-18), is the scenario `pirate_lairs` (shown as
+Pirate Coves), in `server/engine/pirates.go` beside the Land Ho! code, for
+2-4 players: the map with its 14 marked starting corners, the three setup
+rounds and the two-player neutral pieces (E-16.3, E-16.5), crews and their
+carrying space (E-7.5, E-8.1), pirate ships on a 7 with robbing, tribute
+and chasing (E-10), lairs on gold fields with the locked corners and sides,
+landing and taking back crews, and the end-of-turn capture with the hero
+roll (E-12, E-8.4), the lairs track with its bonus tile (E-11), captured
+gold fields paying 2 gold a building, and 12 points to win. The lair
+tokens follow E-24 item 12.
+
+Simplifications there: a ship with a free path to a side sails it free
+even when a shorter one passes the pirate; nothing is discarded to make
+room for a new piece (E-7.5) and pieces are not swapped directly between
+two ships; the starting island is not reshuffled. Nothing else in this
+spec is built yet: no fish, spice, the council, scenarios 3 to 5, or 5-6
+players. Check `server/engine/explorers.go` and `pirates.go` before relying
+on this note.

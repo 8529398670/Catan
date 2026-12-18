@@ -2426,6 +2426,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -2442,20 +2443,42 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -2506,20 +2529,32 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -2621,6 +2656,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -2921,6 +2957,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -2937,20 +2974,42 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -3001,20 +3060,32 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -3116,6 +3187,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -3387,6 +3459,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -3403,20 +3476,42 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -3467,20 +3562,32 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -3582,6 +3689,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -3854,6 +3962,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -3870,20 +3979,42 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -3934,20 +4065,32 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -4049,6 +4192,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -6847,7 +6991,7 @@ Opens a lobby with you in the first seat.
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
 | `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
-| `scenario` | string | no | one of `fishing`, `rivers`, `trains`, `barbarians`, `commerce`, `land_ho` | A scenario with its own board and rules; leave out for none. fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. Scenarios are for at most 4 seats (commerce and the others 3-4, land_ho 2-4), on the standard board; not with sea, cities or fixed. |
+| `scenario` | string | no | one of `fishing`, `rivers`, `trains`, `barbarians`, `commerce`, `land_ho`, `pirate_lairs` | A scenario with its own board and rules; leave out for none. fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. pirate_lairs (Explorers & Pirates, Pirate Lairs): the land_ho board and rules on a different map, with these changes: the setup is three rounds, a harbor settlement on one of explorers.starts in turn order, a settlement anywhere on the home island in reverse order (paying its resources), then a road beside it and a ship carrying a settler beside the harbor settlement (with 2 players each also places a neutral harbor settlement and a neutral settlement); gold fields turned over hold pirate lairs (explorers.lairs), whose number stays hidden and whose corners and sides take no building until captured; crews (a wool and an ore, 9 each) are built on harbor settlements or ships beside one and take one carrying space (a settler takes both); three crews on a lair take it, and at the end of that turn everyone with a crew there takes 2 gold and moves a space on the pirate hunt track (explorers.track), the one with the best die plus crews (the hero) a space more and takes a crew home; the field then pays 2 gold to each building beside it on its number; the track pays 1, 1, 2, 2, 2, 3, 3 points by space and its leader (explorers.scourge) 1 more; a 7 asks the roller pirate_ship (hex, a sea hex away from the home island) and robs a rival with a ship on one of its sides (a card, or a gold from a player with none); ships pay 1 gold to the supply once a turn to sail along another player's pirate; played to 12. Scenarios are for at most 4 seats (commerce and the others 3-4, land_ho and pirate_lairs 2-4), on the standard board; not with sea, cities or fixed. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
 | `takebacks` | string | no | one of `off`, `request`, `free` | What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks. |
 | `win_points` | integer | no | 8 to 15 | Points that win, 8-15. Default 10, 13 with cities, or the sea map's own (10-14). |
@@ -6919,6 +7063,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 |---|---|---|---|---|
 | `answer` | string | no | one of `accept`, `decline`, `counter` | respond_trade: your answer to the open offer. choose spy or turncoat: decline to take nothing. |
 | `card` | string | no | one of `knight`, `road_building`, `journey`, `year_of_plenty`, `monopoly`, `alchemy`, `crane`, `engineering`, `invention`, `irrigation`, `medicine`, `mining`, `smithing`, `commercial_harbor`, `guild_dues`, `merchant`, `merchant_fleet`, `resource_monopoly`, `trade_monopoly`, `diplomacy`, `encouragement`, `espionage`, `intrigue`, `sabotage`, `taxation`, `treason`, `wedding` | play_card: which card; legal.knights.cards has what each progress card needs and may be aimed at. choose: the progress card dropped or taken. |
+| `cargo` | string | no | one of `settler`, `crew` | Explorers & Pirates load and unload: the piece moved. |
 | `choice` | integer | no | at least 0 | choose: the id of the choice answered, from legal.choice. Left out, your next one. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `dice` | array of integer | no |  | play_card alchemy: the two dice you want, 1-6 each, the red one (which draws progress cards) first. |
@@ -6927,15 +7072,15 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. move_knight: the board.vertices index the knight leaves, or in Barbarian Attack the board.edges index. |
 | `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
 | `give_gold` | integer | no | at least 0 | offer_trade, respond_trade counter, in a game with gold (gold_on): gold given beside the cards. For a counter, what the offering player would give. |
-| `hex` | integer | no | at least 0 | move_robber, move_pirate, choose, and play_card invention, merchant and taxation: a board.hexes index. |
+| `hex` | integer | no | at least 0 | move_robber, move_pirate, choose, land_crew, board_crew, and play_card invention, merchant and taxation: a board.hexes index. |
 | `hex2` | integer | no | at least 0 | play_card invention: the second hex whose number is swapped. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `paper`, `cloth`, `coin`, `any` | play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1. buy_resource and spend_fish resource: the resource bought. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
-| `ship` | integer | no | at least 0 | Land Ho!: sail, boost_ship, transfer and land_settler, the ship moved; build_settler, the ship the settler goes aboard; build_ship, with none in stock, the ship taken off the board. An id from legal.explorers.fleet or board ships, not an edge. |
+| `ship` | integer | no | at least 0 | Explorers & Pirates: sail, boost_ship, load, unload, land_settler, land_crew, board_crew and chase_pirate, the ship moved; build_settler and build_crew, the ship the piece goes aboard; build_ship, with none in stock, the ship taken off the board. An id from legal.explorers.fleet or board ships, not an edge. |
 | `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
 | `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player. |
 | `track` | string | no | one of `science`, `trade`, `politics` | improve: the track. choose draw: the deck. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `transfer`, `land_settler` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), transfer (vertex: one of its transfers, loading or unloading the settler) and land_settler (vertex: one of its landings); the first ship move ends building for the turn, and moving another ship ends the one before. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `load`, `unload`, `land_settler`, `build_crew`, `land_crew`, `board_crew`, `chase_pirate` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. move_wagon: the corner the wagon goes to. build_harbor, build_settler, transfer and land_settler: the corner. |
 | `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `want_gold` | integer | no | at least 0 | bank_trade, offer_trade, respond_trade counter, in a game with gold (gold_on): gold wanted. The bank pays a coin for a set of cards at your rate, as for a card. Gold cannot go both ways in one trade. |
@@ -7086,6 +7231,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -7102,20 +7248,42 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -7166,20 +7334,32 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -7281,6 +7461,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -7701,6 +7882,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -7717,20 +7899,42 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -7781,20 +7985,32 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -7896,6 +8112,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -8352,6 +8569,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -8368,20 +8586,42 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -8432,20 +8672,32 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -8547,6 +8799,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |
@@ -8841,6 +9094,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.costs.bridge` | array of integer | yes |  |  |
 | `view.costs.card` | array of integer | yes |  |  |
 | `view.costs.city` | array of integer | yes |  |  |
+| `view.costs.crew` | array of integer | yes |  |  |
 | `view.costs.knight` | array of integer | yes |  |  |
 | `view.costs.port` | array of integer | yes |  |  |
 | `view.costs.repair` | array of integer | yes |  |  |
@@ -8857,20 +9111,42 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.explorers` | object or null | no |  |  |
+| `view.explorers.arrived` | array of integer | no |  |  |
+| `view.explorers.captain` | integer | yes |  |  |
 | `view.explorers.discs` | array of array of integer | no |  |  |
 | `view.explorers.discs_left` | array of integer | no |  |  |
+| `view.explorers.for_neutral` | boolean | no |  |  |
 | `view.explorers.hidden` | array of string | no |  |  |
+| `view.explorers.lairs` | array of object | no |  |  |
+| `view.explorers.lairs[].captured` | boolean | no |  |  |
+| `view.explorers.lairs[].crews` | array of integer | yes |  |  |
+| `view.explorers.lairs[].hex` | integer | yes |  |  |
+| `view.explorers.lairs[].number` | integer | no |  |  |
+| `view.explorers.lairs[].taken` | boolean | no |  |  |
+| `view.explorers.launch` | boolean | no |  |  |
 | `view.explorers.moving` | boolean | no |  |  |
+| `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pirate` | integer | yes |  |  |
+| `view.explorers.round` | integer | no |  |  |
+| `view.explorers.rounds` | array of integer | no |  |  |
 | `view.explorers.sailing` | integer | no |  |  |
+| `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
 | `view.explorers.ships[].edge` | integer | yes |  |  |
+| `view.explorers.ships[].fought` | boolean | no |  |  |
 | `view.explorers.ships[].id` | integer | yes |  |  |
 | `view.explorers.ships[].mp` | integer | yes |  |  |
+| `view.explorers.ships[].paid` | boolean | no |  |  |
 | `view.explorers.ships[].seat` | integer | yes |  |  |
+| `view.explorers.stamp` | integer | no |  |  |
+| `view.explorers.starts` | array of integer | no |  |  |
+| `view.explorers.tokens` | array of integer | no |  |  |
+| `view.explorers.tokens_left` | integer | no |  |  |
+| `view.explorers.track` | array of integer | no |  |  |
 | `view.free_roads` | integer | yes |  |  |
 | `view.gold_bought` | integer | no |  |  |
 | `view.gold_on` | boolean | no |  |  |
@@ -8921,20 +9197,32 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
+| `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_port` | boolean | yes |  |  |
 | `view.legal.explorers.can_settler` | boolean | yes |  |  |
 | `view.legal.explorers.can_ship` | boolean | yes |  |  |
+| `view.legal.explorers.crew_ports` | array of integer | yes |  |  |
+| `view.legal.explorers.crew_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].boards` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].can_boost` | boolean | yes |  |  |
+| `view.legal.explorers.fleet[].can_chase` | boolean | yes |  |  |
 | `view.legal.explorers.fleet[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].landings` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].left` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].loads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].loads[].vertex` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].raids` | array of integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach` | array of object | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].edge` | integer | yes |  |  |
 | `view.legal.explorers.fleet[].reach[].explore` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].reach[].mp` | integer | yes |  |  |
+| `view.legal.explorers.fleet[].reach[].tribute` | boolean | no |  |  |
 | `view.legal.explorers.fleet[].ship` | integer | yes |  |  |
-| `view.legal.explorers.fleet[].transfers` | array of integer | yes |  |  |
+| `view.legal.explorers.fleet[].unloads` | array of object | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].cargo` | string | yes |  |  |
+| `view.legal.explorers.fleet[].unloads[].vertex` | integer | yes |  |  |
 | `view.legal.explorers.ports` | array of integer | yes |  |  |
 | `view.legal.explorers.scrap` | boolean | no |  |  |
 | `view.legal.explorers.settler_ports` | array of integer | yes |  |  |
@@ -9036,6 +9324,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.players[].cities` | integer | yes |  |  |
 | `view.players[].cloth` | integer | no |  |  |
 | `view.players[].color` | integer | yes |  |  |
+| `view.players[].crews` | integer | no |  |  |
 | `view.players[].dev` | array of object | no |  |  |
 | `view.players[].dev[].kind` | string | yes |  |  |
 | `view.players[].dev[].turn` | integer | yes |  |  |

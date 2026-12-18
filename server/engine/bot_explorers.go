@@ -1,13 +1,18 @@
 package engine
 
-// How computer players play Explorers & Pirates' Land Ho! (explorers.go):
-// they turn a coastal settlement into a harbor settlement, keep two ships,
-// put a settler aboard whenever a landing spot is known, sail settlers to
-// the best spot they can reach and found a settlement there, and send empty
-// ships to turn over the nearest face-down hexes.
+// How computer players play Explorers & Pirates (explorers.go, pirates.go):
+// they turn a coastal settlement into a harbor settlement, keep two ships
+// (three once there are lairs to take), put a settler aboard whenever a
+// landing spot is known, sail settlers to the best spot they can reach and
+// found a settlement there, and send empty ships to turn over the nearest
+// face-down hexes. In Pirate Lairs they also build crews while a lair waits
+// to be taken, ferry them to it, chase an opposing pirate away from beside
+// an unmoved ship, and put their own pirate where it robs the strongest
+// rival.
 
 // botExplorersGoals is the scenario's builds, best first: a settler when
-// there is somewhere to land it, a second ship, then a harbor settlement.
+// there is somewhere to land it, a crew while a lair waits, another ship,
+// then a harbor settlement.
 func ( state *State ) botExplorersGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	if !state.explorers() { return }
 	player := state.Players[ seat ]
@@ -23,13 +28,46 @@ func ( state *State ) botExplorersGoals( p *BotProfile , seat int ) ( goals []bo
 			goals = append( goals , botGoal{ kind: ActBuildSettler , cost: CostSettler , vertex: ports[ 0 ] } )
 		}
 	}
-	if fleet < 2 && player.Ships > 0 {
+	want := 2
+	if open := state.botOpenLairs(); len( open ) > 0 {
+		want = 3
+		if state.botCrewsAfloat( seat ) < 2 {
+			ports , ships := state.crewSpots( seat )
+			if len( ships ) > 0 {
+				goals = append( goals , botGoal{ kind: ActBuildCrew , cost: CostCrew , vertex: -1 , ship: ships[ 0 ] } )
+			} else if len( ports ) > 0 {
+				goals = append( goals , botGoal{ kind: ActBuildCrew , cost: CostCrew , vertex: ports[ 0 ] } )
+			}
+		}
+	}
+	if fleet < want && player.Ships > 0 {
 		if spots := state.shipSpotsExplorers( seat ); len( spots ) > 0 {
 			goals = append( goals , botGoal{ kind: ActBuildShip , cost: CostShip , edge: spots[ 0 ] } )
 		}
 	}
 	if spots := state.portSpots( seat ); len( spots ) > 0 {
 		goals = append( goals , botGoal{ kind: ActBuildPort , cost: CostPort , vertex: spots[ 0 ] } )
+	}
+	return
+}
+
+// botOpenLairs is the lairs a crew can still go on.
+func ( state *State ) botOpenLairs() ( hexes []int ) {
+	hexes = []int{}
+	if !state.pirates() { return }
+	for _ , lair := range state.Explorers.Lairs {
+		if !lair.Captured && !lair.Taken && len( lair.Crews ) < LairCrews { hexes = append( hexes , lair.Hex ) }
+	}
+	return
+}
+
+// botCrewsAfloat is seat's crews in its ships and harbor settlements.
+func ( state *State ) botCrewsAfloat( seat int ) ( crews int ) {
+	for _ , ship := range state.Explorers.Ships {
+		if ship.Seat == seat { crews += cargoCount( ship.Cargo , CargoCrew ) }
+	}
+	for _ , vertex := range state.Board.Vertices {
+		if vertex.Owner == seat && vertex.Port { crews += cargoCount( vertex.Cargo , CargoCrew ) }
 	}
 	return
 }
@@ -47,7 +85,7 @@ func ( state *State ) botLandingSides( p *BotProfile , seat int ) ( worth map[ i
 	board := &state.Board
 	scarce , have := state.scarcity( p ) , state.production( seat )
 	for v := range board.Vertices {
-		if !board.dry( v ) || board.touches( v , Fog ) || !board.clearSpot( v ) { continue }
+		if !board.dry( v ) || board.touches( v , Fog ) || state.lockedCorner( v ) || !board.clearSpot( v ) { continue }
 		value := state.spotValue( p , seat , v , scarce , have )
 		for _ , e := range board.Vertices[ v ].Edges {
 			if !board.voyageSide( e ) || len( board.hiddenAt( e ) ) > 0 { continue }
@@ -57,15 +95,21 @@ func ( state *State ) botLandingSides( p *BotProfile , seat int ) ( worth map[ i
 	return
 }
 
-// botFleet is the next move of seat's ships, if one helps: land a settler,
-// load one, or sail toward a landing, a harbor with a settler waiting, or
-// the nearest face-down hex.
+// botFleet is the next move of seat's ships, if one helps: chase a pirate
+// away, land a settler, put a crew on a lair, load what waits, take a crew
+// back for another lair, or sail toward a landing, a lair, a harbor with
+// something waiting, or the nearest face-down hex.
 func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok bool ) {
 	if !state.explorers() || state.Phase != PhaseMain || state.Trade != nil { return }
 	board := &state.Board
 	scarce , have := state.scarcity( p ) , state.production( seat )
+	open := state.botOpenLairs()
 	for _ , ship := range state.Explorers.Ships {
 		if ship.Seat != seat { continue }
+		if state.canChase( ship ) {
+			action , ok = Action{ Type: ActChasePirate , Ship: ship.ID } , true
+			return
+		}
 		if lands := state.landings( ship ); len( lands ) > 0 {
 			best , where := -1 , -1
 			for _ , v := range lands {
@@ -74,18 +118,29 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 			action , ok = Action{ Type: ActLandSettler , Ship: ship.ID , Vertex: where } , true
 			return
 		}
-		if !ship.carries() {
-			for _ , v := range state.transfers( ship ) {
-				action , ok = Action{ Type: ActTransfer , Ship: ship.ID , Vertex: v } , true
+		if raids := state.raids( ship ); len( raids ) > 0 {
+			action , ok = Action{ Type: ActLandCrew , Ship: ship.ID , Hex: raids[ 0 ] } , true
+			return
+		}
+		loads , _ := state.stows( ship )
+		for _ , load := range loads {
+			// A settler goes aboard an empty ship; crews while a lair waits.
+			if ( load.Cargo == CargoSettler && !ship.carries() ) || ( load.Cargo == CargoCrew && len( open ) > 0 && !ship.settler() ) {
+				action , ok = Action{ Type: ActLoad , Ship: ship.ID , Vertex: load.Vertex , Cargo: load.Cargo } , true
 				return
 			}
 		}
+		if boards := state.boards( ship ); len( boards ) > 0 && len( open ) > 0 && !ship.settler() {
+			action , ok = Action{ Type: ActBoardCrew , Ship: ship.ID , Hex: boards[ 0 ] } , true
+			return
+		}
 	}
 	landing := state.botLandingSides( p , seat )
-	// The sides a waiting settler can be loaded from.
+	// The sides a waiting piece can be loaded from.
 	waiting := map[ int ]bool{}
 	for v , vertex := range board.Vertices {
 		if !board.portAt( v , seat ) || len( vertex.Cargo ) == 0 { continue }
+		if cargoCount( vertex.Cargo , CargoSettler ) == 0 && len( open ) == 0 { continue }
 		for _ , e := range vertex.Edges {
 			if board.voyageSide( e ) { waiting[ e ] = true }
 		}
@@ -94,17 +149,24 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 		if ship.Seat != seat || ship.Done { continue }
 		cost , came := state.voyage( ship , true )
 		target , score := -1 , 0
+		crews := cargoCount( ship.Cargo , CargoCrew )
 		for edge , mp := range cost {
 			if mp <= 0 || state.shipsOn( edge ) >= VesselRoom { continue }
 			value := 0
+			lair := false
+			for _ , hex := range open {
+				if board.touchesHex( edge , hex ) { lair = true }
+			}
 			switch {
-			case ship.carries():
+			case ship.settler():
 				worth , near := landing[ edge ]
 				if !near { continue }
 				value = worth * 10 - mp * 15
-			case waiting[ edge ]:
+			case crews > 0 && lair:
+				value = 500 - mp * 20
+			case waiting[ edge ] && room( ship.Cargo ) > 0:
 				value = 400 - mp * 20
-			case len( board.hiddenAt( edge ) ) > 0:
+			case len( board.hiddenAt( edge ) ) > 0 && crews == 0:
 				value = 300 - mp * 20
 			default:
 				continue
@@ -117,14 +179,87 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 			action , ok = Action{ Type: ActBoostShip , Ship: ship.ID } , true
 			return
 		}
-		open := map[ int ]bool{}
-		for _ , reach := range state.reaches( ship ) { open[ reach.Edge ] = true }
+		reach := map[ int ]bool{}
+		for _ , one := range state.reaches( ship ) { reach[ one.Edge ] = true }
 		for at := target; at >= 0 && at != ship.Edge; at = came[ at ] {
-			if open[ at ] {
+			if reach[ at ] {
 				action , ok = Action{ Type: ActSail , Ship: ship.ID , Edge: at } , true
 				return
 			}
 		}
+	}
+	return
+}
+
+// botExplorersChoice puts seat's pirate ship where it robs the strongest
+// rival and stands beside the most rival ships, away from its own.
+func ( state *State ) botExplorersChoice( p *BotProfile , choice Choice , action *Action ) ( handled bool ) {
+	if handled = state.anyExplorers( choice , action ); !handled { return }
+	best := -1 << 30
+	for _ , hex := range choice.Spots {
+		value := 0
+		for _ , ship := range state.Explorers.Ships {
+			if !has( state.Board.Edges[ ship.Edge ].Hexes , hex ) && !state.Board.touchesHex( ship.Edge , hex ) { continue }
+			if ship.Seat == choice.Seat {
+				value -= 20
+				continue
+			}
+			value += 10
+			if has( state.Board.Edges[ ship.Edge ].Hexes , hex ) { value += state.threat( p , ship.Seat ) }
+		}
+		if value > best { best , action.Hex = value , hex }
+	}
+	return
+}
+
+// ---- Pirate Lairs' setup ----------------------------------------------------------
+
+// botPirateSetup places the setup turn's piece: the best harbor corner or
+// settlement for seat, a neutral one where it costs the rival most, the
+// road toward the best open corner, and the ship nearest the face-down
+// hexes.
+func ( state *State ) botPirateSetup( p *BotProfile , seat int ) ( action Action ) {
+	round , neutral := state.setupRound()
+	if round == 3 {
+		roads , ships := state.setupRoute( seat )
+		if len( roads ) > 0 {
+			action = state.botSetupRoad( p , seat )
+			if action.Type != ActBuildRoad || !has( roads , action.Edge ) { action = Action{ Type: ActBuildRoad , Edge: roads[ 0 ] } }
+			return
+		}
+		best , edge := -1 , first( ships )
+		for _ , spot := range ships {
+			cost , _ := state.voyage( Vessel{ Seat: seat , Edge: spot } , true )
+			near := -1
+			for e , mp := range cost {
+				if mp >= 0 && len( state.Board.hiddenAt( e ) ) > 0 && ( near < 0 || mp < near ) { near = mp }
+			}
+			if value := 1000 - near; near >= 0 && value > best { best , edge = value , spot }
+		}
+		action = Action{ Type: ActBuildShip , Edge: edge }
+		return
+	}
+	who := seat
+	if neutral { who = ( seat + 1 ) % len( state.Players ) }
+	scarce , have := state.scarcity( p ) , state.production( who )
+	best , vertex := -1 << 30 , -1
+	for _ , spot := range state.setupSpots( seat ) {
+		if value := state.spotValue( p , who , spot , scarce , have ); value > best { best , vertex = value , spot }
+	}
+	action = Action{ Type: ActBuildSettlement , Vertex: vertex }
+	return
+}
+
+// anyPirateSetup is a setup move that is always allowed.
+func ( state *State ) anyPirateSetup( seat int ) ( action Action ) {
+	roads , ships := state.setupRoute( seat )
+	switch {
+	case state.Phase == PhaseSetupSettlement:
+		action = Action{ Type: ActBuildSettlement , Vertex: first( state.setupSpots( seat ) ) }
+	case len( roads ) > 0:
+		action = Action{ Type: ActBuildRoad , Edge: roads[ 0 ] }
+	default:
+		action = Action{ Type: ActBuildShip , Edge: first( ships ) }
 	}
 	return
 }

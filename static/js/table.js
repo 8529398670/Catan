@@ -467,7 +467,7 @@ const Table = {
     const legal = view.legal;
     if ( Replay.active || !legal ) return null;
     // A choice answered on the map can be anybody's.
-    if ( view.phase === "choice" ) return Traders.choicePicks() || Cities.choicePicks();
+    if ( view.phase === "choice" ) return Explorers.choicePicks() || Traders.choicePicks() || Cities.choicePicks();
     if ( view.actor !== view.you ) return null;
     switch ( view.phase ) {
       case "setup_settlement": return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
@@ -1112,6 +1112,8 @@ const Table = {
         kind = "choice" + legal.choice.id;
         open = () => Traders.choiceDialog();
       }
+    } else if ( legal.choice && Explorers.onMap( legal.choice ) ) {
+      kind = "";
     } else if ( legal.choice && !Cities.onMap[ legal.choice.kind ] ) {
       kind = "choice" + legal.choice.id;
       open = () => Cities.choiceDialog();

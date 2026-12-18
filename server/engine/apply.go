@@ -109,8 +109,9 @@ type Action struct {
 	// Fish is what fish buy (FishBuys).
 	Fish      string   `json:"fish"`
 	// Ship is the id of one of the seat's ships in Explorers & Pirates
-	// (explorers.go); 0 for none.
+	// (explorers.go); 0 for none. Cargo is the piece loaded or unloaded.
 	Ship      int      `json:"ship"`
+	Cargo     string   `json:"cargo"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -176,7 +177,7 @@ func ( state *State ) finish( seats ...int ) {
 }
 
 func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err error ) {
-	if handled , refusal := state.actExplorers( seat , action ); handled {
+	if handled , refusal := state.actExplorers( rng , seat , action ); handled {
 		err = refusal
 		return
 	}
@@ -328,10 +329,12 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 func ( state *State ) resolveRoll( rng *rand.Rand ) {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	if sum != 7 {
-		had := state.Players[ state.Actor ].Hand
+		had , gold := state.Players[ state.Actor ].Hand , state.Players[ state.Actor ].Gold
 		state.produce( sum )
-		// Explorers & Pirates: a roller who got nothing takes a coin (E-5.2).
-		state.compensate( had )
+		// Explorers & Pirates: captured gold fields pay gold (E-12.4), and a
+		// roller who got nothing takes a coin (E-5.2).
+		state.fieldGold( sum )
+		state.compensate( had , gold )
 		state.produceFish( rng , sum )
 		if mode := state.mode(); mode != nil && mode.produced != nil { mode.produced( state , sum ) }
 		return
@@ -366,8 +369,12 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 		state.raidStart( state.Actor )
 		return
 	}
-	// Land Ho! has no robber and no pirate: a 7 only discards (E-5.3).
-	if state.explorers() { return }
+	// Explorers & Pirates has no robber: in Pirate Lairs the roller puts
+	// their pirate ship to sea, and in Land Ho! a 7 only discards (E-5.3).
+	if state.explorers() {
+		if state.pirates() { state.pirateRaid( state.Actor , state.Explorers.Pirate ) }
+		return
+	}
 	// Until the barbarians first land the bandit is off the island (C-9.6).
 	if state.Cities != nil && state.Cities.Attacks == 0 { return }
 	state.interrupt( PhaseRobber )
@@ -380,6 +387,8 @@ func ( state *State ) produce( sum int ) {
 	owed := make( []Res , len( state.Players ) )
 	for hex_index , hex := range state.Board.Hexes {
 		if !hex.rolls( sum ) || hex_index == state.Board.Robber || state.conquered( hex_index ) { continue }
+		// Explorers & Pirates' gold fields pay gold (fieldGold).
+		if hex.Terrain == GoldField && state.explorers() { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner < 0 { continue }
@@ -1002,6 +1011,9 @@ func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 		state.finish( seat )
 		return
 	}
+	// Pirate Lairs: lairs taken this turn are captured as the movement phase
+	// ends (E-12.3), which may win the game.
+	if state.explorersEnding( rng , seat ) { return }
 	state.Trade = nil
 	state.DevPlayed = false
 	state.ShipsBuilt = nil

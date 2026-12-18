@@ -92,6 +92,8 @@ func BotFallback( state *State , seat int ) ( action Action ) {
 		if choice := state.choiceOf( seat ); choice != nil { action = state.anyChoice( *choice ) }
 	case seat != state.Actor:
 		action = Action{ Type: ActRespondTrade , Answer: "decline" }
+	case state.pirateSetup():
+		action = state.anyPirateSetup( seat )
 	case state.Phase == PhaseSetupSettlement:
 		action = Action{ Type: ActBuildSettlement , Vertex: first( state.settlementSpots( seat , true ) ) }
 	case state.Phase == PhaseSetupRoad:
@@ -234,6 +236,11 @@ func ( state *State ) botSetupRoad( p *BotProfile , seat int ) ( action Action )
 // ---- the turn --------------------------------------------------------------
 
 func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
+	// Pirate Lairs places its starting pieces its own way (E-16.3).
+	if state.pirateSetup() {
+		action = state.botPirateSetup( p , seat )
+		return
+	}
 	switch state.Phase {
 	case PhaseSetupSettlement:
 		action = Action{ Type: ActBuildSettlement , Vertex: state.botSetupSettlement( p , seat ) }

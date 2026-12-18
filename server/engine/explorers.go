@@ -25,13 +25,32 @@ import (
 //
 // The face-down hexes and the number discs left are known to nobody: they
 // live in State.Explorers and never go into a view.
+//
+// Pirate Lairs (E-18, pirates.go) is the second scenario: a wider map with
+// gold fields among the face-down hexes, each locked by a pirate lair until
+// three crews take it, a pirate ship for every player that a 7 puts to sea,
+// and the pirate lairs mission track. Its starting pieces are placed in a
+// setup of three rounds (E-16.3) instead of standing ready.
 
-// ScenarioLandHo is Options.Scenario for Explorers & Pirates' Land Ho!.
-const ScenarioLandHo = "land_ho"
+// Options.Scenario for Explorers & Pirates' Land Ho! and Pirate Lairs.
+const (
+	ScenarioLandHo      = "land_ho"
+	ScenarioPirateLairs = "pirate_lairs"
+)
+
+// ExplorersScenario is whether id is an Explorers & Pirates scenario.
+func ExplorersScenario( id string ) ( result bool ) {
+	result = id == ScenarioLandHo || id == ScenarioPirateLairs
+	return
+}
 
 const (
-	// LandHoWinPoints is the scenario's points to win (E-15).
-	LandHoWinPoints = 8
+	// LandHoWinPoints and PirateLairsWinPoints are the scenarios' points to
+	// win (E-15).
+	LandHoWinPoints      = 8
+	PirateLairsWinPoints = 12
+	// CrewPieces is the crews each player has (E-2.1).
+	CrewPieces = 9
 	// What each player has (E-2.1): ships, harbor settlements and settlers,
 	// and the gold everyone starts with (E-16.2).
 	VesselPieces  = 3
@@ -55,10 +74,53 @@ var (
 	CostPort    = Res{ 0 , 0 , 0 , 2 , 2 }
 	CostSettler = CostSettlement
 	CostBoost   = Res{ 0 , 0 , 1 , 0 , 0 }
+	CostCrew    = Res{ 0 , 0 , 1 , 0 , 1 }
 )
 
-// What a ship or a harbor settlement carries.
-const CargoSettler = "settler"
+// What a ship or a harbor settlement carries (E-8.1): a settler fills both
+// of its carrying spaces, a crew one.
+const (
+	CargoSettler = "settler"
+	CargoCrew    = "crew"
+	CargoRoom    = 2
+)
+
+// cargoSize is the carrying spaces a piece takes.
+func cargoSize( piece string ) ( size int ) {
+	size = 1
+	if piece == CargoSettler { size = 2 }
+	return
+}
+
+// room is the carrying spaces left beside what cargo holds.
+func room( cargo []string ) ( free int ) {
+	free = CargoRoom
+	for _ , piece := range cargo { free -= cargoSize( piece ) }
+	return
+}
+
+// cargoCount is how many of piece cargo holds.
+func cargoCount( cargo []string , piece string ) ( n int ) {
+	for _ , one := range cargo {
+		if one == piece { n++ }
+	}
+	return
+}
+
+// cargoWithout is cargo with one piece of this kind taken out.
+func cargoWithout( cargo []string , piece string ) ( rest []string ) {
+	rest = []string{}
+	taken := false
+	for _ , one := range cargo {
+		if one == piece && !taken {
+			taken = true
+			continue
+		}
+		rest = append( rest , one )
+	}
+	if len( rest ) == 0 { rest = nil }
+	return
+}
 
 // The two regions of face-down hexes: the parrot hexes in the north and the
 // goose hexes in the south. A face-down hex is Fog with one of these as its
@@ -70,20 +132,26 @@ const (
 
 // Vessel is one ship on the board: its id (from 1), owner, side and cargo,
 // and its turn so far: movement points used, whether a wool was paid for
-// more, and Done once its movement is over (it explored, or another ship
-// began moving after it).
+// more, Done once its movement is over (it explored, or another ship began
+// moving after it), Fought once it has tried to chase the pirate away, and
+// Paid once it has paid the pirate's tribute (pirates.go).
 type Vessel struct {
-	ID    int      `json:"id"`
-	Seat  int      `json:"seat"`
-	Edge  int      `json:"edge"`
-	Cargo []string `json:"cargo,omitempty"`
-	MP    int      `json:"mp"`
-	Boost bool     `json:"boost,omitempty"`
-	Done  bool     `json:"done,omitempty"`
+	ID     int      `json:"id"`
+	Seat   int      `json:"seat"`
+	Edge   int      `json:"edge"`
+	Cargo  []string `json:"cargo,omitempty"`
+	MP     int      `json:"mp"`
+	Boost  bool     `json:"boost,omitempty"`
+	Done   bool     `json:"done,omitempty"`
+	Fought bool     `json:"fought,omitempty"`
+	Paid   bool     `json:"paid,omitempty"`
 }
 
-// carries is whether the ship holds a settler.
+// carries is whether the ship holds anything.
 func ( ship Vessel ) carries() ( result bool ) { result = len( ship.Cargo ) > 0; return }
+
+// settler is whether the ship holds a settler.
+func ( ship Vessel ) settler() ( result bool ) { result = cargoCount( ship.Cargo , CargoSettler ) > 0; return }
 
 // left is the movement points the ship has left this turn.
 func ( ship Vessel ) left() ( mp int ) {
@@ -101,69 +169,121 @@ func ( ship Vessel ) left() ( mp int ) {
 // Hidden is what each face-down hex really is, by hex ("" for the rest),
 // and Discs the number discs left in each region's stack, top first: never
 // in a view, where DiscsLeft counts them instead.
+//
+// Pirate Lairs (pirates.go) adds the rest. Pirate is the sea hex the pirate
+// ship stands on (-1 for none) and Captain the seat it belongs to. Lairs is
+// every gold field found so far; Tokens the face-down lair tokens left, top
+// first (never in a view, where TokensLeft counts them). Track is each
+// seat's space on the pirate lairs mission track (0 the start), and Arrived
+// when it got there (from Stamp), so that of several on the furthest space
+// the first to arrive holds the bonus tile. Starts are the marked corners of
+// the starting island's east coast. In the setup, Rounds says what each
+// entry of State.SetupOrder places (1 a harbor settlement, 2 a settlement, 3
+// a road and a ship with a settler) and Neutral which are pieces of a color
+// nobody plays; Launch is set once a round 3 road is down and the ship is
+// next. Round and ForNeutral say the same of the present setup turn, for a
+// view.
 type Explorers struct {
-	Ships     []Vessel `json:"ships"`
-	NextID    int      `json:"next_id"`
-	Moving    bool     `json:"moving,omitempty"`
-	Sailing   int      `json:"sailing,omitempty"`
-	Hidden    []string `json:"hidden,omitempty"`
-	Discs     [][]int  `json:"discs,omitempty"`
-	DiscsLeft []int    `json:"discs_left,omitempty"`
+	Ships      []Vessel `json:"ships"`
+	NextID     int      `json:"next_id"`
+	Moving     bool     `json:"moving,omitempty"`
+	Sailing    int      `json:"sailing,omitempty"`
+	Hidden     []string `json:"hidden,omitempty"`
+	Discs      [][]int  `json:"discs,omitempty"`
+	DiscsLeft  []int    `json:"discs_left,omitempty"`
+	Pirate     int      `json:"pirate"`
+	Captain    int      `json:"captain"`
+	Lairs      []Lair   `json:"lairs,omitempty"`
+	Tokens     []int    `json:"tokens,omitempty"`
+	TokensLeft int      `json:"tokens_left,omitempty"`
+	Track      []int    `json:"track,omitempty"`
+	Arrived    []int    `json:"arrived,omitempty"`
+	Stamp      int      `json:"stamp,omitempty"`
+	Scourge    int      `json:"scourge"`
+	Starts     []int    `json:"starts,omitempty"`
+	Rounds     []int    `json:"rounds,omitempty"`
+	Neutral    []bool   `json:"neutral,omitempty"`
+	Launch     bool     `json:"launch,omitempty"`
+	Round      int      `json:"round,omitempty"`
+	ForNeutral bool     `json:"for_neutral,omitempty"`
 }
 
-// Reach is a side a ship can sail to now, what getting there costs, and
-// whether arriving turns a hex over (which ends its movement).
+// Reach is a side a ship can sail to now, what getting there costs, whether
+// arriving turns a hex over (which ends its movement), and whether the way
+// there passes an opposing pirate, which costs a gold (E-10.3).
 type Reach struct {
 	Edge    int  `json:"edge"`
 	MP      int  `json:"mp"`
 	Explore bool `json:"explore,omitempty"`
+	Tribute bool `json:"tribute,omitempty"`
+}
+
+// Stow is one piece a ship can move between itself and a harbor settlement
+// of its owner's: the corner and the piece.
+type Stow struct {
+	Vertex int    `json:"vertex"`
+	Cargo  string `json:"cargo"`
 }
 
 // FleetMove is what one of the seat's ships can do now: the sides it can
-// reach, its movement points left, whether a wool may add more, the harbor
-// settlements it can load from or unload to, and the corners where its
-// settler may found a settlement.
+// reach, its movement points left, whether a wool may add more, the pieces
+// it can load from or unload to its harbor settlements, the corners where
+// its settler may found a settlement, the lairs it can put a crew on and
+// those it can take one of its crews back from, and whether it may try to
+// chase the pirate away.
 type FleetMove struct {
-	Ship      int     `json:"ship"`
-	Edge      int     `json:"edge"`
-	Left      int     `json:"left"`
-	Reach     []Reach `json:"reach"`
-	CanBoost  bool    `json:"can_boost"`
-	Transfers []int   `json:"transfers"`
-	Landings  []int   `json:"landings"`
+	Ship     int     `json:"ship"`
+	Edge     int     `json:"edge"`
+	Left     int     `json:"left"`
+	Reach    []Reach `json:"reach"`
+	CanBoost bool    `json:"can_boost"`
+	Loads    []Stow  `json:"loads"`
+	Unloads  []Stow  `json:"unloads"`
+	Landings []int   `json:"landings"`
+	Raids    []int   `json:"raids"`
+	Boards   []int   `json:"boards"`
+	CanChase bool    `json:"can_chase"`
 }
 
 // ExplorersLegal is the scenario's moves open to the seat. In the action
 // phase: settlements that may become harbor settlements, sides for a new
 // ship (Scrap: every ship is on the board, so building one first takes one
 // of the seat's off, named by ship), and the harbor settlements and ships
-// with room for a new settler. Fleet is every ship of the seat's that can
-// still do something this turn. The Can flags also check the cost.
+// with room for a new settler or a new crew. Fleet is every ship of the
+// seat's that can still do something this turn. The Can flags also check
+// the cost.
 type ExplorersLegal struct {
-	Ports          []int       `json:"ports"`
-	CanPort        bool        `json:"can_port"`
-	Ships          []int       `json:"ships"`
-	CanShip        bool        `json:"can_ship"`
-	Scrap          bool        `json:"scrap,omitempty"`
-	SettlerPorts   []int       `json:"settler_ports"`
-	SettlerShips   []int       `json:"settler_ships"`
-	CanSettler     bool        `json:"can_settler"`
-	Fleet          []FleetMove `json:"fleet"`
+	Ports        []int       `json:"ports"`
+	CanPort      bool        `json:"can_port"`
+	Ships        []int       `json:"ships"`
+	CanShip      bool        `json:"can_ship"`
+	Scrap        bool        `json:"scrap,omitempty"`
+	SettlerPorts []int       `json:"settler_ports"`
+	SettlerShips []int       `json:"settler_ships"`
+	CanSettler   bool        `json:"can_settler"`
+	CrewPorts    []int       `json:"crew_ports"`
+	CrewShips    []int       `json:"crew_ships"`
+	CanCrew      bool        `json:"can_crew"`
+	Fleet        []FleetMove `json:"fleet"`
 }
 
 // ---- the board ---------------------------------------------------------------
+
+// mapCell is one hex of a printed map: its X in buildCells' units, then a
+// letter: land is its terrain and number, "s" sea, "n" a parrot hex and "g"
+// a goose hex.
+type mapCell struct {
+	x      int
+	kind   string
+	number int
+}
 
 // The map of E-17, read from the printed one: seven rows of hexes with
 // middles in buildCells' units, the starting island in the west (its first
 // hex in row 4 is the pasture printed on the frame), the parrot region in
 // the north-east and the goose region in the south-east, and open sea
-// between. Each cell is X, then a letter: land is its terrain and number,
-// "s" sea, "n" a parrot hex and "g" a goose hex.
-var landHoRows = [][]struct {
-	x      int
-	kind   string
-	number int
-}{
+// between.
+var landHoRows = [][]mapCell{
 	{ { 3 , Mountains , 11 } , { 5 , Forest , 9 } , { 7 , "s" , 0 } , { 9 , "s" , 0 } , { 11 , "n" , 0 } , { 13 , "n" , 0 } },
 	{ { 2 , Fields , 3 } , { 4 , Pasture , 8 } , { 6 , "s" , 0 } , { 8 , "s" , 0 } , { 10 , "n" , 0 } , { 12 , "n" , 0 } , { 14 , "n" , 0 } },
 	{ { 1 , Hills , 4 } , { 3 , Pasture , 10 } , { 5 , "s" , 0 } , { 7 , "s" , 0 } , { 9 , "n" , 0 } , { 11 , "s" , 0 } , { 13 , "n" , 0 } , { 15 , "n" , 0 } },
@@ -173,13 +293,34 @@ var landHoRows = [][]struct {
 	{ { 3 , Mountains , 3 } , { 5 , Forest , 5 } , { 7 , "s" , 0 } , { 9 , "s" , 0 } , { 11 , "g" , 0 } , { 13 , "g" , 0 } },
 }
 
-// What each region's face-down hexes are, and its number discs (E-17).
+// The map of E-18, read from the printed one: the same island with four
+// hexes changed, and both regions a hex wider, three of their eleven hexes
+// gold fields. Row 4 runs one sea hex further east.
+var pirateLairsRows = [][]mapCell{
+	{ { 3 , Pasture , 11 } , { 5 , Forest , 9 } , { 7 , "s" , 0 } , { 9 , "s" , 0 } , { 11 , "n" , 0 } , { 13 , "n" , 0 } , { 15 , "n" , 0 } },
+	{ { 2 , Fields , 3 } , { 4 , Pasture , 8 } , { 6 , "s" , 0 } , { 8 , "s" , 0 } , { 10 , "n" , 0 } , { 12 , "n" , 0 } , { 14 , "n" , 0 } , { 16 , "n" , 0 } },
+	{ { 1 , Hills , 4 } , { 3 , Mountains , 10 } , { 5 , "s" , 0 } , { 7 , "s" , 0 } , { 9 , "n" , 0 } , { 11 , "n" , 0 } , { 13 , "s" , 0 } , { 15 , "n" , 0 } , { 17 , "n" , 0 } },
+	{ { 0 , Pasture , 6 } , { 2 , Mountains , 12 } , { 4 , Forest , 8 } , { 6 , "s" , 0 } , { 8 , "s" , 0 } , { 10 , "s" , 0 } , { 12 , "s" , 0 } , { 14 , "s" , 0 } , { 16 , "s" , 0 } },
+	{ { 1 , Fields , 10 } , { 3 , Pasture , 4 } , { 5 , "s" , 0 } , { 7 , "s" , 0 } , { 9 , "g" , 0 } , { 11 , "g" , 0 } , { 13 , "s" , 0 } , { 15 , "g" , 0 } , { 17 , "g" , 0 } },
+	{ { 2 , Forest , 11 } , { 4 , Mountains , 6 } , { 6 , "s" , 0 } , { 8 , "s" , 0 } , { 10 , "g" , 0 } , { 12 , "g" , 0 } , { 14 , "g" , 0 } , { 16 , "g" , 0 } },
+	{ { 3 , Hills , 3 } , { 5 , Forest , 5 } , { 7 , "s" , 0 } , { 9 , "s" , 0 } , { 11 , "g" , 0 } , { 13 , "g" , 0 } , { 15 , "g" , 0 } },
+}
+
+// What each region's face-down hexes are, and its number discs (E-17,
+// E-18): the same discs in both scenarios, as gold fields take their number
+// from a lair token.
 var (
 	landHoNorth      = map[ string ]int{ Sea: 2 , Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 1 , Mountains: 2 }
 	landHoSouth      = map[ string ]int{ Sea: 2 , Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 2 , Mountains: 1 }
 	landHoNorthDiscs = []int{ 3 , 4 , 5 , 6 , 9 , 10 }
 	landHoSouthDiscs = []int{ 4 , 5 , 8 , 9 , 10 , 11 }
+	lairsNorth       = map[ string ]int{ Sea: 2 , Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 1 , Mountains: 2 , GoldField: 3 }
+	lairsSouth       = map[ string ]int{ Sea: 2 , Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 2 , Mountains: 1 , GoldField: 3 }
 )
+
+// hiddenKinds is the order a region's face-down pile is laid out in before
+// it is shuffled.
+var hiddenKinds = []string{ Sea , Hills , Forest , Pasture , Fields , Mountains , GoldField }
 
 // landHoStarts in seat order: blue, red, white, orange. A 3-seat game leaves
 // orange out; 2 seats play blue and red, and the others' pieces stay as
@@ -208,15 +349,27 @@ var landHoStarts = []struct {
 // NewLandHoBoard lays out the map of E-17: the island and the sea face up,
 // and both regions face down (what they hide is dealt in startExplorers).
 func NewLandHoBoard() ( board Board ) {
+	board = explorersBoard( landHoRows )
+	return
+}
+
+// NewPirateLairsBoard lays out the map of E-18 the same way.
+func NewPirateLairsBoard() ( board Board ) {
+	board = explorersBoard( pirateLairsRows )
+	return
+}
+
+// explorersBoard lays out a printed map of rows.
+func explorersBoard( rows [][]mapCell ) ( board Board ) {
 	cells := [][ 2 ]int{}
-	for row , hexes := range landHoRows {
+	for row , hexes := range rows {
 		for _ , cell := range hexes { cells = append( cells , [ 2 ]int{ cell.x , 3 * ( row - 3 ) } ) }
 	}
 	board = buildCells( cells )
 	board.Robber , board.Pirate = -1 , -1
 	board.Harbors = []Harbor{}
 	index := 0
-	for _ , hexes := range landHoRows {
+	for _ , hexes := range rows {
 		for _ , cell := range hexes {
 			hex := &board.Hexes[ index ]
 			switch cell.kind {
@@ -256,24 +409,34 @@ func ( board *Board ) sideBetween( a int , b int ) ( index int ) {
 
 // explorers is whether the game is an Explorers & Pirates scenario.
 func ( state *State ) explorers() ( result bool ) {
-	result = state.Options.Scenario == ScenarioLandHo && state.Explorers != nil
+	result = ExplorersScenario( state.Options.Scenario ) && state.Explorers != nil
 	return
 }
 
-// startExplorers deals the face-down hexes and the number discs, gives
-// everyone the scenario's pieces and gold, puts the starting pieces on the
-// board, and starts the first turn: there is no setup round (E-17). No
-// development cards; gold is on.
+// pirates is whether the scenario has pirate ships, crews and lairs: every
+// one but Land Ho! (E-17).
+func ( state *State ) pirates() ( result bool ) {
+	result = state.explorers() && state.Options.Scenario != ScenarioLandHo
+	return
+}
+
+// startExplorers deals the face-down hexes and the number discs, and gives
+// everyone the scenario's pieces and gold. Land Ho! puts the starting pieces
+// on the board, and its first turn starts at once (E-17); Pirate Lairs sets
+// up its own three rounds of placing them (E-16.3). No development cards;
+// gold is on.
 func ( state *State ) startExplorers( rng *rand.Rand ) {
 	board := &state.Board
-	explorers := &Explorers{ Ships: []Vessel{} , NextID: 1 , Hidden: make( []string , len( board.Hexes ) ) }
+	explorers := &Explorers{ Ships: []Vessel{} , NextID: 1 , Hidden: make( []string , len( board.Hexes ) ) , Pirate: -1 , Captain: -1 , Scourge: -1 }
+	north , south := landHoNorth , landHoSouth
+	if state.Options.Scenario == ScenarioPirateLairs { north , south = lairsNorth , lairsSouth }
 	for _ , deck := range []struct {
 		region int
 		hexes  map[ string ]int
 		discs  []int
-	}{ { DeckNorth , landHoNorth , landHoNorthDiscs } , { DeckSouth , landHoSouth , landHoSouthDiscs } } {
+	}{ { DeckNorth , north , landHoNorthDiscs } , { DeckSouth , south , landHoSouthDiscs } } {
 		pile := []string{}
-		for _ , name := range []string{ Sea , Hills , Forest , Pasture , Fields , Mountains } {
+		for _ , name := range hiddenKinds {
 			for i := 0; i < deck.hexes[ name ]; i++ { pile = append( pile , name ) }
 		}
 		rng.Shuffle( len( pile ) , func( i int , j int ) { pile[ i ] , pile[ j ] = pile[ j ] , pile[ i ] } )
@@ -292,7 +455,11 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	}
 	state.GoldOn = true
 	state.Explorers = explorers
-	state.placeLandHo()
+	if state.Options.Scenario == ScenarioLandHo {
+		state.placeLandHo()
+		return
+	}
+	state.startPirates( rng )
 }
 
 // placeLandHo puts every seat's starting pieces on the board and pays each
@@ -344,25 +511,36 @@ func ( state *State ) launch( seat int , edge int , cargo []string ) {
 	state.Players[ seat ].Ships--
 }
 
-// explorersPoints is what seat's harbor settlements add: a point each, on
-// top of the settlement's.
+// explorersPoints is what seat's harbor settlements add, a point each on top
+// of the settlement's, and its mission track and bonus tile (E-15).
 func ( state *State ) explorersPoints( seat int ) ( points int ) {
 	if !state.explorers() { return }
 	for _ , vertex := range state.Board.Vertices {
 		if vertex.Owner == seat && vertex.Port { points++ }
 	}
+	points += state.missionPoints( seat )
 	return
 }
 
 // explorersView is the scenario as anyone may see it: everything but what
-// the face-down hexes are and the order of the discs.
+// the face-down hexes are, the order of the discs, and the lair tokens' face
+// until a lair is captured.
 func ( state *State ) explorersView() ( view *Explorers ) {
 	if !state.explorers() { return }
 	copied := *state.Explorers
 	copied.Ships = append( []Vessel{} , state.Explorers.Ships... )
-	copied.Hidden , copied.Discs = nil , nil
+	copied.Hidden , copied.Discs , copied.Tokens = nil , nil , nil
 	copied.DiscsLeft = []int{}
 	for _ , discs := range state.Explorers.Discs { copied.DiscsLeft = append( copied.DiscsLeft , len( discs ) ) }
+	copied.TokensLeft = len( state.Explorers.Tokens )
+	copied.Lairs = []Lair{}
+	for _ , lair := range state.Explorers.Lairs {
+		lair.Crews = append( []int{} , lair.Crews... )
+		if !lair.Captured { lair.Number = 0 }
+		copied.Lairs = append( copied.Lairs , lair )
+	}
+	copied.Scourge = state.scourge()
+	copied.Round , copied.ForNeutral = state.setupRound()
 	view = &copied
 	return
 }
@@ -374,16 +552,17 @@ func ( state *State ) clearExplorers() {
 	explorers.Moving , explorers.Sailing = false , 0
 	for i := range explorers.Ships {
 		ship := &explorers.Ships[ i ]
-		ship.MP , ship.Boost , ship.Done = 0 , false , false
+		ship.MP , ship.Boost , ship.Done , ship.Fought , ship.Paid = 0 , false , false , false , false
 	}
 }
 
 // compensate is the gold a roller takes who got nothing from the dice
-// (E-5.2); had is what their hand held before the payout.
-func ( state *State ) compensate( had Res ) {
+// (E-5.2); had and gold are what their hand and purse held before the
+// payout. Gold from a captured gold field counts as something.
+func ( state *State ) compensate( had Res , gold int ) {
 	if !state.explorers() { return }
 	seat := state.Actor
-	if state.Players[ seat ].Hand != had { return }
+	if state.Players[ seat ].Hand != had || state.Players[ seat ].Gold != gold { return }
 	state.Players[ seat ].Gold++
 	state.log( seat , "compensation" , map[ string ]any{ "gold": 1 } )
 }
@@ -466,11 +645,19 @@ func ( board *Board ) coastal( vertex int ) ( result bool ) {
 // ship's own side is 0. With all set the movement points left do not
 // limit it (the bots' look ahead).
 func ( state *State ) voyage( ship Vessel , all bool ) ( cost []int , came []int ) {
+	cost , came = state.voyageAvoiding( ship , all , -1 )
+	return
+}
+
+// voyageAvoiding is voyage on a way that never uses a side of the hex
+// avoid (-1 for none): a ship on one of its sides goes nowhere.
+func ( state *State ) voyageAvoiding( ship Vessel , all bool , avoid int ) ( cost []int , came []int ) {
 	board := &state.Board
-	count := len( board.Edges )
-	cost , came = make( []int , count ) , make( []int , count )
+	size := len( board.Edges )
+	cost , came = make( []int , size ) , make( []int , size )
 	for i := range cost { cost[ i ] , came[ i ] = -1 , -1 }
 	cost[ ship.Edge ] = 0
+	if avoid >= 0 && has( board.Edges[ ship.Edge ].Hexes , avoid ) { return }
 	limit := ship.left()
 	queue := []int{ ship.Edge }
 	for len( queue ) > 0 {
@@ -482,6 +669,7 @@ func ( state *State ) voyage( ship Vessel , all bool ) ( cost []int , came []int
 		for _ , end := range []int{ side.A , side.B } {
 			for _ , next := range board.Vertices[ end ].Edges {
 				if cost[ next ] >= 0 || !board.voyageSide( next ) { continue }
+				if avoid >= 0 && has( board.Edges[ next ].Hexes , avoid ) { continue }
 				cost[ next ] , came[ next ] = cost[ at ] + 1 , at
 				queue = append( queue , next )
 			}
@@ -490,40 +678,59 @@ func ( state *State ) voyage( ship Vessel , all bool ) ( cost []int , came []int
 	return
 }
 
-// reaches is the sides a ship can end its move on now.
+// reaches is the sides a ship can end its move on now. Near an opposing
+// pirate a side the ship can reach only past it costs a gold, once a ship a
+// turn, and is out of reach for a seat with none (E-10.3); a side it can
+// reach either way goes the free way.
 func ( state *State ) reaches( ship Vessel ) ( list []Reach ) {
 	list = []Reach{}
 	if ship.left() == 0 { return }
 	cost , _ := state.voyage( ship , false )
+	free := cost
+	toll := state.tollHex( ship )
+	if toll >= 0 { free , _ = state.voyageAvoiding( ship , false , toll ) }
 	for edge , mp := range cost {
 		if mp <= 0 || state.shipsOn( edge ) >= VesselRoom { continue }
-		list = append( list , Reach{ Edge: edge , MP: mp , Explore: len( state.Board.hiddenAt( edge ) ) > 0 } )
+		reach := Reach{ Edge: edge , MP: mp , Explore: len( state.Board.hiddenAt( edge ) ) > 0 }
+		if free[ edge ] > 0 {
+			reach.MP = free[ edge ]
+		} else {
+			if state.Players[ ship.Seat ].Gold == 0 { continue }
+			reach.Tribute = true
+		}
+		list = append( list , reach )
 	}
 	return
 }
 
 // landings is where a ship's settler may found a settlement (E-8.5): a
-// corner at either end of its side, on land that is face up, clear of other
-// buildings by the distance rule.
+// corner at either end of its side, on land that is face up and not beside
+// a lair, clear of other buildings by the distance rule.
 func ( state *State ) landings( ship Vessel ) ( corners []int ) {
 	corners = []int{}
-	if !ship.carries() || state.Players[ ship.Seat ].Settlements == 0 { return }
+	if !ship.settler() || state.Players[ ship.Seat ].Settlements == 0 { return }
 	board := &state.Board
 	side := board.Edges[ ship.Edge ]
 	for _ , end := range []int{ side.A , side.B } {
-		if board.dry( end ) && !board.touches( end , Fog ) && board.clearSpot( end ) { corners = append( corners , end ) }
+		if board.dry( end ) && !board.touches( end , Fog ) && !state.lockedCorner( end ) && board.clearSpot( end ) { corners = append( corners , end ) }
 	}
 	return
 }
 
-// transfers is the seat's harbor settlements a ship can trade its settler
-// with: one it touches, where exactly one of the two holds one (E-8.3).
-func ( state *State ) transfers( ship Vessel ) ( corners []int ) {
-	corners = []int{}
+// stows is what a ship can load from and unload to the seat's harbor
+// settlements it touches (E-8.3): each kind of piece once, where the other
+// end has room for it.
+func ( state *State ) stows( ship Vessel ) ( loads []Stow , unloads []Stow ) {
+	loads , unloads = []Stow{} , []Stow{}
 	board := &state.Board
 	side := board.Edges[ ship.Edge ]
 	for _ , end := range []int{ side.A , side.B } {
-		if board.portAt( end , ship.Seat ) && ship.carries() != ( len( board.Vertices[ end ].Cargo ) > 0 ) { corners = append( corners , end ) }
+		if !board.portAt( end , ship.Seat ) { continue }
+		ashore := board.Vertices[ end ].Cargo
+		for _ , piece := range []string{ CargoSettler , CargoCrew } {
+			if cargoCount( ashore , piece ) > 0 && room( ship.Cargo ) >= cargoSize( piece ) { loads = append( loads , Stow{ Vertex: end , Cargo: piece } ) }
+			if cargoCount( ship.Cargo , piece ) > 0 && room( ashore ) >= cargoSize( piece ) { unloads = append( unloads , Stow{ Vertex: end , Cargo: piece } ) }
+		}
 	}
 	return
 }
@@ -553,13 +760,28 @@ func ( state *State ) portSpots( seat int ) ( spots []int ) {
 // settlerSpots is where seat may put a new settler (E-7.5): an empty
 // harbor settlement of theirs, or an empty ship of theirs touching one.
 func ( state *State ) settlerSpots( seat int ) ( ports []int , ships []int ) {
+	ports , ships = state.cargoSpots( seat , CargoSettler )
+	if state.Players[ seat ].Settlers == 0 { ports , ships = []int{} , []int{} }
+	return
+}
+
+// crewSpots is where seat may put a new crew (E-7.5): a harbor settlement
+// of theirs with a space free, or a ship of theirs touching one.
+func ( state *State ) crewSpots( seat int ) ( ports []int , ships []int ) {
+	ports , ships = state.cargoSpots( seat , CargoCrew )
+	if !state.pirates() || state.Players[ seat ].Crews == 0 { ports , ships = []int{} , []int{} }
+	return
+}
+
+// cargoSpots is seat's harbor settlements, and ships touching one, with
+// room for piece.
+func ( state *State ) cargoSpots( seat int , piece string ) ( ports []int , ships []int ) {
 	ports , ships = []int{} , []int{}
-	if state.Players[ seat ].Settlers == 0 { return }
 	for i , vertex := range state.Board.Vertices {
-		if state.Board.portAt( i , seat ) && len( vertex.Cargo ) == 0 { ports = append( ports , i ) }
+		if state.Board.portAt( i , seat ) && room( vertex.Cargo ) >= cargoSize( piece ) { ports = append( ports , i ) }
 	}
 	for _ , ship := range state.Explorers.Ships {
-		if ship.Seat == seat && !ship.carries() && state.Board.nearPort( ship.Edge , seat ) { ships = append( ships , ship.ID ) }
+		if ship.Seat == seat && room( ship.Cargo ) >= cargoSize( piece ) && state.Board.nearPort( ship.Edge , seat ) { ships = append( ships , ship.ID ) }
 	}
 	return
 }
@@ -579,11 +801,20 @@ func ( state *State ) explorersLegal( seat int ) ( legal *ExplorersLegal ) {
 		legal.SettlerPorts , legal.SettlerShips = state.settlerSpots( seat )
 		legal.CanSettler = len( legal.SettlerPorts ) + len( legal.SettlerShips ) > 0 && player.Hand.Has( CostSettler )
 	}
+	legal.CrewPorts , legal.CrewShips = []int{} , []int{}
+	if !state.Explorers.Moving {
+		legal.CrewPorts , legal.CrewShips = state.crewSpots( seat )
+		legal.CanCrew = len( legal.CrewPorts ) + len( legal.CrewShips ) > 0 && player.Hand.Has( CostCrew )
+	}
 	for _ , ship := range state.Explorers.Ships {
 		if ship.Seat != seat { continue }
-		move := FleetMove{ Ship: ship.ID , Edge: ship.Edge , Left: ship.left() , Reach: state.reaches( ship ) , Transfers: state.transfers( ship ) , Landings: state.landings( ship ) }
+		move := FleetMove{ Ship: ship.ID , Edge: ship.Edge , Left: ship.left() , Reach: state.reaches( ship ) , Landings: state.landings( ship ) , Raids: state.raids( ship ) , Boards: state.boards( ship ) }
+		move.Loads , move.Unloads = state.stows( ship )
 		move.CanBoost = !ship.Done && !ship.Boost && player.Hand.Has( CostBoost )
-		if len( move.Reach ) + len( move.Transfers ) + len( move.Landings ) > 0 || move.CanBoost { legal.Fleet = append( legal.Fleet , move ) }
+		move.CanChase = state.canChase( ship )
+		if len( move.Reach ) + len( move.Loads ) + len( move.Unloads ) + len( move.Landings ) + len( move.Raids ) + len( move.Boards ) > 0 || move.CanBoost || move.CanChase {
+			legal.Fleet = append( legal.Fleet , move )
+		}
 	}
 	return
 }
@@ -596,15 +827,29 @@ const (
 	ActBuildSettler = "build_settler"
 	ActSail         = "sail"
 	ActBoostShip    = "boost_ship"
-	ActTransfer     = "transfer"
+	ActLoad         = "load"
+	ActUnload       = "unload"
 	ActLandSettler  = "land_settler"
 )
 
-// actExplorers is the scenario's own moves, and building a ship; handled is
-// false for any other move.
-func ( state *State ) actExplorers( seat int , action Action ) ( handled bool , err error ) {
+// actExplorers is the scenario's own moves, building a ship, and the
+// placing of Pirate Lairs' setup; handled is false for any other move.
+func ( state *State ) actExplorers( rng *rand.Rand , seat int , action Action ) ( handled bool , err error ) {
 	if !state.explorers() { return }
 	handled = true
+	if state.pirateSetup() {
+		switch action.Type {
+		case ActBuildSettlement:
+			err = state.setupPlace( seat , action.Vertex )
+		case ActBuildRoad:
+			err = state.setupRoad( seat , action.Edge )
+		case ActBuildShip:
+			err = state.setupShip( seat , action.Edge )
+		default:
+			err = refuse( "place your starting pieces first" )
+		}
+		return
+	}
 	switch action.Type {
 	case ActBuildPort:
 		err = state.buildPort( seat , action.Vertex )
@@ -612,14 +857,24 @@ func ( state *State ) actExplorers( seat int , action Action ) ( handled bool , 
 		err = state.buildVessel( seat , action.Edge , action.Ship )
 	case ActBuildSettler:
 		err = state.buildSettler( seat , action.Vertex , action.Ship )
+	case ActBuildCrew:
+		err = state.buildCrew( seat , action.Vertex , action.Ship )
 	case ActSail:
 		err = state.sail( seat , action.Ship , action.Edge )
 	case ActBoostShip:
 		err = state.boostShip( seat , action.Ship )
-	case ActTransfer:
-		err = state.transfer( seat , action.Ship , action.Vertex )
+	case ActLoad:
+		err = state.stow( seat , action.Ship , action.Vertex , action.Cargo , true )
+	case ActUnload:
+		err = state.stow( seat , action.Ship , action.Vertex , action.Cargo , false )
 	case ActLandSettler:
 		err = state.landSettler( seat , action.Ship , action.Vertex )
+	case ActLandCrew:
+		err = state.landCrew( seat , action.Ship , action.Hex )
+	case ActBoardCrew:
+		err = state.boardCrew( seat , action.Ship , action.Hex )
+	case ActChasePirate:
+		err = state.chasePirate( rng , seat , action.Ship )
 	case ActMoveShip , ActBuildCity , ActBuyCard , ActPlayCard , ActMoveRobber , ActMovePirate:
 		err = refuse( "this scenario has no such move" )
 	default:
@@ -684,7 +939,8 @@ func ( state *State ) sink( id int ) {
 	ship := explorers.Ships[ index ]
 	player := &state.Players[ ship.Seat ]
 	player.Ships++
-	player.Settlers += len( ship.Cargo )
+	player.Settlers += cargoCount( ship.Cargo , CargoSettler )
+	player.Crews += cargoCount( ship.Cargo , CargoCrew )
 	explorers.Ships = append( explorers.Ships[ :index:index ] , explorers.Ships[ index + 1: ]... )
 	if explorers.Sailing == id { explorers.Sailing = 0 }
 }
@@ -714,9 +970,9 @@ func ( state *State ) buildSettler( seat int , vertex int , ship int ) ( err err
 	if err = state.pay( seat , CostSettler ); err != nil { return }
 	if ship > 0 {
 		target , _ := state.ownShip( seat , ship )
-		target.Cargo = []string{ CargoSettler }
+		target.Cargo = append( target.Cargo , CargoSettler )
 	} else {
-		state.Board.Vertices[ vertex ].Cargo = []string{ CargoSettler }
+		state.Board.Vertices[ vertex ].Cargo = append( state.Board.Vertices[ vertex ].Cargo , CargoSettler )
 	}
 	state.Players[ seat ].Settlers--
 	state.log( seat , "build_settler" , args )
@@ -754,10 +1010,10 @@ func ( state *State ) sail( seat int , id int , edge int ) ( err error ) {
 		err = refuse( "that ship has finished moving this turn" )
 		return
 	}
-	var cost int
+	var way Reach
 	found := false
 	for _ , target := range state.reaches( *ship ) {
-		if target.Edge == edge { cost , found = target.MP , true }
+		if target.Edge == edge { way , found = target , true }
 	}
 	if !found {
 		err = refuse( "that ship cannot reach there now" )
@@ -765,8 +1021,14 @@ func ( state *State ) sail( seat int , id int , edge int ) ( err error ) {
 	}
 	state.underWay( ship )
 	from := ship.Edge
-	ship.Edge , ship.MP = edge , ship.MP + cost
-	state.log( seat , "sail" , map[ string ]any{ "ship": id , "from": from , "edge": edge , "mp": cost } )
+	ship.Edge , ship.MP = edge , ship.MP + way.MP
+	args := map[ string ]any{ "ship": id , "from": from , "edge": edge , "mp": way.MP }
+	if way.Tribute {
+		state.Players[ seat ].Gold--
+		ship.Paid = true
+		args[ "tribute" ] = state.Explorers.Captain
+	}
+	state.log( seat , "sail" , args )
 	if hidden := state.Board.hiddenAt( edge ); len( hidden ) > 0 {
 		ship.Done = true
 		for _ , hex := range hidden { state.explore( seat , hex ) }
@@ -798,6 +1060,13 @@ func ( state *State ) explore( seat int , hex int ) {
 		state.Players[ seat ].Gold += ExploreGold
 		args[ "gold" ] = ExploreGold
 	}
+	// A gold field is locked by a pirate lair, its token face down (E-12.1).
+	if terrain == GoldField && state.pirates() {
+		lair := Lair{ Hex: hex , Crews: []int{} }
+		if len( explorers.Tokens ) > 0 { lair.Number , explorers.Tokens = explorers.Tokens[ 0 ] , explorers.Tokens[ 1: ] }
+		explorers.Lairs = append( explorers.Lairs , lair )
+		args[ "lair" ] = true
+	}
 	state.log( seat , "explore" , args )
 }
 
@@ -818,27 +1087,38 @@ func ( state *State ) boostShip( seat int , id int ) ( err error ) {
 	return
 }
 
-// transfer moves the settler between a ship of seat's and a harbor
-// settlement of theirs it touches, whichever way it can go (E-8.3).
-func ( state *State ) transfer( seat int , id int , vertex int ) ( err error ) {
+// stow moves a piece between a ship of seat's and a harbor settlement of
+// theirs it touches (E-8.3): aboard when load is set, ashore otherwise.
+func ( state *State ) stow( seat int , id int , vertex int , piece string , load bool ) ( err error ) {
 	if err = state.movementPhase(); err != nil { return }
 	ship , err := state.ownShip( seat , id )
 	if err != nil { return }
-	if !has( state.transfers( *ship ) , vertex ) {
-		err = refuse( "that ship cannot load or unload there" )
+	loads , unloads := state.stows( *ship )
+	moves := unloads
+	if load { moves = loads }
+	if !stowable( moves , vertex , piece ) {
+		err = refuse( "that ship cannot unload that there" )
+		if load { err = refuse( "that ship cannot load that there" ) }
 		return
 	}
 	state.Explorers.Moving = true
 	corner := &state.Board.Vertices[ vertex ]
-	load := !ship.carries()
-	if load {
-		ship.Cargo , corner.Cargo = corner.Cargo , nil
-	} else {
-		corner.Cargo , ship.Cargo = ship.Cargo , nil
-	}
 	kind := "unload"
-	if load { kind = "load" }
-	state.log( seat , kind , map[ string ]any{ "ship": id , "vertex": vertex } )
+	if load {
+		corner.Cargo , ship.Cargo = cargoWithout( corner.Cargo , piece ) , append( ship.Cargo , piece )
+		kind = "load"
+	} else {
+		ship.Cargo , corner.Cargo = cargoWithout( ship.Cargo , piece ) , append( corner.Cargo , piece )
+	}
+	state.log( seat , kind , map[ string ]any{ "ship": id , "vertex": vertex , "cargo": piece } )
+	return
+}
+
+// stowable is whether moves has this corner and piece.
+func stowable( moves []Stow , vertex int , piece string ) ( result bool ) {
+	for _ , move := range moves {
+		if move.Vertex == vertex && move.Cargo == piece { result = true }
+	}
 	return
 }
 
@@ -848,7 +1128,7 @@ func ( state *State ) landSettler( seat int , id int , vertex int ) ( err error 
 	if err = state.movementPhase(); err != nil { return }
 	ship , err := state.ownShip( seat , id )
 	if err != nil { return }
-	if !ship.carries() {
+	if !ship.settler() {
 		err = refuse( "that ship carries no settler" )
 		return
 	}

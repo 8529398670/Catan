@@ -48,16 +48,20 @@ func explorersSound( state *State ) ( err error ) {
 		if !state.Board.voyageSide( ship.Edge ) { return fmt.Errorf( "a ship on land side %d" , ship.Edge ) }
 	}
 	for seat , player := range state.Players {
-		ships , settlers , settlements , ports , roads := player.Ships , player.Settlers , player.Settlements , player.Ports , player.Roads
+		ships , settlers , settlements , ports , roads , crews := player.Ships , player.Settlers , player.Settlements , player.Ports , player.Roads , player.Crews
 		for _ , ship := range fleetOf( state , seat ) {
 			ships++
-			settlers += len( ship.Cargo )
+			settlers += cargoCount( ship.Cargo , CargoSettler )
+			crews += cargoCount( ship.Cargo , CargoCrew )
+			if room( ship.Cargo ) < 0 { return fmt.Errorf( "ship %d holds %v" , ship.ID , ship.Cargo ) }
 		}
 		for _ , vertex := range state.Board.Vertices {
 			if vertex.Owner != seat { continue }
 			if vertex.Port {
 				ports++
-				settlers += len( vertex.Cargo )
+				settlers += cargoCount( vertex.Cargo , CargoSettler )
+				crews += cargoCount( vertex.Cargo , CargoCrew )
+				if room( vertex.Cargo ) < 0 { return fmt.Errorf( "a harbor settlement holds %v" , vertex.Cargo ) }
 			} else {
 				settlements++
 			}
@@ -65,8 +69,14 @@ func explorersSound( state *State ) ( err error ) {
 		for _ , edge := range state.Board.Edges {
 			if edge.Owner == seat { roads++ }
 		}
-		if ships != VesselPieces || settlers != SettlerPieces || settlements != PiecesSettlements || ports != PortPieces || roads != PiecesRoads {
-			return fmt.Errorf( "seat %d has %d ships, %d settlers, %d settlements, %d harbor settlements, %d roads" , seat , ships , settlers , settlements , ports , roads )
+		if state.pirates() {
+			for _ , lair := range state.Explorers.Lairs { crews += len( removeOthers( lair.Crews , seat ) ) }
+		}
+		want := 0
+		if state.pirates() { want = CrewPieces }
+		// Pieces still to be placed in Pirate Lairs' setup are in stock.
+		if ships != VesselPieces || settlers != SettlerPieces || settlements != PiecesSettlements || ports != PortPieces || roads != PiecesRoads || crews != want {
+			return fmt.Errorf( "seat %d has %d ships, %d settlers, %d settlements, %d harbor settlements, %d roads, %d crews" , seat , ships , settlers , settlements , ports , roads , crews )
 		}
 	}
 	for i , hex := range state.Board.Hexes {
@@ -304,15 +314,25 @@ func TestLandHoBuilding( t *testing.T ) {
 func TestLandHoTransfer( t *testing.T ) {
 	state , rng := landHo( 4 )
 	ship := fleetOf( state , 0 )[ 0 ]
-	moves := state.transfers( ship )
-	if len( moves ) != 1 { t.Fatalf( "transfers %v" , moves ) }
-	if err := Apply( state , rng , 0 , Action{ Type: ActTransfer , Ship: ship.ID , Vertex: moves[ 0 ] } ); err != nil { t.Fatal( err ) }
+	loads , unloads := state.stows( ship )
+	if len( loads ) != 0 || len( unloads ) != 1 || unloads[ 0 ].Cargo != CargoSettler { t.Fatalf( "loads %v, unloads %v" , loads , unloads ) }
+	port := unloads[ 0 ].Vertex
+	if err := Apply( state , rng , 0 , Action{ Type: ActLoad , Ship: ship.ID , Vertex: port , Cargo: CargoSettler } ); err == nil { t.Fatal( "loaded a settler that is aboard already" ) }
+	if err := Apply( state , rng , 0 , Action{ Type: ActUnload , Ship: ship.ID , Vertex: port , Cargo: CargoSettler } ); err != nil { t.Fatal( err ) }
 	unloaded , _ := state.ownShip( 0 , ship.ID )
-	if unloaded.carries() || len( state.Board.Vertices[ moves[ 0 ] ].Cargo ) != 1 { t.Fatal( "the settler did not go ashore" ) }
-	if err := Apply( state , rng , 0 , Action{ Type: ActTransfer , Ship: ship.ID , Vertex: moves[ 0 ] } ); err != nil { t.Fatal( err ) }
+	if unloaded.carries() || len( state.Board.Vertices[ port ].Cargo ) != 1 { t.Fatal( "the settler did not go ashore" ) }
+	if err := Apply( state , rng , 0 , Action{ Type: ActLoad , Ship: ship.ID , Vertex: port , Cargo: CargoSettler } ); err != nil { t.Fatal( err ) }
 	loaded , _ := state.ownShip( 0 , ship.ID )
-	if !loaded.carries() || len( state.Board.Vertices[ moves[ 0 ] ].Cargo ) != 0 { t.Fatal( "the settler did not come back aboard" ) }
+	if !loaded.settler() || len( state.Board.Vertices[ port ].Cargo ) != 0 { t.Fatal( "the settler did not come back aboard" ) }
 	if err := explorersSound( state ); err != nil { t.Fatal( err ) }
+}
+
+// removeOthers is crews with only seat's left.
+func removeOthers( crews []int , seat int ) ( mine []int ) {
+	for _ , one := range crews {
+		if one == seat { mine = append( mine , one ) }
+	}
+	return
 }
 
 // E-7.3: a coastal settlement becomes a harbor settlement worth 2.

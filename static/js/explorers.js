@@ -1,10 +1,12 @@
-// What the Landfall scenario (options.scenario "land_ho", view.explorers)
-// adds to the table; js/table.js and js/board.js ask for each part: the
+// What the Explorers & Pirates scenarios (options.scenario "land_ho", shown
+// as Landfall, and "pirate_lairs", shown as Pirate Coves; view.explorers)
+// add to the table; js/table.js and js/board.js ask for each part: the
 // face-down hexes, the ships on the sides with what they carry, harbor
-// settlements and the settlers on them, the neutral starts of a 2-player
-// game, the builds in the dock, picking a ship and where it goes, and the
-// log lines only it writes. In any other game view.explorers is missing and
-// nothing here shows.
+// settlements and the settlers and crews on them, the neutral starts of a
+// 2-player game, the builds in the dock, picking a ship and what it does,
+// and the log lines only they write. Pirate Coves adds the lairs on the gold
+// fields, the pirate ships, the crews, the mission track and its own setup
+// rounds. In any other game view.explorers is missing and nothing here shows.
 const Explorers = {
   // The id of the ship picked up to move, or 0.
   sailing: 0,
@@ -13,6 +15,8 @@ const Explorers = {
   launching: -1,
 
   on() { return Boolean( Table.view && Table.view.explorers ); },
+  // Pirate Coves: the pirates, crews and lairs.
+  pirates() { return this.on() && Table.view.options && Table.view.options.scenario === "pirate_lairs"; },
   legal() { return Table.view && Table.view.legal ? Table.view.legal.explorers : null; },
   ships() { return Table.view.explorers.ships || []; },
   ship( id ) { return this.ships().find( ( ship ) => ship.id === id ); },
@@ -34,6 +38,10 @@ const Explorers = {
       case "settler": return [
         { kind: "vertex" , act: "settler_port" , spots: legal.settler_ports , title: I18n.get( "game.explorers.title.settler" ) },
         { kind: "edge" , act: "settler_ship" , spots: legal.settler_ships.map( ( id ) => this.ship( id ).edge ) , title: I18n.get( "game.explorers.title.settler" ) },
+      ];
+      case "crew": return [
+        { kind: "vertex" , act: "crew_port" , spots: legal.crew_ports || [] , title: I18n.get( "game.explorers.title.crew" ) },
+        { kind: "edge" , act: "crew_ship" , spots: ( legal.crew_ships || [] ).map( ( id ) => this.ship( id ).edge ) , title: I18n.get( "game.explorers.title.crew" ) },
       ];
       default: return null;
     }
@@ -61,15 +69,50 @@ const Explorers = {
     chosen.reach.forEach( ( reach ) => {
       let title = Table.fill( "game.explorers.title.sail" + ( reach.mp === 1 ? "_one" : "" ) , { mp: reach.mp } );
       if ( reach.explore ) title += " " + I18n.get( "game.explorers.title.explore" );
+      if ( reach.tribute ) title += " " + I18n.get( "game.explorers.title.tribute" );
       ( groups[ title ] = groups[ title ] || [] ).push( reach.edge );
     } );
     Object.entries( groups ).forEach( ( [ title , spots ] ) => list.push( { kind: "edge" , act: "sail" , spots: spots , title: title } ) );
-    const ship = this.ship( chosen.ship );
-    const key = ship && ( ship.cargo || [] ).length ? "unload" : "load";
-    if ( chosen.transfers.length ) list.push( { kind: "vertex" , act: "transfer" , spots: chosen.transfers , title: I18n.get( "game.explorers.title." + key ) } );
+    const stows = this.stows( chosen );
+    if ( stows.length ) list.push( { kind: "vertex" , act: "stow" , spots: [ ...new Set( stows.map( ( stow ) => stow.vertex ) ) ] , title: I18n.get( "game.explorers.title.stow" ) } );
     if ( chosen.landings.length ) list.push( { kind: "vertex" , act: "land_settler" , spots: chosen.landings , title: I18n.get( "game.explorers.title.land" ) } );
+    if ( ( chosen.raids || [] ).length ) list.push( { kind: "hex" , act: "land_crew" , spots: chosen.raids , title: I18n.get( "game.explorers.title.raid" ) } );
+    if ( ( chosen.boards || [] ).length ) list.push( { kind: "hex" , act: "board_crew" , spots: chosen.boards , title: I18n.get( "game.explorers.title.board" ) } );
     return list;
   },
+
+  // Each piece the ship can load or unload: { vertex, cargo, load }.
+  stows( move ) {
+    const one = ( load ) => ( stow ) => ( { vertex: stow.vertex , cargo: stow.cargo , load: load } );
+    return ( move.loads || [] ).map( one( true ) ).concat( ( move.unloads || [] ).map( one( false ) ) );
+  },
+
+  // A harbor settlement picked to load or unload at: one move goes at once,
+  // several are offered in a dialog.
+  stowAt( vertex ) {
+    const move = this.legal().fleet.find( ( one ) => one.ship === this.sailing );
+    const ship = this.sailing;
+    const choices = this.stows( move ).filter( ( stow ) => stow.vertex === vertex );
+    const send = ( stow ) => Table.move( { type: stow.load ? "load" : "unload" , ship: ship , vertex: vertex , cargo: stow.cargo } );
+    if ( choices.length === 1 ) {
+      send( choices[ 0 ] );
+      return;
+    }
+    Cities.buttonsDialog( I18n.get( "game.explorers.stow_heading" ) , I18n.get( "game.explorers.stow_hint" ) , choices.map( ( stow ) => ( {
+      icon: ArtExplorers.piece( stow.cargo , Table.player( Table.view.you ).color ) ,
+      text: I18n.get( "game.explorers.stow." + ( stow.load ? "load_" : "unload_" ) + stow.cargo ) ,
+      click: () => send( stow ) } ) ) );
+  },
+
+  // A choice answered on the map: where a pirate ship goes.
+  choicePicks() {
+    const choice = Table.view.legal ? Table.view.legal.choice : null;
+    if ( !choice || choice.kind !== "pirate_ship" ) return null;
+    return [ { kind: "hex" , act: "choose_pirate" , spots: choice.spots , title: I18n.get( "game.explorers.title.pirate" ) } ];
+  },
+
+  // Whether a choice is this file's, answered on the map.
+  onMap( choice ) { return Boolean( choice ) && choice.kind === "pirate_ship"; },
 
   // An own ship on edge that is not the one picked up, or the one there.
   shipOn( edge ) {
@@ -98,6 +141,17 @@ const Explorers = {
         return true;
       }
       case "settler_port": Table.move( { type: "build_settler" , vertex: index } ); return true;
+      case "crew_port": Table.move( { type: "build_crew" , vertex: index } ); return true;
+      case "crew_ship": {
+        const ids = this.legal().crew_ships;
+        const ship = this.ships().find( ( one ) => one.edge === index && ids.includes( one.id ) );
+        Table.move( { type: "build_crew" , ship: ship.id } );
+        return true;
+      }
+      case "choose_pirate": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , hex: index } ); return true;
+      case "stow": this.stowAt( index ); return true;
+      case "land_crew": Table.move( { type: "land_crew" , ship: this.sailing , hex: index } ); return true;
+      case "board_crew": Table.move( { type: "board_crew" , ship: this.sailing , hex: index } ); return true;
       case "settler_ship": {
         const ids = this.legal().settler_ships;
         const ship = this.ships().find( ( one ) => one.edge === index && ids.includes( one.id ) );
@@ -107,7 +161,6 @@ const Explorers = {
       case "ship_select": this.sailing = this.shipOn( index ); Table.render(); return true;
       case "ship_unselect": this.sailing = 0; Table.render(); return true;
       case "sail": Table.move( { type: "sail" , ship: this.sailing , edge: index } ); return true;
-      case "transfer": Table.move( { type: "transfer" , ship: this.sailing , vertex: index } ); return true;
       case "land_settler": {
         const ship = this.sailing;
         this.sailing = 0;
@@ -123,14 +176,22 @@ const Explorers = {
 
   modeHint( mode ) {
     if ( mode === "vessel" && this.launching >= 0 ) return I18n.get( "game.explorers.hint.scrap" );
-    return [ "harbor_settlement" , "vessel" , "settler" ].includes( mode ) ? I18n.get( "game.explorers.hint." + mode ) : "";
+    return [ "harbor_settlement" , "vessel" , "settler" , "crew" ].includes( mode ) ? I18n.get( "game.explorers.hint." + mode ) : "";
   },
 
-  // The status once a ship has moved: building is over for the turn.
+  // The status once a ship has moved: building is over for the turn. In
+  // Pirate Coves' setup each round says what it places.
   statusKey( key ) {
     if ( !this.on() ) return key;
     if ( key === "roll_you" ) return "roll_you_cities";
-    return Table.view.explorers.moving && key.startsWith( "main" ) ? key.replace( "main" , "sailing" ) : key;
+    const explorers = Table.view.explorers;
+    if ( explorers.round && key.startsWith( "setup" ) ) {
+      const you = key.endsWith( "_you" ) ? "_you" : "";
+      if ( explorers.round === 1 ) return ( explorers.for_neutral ? "setup_neutral_harbor" : "setup_harbor" ) + you;
+      if ( explorers.round === 2 ) return ( explorers.for_neutral ? "setup_neutral" : "setup_inland" ) + you;
+      if ( explorers.launch ) return "setup_launch" + you;
+    }
+    return explorers.moving && key.startsWith( "main" ) ? key.replace( "main" , "sailing" ) : key;
   },
 
   // What to do on a turn: build first, then move the ships.
@@ -158,10 +219,18 @@ const Explorers = {
       { disabled: !legal.can_ship , active: Table.mode === "vessel" , title: Table.costText( costs.ship ) + ( legal.scrap ? " " + I18n.get( "game.explorers.scrap_note" ) : "" ) , click: () => Table.setMode( "vessel" ) } ) );
     list.push( Table.button( I18n.get( "game.explorers.dock.settler" ) , ArtExplorers.piece( "settler" , me.color ) ,
       { disabled: !legal.can_settler , active: Table.mode === "settler" , title: Table.costText( costs.settler ) , click: () => Table.setMode( "settler" ) } ) );
+    if ( this.pirates() ) {
+      list.push( Table.button( I18n.get( "game.explorers.dock.crew" ) , ArtExplorers.piece( "crew" , me.color ) ,
+        { disabled: !legal.can_crew , active: Table.mode === "crew" , title: Table.costText( costs.crew ) , click: () => Table.setMode( "crew" ) } ) );
+    }
     const move = legal.fleet.find( ( one ) => one.ship === this.sailing );
     if ( move ) {
       list.push( Table.button( I18n.get( "game.explorers.dock.boost" ) , "bi-wind" ,
         { disabled: !move.can_boost , title: I18n.get( "game.explorers.boost_title" ) , click: () => Table.move( { type: "boost_ship" , ship: this.sailing } ) } ) );
+      if ( this.pirates() ) {
+        list.push( Table.button( I18n.get( "game.explorers.dock.chase" ) , ArtExplorers.icon( "pirate_ship" ) ,
+          { disabled: !move.can_chase , title: I18n.get( "game.explorers.chase_title" ) , click: () => Table.move( { type: "chase_pirate" , ship: this.sailing } ) } ) );
+      }
     }
     return list;
   },
@@ -188,20 +257,63 @@ const Explorers = {
         const picked = ship.id === this.sailing && ship.seat === view.you;
         const group = Board.place( ArtExplorers.vessel( color , ship.cargo || [] ) , x , y ,
           { class: "vessel" + ( picked ? " vessel-picked" : "" ) + ( ship.done ? " vessel-done" : "" ) } , ` rotate(${angle.toFixed( 2 )}) translate(0 ${lane}) scale(1.5)` );
-        let text = Table.fill( ( ship.cargo || [] ).length ? "game.explorers.ship_loaded" : "game.explorers.ship_empty" , { name: Table.nameOf( ship.seat ) } );
+        const cargo = ship.cargo || [];
+        const crews = cargo.filter( ( piece ) => piece === "crew" ).length;
+        let text = Table.fill( cargo.includes( "settler" ) ? "game.explorers.ship_loaded" : crews ? "game.explorers.ship_crews" + ( crews === 1 ? "_one" : "" ) : "game.explorers.ship_empty" ,
+          { name: Table.nameOf( ship.seat ) , n: crews } );
         if ( ship.done ) text += " " + I18n.get( "game.explorers.ship_done" );
         layer.appendChild( Board.titled( group , text ) );
       } );
     } );
   },
 
-  // A settler waiting on a harbor settlement, at its upper right.
+  // A settler or crews waiting on a harbor settlement, at its upper right.
   drawCargo( board , view , layer ) {
     board.vertices.forEach( ( vertex , index ) => {
       if ( !vertex.port || !( vertex.cargo || [] ).length || vertex.owner < 0 ) return;
       const [ x , y ] = Board.vertexPoint( board , index );
-      const group = Board.place( ArtExplorers.settler( view.players[ vertex.owner ].color ) , x + 13 , y - 13 , { class: "harbor-cargo" } , " scale(0.9)" );
-      layer.appendChild( Board.titled( group , Table.fill( "game.explorers.waiting" , { name: Table.nameOf( vertex.owner ) } ) ) );
+      const color = view.players[ vertex.owner ].color;
+      vertex.cargo.forEach( ( piece , i ) => {
+        const art = piece === "crew" ? ArtExplorers.crew( color ) : ArtExplorers.settler( color );
+        const group = Board.place( art , x + 13 + i * 8 , y - 13 , { class: "harbor-cargo" } , " scale(0.9)" );
+        layer.appendChild( Board.titled( group , Table.fill( piece === "crew" ? "game.explorers.waiting_crew" : "game.explorers.waiting" , { name: Table.nameOf( vertex.owner ) } ) ) );
+      } );
+    } );
+  },
+
+  // Pirate Coves: a lair on each gold field found, face down with its crews
+  // until captured; then the crews still there beside the number token.
+  drawLairs( board , view , layer ) {
+    ( view.explorers.lairs || [] ).forEach( ( lair ) => {
+      const hex = board.hexes[ lair.hex ];
+      const colors = ( lair.crews || [] ).map( ( seat ) => view.players[ seat ].color );
+      const names = ( lair.crews || [] ).map( ( seat ) => Table.nameOf( seat ) ).join( ", " );
+      const art = lair.captured ? ArtExplorers.crewRowOf( colors ) : ArtExplorers.lair( null , colors );
+      if ( lair.captured && !colors.length ) return;
+      const group = Board.place( art , Board.px( hex.x ) , Board.py( hex.y ) , { class: "lair" } );
+      let text = I18n.get( lair.captured ? "game.explorers.lair_captured" : lair.taken ? "game.explorers.lair_taken" : "game.explorers.lair" );
+      if ( names ) text += " " + Table.fill( "game.explorers.lair_crews" , { names: names } );
+      layer.appendChild( Board.titled( group , text ) );
+    } );
+  },
+
+  // The pirate ship at sea, in its captain's color.
+  drawPirate( board , view , layer ) {
+    const explorers = view.explorers;
+    if ( !( explorers.pirate >= 0 ) || !( explorers.captain >= 0 ) ) return;
+    const hex = board.hexes[ explorers.pirate ];
+    const group = Board.place( ArtExplorers.pirateShip( view.players[ explorers.captain ].color ) , Board.px( hex.x ) , Board.py( hex.y ) , { class: "robber" } , " scale(1.3)" );
+    layer.appendChild( Board.titled( group , Table.fill( "game.explorers.pirate_of" , { name: Table.nameOf( explorers.captain ) } ) ) );
+  },
+
+  // Pirate Coves' setup: the marked corners a harbor settlement starts on.
+  drawStarts( board , view , layer ) {
+    if ( view.explorers.round !== 1 ) return;
+    ( view.explorers.starts || [] ).forEach( ( index ) => {
+      const vertex = board.vertices[ index ];
+      if ( vertex.owner >= 0 || vertex.neutral ) return;
+      const [ x , y ] = Board.vertexPoint( board , index );
+      layer.appendChild( Board.titled( Board.node( "circle" , { class: "start-mark" , cx: x , cy: y , r: 7 } ) , I18n.get( "game.explorers.start_mark" ) ) );
     } );
   },
 
@@ -210,11 +322,19 @@ const Explorers = {
   stats( player , seat ) {
     if ( !this.on() ) return [];
     const fleet = this.ships().filter( ( ship ) => ship.seat === seat ).length;
-    return [
+    const list = [
       [ ArtExplorers.piece( "vessel" , player.color ) , Table.fill( "game.explorers.fleet" + ( fleet === 1 ? "_one" : "" ) , { n: fleet , left: player.ships || 0 } ) , false ],
       [ ArtExplorers.piece( "settler" , player.color ) , Table.fill( "game.explorers.settlers" + ( player.settlers === 1 ? "_one" : "" ) , { n: player.settlers || 0 } ) , false ],
       [ ArtExplorers.piece( "harbor_settlement" , player.color ) , Table.fill( "game.explorers.harbors" + ( player.ports === 1 ? "_one" : "" ) , { n: player.ports || 0 } ) , false ],
     ];
+    if ( this.pirates() ) {
+      const explorers = Table.view.explorers;
+      const space = ( explorers.track || [] )[ seat ] || 0;
+      list.push( [ ArtExplorers.piece( "crew" , player.color ) , Table.fill( "game.explorers.crews" + ( player.crews === 1 ? "_one" : "" ) , { n: player.crews || 0 } ) , false ] );
+      list.push( [ ArtExplorers.icon( "mission_lairs" ) , Table.fill( "game.explorers.track" , { n: space , max: 7 } ) , false ] );
+      if ( explorers.scourge === seat ) list.push( [ ArtExplorers.icon( "bonus_lairs" ) , I18n.get( "game.explorers.scourge" ) , true ] );
+    }
+    return list;
   },
 
   // ---- the log -------------------------------------------------------------------
@@ -227,14 +347,28 @@ const Explorers = {
       case "build_harbor": return say( "build_harbor" );
       case "build_vessel": return say( args.scrapped !== undefined ? "build_vessel_scrap" : "build_vessel" );
       case "build_settler": return say( args.ship ? "build_settler_ship" : "build_settler" );
-      case "sail": return say( args.mp === 1 ? "sail_one" : "sail" , { mp: args.mp } );
+      case "sail": return say( args.mp === 1 ? "sail_one" : "sail" , { mp: args.mp } ) + ( args.tribute !== undefined ? " " + say( "tribute" , { target: Table.nameOf( args.tribute ) } ) : "" );
       case "boost_ship": return say( "boost_ship" );
-      case "load": return say( "load" );
-      case "unload": return say( "unload" );
+      case "load": return say( args.cargo === "crew" ? "load_crew" : "load" );
+      case "unload": return say( args.cargo === "crew" ? "unload_crew" : "unload" );
       case "land_settler": return say( "land_settler" );
+      case "build_crew": return say( args.ship ? "build_crew_ship" : "build_crew" );
+      case "land_crew": return say( "land_crew" , { n: args.crews } );
+      case "lair_taken": return say( "lair_taken" );
+      case "board_crew": return say( "board_crew" );
+      case "lair_captured": return say( "lair_captured" , { names: ( args.seats || [] ).map( ( seat ) => Table.nameOf( seat ) ).join( ", " ) , gold: args.gold } );
+      case "hero_roll": return say( "hero_roll" , { rolls: Object.entries( args.rolls || {} ).map( ( [ seat , roll ] ) => Table.fill( "game.explorers.log.hero_score" , { name: Table.nameOf( Number( seat ) ) , face: roll[ 0 ] , total: roll[ 1 ] } ) ).join( ", " ) } );
+      case "hero": return say( "hero" , { number: args.number } );
+      case "progress": return say( "progress" , { n: args.space } );
+      case "pirate_ship": return say( args.home !== undefined ? "pirate_ship_home" : "pirate_ship" , { target: args.home !== undefined ? Table.nameOf( args.home ) : "" } );
+      case "steal_gold": return say( "steal_gold" , { target: Table.nameOf( args.target ) } );
+      case "chase": return say( args.won ? "chase_won" : "chase_lost" , { face: args.face , target: Table.nameOf( args.target ) } );
+      case "field_gold": return say( "field_gold" , { gains: Object.entries( args.gold || {} ).map( ( [ seat , n ] ) => Table.fill( "game.explorers.log.gold_gain" , { name: Table.nameOf( Number( seat ) ) , n: n } ) ).join( ", " ) } );
+      case "place_neutral": return say( args.harbor ? "place_neutral_harbor" : "place_neutral" );
       case "compensation": return say( "compensation" , { gold: args.gold || 1 } );
       case "explore": {
         const terrain = I18n.get( "game.terrain." + args.terrain );
+        if ( args.lair ) return say( "explore_lair" , { terrain: terrain , gold: args.gold || 2 } );
         if ( args.gold ) return say( "explore_sea" , { terrain: terrain , gold: args.gold } );
         const more = { terrain: terrain , number: args.number || "" , resource: args.resource ? Table.word( args.resource ) : "" };
         if ( !args.number ) return say( args.resource ? "explore_plain" : "explore_none" , more );
