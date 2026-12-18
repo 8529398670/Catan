@@ -6,11 +6,11 @@ const Games = {
   source: null,
   // The maps in the order the form lists them ("": the base game), each with
   // the points it is usually played to (server/engine/sea_modes.go).
-  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 , land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 },
+  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 , land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 , explorers_and_pirates: 17 },
   // The entries of the map list that are scenarios on the base island rather
   // than sea maps (server/engine/fishing.go, rivers.go), with the most seats
   // each takes.
-  scenarios: { fishing: 4 , rivers: 4 , trains: 4 , barbarians: 4 , commerce: 4 , land_ho: 4 , pirate_lairs: 4 , fish_for_catan: 4 , spices_for_catan: 4 },
+  scenarios: { fishing: 4 , rivers: 4 , trains: 4 , barbarians: 4 , commerce: 4 , land_ho: 4 , pirate_lairs: 4 , fish_for_catan: 4 , spices_for_catan: 4 , explorers_and_pirates: 4 },
 
   async init( me ) {
     this.me = me;
@@ -118,7 +118,7 @@ const Games = {
     if ( events.disabled ) events.checked = false;
     // Harbor masters adds a point to whatever the game is played to.
     const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
-    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 15 , ( cities.checked ? 13 : this.maps[ id ] ) + ports ) );
+    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 17 , ( cities.checked ? 13 : this.maps[ id ] ) + ports ) );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".

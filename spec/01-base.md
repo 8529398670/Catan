@@ -484,7 +484,7 @@ The engine (`server/engine/`) implements B-3 to B-9.3:
   phase with `State.Building` set, in which only building, buying and ending
   are allowed (`buildingMoves`); nobody wins in it (B-8). On sea maps ships
   may be built but not moved. Not with Cities & Knights.
-- House options beyond these rules (`Options`, `state.go`): win target 8-15,
+- House options beyond these rules (`Options`, `state.go`): win target 8-17,
   discard limit 7-12, a friendly robber that spares players with 2 or fewer
   public points, a 37-hex "huge" board, and paired turns switched off.
 

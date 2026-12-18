@@ -33,7 +33,7 @@ const (
 
 // shoalFaces is the die faces of each region's three shoals, parrot then
 // goose (E-2.3). Fish for Catan uses two of the parrot ones, picked at
-// random, and all three goose ones (E-19); Spices for Catan all six (E-20).
+// random, and all three goose ones (E-19); the scenarios after it all six.
 var shoalFaces = [][]int{ { 1 , 2 , 3 } , { 4 , 5 , 6 } }
 
 // The council hex's place in pirateLairsRows: the first sea east of the
@@ -57,9 +57,9 @@ func NewFishBoard() ( board Board ) {
 }
 
 // fishMission is whether the scenario has shoals, the council and the fish
-// track: Fish for Catan and Spices for Catan.
+// track: Fish for Catan and the two after it.
 func ( state *State ) fishMission() ( result bool ) {
-	result = state.explorers() && ( state.Options.Scenario == ScenarioFish || state.Options.Scenario == ScenarioSpices )
+	result = state.spiceMission() || ( state.explorers() && state.Options.Scenario == ScenarioFish )
 	return
 }
 

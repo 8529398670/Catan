@@ -1330,6 +1330,7 @@ games:
     pirate_lairs: "Pirate Coves"
     fish_for_catan: "Shoal Runs"
     spices_for_catan: "Spice Trails"
+    explorers_and_pirates: "Grand Voyage"
   map_help:
     base: "Map: the base game on a single island. The other maps add ships, sea and gold, and most add a pirate."
     islets: "Map: one main island with small ones around it. Settling a small island earns 2 extra points."
@@ -1350,6 +1351,7 @@ games:
     pirate_lairs: "Map: the home island lies in the west, and the sea to the east is face down. Start with a harbor settlement on a marked east-coast corner, a settlement anywhere on the island, a road and a ship carrying a settler. Everything from Landfall, plus pirates: gold fields found are held by pirate lairs, and three crews (a wool and an ore each, carried by ship) take one. At the end of that turn everyone with a crew there takes 2 gold and moves up the pirate hunt, and the leader of the raid moves again; the field then pays 2 gold to each building beside it. A 7 puts your pirate ship to sea to rob a ship beside it; ships pay a gold to sail past another player's pirate, and an unmoved ship beside one may chase it away on a 6. The hunt pays up to 3 points and its leader holds the Bane of Pirates for 1 more. Played to 12, for 2-4 players."
     fish_for_catan: "Map: Pirate Coves with the home island shuffled and five fish shoals among the face-down hexes, each marked with a die face, and the Guildhall in the sea east of the island. Once a turn, before or between your ships' moves, cast nets: a die that matches a shoal found puts a fish haul on it. An empty ship beside a shoal takes the haul, which fills both of its spaces, and delivers it at the dock on the Guildhall's top or bottom corner to move up the catch tally. A pirate ship scares off a haul on its hex. The pirate hunt and the catch tally each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-4 players."
     spices_for_catan: "Map: Shoal Runs on a wider sea, with six shoals, and six spice farms in place of the gold fields and their pirate lairs. Put a crew on a farm, once each, and its ship takes a sack of spice aboard; the crew stays, and from then on you may build beside the farm and have its perk. Fair Winds gives every ship of yours a move more, Boarding Drill chases pirates away on a second number, and Quick Sale sells a card for a gold once a turn. There are two farms of each kind, and both add up. Deliver sacks at the Guildhall's docks, up to two a ship, to move up the spice trade. The catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-4 players."
+    explorers_and_pirates: "Map: everything from Pirate Coves, Shoal Runs and Spice Trails at once, on the widest sea. The face-down hexes hide six gold fields with their pirate lairs, six fish shoals and six spice farms. Crews go to either: three of anyone's take a lair, and one of yours on a farm brings a sack of spice and the farm's perk. Hauls and sacks both go to the Guildhall's docks, and a ship's two spaces hold one haul, or two crews or sacks. The pirate hunt, the catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. The longest of the voyages. Played to 17, for 2-4 players."
   cities_name: "Knights and Guilds"
   cities_help: "Knights and Guilds: cities also make paper, cloth and coin, which pay for improvements. Knights hold off barbarians, and progress cards replace development cards. Usually played to 13 points, on one island."
   board_label: "Board"
@@ -2353,7 +2355,7 @@ game:
       drive_lost: "{name} rolled a {face}: the raider on side {edge} holds."
       wagon_upgrade: "{name} upgraded their wagon to level {level}."
       journey: "{name} played Second Wind: their wagon may move once more."
-  # Landfall, Pirate Coves, Shoal Runs and Spice Trails (static/js/explorers.js, board.js).
+  # Landfall, Pirate Coves, Shoal Runs, Spice Trails and Grand Voyage (static/js/explorers.js, board.js).
   explorers:
     harbor_settlement: "Harbor settlement: a point more than a settlement, and ships and settlers start here"
     hidden_north: "Unexplored (northern waters)"

@@ -72,9 +72,10 @@ func NewSpiceBoard() ( board Board ) {
 	return
 }
 
-// spiceMission is whether the game is Spices for Catan.
+// spiceMission is whether the scenario has spice farms and the spice track:
+// Spices for Catan and Explorers & Pirates (voyage.go).
 func ( state *State ) spiceMission() ( result bool ) {
-	result = state.explorers() && state.Options.Scenario == ScenarioSpices
+	result = state.explorers() && ( state.Options.Scenario == ScenarioSpices || state.Options.Scenario == ScenarioVoyage )
 	return
 }
 

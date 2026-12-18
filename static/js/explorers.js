@@ -1,6 +1,7 @@
 // What the Explorers & Pirates scenarios (options.scenario "land_ho", shown
 // as Landfall, "pirate_lairs", shown as Pirate Coves, "fish_for_catan",
-// shown as Shoal Runs, and "spices_for_catan", shown as Spice Trails;
+// shown as Shoal Runs, "spices_for_catan", shown as Spice Trails, and
+// "explorers_and_pirates", shown as Grand Voyage;
 // view.explorers) add to the table; js/table.js and js/board.js ask for each part: the
 // face-down hexes, the ships on the sides with what they carry, harbor
 // settlements and the settlers and crews on them, the neutral starts of a
@@ -10,7 +11,8 @@
 // rounds. Shoal Runs adds the shoals with their die faces, the fish hauls,
 // casting nets, the Guildhall and the catch tally. Spice Trails has all of
 // that but the lairs, and adds the spice farms with their perks, the sacks,
-// selling a card for gold and the spice trade. In any other game
+// selling a card for gold and the spice trade. Grand Voyage has all of it,
+// lairs included. In any other game
 // view.explorers is missing and nothing here shows.
 const Explorers = {
   // The id of the ship picked up to move, or 0.
@@ -22,13 +24,13 @@ const Explorers = {
   on() { return Boolean( Table.view && Table.view.explorers ); },
   scenario( ...ids ) { return this.on() && Boolean( Table.view.options ) && ids.includes( Table.view.options.scenario ); },
   // From Pirate Coves on: the pirates and crews.
-  pirates() { return this.scenario( "pirate_lairs" , "fish_for_catan" , "spices_for_catan" ); },
+  pirates() { return this.scenario( "pirate_lairs" , "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" ); },
   // The lairs and the pirate hunt.
-  lairs() { return this.scenario( "pirate_lairs" , "fish_for_catan" ); },
+  lairs() { return this.scenario( "pirate_lairs" , "fish_for_catan" , "explorers_and_pirates" ); },
   // The shoals, the hauls and the Guildhall.
-  fish() { return this.scenario( "fish_for_catan" , "spices_for_catan" ); },
-  // Spice Trails: the farms, the sacks and the spice trade.
-  spices() { return this.scenario( "spices_for_catan" ); },
+  fish() { return this.scenario( "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" ); },
+  // From Spice Trails on: the farms, the sacks and the spice trade.
+  spices() { return this.scenario( "spices_for_catan" , "explorers_and_pirates" ); },
   farms() { return Table.view.explorers.farms || []; },
   // The farms with one of seat's crews on them.
   friends( seat ) { return this.farms().filter( ( farm ) => farm.crews.includes( seat ) ); },

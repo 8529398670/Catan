@@ -124,9 +124,9 @@ func ( state *State ) startPirates( rng *rand.Rand ) {
 }
 
 // lairMission is whether the scenario has pirate lairs and their track
-// (E-12): Pirate Lairs and Fish for Catan.
+// (E-12): every one with pirates but Spices for Catan.
 func ( state *State ) lairMission() ( result bool ) {
-	result = state.pirates() && !state.spiceMission()
+	result = state.pirates() && state.Options.Scenario != ScenarioSpices
 	return
 }
 
@@ -134,7 +134,12 @@ func ( state *State ) lairMission() ( result bool ) {
 // have the same starting island, hex for hex.
 func ( state *State ) pirateRows() ( rows [][]mapCell ) {
 	rows = pirateLairsRows
-	if state.spiceMission() { rows = spiceRows }
+	switch state.Options.Scenario {
+	case ScenarioSpices:
+		rows = spiceRows
+	case ScenarioVoyage:
+		rows = voyageRows
+	}
 	return
 }
 

@@ -112,7 +112,7 @@ const (
 	WinningPoints = 10
 	HandLimit     = 7
 	WinMin        = 8
-	WinMax        = 15
+	WinMax        = 17
 	HandLimitMax  = 12
 	LongestMin    = 5
 	ArmyMin       = 3
@@ -480,6 +480,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewFishBoard()
 	} else if mode == nil && options.Scenario == ScenarioSpices {
 		state.Board = NewSpiceBoard()
+	} else if mode == nil && options.Scenario == ScenarioVoyage {
+		state.Board = NewVoyageBoard()
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {

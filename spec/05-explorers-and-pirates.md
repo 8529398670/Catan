@@ -829,8 +829,8 @@ Region shapes (from the map; remaining spaces are the Council hex and sea):
 | Parrot | 5 | 6 | 5: 2, gap, 1, gap, 2 |
 | Goose | 5: 2, gap, 1, gap, 2 | 6 | 5 |
 
-The rulebook prints no hex-count table for this scenario, so the number of
-face-up sea hexes is only what the map shows. The set-aside parrot and goose
+The rulebook prints no hex-count table for this scenario. The map shows 23
+face-up sea hexes besides the Council hex, all that E-2.2 supplies. The set-aside parrot and goose
 sea hexes go back in the box (2020 used one of them face up as filler).
 
 ### Setup
@@ -1067,10 +1067,17 @@ when chasing the pirate ship, and selling cards for gold), the spice track
 and its bonus tile beside the fish track, and 15 points to win. The pirate
 farms' numbers follow E-24 item 20.
 
+Scenario 5, Explorers & Pirates (E-21), is the scenario
+`explorers_and_pirates` (shown as Grand Voyage), in
+`server/engine/voyage.go`, for 2-4 players: its own map and two hidden
+stacks of 16, with the lairs, fish and spice missions of the scenarios
+before it all in play, their three tracks and bonus tiles, and 17 points to
+win. It has no rules of its own.
+
 Simplifications there: a ship with a free path to a side sails it free
 even when a shorter one passes the pirate; nothing is discarded to make
 room for a new piece (E-7.5) and pieces are not swapped directly between
-two ships; the starting island of Pirate Lairs is not reshuffled. Nothing
-else in this spec is built yet: not scenario 5, and not 5-6 players. Check
-`server/engine/explorers.go`, `pirates.go`, `fish.go` and `spice.go` before
-relying on this note.
+two ships; the starting island of Pirate Lairs is not reshuffled. The
+5-6 player game (E-22) is not built yet. Check `server/engine/explorers.go`,
+`pirates.go`, `fish.go`, `spice.go` and `voyage.go` before relying on this
+note.

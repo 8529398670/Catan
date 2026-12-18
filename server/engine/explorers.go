@@ -31,30 +31,33 @@ import (
 // three crews take it, a pirate ship for every player that a 7 puts to sea,
 // and the pirate lairs mission track. Its starting pieces are placed in a
 // setup of three rounds (E-16.3) instead of standing ready. Fish for Catan
-// (E-19, fish.go) and Spices for Catan (E-20, spice.go) build on it.
+// (E-19, fish.go) and Spices for Catan (E-20, spice.go) build on it, and
+// Explorers & Pirates (E-21, voyage.go) is all of them at once.
 
 // Options.Scenario for Explorers & Pirates' Land Ho!, Pirate Lairs, Fish for
-// Catan and Spices for Catan.
+// Catan, Spices for Catan, and the one named after the expansion.
 const (
 	ScenarioLandHo      = "land_ho"
 	ScenarioPirateLairs = "pirate_lairs"
 	ScenarioFish        = "fish_for_catan"
 	ScenarioSpices      = "spices_for_catan"
+	ScenarioVoyage      = "explorers_and_pirates"
 )
 
 // ExplorersScenario is whether id is an Explorers & Pirates scenario.
 func ExplorersScenario( id string ) ( result bool ) {
-	result = id == ScenarioLandHo || id == ScenarioPirateLairs || id == ScenarioFish || id == ScenarioSpices
+	result = id == ScenarioLandHo || id == ScenarioPirateLairs || id == ScenarioFish || id == ScenarioSpices || id == ScenarioVoyage
 	return
 }
 
 const (
-	// LandHoWinPoints, PirateLairsWinPoints, FishWinPoints and
-	// SpiceWinPoints are the scenarios' points to win (E-15).
+	// LandHoWinPoints, PirateLairsWinPoints, FishWinPoints, SpiceWinPoints
+	// and VoyageWinPoints are the scenarios' points to win (E-15).
 	LandHoWinPoints      = 8
 	PirateLairsWinPoints = 12
 	FishWinPoints        = 15
 	SpiceWinPoints       = 15
+	VoyageWinPoints      = 17
 	// CrewPieces is the crews each player has (E-2.1).
 	CrewPieces = 9
 	// What each player has (E-2.1): ships, harbor settlements and settlers,
@@ -354,7 +357,7 @@ var pirateLairsRows = [][]mapCell{
 }
 
 // What each region's face-down hexes are, and its number discs (E-17,
-// E-18, E-19, E-20): the same discs in every scenario, as gold fields take
+// E-18, E-19, E-20; voyage.go has E-21's): the same discs in every scenario, as gold fields take
 // their number from a lair token and shoals and farms have none.
 var (
 	landHoNorth      = map[ string ]int{ Sea: 2 , Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 1 , Mountains: 2 }
@@ -489,6 +492,8 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 		north , south = fishNorth , fishSouth
 	case ScenarioSpices:
 		north , south = spiceNorth , spiceSouth
+	case ScenarioVoyage:
+		north , south = voyageNorth , voyageSouth
 	}
 	for _ , deck := range []struct {
 		region int

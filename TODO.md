@@ -19,7 +19,8 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 ## Other expansions
 
-- [ ] Explorers & Pirates (spec/05): scenario 1, Land Ho! (`land_ho`, Landfall), scenario 2, Pirate Lairs (`pirate_lairs`, Pirate Coves), scenario 3, Fish for Catan (`fish_for_catan`, Shoal Runs), and scenario 4, Spices for Catan (`spices_for_catan`, Spice Trails), are built; scenario 5 and 5-6 players are not.
+- [ ] Explorers & Pirates (spec/05): 5-6 players (E-22). All five scenarios
+      are built for 2-4 players.
 - [ ] Combinations (spec/06): the overlay layer, after its component
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.

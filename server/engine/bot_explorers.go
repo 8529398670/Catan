@@ -12,7 +12,8 @@ package engine
 // send an empty ship to the nearest haul, and take hauls to the council. In
 // Spices for Catan farms take the place of lairs: a crew goes to each one
 // they have none on, the sacks go to the council, and a card they hold three
-// of is sold where a farm allows it.
+// of is sold where a farm allows it. Explorers & Pirates has lairs and farms
+// both, and they do all of this.
 
 // botExplorersGoals is the scenario's builds, best first: a settler when
 // there is somewhere to land it, a crew while a lair waits, another ship,

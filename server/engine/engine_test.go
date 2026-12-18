@@ -1025,7 +1025,7 @@ func TestNormalize( t *testing.T ) {
 	}
 	five := Options{}.Normalize( 5 )
 	if five.Board != BoardLarge || five.WinPoints != 10 || five.DiscardLimit != 7 || !five.Paired { t.Errorf( "5 seats: %+v" , five )  }
-	if got := houseRules( 20 , 7 ).Normalize( 3 ).WinPoints; got != 15 { t.Errorf( "win 20 -> %d want 15" , got ) }
+	if got := houseRules( 20 , 7 ).Normalize( 3 ).WinPoints; got != 17 { t.Errorf( "win 20 -> %d want 17" , got ) }
 	if got := houseRules( 3 , 7 ).Normalize( 3 ).WinPoints; got != 8 { t.Errorf( "win 3 -> %d want 8" , got ) }
 	if got := houseRules( 0 , 0 ).Normalize( 3 ); got.WinPoints != 10 || got.DiscardLimit != 7 { t.Errorf( "zeros -> %+v" , got ) }
 	if got := houseRules( 10 , 20 ).Normalize( 3 ).DiscardLimit; got != 12 { t.Errorf( "discard 20 -> %d want 12" , got ) }
