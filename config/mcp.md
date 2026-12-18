@@ -1172,13 +1172,15 @@ Opens a lobby with you in the first seat.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this. |
+| `building` | boolean | no |  | 5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Base game and sea maps only. |
 | `cities` | boolean | no |  | Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
 | `events` | boolean | no |  | Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities. |
+| `fixed` | boolean | no |  | The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities. |
 | `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
-| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
+| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
 | `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |

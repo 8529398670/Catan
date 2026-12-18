@@ -456,7 +456,7 @@ Gameplay rules for 3-4 players are otherwise unchanged between these editions.
 
 ## B-11 Engine status
 
-The engine (`server/engine/`) implements B-3 to B-9.1 for a random board:
+The engine (`server/engine/`) implements B-3 to B-9.3:
 
 - Board (`board.go`): standard (19 hexes) and large (30 hexes, 28 tokens, 11
   harbors) layouts. Number tokens are dealt at random with no two red numbers
@@ -469,8 +469,21 @@ The engine (`server/engine/`) implements B-3 to B-9.1 for a random board:
   (B-5.2) in `updateLongestRoad` (`rules.go`).
 - 5-6 players: bank 24 per resource, 34-card deck, and paired turns (B-9.1)
   in `endTurn` (`apply.go`).
-- Not implemented: the fixed boards (B-3.1, B-9.3) and the special building
-  phase (B-9.2).
+- Fixed boards (`fixed.go`, option `fixed`): the 2025 3-4p beginner board,
+  or the 5-6p one for five or more seats, with the starting pieces placed
+  and the paying settlements paid; play starts on the first player's roll.
+  Seats take the starting positions in table order (colors are the seats'
+  own, not the printed ones). Three seats leave out white, two play red and
+  blue, five leave out a random color whose settlements stay as neutral
+  blockers (`Vertex.Neutral`). A harbor described as "between X and Y" goes on
+  X's coast side at the corner X and Y share; one "at X" goes on X's coast
+  side facing most directly outward. Base game only: not with a sea map or
+  Cities & Knights. First player is random, as for the variable board.
+- Special building phase (B-9.2, option `building`, in place of paired
+  turns): `passTurn` (`apply.go`) gives each other seat in turn order a main
+  phase with `State.Building` set, in which only building, buying and ending
+  are allowed (`buildingMoves`); nobody wins in it (B-8). On sea maps ships
+  may be built but not moved. Not with Cities & Knights.
 - House options beyond these rules (`Options`, `state.go`): win target 8-15,
   discard limit 7-12, a friendly robber that spares players with 2 or fewer
   public points, a 37-hex "huge" board, and paired turns switched off.

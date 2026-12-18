@@ -140,6 +140,14 @@ type Options struct {
 	DiscardLimit   int    `json:"discard_limit"`
 	FriendlyRobber bool   `json:"friendly_robber"`
 	Paired         bool   `json:"paired"`
+	// Building is the special building phase (B-9.2) in a 5-6 player game,
+	// in place of paired turns: after each turn every other seat in turn
+	// order may build and buy, but not trade or play cards.
+	Building       bool   `json:"building"`
+	// Fixed is the beginner board (B-3.1) with the starting pieces already
+	// placed: the 3-4 player board, or the 5-6 one for five or more seats.
+	// Base game only, so not with a sea map or Cities & Knights.
+	Fixed          bool   `json:"fixed"`
 	// Cities is Cities & Knights (cities.go), on a base board only.
 	Cities         bool   `json:"cities"`
 	// Traders & Barbarians variants (traders.go): the harbor masters award,
@@ -206,6 +214,14 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
 	}
+	defer func() {
+		if result.Building { result.Paired = false }
+		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
+		if result.Fixed {
+			result.Board = BoardStandard
+			if seats >= 5 { result.Board = BoardLarge }
+		}
+	}()
 	result = options
 	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 	mode , at_sea := seaModes[ result.Sea ]
@@ -325,6 +341,8 @@ type State struct {
 	TurnNo      int      `json:"turn_no"`
 	Actor       int      `json:"actor"`
 	Paired      bool     `json:"paired"`
+	// Building is Actor's special building phase after Turn's turn (B-9.2).
+	Building    bool     `json:"building,omitempty"`
 	Phase       string   `json:"phase"`
 	SetupOrder  []int    `json:"setup_order"`
 	SetupIndex  int      `json:"setup_index"`
@@ -392,7 +410,9 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		SetupVertex: -1,
 		Phase:       PhaseSetupSettlement,
 	}
-	if mode == nil {
+	if mode == nil && options.Fixed {
+		state.Board = NewFixedBoard( len( seats ) )
+	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
 		state.Board = mode.board( rng , len( seats ) )
@@ -427,6 +447,14 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.Turn = state.First
 	state.Actor = state.First
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
+	// The beginner board starts with the pieces placed and the first turn.
+	if options.Fixed {
+		state.SetupOrder , state.SetupIndex = nil , 0
+		state.placeFixedStarts( rng )
+		state.TurnNo = 1
+		state.Phase = PhaseRoll
+		state.log( state.Turn , "turn" , map[ string ]any{ "turn": state.TurnNo } ).V = 0
+	}
 	return
 }
 
@@ -448,6 +476,13 @@ func ( state *State ) Rules() ( options Options ) {
 // Large is a five- or six-player game with paired turns on.
 func ( state *State ) Large() ( result bool ) {
 	result = len( state.Players ) >= 5 && state.Rules().Paired
+	return
+}
+
+// SpecialBuilding is a five- or six-player game with the special building
+// phase (B-9.2).
+func ( state *State ) SpecialBuilding() ( result bool ) {
+	result = len( state.Players ) >= 5 && state.Rules().Building
 	return
 }
 

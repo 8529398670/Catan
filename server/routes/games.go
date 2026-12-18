@@ -32,7 +32,7 @@ type gameRow struct {
 	MaxPlayers int           `json:"max_players"`
 	Status     string        `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Seats      []models.Seat `json:"seats"`
-	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same)."`
+	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same)."`
 	Takeback   *takebackRow  `json:"takeback,omitempty" jsonschema_description:"Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
@@ -109,7 +109,9 @@ type createGameRequest struct {
 	WinPoints      int    `json:"win_points,omitempty" jsonschema:"minimum=8,maximum=15" jsonschema_description:"Points that win, 8-15. Default 10, 13 with cities, or the sea map's own (10-14)." error:"win_points must be 8-15"`
 	DiscardLimit   int    `json:"discard_limit,omitempty" jsonschema:"minimum=7,maximum=12,default=7" jsonschema_description:"Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7." error:"discard_limit must be 7-12"`
 	FriendlyRobber bool   `json:"friendly_robber,omitempty" jsonschema_description:"When true the bandit cannot be put next to, or rob, a player with 2 points or fewer."`
-	Paired         *bool  `json:"paired,omitempty" jsonschema_description:"5-6 player games: give the player three seats on an action phase after each turn. Default true."`
+	Paired         *bool  `json:"paired,omitempty" jsonschema_description:"5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true."`
+	Building       bool   `json:"building,omitempty" jsonschema_description:"5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Base game and sea maps only."`
+	Fixed          bool   `json:"fixed,omitempty" jsonschema_description:"The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities."`
 	Ports          bool   `json:"ports,omitempty" jsonschema_description:"Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points."`
 	Events         bool   `json:"events,omitempty" jsonschema_description:"Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities."`
 	Takebacks      string `json:"takebacks,omitempty" jsonschema:"enum=off,enum=request,enum=free" jsonschema_description:"What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks." error:"takebacks must be off, request or free"`
@@ -177,6 +179,16 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 	}
 	options.Takebacks , options.SameDice = in.Takebacks , in.SameDice
 	if in.Paired != nil { options.Paired = *in.Paired }
+	if in.Building && in.Cities {
+		err = refuse( fiber.StatusBadRequest , "the special building phase cannot be combined with cities" )
+		return
+	}
+	if in.Fixed && ( in.Sea != "" || in.Cities ) {
+		err = refuse( fiber.StatusBadRequest , "the beginner board is for the base game only" )
+		return
+	}
+	options.Building , options.Fixed = in.Building , in.Fixed
+	if in.Building { options.Paired = false }
 	game , err := models.CreateGame( handlers.store( c ) , in.Name , max_players , options , user.ID , user.DisplayName )
 	if errors.Is( err , models.ErrBadGameName ) {
 		err = refuse( fiber.StatusBadRequest , err.Error() )

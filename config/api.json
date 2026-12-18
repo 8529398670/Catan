@@ -209,10 +209,13 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
+              },
+              "building": {
+                "type": "boolean"
               },
               "cities": {
                 "type": "boolean"
@@ -221,6 +224,9 @@
                 "type": "integer"
               },
               "events": {
+                "type": "boolean"
+              },
+              "fixed": {
                 "type": "boolean"
               },
               "friendly_robber": {
@@ -247,9 +253,11 @@
             },
             "required": [
               "board",
+              "building",
               "cities",
               "discard_limit",
               "events",
+              "fixed",
               "friendly_robber",
               "paired",
               "ports",
@@ -728,10 +736,13 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
+              },
+              "building": {
+                "type": "boolean"
               },
               "cities": {
                 "type": "boolean"
@@ -740,6 +751,9 @@
                 "type": "integer"
               },
               "events": {
+                "type": "boolean"
+              },
+              "fixed": {
                 "type": "boolean"
               },
               "friendly_robber": {
@@ -766,9 +780,11 @@
             },
             "required": [
               "board",
+              "building",
               "cities",
               "discard_limit",
               "events",
+              "fixed",
               "friendly_robber",
               "paired",
               "ports",
@@ -6144,6 +6160,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -6205,6 +6224,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -7032,6 +7054,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -7039,6 +7064,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -7065,9 +7093,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -7430,6 +7460,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -7890,6 +7921,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -7951,6 +7985,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -8778,6 +8815,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -8785,6 +8825,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -8811,9 +8854,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -9176,6 +9221,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -9556,6 +9602,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -9617,6 +9666,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -10444,6 +10496,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -10451,6 +10506,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -10477,9 +10535,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -10842,6 +10902,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -11234,6 +11295,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -11295,6 +11359,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -12122,6 +12189,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -12129,6 +12199,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -12155,9 +12228,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -12520,6 +12595,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -20025,6 +20101,10 @@
                     ],
                     "type": "string"
                   },
+                  "building": {
+                    "description": "5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Base game and sea maps only.",
+                    "type": "boolean"
+                  },
                   "cities": {
                     "description": "Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea.",
                     "type": "boolean"
@@ -20042,6 +20122,10 @@
                   },
                   "events": {
                     "description": "Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities.",
+                    "type": "boolean"
+                  },
+                  "fixed": {
+                    "description": "The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities.",
                     "type": "boolean"
                   },
                   "friendly_robber": {
@@ -20062,7 +20146,7 @@
                     "type": "string"
                   },
                   "paired": {
-                    "description": "5-6 player games: give the player three seats on an action phase after each turn. Default true.",
+                    "description": "5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true.",
                     "type": [
                       "boolean",
                       "null"
@@ -20763,6 +20847,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -20824,6 +20911,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -21651,6 +21741,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -21658,6 +21751,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -21684,9 +21780,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -22049,6 +22147,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -22888,6 +22987,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -22949,6 +23051,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -23776,6 +23881,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -23783,6 +23891,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -23809,9 +23920,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -24174,6 +24287,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -25099,6 +25213,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -25160,6 +25277,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -25987,6 +26107,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -25994,6 +26117,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -26020,9 +26146,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -26385,6 +26513,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",
@@ -26826,6 +26955,9 @@
                                   "metropolis": {
                                     "type": "string"
                                   },
+                                  "neutral": {
+                                    "type": "boolean"
+                                  },
                                   "owner": {
                                     "type": "integer"
                                   },
@@ -26887,6 +27019,9 @@
                             "vertices"
                           ],
                           "type": "object"
+                        },
+                        "building": {
+                          "type": "boolean"
                         },
                         "choices": {
                           "items": {
@@ -27714,6 +27849,9 @@
                             "board": {
                               "type": "string"
                             },
+                            "building": {
+                              "type": "boolean"
+                            },
                             "cities": {
                               "type": "boolean"
                             },
@@ -27721,6 +27859,9 @@
                               "type": "integer"
                             },
                             "events": {
+                              "type": "boolean"
+                            },
+                            "fixed": {
                               "type": "boolean"
                             },
                             "friendly_robber": {
@@ -27747,9 +27888,11 @@
                           },
                           "required": [
                             "board",
+                            "building",
                             "cities",
                             "discard_limit",
                             "events",
+                            "fixed",
                             "friendly_robber",
                             "paired",
                             "ports",
@@ -28112,6 +28255,7 @@
                         "actor",
                         "bank",
                         "board",
+                        "building",
                         "cloth_stock",
                         "costs",
                         "deck_count",

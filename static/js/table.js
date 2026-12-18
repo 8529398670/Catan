@@ -493,6 +493,7 @@ const Table = {
     }
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
+    if ( view.phase === "main" && view.building ) key = "building";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
@@ -725,7 +726,8 @@ const Table = {
       if ( view.cities ) builds.push( ...Cities.buttons( me ) );
       else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
-      offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { click: () => this.tradeDialog() } ) );
+      // No trading at all in a special building phase.
+      offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { disabled: !legal.can_bank_trade && !legal.can_offer , click: () => this.tradeDialog() } ) );
       end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
     if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
@@ -1421,6 +1423,7 @@ const Table = {
   // (trade_stays_open), with the terms cleared for the next one.
   tradeDialog() {
     const legal = this.view.legal;
+    if ( !legal || ( !legal.can_bank_trade && !legal.can_offer ) ) return;
     const rates = legal.rates;
     const wide = this.wide();
     const keep = () => Boolean( this.me.trade_stays_open );

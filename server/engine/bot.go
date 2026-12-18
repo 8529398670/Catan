@@ -442,7 +442,7 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	// Trade with the bank toward the first goal that trading can reach.
-	if state.botBankTrades( seat ) < p.BankTradesPerTurn {
+	if !state.Building && state.botBankTrades( seat ) < p.BankTradesPerTurn {
 		for _ , goal := range goals {
 			if give , want , ok := state.botTradeToward( seat , goal.cost ); ok {
 				action = Action{ Type: ActBankTrade , Give: give , Want: want }
@@ -469,7 +469,7 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 func ( state *State ) botBankTrades( seat int ) ( count int ) {
 	for i := len( state.Log ) - 1; i >= 0; i-- {
 		entry := state.Log[ i ]
-		if entry.Kind == "turn" || entry.Kind == "paired" { break }
+		if entry.Kind == "turn" || entry.Kind == "paired" || entry.Kind == "building" { break }
 		if entry.Kind == "bank_trade" && entry.Seat == seat { count++ }
 	}
 	return

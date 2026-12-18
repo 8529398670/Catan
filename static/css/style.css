@@ -1348,6 +1348,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .fleet-haven { fill: #fff4d6; fill-opacity: 0.22; stroke: #fff4d6; stroke-opacity: 0.6; stroke-width: 2; }
 .harbor-pier { stroke: var(--board-pier); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2.5 5.5; }
 .seat-fill-0 { fill: var(--seat-0); }
+.seat-fill-neutral { fill: #9b9590; }
 .seat-fill-1 { fill: var(--seat-1); }
 .seat-fill-2 { fill: var(--seat-2); }
 .seat-fill-3 { fill: var(--seat-3); }

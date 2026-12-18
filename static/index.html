@@ -305,6 +305,7 @@
                     <option value="standard" data-i18n="games.board_standard" selected></option>
                     <option value="large" data-i18n="games.board_large"></option>
                     <option value="huge" data-i18n="games.board_huge"></option>
+                    <option value="fixed" data-i18n="games.board_fixed"></option>
                   </select>
                 </div>
                 <div class="col-6 col-md-4">
@@ -333,10 +334,14 @@
                     <input id="game-friendly" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-friendly-help" />
                     <label for="game-friendly" class="form-check-label" data-i18n="games.friendly_label"></label>
                   </div>
-                  <div class="form-check form-switch">
-                    <input id="game-paired" class="form-check-input" type="checkbox" role="switch" checked disabled aria-describedby="game-paired-help" />
-                    <label for="game-paired" class="form-check-label" data-i18n="games.paired_label"></label>
-                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="game-turns" class="form-label" data-i18n="games.turns_label"></label>
+                  <select id="game-turns" class="form-select" disabled aria-describedby="game-turns-help">
+                    <option value="paired" data-i18n="games.turns_paired" selected></option>
+                    <option value="building" data-i18n="games.turns_building"></option>
+                    <option value="single" data-i18n="games.turns_single"></option>
+                  </select>
                 </div>
                 <div class="col-12 col-md-6">
                   <label for="game-takebacks" class="form-label" data-i18n="games.takebacks_label"></label>
@@ -360,7 +365,8 @@
                   <div id="game-events-help" class="mb-1" data-i18n="games.events_help"></div>
                   <div id="game-friendly-help" data-i18n="games.friendly_help"></div>
                   <div id="game-discard-help" data-i18n="games.discard_help"></div>
-                  <div id="game-paired-help" data-i18n="games.paired_help"></div>
+                  <div id="game-fixed-help" data-i18n="games.fixed_help"></div>
+                  <div id="game-turns-help" data-i18n="games.turns_help"></div>
                   <div id="game-takebacks-help" data-i18n="games.takebacks_help"></div>
                 </div>
                 <div class="col-12 d-flex justify-content-center">

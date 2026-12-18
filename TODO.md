@@ -34,11 +34,6 @@ earthquake (T-4.3, T-4.3.1).
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.
 
-## Base game gaps (spec/01, B-11)
-
-- [ ] Fixed boards (B-3.1, B-9.3).
-- [ ] Special building phase (B-9.2).
-
 ## Bots (docs/STRATEGY.md)
 
 - [ ] Make trade offers to players; bots only trade with the bank now.

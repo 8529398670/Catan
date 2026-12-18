@@ -2622,6 +2622,10 @@
             ],
             "type": "string"
           },
+          "building": {
+            "description": "5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Base game and sea maps only.",
+            "type": "boolean"
+          },
           "cities": {
             "description": "Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea.",
             "type": "boolean"
@@ -2635,6 +2639,10 @@
           },
           "events": {
             "description": "Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities.",
+            "type": "boolean"
+          },
+          "fixed": {
+            "description": "The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities.",
             "type": "boolean"
           },
           "friendly_robber": {
@@ -2655,7 +2663,7 @@
             "type": "string"
           },
           "paired": {
-            "description": "5-6 player games: give the player three seats on an action phase after each turn. Default true.",
+            "description": "5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true.",
             "type": [
               "boolean",
               "null"

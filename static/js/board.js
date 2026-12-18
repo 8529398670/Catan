@@ -252,6 +252,8 @@ const Board = {
     board.vertices.forEach( ( vertex , index ) => {
       const changed = same && before.vertices[ index ] !== now.vertices[ index ];
       if ( vertex.owner >= 0 ) layers.buildings.appendChild( mark( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) , changed ) );
+      // A settlement of a color nobody plays (5 players on the beginner board).
+      if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( "game.pieces.neutral" ) ) );
       if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
     } );
     if ( view.map ) this.drawSea( view , layers );
@@ -331,6 +333,7 @@ const Board = {
     const vertex = board.vertices[ index ];
     if ( [ board.villages , board.strongholds ].some( ( list ) => ( list || [] ).some( ( one ) => one.vertex === index && one.lairs !== 0 ) ) ) return Art.cityHalf;
     if ( vertex.knight ) return Art.cityHalf;
+    if ( vertex.neutral ) return Art.settlementHalf;
     if ( vertex.owner < 0 ) return 0;
     return vertex.city ? Art.cityHalf : Art.settlementHalf;
   },

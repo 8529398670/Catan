@@ -40,6 +40,9 @@ func TestBotsFinishGames( t *testing.T ) {
 		{ 4 , Options{ Board: BoardHuge , WinPoints: 12 , DiscardLimit: 9 , FriendlyRobber: true } },
 		{ 5 , Options{} },
 		{ 6 , Options{ Board: BoardHuge , Paired: true } },
+		{ 5 , Options{ Board: BoardLarge , Building: true } },
+		{ 4 , Options{ Board: BoardStandard , Fixed: true } },
+		{ 5 , Options{ Board: BoardLarge , Fixed: true , Building: true } },
 	}
 	games := 40
 	if testing.Short() { games = 8 }

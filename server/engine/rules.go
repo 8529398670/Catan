@@ -5,9 +5,10 @@ package engine
 // clearSpot is an empty corner with no building on a neighboring one. A knight
 // fills its own corner but counts as no building to the next (C-4.1).
 func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
-	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 || board.Vertices[ vertex ].Knight != nil { return }
+	if vertex < 0 || vertex >= len( board.Vertices ) || board.Vertices[ vertex ].Owner >= 0 || board.Vertices[ vertex ].Neutral || board.Vertices[ vertex ].Knight != nil { return }
 	for _ , edge := range board.Vertices[ vertex ].Edges {
-		if board.Vertices[ board.Edges[ edge ].other( vertex ) ].Owner >= 0 { return }
+		next := board.Vertices[ board.Edges[ edge ].other( vertex ) ]
+		if next.Owner >= 0 || next.Neutral { return }
 	}
 	result = true
 	return
@@ -216,7 +217,7 @@ func ( state *State ) robberSpot( hex int ) ( result bool ) {
 // playable is the development card kinds seat may play right now.
 func ( state *State ) playable( seat int ) ( kinds []string ) {
 	kinds = []string{}
-	if seat != state.Actor || state.DevPlayed { return }
+	if seat != state.Actor || state.DevPlayed || state.Building { return }
 	if state.Phase != PhaseMain && !( state.Phase == PhaseRoll && !state.Paired ) { return }
 	seen := map[ string ]bool{}
 	for _ , card := range state.Players[ seat ].Dev {

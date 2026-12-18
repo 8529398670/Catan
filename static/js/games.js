@@ -44,7 +44,7 @@ const Games = {
 
   seatsChanged( suggest ) {
     const many = Number( Dom.get( "game-players" ).value ) >= 5;
-    Dom.get( "game-paired" ).disabled = !many;
+    Dom.get( "game-turns" ).disabled = !many;
     if ( !suggest ) return;
     const board = Dom.get( "game-board" );
     if ( many && board.value === "standard" ) board.value = "large";
@@ -60,6 +60,14 @@ const Games = {
     const cities = Dom.get( "game-cities" );
     cities.disabled = id !== "";
     if ( id !== "" ) cities.checked = false;
+    // The beginner board is the base game's, and the special building phase
+    // is not a Cities & Knights rule.
+    const board = Dom.get( "game-board" );
+    board.querySelector( 'option[value="fixed"]' ).disabled = cities.checked;
+    if ( cities.checked && board.value === "fixed" ) board.value = "standard";
+    const turns = Dom.get( "game-turns" );
+    turns.querySelector( 'option[value="building"]' ).disabled = cities.checked;
+    if ( cities.checked && turns.value === "building" ) turns.value = "paired";
     // The event deck replaces plain dice, so it is for the base game alone.
     const events = Dom.get( "game-events" );
     events.disabled = id !== "" || cities.checked;
@@ -72,7 +80,8 @@ const Games = {
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
   summary( game ) {
     const options = game.options || {};
-    const parts = [ options.sea ? I18n.get( "games.maps." + options.sea ) : I18n.get( "games.summary_board_" + ( options.board || "standard" ) ) ,
+    const board = options.fixed ? "fixed" : ( options.board || "standard" );
+    const parts = [ options.sea ? I18n.get( "games.maps." + options.sea ) : I18n.get( "games.summary_board_" + board ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
@@ -80,6 +89,7 @@ const Games = {
     if ( options.events ) parts.push( I18n.get( "games.summary_events" ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
     if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
+    if ( options.building && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_building" ) );
     if ( options.takebacks && options.takebacks !== "off" ) parts.push( I18n.get( "games.summary_takebacks_" + options.takebacks ) );
     if ( options.same_dice ) parts.push( I18n.get( "games.summary_same_dice" ) );
     return parts.join( I18n.get( "games.summary_separator" ) );
@@ -193,16 +203,21 @@ const Games = {
     const form = Dom.get( "create-game-form" );
     const name = Dom.get( "game-name" ).value.trim();
     const players = Number( Dom.get( "game-players" ).value );
+    const board = Dom.get( "game-board" ).value;
+    const turns = Dom.get( "game-turns" ).value;
+    // The base game leaves sea out: the API knows only the maps' ids.
     const options = {
-      sea: Dom.get( "game-sea" ).value,
-      board: Dom.get( "game-board" ).value,
+      sea: Dom.get( "game-sea" ).value || undefined,
+      board: board === "fixed" ? ( players >= 5 ? "large" : "standard" ) : board,
+      fixed: board === "fixed",
       cities: Dom.get( "game-cities" ).checked,
       win_points: Number( Dom.get( "game-points" ).value ),
       discard_limit: Number( Dom.get( "game-discard" ).value ),
       friendly_robber: Dom.get( "game-friendly" ).checked,
       ports: Dom.get( "game-ports" ).checked,
       events: Dom.get( "game-events" ).checked,
-      paired: Dom.get( "game-paired" ).checked,
+      paired: turns === "paired",
+      building: turns === "building",
       takebacks: Dom.get( "game-takebacks" ).value,
       same_dice: Dom.get( "game-same-dice" ).value === "same",
     };

@@ -2340,6 +2340,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -2349,6 +2350,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -2487,9 +2489,11 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -2681,6 +2685,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -2690,6 +2695,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -2828,9 +2834,11 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -2993,6 +3001,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -3002,6 +3011,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -3140,9 +3150,11 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -3306,6 +3318,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -3315,6 +3328,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -3453,9 +3467,11 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -6219,14 +6235,16 @@ Opens a lobby with you in the first seat.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this. |
+| `building` | boolean | no |  | 5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Base game and sea maps only. |
 | `cities` | boolean | no |  | Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
 | `events` | boolean | no |  | Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities. |
+| `fixed` | boolean | no |  | The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities. |
 | `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
 | `name` | string | yes | 1 to 80 characters | 1-80 characters. |
-| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true. |
+| `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
 | `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
@@ -6377,6 +6395,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -6386,6 +6405,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -6524,9 +6544,11 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -6838,6 +6860,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -6847,6 +6870,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -6985,9 +7009,11 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -7335,6 +7361,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -7344,6 +7371,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -7482,9 +7510,11 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -7670,6 +7700,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.vertices[].knight.seat` | integer | yes |  |  |
 | `view.board.vertices[].mark` | string | no |  |  |
 | `view.board.vertices[].metropolis` | string | no |  |  |
+| `view.board.vertices[].neutral` | boolean | no |  |  |
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
@@ -7679,6 +7710,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.villages[].cloth` | integer | yes |  |  |
 | `view.board.villages[].number` | integer | yes |  |  |
 | `view.board.villages[].vertex` | integer | yes |  |  |
+| `view.building` | boolean | yes |  |  |
 | `view.choices` | array of object | no |  |  |
 | `view.choices[].count` | integer | yes |  |  |
 | `view.choices[].id` | integer | yes |  |  |
@@ -7817,9 +7849,11 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.map.route` | boolean | yes |  |  |
 | `view.options` | object | yes |  |  |
 | `view.options.board` | string | yes |  |  |
+| `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
+| `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
 | `view.options.paired` | boolean | yes |  |  |
 | `view.options.ports` | boolean | yes |  |  |
@@ -8464,11 +8498,13 @@ The shapes the routes above refer to by name.
 | `last_move_at` | string (date-time) | yes |  | When the game last changed. |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
+| `options.building` | boolean | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
 | `options.events` | boolean | yes |  |  |
+| `options.fixed` | boolean | yes |  |  |
 | `options.friendly_robber` | boolean | yes |  |  |
 | `options.paired` | boolean | yes |  |  |
 | `options.ports` | boolean | yes |  |  |
@@ -8589,11 +8625,13 @@ The shapes the routes above refer to by name.
 | `id` | string | yes |  |  |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
+| `options.building` | boolean | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
 | `options.events` | boolean | yes |  |  |
+| `options.fixed` | boolean | yes |  |  |
 | `options.friendly_robber` | boolean | yes |  |  |
 | `options.paired` | boolean | yes |  |  |
 | `options.ports` | boolean | yes |  |  |

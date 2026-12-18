@@ -159,6 +159,8 @@ type View struct {
 	TurnNo      int          `json:"turn_no"`
 	Actor       int          `json:"actor"`
 	Paired      bool         `json:"paired"`
+	// Building is Actor's special building phase (B-9.2).
+	Building    bool         `json:"building"`
 	Phase       string       `json:"phase"`
 	Dice        [ 2 ]int     `json:"dice"`
 	Rolled      bool         `json:"rolled"`
@@ -241,7 +243,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 	finished := state.Phase == PhaseFinished
 	view = View{
 		You: seat , Resources: CardNames[ :state.kinds() ] , Board: state.Board , Bank: state.Bank , DeckCount: len( state.Deck ) ,
-		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Phase: state.Phase ,
+		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Building: state.Building , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
 		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair } ,
@@ -328,8 +330,8 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		if player.Ships > 0 { legal.Ships = state.shipSpots( seat , -1 ) }
 	case PhaseMain:
 		legal.CanEnd = true
-		legal.CanBankTrade = true
-		legal.CanOffer = !state.Paired
+		legal.CanBankTrade = !state.Building
+		legal.CanOffer = !state.Paired && !state.Building
 		legal.CanBuy = len( state.Deck ) > 0 && player.Hand.Has( CostCard )
 		if player.Roads > 0 {
 			legal.Roads = state.roadSpots( seat , -1 )
@@ -339,7 +341,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			legal.Ships = state.shipSpots( seat , -1 )
 			legal.CanShip = len( legal.Ships ) > 0 && player.Hand.Has( CostShip )
 		}
-		legal.ShipMoves = state.shipMoves( seat )
+		if !state.Building { legal.ShipMoves = state.shipMoves( seat ) }
 		legal.Repairs = state.damaged( seat )
 		legal.CanRepair = len( legal.Repairs ) > 0 && player.Hand.Has( CostRepair )
 		legal.Harbors = state.harborSpots( seat )

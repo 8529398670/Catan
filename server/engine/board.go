@@ -106,6 +106,10 @@ type Vertex struct {
 	Wall       bool         `json:"wall,omitempty"`
 	Metropolis string       `json:"metropolis,omitempty"`
 	Ruined     bool         `json:"ruined,omitempty"`
+	// Neutral is a settlement of a color nobody plays on the 5-player
+	// beginner board: it belongs to nobody and produces nothing, but still
+	// keeps others from building next to it (B-9.3).
+	Neutral    bool         `json:"neutral,omitempty"`
 }
 
 // Edge is a side between two vertices, where a road goes, or on a sea map a
@@ -324,22 +328,7 @@ func placeHarbors( board *Board , rng *rand.Rand , kinds []int ) {
 	count := len( coasts )
 	for k , resource := range order {
 		at := int( math.Floor( ( float64( k ) + start ) * float64( count ) / float64( len( order ) ) ) ) % count
-		edge_index := coasts[ at ].edge
-		edge := board.Edges[ edge_index ]
-		hex := board.Hexes[ edge.Hexes[ 0 ] ]
-		a , b := board.Vertices[ edge.A ] , board.Vertices[ edge.B ]
-		middle_x := float64( a.X + b.X ) / 2
-		middle_y := float64( a.Y + b.Y ) / 2
-		harbor := Harbor{
-			Resource: resource,
-			Edge:     edge_index,
-			X:        middle_x + ( middle_x - float64( hex.X ) ) * 0.8,
-			Y:        middle_y + ( middle_y - float64( hex.Y ) ) * 0.8,
-		}
-		index := len( board.Harbors )
-		board.Harbors = append( board.Harbors , harbor )
-		board.Vertices[ edge.A ].Harbor = index
-		board.Vertices[ edge.B ].Harbor = index
+		board.addCoastHarbor( coasts[ at ].edge , resource )
 	}
 }
 

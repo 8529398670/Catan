@@ -113,15 +113,27 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 			err = refuse( "it is not your turn" )
 			return
 		}
+		if state.Building && !buildingMoves[ action.Type ] {
+			err = refuse( "in the special building phase you may only build and buy" )
+			return
+		}
 		err = state.act( rng , seat , action )
 	}
 	if err != nil { return }
 	state.proceed( rng )
 	state.updatePorts()
-	if state.Phase != PhaseFinished && state.wins( state.Actor ) { state.finish( state.Actor ) }
+	// Nobody wins in a special building phase: only on their own turn (B-8).
+	if state.Phase != PhaseFinished && !state.Building && state.wins( state.Actor ) { state.finish( state.Actor ) }
 	// After the log entries, which are stamped with the version they make.
 	state.Version++
 	return
+}
+
+// buildingMoves is what a seat may do in a special building phase (B-9.2):
+// build and buy, but no trading, no cards played and no ships moved.
+var buildingMoves = map[ string ]bool{
+	ActBuildRoad: true , ActBuildSettlement: true , ActBuildCity: true , ActBuyCard: true ,
+	ActBuildShip: true , ActRepairRoad: true , ActPlaceHarbor: true , ActClaimWork: true , ActBuildWork: true , ActEndTurn: true ,
 }
 
 // wins is whether seat has what it takes to win on its own turn.
@@ -847,7 +859,8 @@ func ( state *State ) cancelTrade( seat int ) ( err error ) {
 }
 
 // endTurn passes play on: in a 5-6 game to the paired player for their
-// action phase first, then to the next seat.
+// action phase first, or to each other seat for a special building phase,
+// then to the next seat.
 func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
 	state.Trade = nil
@@ -881,6 +894,18 @@ func ( state *State ) passTurn() {
 		state.log( state.Actor , "paired" , nil )
 		return
 	}
+	if state.SpecialBuilding() {
+		next := ( state.Turn + 1 ) % count
+		if state.Building { next = ( state.Actor + 1 ) % count }
+		if next != state.Turn {
+			state.Building = true
+			state.Actor = next
+			state.Phase = PhaseMain
+			state.log( state.Actor , "building" , nil )
+			return
+		}
+	}
+	state.Building = false
 	state.Paired = false
 	state.Turn = ( state.Turn + 1 ) % count
 	state.Actor = state.Turn

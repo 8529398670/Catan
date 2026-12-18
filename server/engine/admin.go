@@ -202,8 +202,9 @@ func SetSeatBot( state *State , seat int , bot bool , user_id uint64 , by string
 // simplest allowed move (cards owed to the bandit are discarded for every
 // seat that owes them, every open choice is made, the dice rolled, the bandit moved, an open offer
 // withdrawn), then their turn ends. During setup the placement they owe is
-// made instead. In a game with paired turns this ends the turn of one seat
-// only; the paired player's phase may need the same again.
+// made instead. In a game with paired turns or special building phases this
+// ends the turn or phase of one seat only; the next phase may need the same
+// again.
 func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 	if state.Phase == PhaseFinished {
 		err = refuse( "the game is over" )
@@ -211,7 +212,7 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 	}
 	actor := state.Actor
 	setup := state.Phase == PhaseSetupSettlement || state.Phase == PhaseSetupRoad
-	index , turn , paired := state.SetupIndex , state.TurnNo , state.Paired
+	index , turn , paired , building := state.SetupIndex , state.TurnNo , state.Paired , state.Actor
 	// Logged first, so it reads before the moves it makes. The first move
 	// bumps the version, so this entry is stamped with the version it makes.
 	state.log( actor , "admin_end_turn" , map[ string ]any{ "by": by } )
@@ -230,7 +231,7 @@ func ForceEndTurn( state *State , rng *rand.Rand , by string ) ( err error ) {
 		action := BotFallback( state , seat )
 		if err = Apply( state , rng , seat , action ); err != nil { return }
 		// Ending it may first ask for something more, so look at whose turn it is.
-		if !setup && ( state.TurnNo != turn || state.Paired != paired ) { return }
+		if !setup && ( state.TurnNo != turn || state.Paired != paired || ( state.Building && state.Actor != building ) ) { return }
 	}
 	err = refuse( "the turn could not be finished" )
 	return
