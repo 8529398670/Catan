@@ -1,7 +1,7 @@
 # Combinations
 
 Rules spec for the official combination sheets, written in our own words for
-the engine. Source: the 25 combination sheets in `official-docs/rules/06-combinations/`
+the engine. Source: the 25 combination sheets in `local/rulebooks/06-combinations/`
 (local only). Sheets cover: Traders & Barbarians (T&B) scenarios combined with
 each other, T&B scenarios with Seafarers, T&B scenarios with Cities & Knights,
 and Explorers & Pirates (E&P) with other expansions.
@@ -1187,11 +1187,10 @@ board data is not recoverable from text.
 ## X-26 Engine status
 
 The engine (`server/engine/`) implements none of the combinations above.
-Of their components it has Seafarers (S-13), Cities & Knights (C-18) and the
-Traders & Barbarians variants (T-14), but not the Traders & Barbarians
-scenarios or Explorers & Pirates, and it refuses Cities & Knights on a sea
-map. This file is a reference for future work; the combination layer should
-be built only after the component expansions it depends on.
+Of their components it has Seafarers (S-13), Cities & Knights (C-18), the
+Traders & Barbarians variants and scenarios (T-14) and the Explorers &
+Pirates scenarios (E-25), and it refuses Cities & Knights on a sea map. This
+file is a reference for future work on the combination layer.
 
 Design notes for that future layer (interpretation, not from the sheets):
 

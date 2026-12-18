@@ -3,7 +3,7 @@
 Rules spec for the Seafarers expansion (3-4 players) and the Seafarers 5-6
 player extension, all scenarios, written in our own words for the engine.
 Source: the 2025 Seafarers rulebook and the 2025 Seafarers 5-6 rulebook
-(`official-docs/rules/02-seafarers/`, local only). The 2021 rules and
+(`local/rulebooks/02-seafarers/`, local only). The 2021 rules and
 scenarios and the 2023 5-6 rules and scenarios were used for "Edition
 differences" (S-11), for rulings the 2025 books shortened, and for data the
 2025 transcriptions lack (wonder costs, S-2.3); each such use is marked.

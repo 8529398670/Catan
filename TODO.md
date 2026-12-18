@@ -3,7 +3,7 @@
 What is still to build. Each spec file's "Engine status" section says what
 exists; this is the list of what does not.
 
-## Traders & Barbarians (spec/04)
+## Traders & Barbarians (docs/spec/04)
 
 Done: Friendly Robber (T-4.1), Harbor lord (T-4.2), event cards and the
 earthquake (T-4.3, T-4.3.1), gold (T-6), and Fishing on Catan (T-7), Rivers
@@ -16,7 +16,7 @@ Traders & Barbarians scenario (T-11), each for 3-6 players (T-12).
 
 ## Other expansions
 
-- [ ] Combinations (spec/06): the overlay layer, after its component
+- [ ] Combinations (docs/spec/06): the overlay layer, after its component
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.
 
@@ -24,12 +24,12 @@ Traders & Barbarians scenario (T-11), each for 3-6 players (T-12).
 
 Played on the base game board. Taken from Wikipedia's "List of Catan
 products" (checked 2026-12-18) and the scenario packs in
-official-docs/RULES_INDEX.md. None has a spec file yet; each
+docs/rulebooks/index.md. None has a spec file yet; each
 needs one before engine work. Grouped by how easy
-the source is to get; links are in RULES_INDEX.md.
+the source is to get; links are in docs/rulebooks/index.md.
 
 English rulebook downloaded by fetch-rulebooks.sh and converted to Markdown by
-official-docs/pdf-to-md.py (next: spec, checking the page images):
+scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
 
 - [ ] Oil Springs: oil fields, disasters, sequestering oil for points; 5-6
       parts included.
@@ -82,11 +82,21 @@ No official English rulebook (out of print, mostly German-only). Leads found
 
 Out of scope (separate games, not played on the base board): the card games,
 Rivals, Starfarers, the dice games, Junior, the Catan Histories games and the
-other spin-offs in RULES_INDEX.md.
+other spin-offs in docs/rulebooks/index.md.
 
-## Bots (docs/STRATEGY.md)
+## Bots (docs/strategy/)
 
-- [ ] Score the two setup settlements as a pair, and guess which corners
-      rivals will take before the second pick.
+- [ ] Settle resource weights: `flat_weights` (all resources equal) keeps
+      coming out a few points ahead at 4 seats; play it 8,000+ games each way
+      on several seed sets, and try wool at 8 or 9 instead of 7.
+- [ ] Score the two setup settlements as a pair, as JSettlers does, and guess
+      which corners rivals will take before the second pick.
+- [ ] Scored move choice: replace the fixed goal order with a value function
+      like Catanatron's, then a shallow search over it.
 - [ ] Estimate rivals' hidden victory point cards.
 - [ ] Hold back a build to win in one turn.
+- [ ] Sea maps: the bots sail, pick up gold and play every sea map's own goals
+      to a finish (`bot_routes.go` and each map's file), but none of those
+      weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
+- [ ] Cities & Knights weights: test `ore_grain` there on more games; the
+      harbor weights are settled (docs/strategy/03-cities-and-knights.md).

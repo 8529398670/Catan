@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Traders & Barbarians, the scenario (spec/04, T-11), on a 3-4 player island
+// Traders & Barbarians, the scenario (docs/spec/04, T-11), on a 3-4 player island
 // with three commodity hexes in its corners: the quarry, the glassworks and
 // the palace (the rulebook's castle). Each has a plaza in its middle, joined
 // to its four land corners by paths that roads and wagons may use; its three

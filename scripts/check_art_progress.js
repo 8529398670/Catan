@@ -34,7 +34,7 @@ function check( name , work ) {
   }
 }
 
-// Every progress card kind of spec/03-cities-and-knights.md C-11. Road
+// Every progress card kind of docs/spec/03-cities-and-knights.md C-11. Road
 // Building is the base game's picture, so it is drawn in Art.icons.
 const kinds = [
   "alchemy" , "crane" , "engineering" , "invention" , "irrigation" , "medicine" , "mining" , "road_building" , "smithing" , "printing" ,

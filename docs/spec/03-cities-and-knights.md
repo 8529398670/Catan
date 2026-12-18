@@ -3,14 +3,14 @@
 Rules spec for the Cities & Knights expansion (3-4 players, plus the 5-6 player
 extension), written in our own words for the engine. Source: the 2025
 Cities & Knights rulebook and the 2025 Cities & Knights 5-6 rulebook
-(`official-docs/rules/03-cities-and-knights/`). The 2020 rules-and-almanac booklet and the
-2023 5-6 booklet (`official-docs/rules/03-cities-and-knights/archive/`) supply edge-case
+(`local/rulebooks/03-cities-and-knights/`). The 2020 rules-and-almanac booklet and the
+2023 5-6 booklet (`local/rulebooks/03-cities-and-knights/archive/`) supply edge-case
 clarifications; where editions differ, the difference is listed under
 "Edition differences" (C-17).
 
 Cities & Knights is played on top of the base game. This file only describes
 what is added or changed; unless stated otherwise, every base rule in
-`spec/01-base.md` (ids `B-n`) still holds. Rule ids (`C-3.2`) can be cited from code comments and tests.
+`docs/spec/01-base.md` (ids `B-n`) still holds. Rule ids (`C-3.2`) can be cited from code comments and tests.
 
 Convention: text marked **Interpretation** is not stated by the rulebooks. It
 is the usual reading, chosen to make the engine deterministic, and should be
@@ -842,7 +842,7 @@ huge boards, 2-6 players, with or without paired turns:
   chasing the robber.
 - `barbarians.go`: the event die, the ship, the attack and its results.
 - `progress.go`: the decks, drawing, the hand limit and every card.
-- `bot_cities.go`: the computer players (docs/STRATEGY.md, section 11).
+- `bot_cities.go`: the computer players (`docs/strategy/03-cities-and-knights.md`).
 
 Readings and limits:
 

@@ -5,7 +5,7 @@ import (
 	sort "sort"
 )
 
-// Fishing on Catan (spec/04, T-7), a scenario on the base island.
+// Fishing on Catan (docs/spec/04, T-7), a scenario on the base island.
 // A lake takes the desert's place inside the island and six fishing grounds
 // lie off the coast; the bigger island for five and six seats has two lakes
 // and eight grounds (T-12.3). Buildings beside them draw hidden fish tokens when their

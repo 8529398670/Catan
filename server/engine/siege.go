@@ -6,7 +6,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Barbarian Attack (spec/04, T-10), a scenario on a fixed island with a
+// Barbarian Attack (docs/spec/04, T-10), a scenario on a fixed island with a
 // castle hex in place of one forest, or for five and six seats a bigger one
 // with two (T-12.6). Every building put up in the
 // action phase sets off a barbarian attack: up to three rolls, each landing a

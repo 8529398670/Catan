@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Cities & Knights (spec/03-cities-and-knights.md): what the expansion keeps
+// Cities & Knights (docs/spec/03-cities-and-knights.md): what the expansion keeps
 // beside the base game, commodities, walls, improvements and metropolises. The
 // knights are in knights.go, the barbarians in barbarians.go and the progress
 // cards in progress.go. State.Cities is nil in a game without it.

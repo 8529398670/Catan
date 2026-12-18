@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Play bot profiles against each other and report which wins more.
 # The profiles are in server/engine/bot_profiles.go; how the arena counts
-# is in server/engine/arena.go; what we have learned is in docs/STRATEGY.md.
+# is in server/engine/arena.go; what we have learned is in docs/strategy/bot-testing.md.
 #
 #   scripts/arena.sh                              default vs simple, 1000 games each way, 4 seats
 #   scripts/arena.sh -b cities_first              default vs another profile

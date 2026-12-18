@@ -1,0 +1,54 @@
+# Cities & Knights strategy
+
+The base game's ideas in [01-base.md](01-base.md) still apply; this covers what
+changes. The rules are in
+[../spec/03-cities-and-knights.md](../spec/03-cities-and-knights.md), and how to
+read the results tables is in [bot-testing.md](bot-testing.md).
+
+How the bots play the expansion (`server/engine/bot_cities.go`):
+
+- **Defense**: each bot aims for its share of the barbarians' strength plus
+  one when it has a city to lose. That keeps it from being the weakest in a
+  lost attack and in the running for the point in a won one. Knights cost
+  grain to keep awake, so it wakes them from four ship faces before landing.
+- **Improvements**: the one it can pay for that gets furthest, or else the
+  one it is fewest cards short of.
+- **Knight corners**: one it could never settle before one it could.
+- **Progress cards**: played when they do some good now, not held.
+
+## Results, 2026-12-17
+
+`scripts/arena.sh -cities`, 13 points, 4 seats, 300 games each way per
+profile, about 90 turns a game. At 300 games only large edges show.
+
+| Profile | Edge | Verdict |
+|---|---|---|
+| simple | -55.7 | default clearly better |
+| no_bank | -38.3 | default clearly better |
+| harbor_lover | -30.0 | default clearly better |
+| no_diversity | -13.7 | default likely better |
+| no_harbors | +10.0 | no_harbors likely better |
+| every other profile | -6.0 to +8.7 | no clear difference |
+
+The base game's ideas mostly carry over: bank trades and a mix of resources
+still decide games. Harbors are the exception. On 2,000 fresh games each way
+(seed 500000) `no_harbors` won 26.8% alone against 22.7%, an edge of +4.1, so
+the default valued harbors too highly when it placed here.
+
+## Harbors, 2026-12-17
+
+`CitiesHarbors` scales both harbor weights in this mode only. On 8,000 games
+each way (seed 700000) against the old default (100%), a half, a third and
+nothing all won clearly (+4.1, +4.6 and +4.3) and were within luck of each
+other. The default is now a third (33%). Against it (seed 800000):
+
+| Profile | Edge | Verdict |
+|---|---|---|
+| ck_harbors_full (100%), 4 seats, 8,000 games | -4.7 | default clearly better |
+| ck_harbors_full (100%), 3 seats, 4,000 games | -4.4 | default clearly better |
+| ck_harbors_half (50%), 4 seats, 8,000 games | -0.6 | no clear difference |
+| ck_harbors_none (0%), 4 seats, 8,000 games | +0.4 | no clear difference |
+
+Harbors matter less here because commodities come from cities, not trades,
+and the merchant and progress cards give cheaper rates anyway. The base game
+keeps its own weights.

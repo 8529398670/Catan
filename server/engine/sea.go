@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// What every sea map shares (spec/02-seafarers.md, S-3 to S-7): ships, the
+// What every sea map shares (docs/spec/02-seafarers.md, S-3 to S-7): ships, the
 // pirate, gold fields and the points for settling a new island. What differs
 // from map to map is in sea_modes.go.
 

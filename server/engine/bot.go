@@ -4,7 +4,7 @@ package engine
 // one exception kept small on purpose: it reads the board and public counts
 // the same way a person at the table would, and never another seat's hand
 // or development cards. The reasoning behind each choice is written up in
-// docs/STRATEGY.md; the numbers here are the tunable part of it.
+// docs/strategy/01-base.md; the numbers here are the tunable part of it.
 //
 // BotNext is the whole interface: given a state, it names one bot seat that
 // has something to do and the move it makes. The caller applies the move and

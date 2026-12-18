@@ -24,4 +24,7 @@ misc/
 /settlers
 /settlers.exe
 
-official-docs/
+
+# Documents, and the local-only rulebooks: the app uses none of them.
+docs/
+local/

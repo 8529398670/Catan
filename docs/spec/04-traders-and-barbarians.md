@@ -2,12 +2,12 @@
 
 Rules spec for the Traders & Barbarians expansion (3-4 players, plus its 5-6
 player companion), written in our own words for the engine. Source: the 2025
-expansion rulebook and the 2025 5-6 rulebook (`official-docs/rules/04-traders-and-barbarians/`).
+expansion rulebook and the 2025 5-6 rulebook (`local/rulebooks/04-traders-and-barbarians/`).
 The 2020 editions (and the 2023 5-6 booklet) are used only for the "Edition
 differences" section and to fill gaps, and every such use is marked.
 
 Rule ids (`T-7.3`) can be cited from code comments and tests. Base-game
-rules are cited as `B-x.y` (see `spec/01-base.md`) and are not restated.
+rules are cited as `B-x.y` (see `docs/spec/01-base.md`) and are not restated.
 Seafarers and Cities & Knights are out of scope for this file.
 
 ## T-1 Structure of the expansion

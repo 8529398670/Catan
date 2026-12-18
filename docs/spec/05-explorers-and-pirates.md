@@ -3,12 +3,12 @@
 Rules spec for the Explorers & Pirates expansion (3-4 players, the 5-6
 extension, and all five scenarios), written in our own words for the engine.
 Sources: the 2025 rulebook, mission guide and 5-6 booklet
-(`official-docs/rules/05-explorers-and-pirates/`). The 2020 rules and the 2022/2023 5-6
+(`local/rulebooks/05-explorers-and-pirates/`). The 2020 rules and the 2022/2023 5-6
 booklet are used for the "Edition differences" section and to settle a few
 points the 2025 text leaves open.
 
 Rule ids (`E-7.2`) can be cited from code comments and tests. Base
-rules are cited as `B-x.y` (see `spec/01-base.md`). Statements marked
+rules are cited as `B-x.y` (see `docs/spec/01-base.md`). Statements marked
 **Interpretation** are not spelled out in the 2025 text; they give the usual
 reading, and each one is collected in E-24.
 
@@ -138,7 +138,7 @@ legibly; see E-24 item 11.
 
 ## E-3 Relationship to the base rules
 
-Everything in `spec/01-base.md` applies unless this table says otherwise.
+Everything in `docs/spec/01-base.md` applies unless this table says otherwise.
 
 | Base rule | Status here |
 |---|---|

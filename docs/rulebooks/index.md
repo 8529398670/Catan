@@ -9,63 +9,21 @@ scenario write-ups that some newer booklets shortened.
 
 ## Local copies
 
-The core rulebooks, all combination sheets and the scenario packs (62 PDFs, about 367 MB) are
-downloaded into [rules/](rules/):
+62 of these PDFs (about 367 MB: the core rulebooks, all combination sheets and
+the scenario packs) are downloaded into `local/rulebooks/`, which is never
+pushed. Spin-offs, the other games and the fan translations below are links
+only. Downloading, the Markdown copies and their tools are covered in
+[converting.md](converting.md).
 
-| Folder | Contents |
+| Folder in `local/rulebooks/` | Contents |
 |---|---|
-| [rules/01-base](rules/01-base) | CATAN 2025 rulebook and 5-6 rules; `archive/` holds the 2020 rules & almanac and 2022 5-6 rules |
-| [rules/02-seafarers](rules/02-seafarers) | Seafarers 2025 rulebook and 5-6 rules; `archive/` holds the 2021 and 2023 rules & scenarios |
-| [rules/03-cities-and-knights](rules/03-cities-and-knights) | Cities & Knights 2025 rulebook and 5-6 rules; `archive/` holds the 2020 rules & almanac and 2023 5-6 rules |
-| [rules/04-traders-and-barbarians](rules/04-traders-and-barbarians) | Traders & Barbarians 2025 rulebook and 5-6 rules; `archive/` holds the 2020 editions |
-| [rules/05-explorers-and-pirates](rules/05-explorers-and-pirates) | Explorers & Pirates 2025 rulebook, missions and 5-6 rules; `archive/` holds the 2020 and 2022 editions |
-| [rules/06-combinations](rules/06-combinations) | Official sheets for combining expansions. Prefixes: `TB-` (T&B scenarios with each other), `TB+Seafarers`, `TB+CK`, `EP+`, `Seafarers+CK` (3D edition rules and appendix) |
-| [rules/07-scenario-packs](rules/07-scenario-packs) | Scenario packs and variants for the base board; `archive/` holds the first edition of Helpers |
-
-Spin-offs, the other games and the fan translations below are links only.
-
-### Markdown copies
-
-The 16 PDFs added on 2026-12-18 (`07-scenario-packs` and `Seafarers+CK-3D-*`)
-are converted by software: `extract-pages.sh` makes the page images, then
-`pdf-to-md.py` writes `md/<Name>.md` with each page's image and text. Those files
-say `method: automatic`; check the page image for tables and text on artwork.
-Seven of them (25th Anniversary, both Helpers, Legend of
-the Conquerors, both Soccer Fever files, Treasures) are read by OCR, because the
-publisher's PDFs do not permit copying text. Each OCR page is read twice and
-merged. Those seven were compared with their page images on 2026-12-18; the
-corrections are in `official-docs/rules/tools/ocr-fixes.tsv` (local only) and
-`pdf-to-md.py` applies them on every run. Still image-only: board maps, the
-Conquerors index and filled-in Chronicle examples (pages 3, 5, 31), and the
-Soccer Fever league sheet pairings.
-
-The 46 core and combination PDFs have a hand-checked Markdown transcription in an
-`md/` folder beside each PDF, for
-example `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` (archive PDFs:
-`official-docs/rules/<folder>/archive/md/`). Each file keeps the booklet's section order and
-wording, marks every PDF page with `<!-- page N -->`, and describes boards and
-illustrations in `> **Figure:**` blocks (setup maps as row-by-row hex tables).
-Positions marked "approximate", and `Note (conversion)` lines, flag what could
-not be read exactly; check those against the PDF. How they were made and the
-conventions: [docs/RULES_MARKDOWN_PLAN.md](../docs/RULES_MARKDOWN_PLAN.md).
-`python3 -I official-docs/rules/tools/md_check.py PDF MD` re-checks a file against its PDF.
-
-Each rulebook also has a version with pictures in `md-images/` (same text,
-with cropped images of its maps and rule diagrams inserted after their
-descriptions). The images live in `images/<Name>/` beside it, listed with
-their crop boxes in `images/<Name>/manifest.json`; 353 images in all. Rebuild
-every image version with `python3 -I official-docs/rules/tools/figures.py build`. Sheets
-with no diagrams get a plain copy, so both versions exist for every file.
-
-Like the PDFs, the `official-docs/rules/` folder (Markdown included) is gitignored and stays
-local.
-
-### Fetching the PDFs and the committed spec
-
-[fetch-rulebooks.sh](fetch-rulebooks.sh) downloads all 62 PDFs above into `official-docs/rules/` from these
-links, so a fresh clone can rebuild the folder. The committed rules reference
-is [spec/](../spec/README.md): our own description of the rules for the engine,
-one file per game, with rule ids.
+| `01-base` | CATAN 2025 rulebook and 5-6 rules; `archive/` holds the 2020 rules & almanac and 2022 5-6 rules |
+| `02-seafarers` | Seafarers 2025 rulebook and 5-6 rules; `archive/` holds the 2021 and 2023 rules & scenarios |
+| `03-cities-and-knights` | Cities & Knights 2025 rulebook and 5-6 rules; `archive/` holds the 2020 rules & almanac and 2023 5-6 rules |
+| `04-traders-and-barbarians` | Traders & Barbarians 2025 rulebook and 5-6 rules; `archive/` holds the 2020 editions |
+| `05-explorers-and-pirates` | Explorers & Pirates 2025 rulebook, missions and 5-6 rules; `archive/` holds the 2020 and 2022 editions |
+| `06-combinations` | Official sheets for combining expansions. Prefixes: `TB-` (T&B scenarios with each other), `TB+Seafarers`, `TB+CK`, `EP+`, `Seafarers+CK` (3D edition rules and appendix) |
+| `07-scenario-packs` | Scenario packs and variants for the base board; `archive/` holds the first edition of Helpers |
 
 ## Core game and the four big expansions (current, 2025 edition)
 

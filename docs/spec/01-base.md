@@ -2,7 +2,7 @@
 
 Rules spec for the base game and its 5-6 player extension, written in our own
 words for the engine. Source: the 2025 base rulebook and 2025 5-6 rulebook
-(`official-docs/rules/01-base/`, fetched by `official-docs/fetch-rulebooks.sh`). Where the 2020-2022
+(`local/rulebooks/01-base/`, fetched by `scripts/rulebooks/fetch-rulebooks.sh`). Where the 2020-2022
 editions differ, the difference is noted under "Edition differences". Rulings
 taken from the 2020 almanac are marked "(almanac)". Points where the books
 are silent or disagree are collected in B-12.
@@ -425,7 +425,7 @@ Two seats act per turn.
 
 ### B-9.2 Special building phase (editions before 2022)
 
-The older 5-6 rules (not in `official-docs/rules/`; linked from official-docs/RULES_INDEX.md) use this
+The older 5-6 rules (not in `local/rulebooks/`; linked from docs/rulebooks/index.md) use this
 instead of paired turns. After the active player
 ends their turn, every other player in turn order may build (and buy
 development cards) but may not trade at all, including with the supply or

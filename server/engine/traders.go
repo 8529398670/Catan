@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Traders & Barbarians, the table variants (spec/04, T-4).
+// Traders & Barbarians, the table variants (docs/spec/04, T-4).
 //
 // Harbor masters (option Ports, T-4.2) is an award worth 2 points for the
 // most points standing on harbor corners. The event deck (option Events,
@@ -12,7 +12,7 @@ import (
 // that produces and may carry an event first. Its earthquake damages roads
 // (T-4.3.1), which then block building until they are repaired.
 //
-// The ids here are our own; spec/04 gives each card's rule.
+// The ids here are our own; docs/spec/04 gives each card's rule.
 
 const (
 	// PortsMin is the fewest harbor points that take the award, and

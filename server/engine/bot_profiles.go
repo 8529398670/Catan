@@ -6,7 +6,7 @@ import (
 
 // BotProfile is every number and switch a bot's play turns on. The game's
 // bots all play DefaultBot; the arena (arena.go) plays the others against it
-// to find out whether each idea in docs/STRATEGY.md actually wins games.
+// to find out whether each idea in docs/strategy/bot-testing.md actually wins games.
 type BotProfile struct {
 	Name string
 	// About says in a line what the profile changes, for the arena report.

@@ -1,0 +1,76 @@
+# Rules spec
+
+Our own description of the game rules, written for the engine
+(`server/engine/`). It states the rules as facts and procedures in our own
+words; it is not a copy of any rulebook. The rulebooks themselves are the
+publisher's and stay in `local/`, which is never pushed.
+
+## Status
+
+| File | Covers | Id prefix | Engine | Strategy |
+|---|---|---|---|---|
+| [01-base.md](01-base.md) | Base game and 5-6 players | `B-` | built (B-11) | [yes](../strategy/01-base.md) |
+| [02-seafarers.md](02-seafarers.md) | Seafarers and its scenarios | `S-` | nine maps (S-13) | |
+| [03-cities-and-knights.md](03-cities-and-knights.md) | Cities & Knights | `C-` | built (C-18) | [yes](../strategy/03-cities-and-knights.md) |
+| [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` | all but Catan for Two (T-14) | |
+| [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` | all five scenarios (E-25) | |
+| [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | none (X-26) | |
+
+Each file's "Engine status" section, cited above, has the details and limits.
+
+Not specced yet. "Ready" means the rulebook is in
+`local/rulebooks/07-scenario-packs/` as a PDF and Markdown:
+
+| Expansion or pack | Source |
+|---|---|
+| Oil Springs | ready |
+| Frenemies of Catan | ready |
+| The Helpers (2nd edition) and Helpers of Catan (1st edition) | ready |
+| Treasures, Dragons & Adventurers | ready |
+| Legend of the Sea Robbers | ready |
+| Legend of the Conquerors | ready |
+| Crop Trust | ready |
+| The Fishermen of Catan (original) | ready |
+| Soccer Fever | ready |
+| Easter Bunny | ready |
+| 25th Anniversary Edition | ready |
+| Atlantis: Scenarios & Variants | ready, German only |
+| Historical Scenarios I and II, The Game Book, Discworld, regional sets | no official English rulebook |
+
+What each one adds, and the leads for the last row, are in
+[TODO.md](../../TODO.md).
+
+## Adding an expansion
+
+1. Name the file with the next free number: `07-oil-springs.md`. One file per
+   expansion or pack; a campaign's scenarios are sections of it. Numbers are
+   given out when a spec is started, so they do not match the folder numbers
+   in `local/rulebooks/`.
+2. Give it a two-letter id prefix (`OS-`); the single letters are used up by
+   the files above.
+3. For a source marked `method: automatic`, check tables, numbers and maps
+   against the page images while writing.
+4. End it with an "Engine status" section, and move its row to the first table.
+5. When the bots learn it, add a strategy file with the same name
+   ([../strategy/](../strategy/README.md)).
+
+Rule ids (`B-5.2`) can be cited in code comments and tests. Renumber freely
+when restructuring a file; just update any citations with it.
+
+Scenario names changed between editions. The 2025 Traders & Barbarians book
+(used by `04-`) says **Merchant Trains** and **Fishing on Catan**; the
+combination sheets (used by `06-`) still say **The Caravans** and **The
+Fishermen of Catan**. They are the same scenarios.
+
+## Keeping it in our own words
+
+Before pushing a change here, run:
+
+```bash
+python3 -I scripts/rulebooks/check-wording.py
+```
+
+It prints every run of 8 or more words a spec file shares with a
+transcription. Rewrite each one. Data (costs, counts, board layouts) is fine;
+sentences, examples and flavor text are not. It needs the local rulebooks
+([how to get them](../rulebooks/converting.md)).

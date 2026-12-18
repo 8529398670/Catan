@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# Download the official rulebook PDFs into official-docs/rules/.
+# Download the official rulebook PDFs into local/rulebooks/.
 #
 # The rulebooks are the publisher's copyrighted files, so they are not kept
-# in this repository (official-docs/rules/ is gitignored). This script
+# in this repository (local/ is gitignored). This script
 # fetches them from the publisher's own site into the layout the project
 # expects, so a fresh clone can rebuild the local reference folder.
 #
-#   official-docs/fetch-rulebooks.sh            download every missing file
-#   official-docs/fetch-rulebooks.sh --force    download every file again
-#   official-docs/fetch-rulebooks.sh --check    download nothing: ask the
+#   scripts/rulebooks/fetch-rulebooks.sh            download every missing file
+#   scripts/rulebooks/fetch-rulebooks.sh --force    download every file again
+#   scripts/rulebooks/fetch-rulebooks.sh --check    download nothing: ask the
 #                                               server for each file's size
 #                                               and compare it with the copy
-#   official-docs/fetch-rulebooks.sh --list     print the path and URL table
-#   official-docs/fetch-rulebooks.sh seafarers  only entries whose path
+#   scripts/rulebooks/fetch-rulebooks.sh --list     print the path and URL table
+#   scripts/rulebooks/fetch-rulebooks.sh seafarers  only entries whose path
 #                                               contains "seafarers" (any
 #                                               option combines with filters)
 #
 # Run it from anywhere; paths are relative to the repository root.
-# Source list: RULES_INDEX.md beside this script (the publisher's links).
+# Source list: docs/rulebooks/index.md (the publisher's links).
 
 set -u
 
-ROOT="$( cd "$( dirname "$0" )/.." && pwd )"
-DEST="${ROOT}/official-docs/rules"
+ROOT="$( cd "$( dirname "$0" )/../.." && pwd )"
+DEST="${ROOT}/local/rulebooks"
 BASE="https://www.catan.com/sites/default/files"
 
 MODE="missing"
@@ -40,7 +40,7 @@ done
 
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
 
-# local path (under official-docs/rules/) | URL path (under $BASE, already percent-encoded)
+# local path (under local/rulebooks/) | URL path (under $BASE, already percent-encoded)
 SOURCES='
 01-base/CATAN-2025-Rulebook.pdf|2025-03/CN3081%20CATAN%E2%80%93The%20Game%20Rulebook%20secure%20%281%29.pdf
 01-base/CATAN-2025-5-6-Rulebook.pdf|2025-03/CN3082%20CATAN%20%E2%80%93%205-6%20Rulebook%202025%20reduced.pdf

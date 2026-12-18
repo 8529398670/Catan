@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Merchant Trains (spec/04, T-9), a scenario on the base island. A
+// Merchant Trains (docs/spec/04, T-9), a scenario on the base island. A
 // watering hole takes the desert's place in the middle of the island; the
 // bigger island for five and six seats has two (T-12.5). A turn
 // in which the player builds a settlement or a city earns a wagon; at the end

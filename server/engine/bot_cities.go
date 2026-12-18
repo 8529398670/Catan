@@ -1,7 +1,7 @@
 package engine
 
 // How a computer player plays Cities & Knights. Like the rest of bot.go it
-// sees only what its seat may. docs/STRATEGY.md has the reasoning.
+// sees only what its seat may. docs/strategy/03-cities-and-knights.md has the reasoning.
 
 const (
 	// botWatch is how many ships away from landing the barbarians are when a

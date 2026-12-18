@@ -9,7 +9,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Tests of the Seafarers rules (spec/02-seafarers.md, S-3 to S-10). Each test
+// Tests of the Seafarers rules (docs/spec/02-seafarers.md, S-3 to S-10). Each test
 // names the rule it checks. Boards come from seaGame and are then set up by
 // hand: owners, hands and terrains are written straight onto the state, and
 // spots are found by what they are, never by index.

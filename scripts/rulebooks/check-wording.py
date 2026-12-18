@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Flag wording a spec file shares with the rulebook transcriptions.
 
-The spec in this folder must be written in our own words. This finds every
+The spec in docs/spec/ must be written in our own words. This finds every
 run of N or more consecutive words (default 8) that a spec file shares with
-any Markdown transcription under official-docs/rules/ and prints it, so copied sentences
+any Markdown transcription under local/rulebooks/ and prints it, so copied sentences
 can be rewritten. Table rows and other data (numbers, costs, hex lists) are
 compared too, but runs that are mostly numbers (board layouts, token
 lists) or only short words are skipped: facts like those are data, not
 wording.
 
-    python3 -I spec/check-wording.py                 every spec/*.md
-    python3 -I spec/check-wording.py spec/01-base.md
-    python3 -I spec/check-wording.py -n 6 spec/02-seafarers.md
+    python3 -I scripts/rulebooks/check-wording.py                 every docs/spec/*.md
+    python3 -I scripts/rulebooks/check-wording.py docs/spec/01-base.md
+    python3 -I scripts/rulebooks/check-wording.py -n 6 docs/spec/02-seafarers.md
 
 Exit status 1 when anything is flagged. Needs the local transcriptions
-(official-docs/rules/**/md/*.md), which are not in the repository.
+(local/rulebooks/**/md/*.md), which are not in the repository.
 """
 
 import argparse
@@ -22,7 +22,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
 
@@ -40,15 +40,15 @@ def main():
 	ap.add_argument("files", nargs="*")
 	args = ap.parse_args()
 
-	sources = sorted(ROOT.glob("official-docs/rules/**/md/*.md"))
+	sources = sorted(ROOT.glob("local/rulebooks/**/md/*.md"))
 	if not sources:
-		print("no transcriptions under official-docs/rules/; run official-docs/fetch-rulebooks.sh and convert first", file=sys.stderr)
+		print("no transcriptions under local/rulebooks/; run scripts/rulebooks/fetch-rulebooks.sh and convert first", file=sys.stderr)
 		return 2
 	source_set = set()
 	for path in sources:
 		source_set |= shingles(words(path.read_text(errors="replace")), args.n)
 
-	files = [pathlib.Path(f) for f in args.files] or sorted((ROOT / "spec").glob("*.md"))
+	files = [pathlib.Path(f) for f in args.files] or sorted((ROOT / "docs" / "spec").glob("*.md"))
 	flagged = 0
 	for path in files:
 		# Code spans (file paths, commands) are ours, not rulebook wording.

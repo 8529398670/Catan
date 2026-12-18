@@ -5,7 +5,7 @@ import (
 	strconv "strconv"
 )
 
-// Explorers & Pirates (spec/05). Land Ho! (E-17) is the first scenario: a
+// Explorers & Pirates (docs/spec/05). Land Ho! (E-17) is the first scenario: a
 // fixed starting island in the west, two regions of face-down hexes in the
 // east, and open sea between. Every player starts with a settlement and a
 // road on the island and a harbor settlement on its east coast with a ship

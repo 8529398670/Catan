@@ -1,6 +1,6 @@
 package engine
 
-// Gold (spec/04, T-6), the coins of Rivers of Catan, Barbarian Attack and
+// Gold (docs/spec/04, T-6), the coins of Rivers of Catan, Barbarian Attack and
 // the Traders & Barbarians scenario. A player's gold is a count beside the
 // hand, not a card: it is not counted for a discard, cannot be stolen and is
 // not taken by a monopoly. The supply has no limit.

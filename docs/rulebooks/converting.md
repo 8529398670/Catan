@@ -1,27 +1,61 @@
-# Plan: convert the rulebook PDFs to Markdown
+# Rulebook PDFs and their Markdown copies
 
-## Goal
+How the official PDFs get onto this machine and become searchable text. All of
+it lives in `local/rulebooks/`, which is gitignored: the rulebooks are
+copyrighted, and so is a word-for-word transcription. The tools are ours and
+are in `scripts/rulebooks/`. The list of PDFs and links is [index.md](index.md).
 
-Every core and combination PDF under `official-docs/rules/` (46 files, about 420 pages; not the 16 added on 2026-12-18) gets a faithful Markdown
-version next to it, so the rules can be searched, diffed and quoted while
-building the engine (`server/engine/rules.go` and friends) without opening PDFs.
+## Quick start
+
+```bash
+scripts/rulebooks/fetch-rulebooks.sh           # download the PDFs not here yet
+scripts/rulebooks/extract-pages.sh             # one image per page
+python3 -I scripts/rulebooks/pdf-to-md.py      # automatic Markdown
+```
+
+Each takes a word to limit it to matching paths (`seafarers`, `oil`).
+`fetch-rulebooks.sh --check` compares sizes with the publisher's server without
+downloading, and `--list` prints the table. To add a rulebook, add its line to
+`fetch-rulebooks.sh` and its link to [index.md](index.md), then run all three.
+
+## Two kinds of Markdown
+
+| | Hand-checked | Automatic |
+|---|---|---|
+| Which | 46 core and combination PDFs | 16 PDFs added 2026-12-18: `07-scenario-packs` and `Seafarers+CK-3D-*` |
+| Made by | page-by-page conversion, below | `pdf-to-md.py`; the file says `method: automatic` |
+| Can be rebuilt | **no: nothing can regenerate them, and they have no backup** | yes |
+| Trust | positions marked "approximate" and `Note (conversion)` lines need checking against the PDF | check the page image for tables and text on artwork |
+
+Seven automatic ones (25th Anniversary, both Helpers, Legend of the
+Conquerors, both Soccer Fever files, Treasures) are read by OCR, because the
+publisher's PDFs do not permit copying text. Each OCR page is read twice and
+merged. Those seven were compared with their page images on 2026-12-18; the
+corrections are in `local/rulebooks/ocr-fixes.tsv` and `pdf-to-md.py` applies
+them on every run. Still image-only: board maps, the Conquerors index and
+filled-in Chronicle examples (pages 3, 5, 31), and the Soccer Fever league
+sheet pairings.
+
+## Where files go
+
+Beside each `local/rulebooks/<dir>/<Name>.pdf` (older editions are in
+`<dir>/archive/`, laid out the same way):
+
+| Path | What |
+|---|---|
+| `md/<Name>.md` | the text; the source of truth, never edited for images |
+| `pages/<Name>/p-NN.jpg` | page images, for the automatic ones |
+| `images/<Name>/manifest.json` | which figures get an image, and the crop box for each |
+| `images/<Name>/*.jpg` | the crops, generated from the manifest; 353 in all |
+| `md-images/<Name>.md` | generated: the md/ file with its images inserted |
+
+## Converting a rulebook by hand
 
 "Faithful" means: every rule, number, cost, table, exception and example in the
 PDF is in the Markdown, in the same order, with the same section structure.
 Nothing is summarized, merged, reworded or "fixed".
 
-## Where the output goes
-
-Each `official-docs/rules/<folder>/<Name>.pdf` gets `official-docs/rules/<folder>/md/<Name>.md`, for example
-`official-docs/rules/01-base/CATAN-2025-Rulebook.pdf` -> `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md`.
-Archive files keep their `archive/` folder: `official-docs/rules/01-base/archive/md/...`.
-
-`official-docs/rules/` is in `.gitignore`, so the Markdown stays local like the PDFs. That is
-deliberate: the rulebooks are copyrighted, and a verbatim transcription should
-not be pushed to GitHub. If a tracked copy is wanted later, decide that
-separately.
-
-## Tools on this machine
+### Tools on this machine
 
 - `pdftotext -layout FILE -` and `pdftotext -f N -l N -layout FILE -` (poppler):
   the raw text layer. Every PDF has one, but columns, sidebars and callout boxes
@@ -38,9 +72,9 @@ separately.
     e.g. `magick L.png R.png +append +repage spread.png`, then read the whole
     board at once.
 - `pdfinfo FILE`: page count.
-- `python3 -I official-docs/rules/tools/md_check.py PDF MD`: the checks below.
+- `python3 -I scripts/rulebooks/md_check.py PDF MD`: the checks below.
 
-## Method (per PDF)
+### Method (per PDF)
 
 1. `pdfinfo` for the page count.
 2. For each page, in order:
@@ -53,13 +87,13 @@ separately.
 
 Work page by page; do not try to do a whole booklet from one text dump.
 
-## Markdown conventions
+### Markdown conventions
 
 File header:
 
 ```markdown
 ---
-source: official-docs/rules/01-base/CATAN-2025-Rulebook.pdf
+source: local/rulebooks/01-base/CATAN-2025-Rulebook.pdf
 title: CATAN - The Game, Rulebook (2025)
 pages: 12
 converted: 2026-12-05
@@ -95,9 +129,9 @@ Body:
 - No emojis, no commentary, no "summary" sections. The only text that isn't from
   the booklet is page markers, figure descriptions and `Note (conversion):` lines.
 
-## Checks (each agent runs these on every file before reporting)
+### Checks
 
-Run `python3 -I official-docs/rules/tools/md_check.py PDF MD` (several PDF MD pairs may be
+Run `python3 -I scripts/rulebooks/md_check.py PDF MD` (several PDF MD pairs may be
 given at once). It reports:
 
 1. Page markers: every page 1..N has `<!-- page N -->`, in order. Hard fail.
@@ -112,9 +146,9 @@ given at once). It reports:
 4. Headings that skip a level, and GFM tables with uneven column counts. Hard
    fail.
 
-## Pilot (done)
+### The worked example
 
-`official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` was converted by the main session
+`local/rulebooks/01-base/md/CATAN-2025-Rulebook.md` was converted by the main session
 with this method and passes the checks (93.7% word coverage; the missing words
 and numbers left are all art fragments). It is the worked example. Lessons it
 set as conventions:
@@ -138,74 +172,13 @@ set as conventions:
   not a pixel inventory.
 - Credits and copyright text: keep once at the end, as a list.
 
-## Batches for Sonnet agents
-
-Model: Sonnet, not Haiku. The work looks mechanical but isn't: reading order
-across columns and sidebars, rebuilding tables, and describing setup maps all
-take judgment, and a dropped exception or misread number is costly here.
-
-Nine agents, one per batch, run in parallel. No two batches touch the same
-folder, so they can't collide.
-
-| # | Batch | Files | Pages |
-|---|---|---|---|
-| 1 | Base game (rest) | `01-base/CATAN-2025-5-6-Rulebook.pdf`, `01-base/archive/*` (not the pilot) | 28 |
-| 2 | Seafarers current | `02-seafarers/*.pdf` (not archive) | 32 |
-| 3 | Seafarers archive | `02-seafarers/archive/*` | 56 |
-| 4 | Cities & Knights | `03-cities-and-knights/**` | 44 |
-| 5 | T&B current | `04-traders-and-barbarians/*.pdf` (not archive) | 36 |
-| 6 | T&B archive | `04-traders-and-barbarians/archive/*` | 36 |
-| 7 | E&P current | `05-explorers-and-pirates/*.pdf` (not archive) | 44 |
-| 8 | E&P archive | `05-explorers-and-pirates/archive/*` | 22 |
-| 9 | Combination sheets | `06-combinations/*` (25 files) | 63 |
-
-Batch 3 is the largest and scenario-heavy (many maps); if it runs long, split
-the 2021 and 2023 books into two agents.
-
-## Brief template for each agent
-
-> You are converting official board-game rulebook PDFs into faithful Markdown
-> transcriptions in the repo at `/Users/morpheous/WORKSPACE/PROJECTS/Catan`.
->
-> Read `docs/RULES_MARKDOWN_PLAN.md` in full, then read the worked example
-> `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` next to its PDF to see the expected
-> result. Follow the plan's method, conventions and checks exactly.
->
-> Your files: <list from the batch table, full paths>.
-> Write each output to the `md/` folder beside its PDF. Touch nothing else in
-> the repo: no edits outside those `md/` folders, no git commands.
-> Put rendered page images and any temp files in your scratchpad, not the repo.
-> The check script is `official-docs/rules/tools/md_check.py`; run it with `python3 -I` on
-> every file you write.
->
-> When done, report for each file: output path, page count, word-coverage
-> percentage, any numbers the check flagged and how you resolved them, and every
-> place you were unsure (unreadable figure, ambiguous reading order, table you
-> couldn't fit). Do not claim a file is complete if a check failed.
-
-## Review (main session, after the agents report)
-
-1. Run the check script across all 46 outputs.
-2. Read each agent's report; open any file with low coverage or flagged numbers.
-3. Spot-check by eye one page per file against the rendered PDF, weighting
-   tables and scenario setups, which are where transcription errors hide.
-4. Fix or send back anything that fails, then add a "Markdown copies" note to
-   `official-docs/RULES_INDEX.md` pointing at the `md/` folders.
-
 ## Image versions
 
 Each rulebook also gets a copy of its Markdown with cropped pictures of its
-maps and rule diagrams, next to the text-only version:
+maps and rule diagrams, next to the text-only version.
 
-| Path | What |
-|---|---|
-| `official-docs/rules/<dir>/md/<Name>.md` | text-only transcription; the source of truth, never edited for images |
-| `official-docs/rules/<dir>/images/<Name>/manifest.json` | which figures get an image, and the crop box for each |
-| `official-docs/rules/<dir>/images/<Name>/*.jpg` | the crops, generated from the manifest |
-| `official-docs/rules/<dir>/md-images/<Name>.md` | generated: the md/ file with each image inserted right after its figure or example block, linked as `../images/<Name>/<file>.jpg` |
-
-All of it is driven by `official-docs/rules/tools/figures.py` (run `python3 -I
-official-docs/rules/tools/figures.py` for help):
+All of it is driven by `scripts/rulebooks/figures.py` (run `python3 -I
+scripts/rulebooks/figures.py` for help):
 
 1. `list PDF` numbers every `> **Figure:**` and `> **Example:**` block in the
    md/ file and shows its page. The manifest refers to these numbers.
@@ -238,5 +211,64 @@ Crop rules:
 - File names: `pNN-short-description.jpg`, lowercase with hyphens, NN the
   (first) page number, e.g. `p06-four-islands-3-player-map.jpg`. `alt` is a
   short plain description.
-- Worked example: `official-docs/rules/01-base/images/CATAN-2025-Rulebook/manifest.json`
-  (14 images) and the generated `official-docs/rules/01-base/md-images/CATAN-2025-Rulebook.md`.
+- Worked example: `local/rulebooks/01-base/images/CATAN-2025-Rulebook/manifest.json`
+  (14 images) and the generated `local/rulebooks/01-base/md-images/CATAN-2025-Rulebook.md`.
+
+## How the first 46 were made
+
+Done in December 2026; kept for the next time a batch this size comes up.
+About 420 pages were converted by parallel agents.
+
+### Batches for Sonnet agents
+
+Model: Sonnet, not Haiku. The work looks mechanical but isn't: reading order
+across columns and sidebars, rebuilding tables, and describing setup maps all
+take judgment, and a dropped exception or misread number is costly here.
+
+Nine agents, one per batch, run in parallel. No two batches touch the same
+folder, so they can't collide.
+
+| # | Batch | Files | Pages |
+|---|---|---|---|
+| 1 | Base game (rest) | `01-base/CATAN-2025-5-6-Rulebook.pdf`, `01-base/archive/*` (not the pilot) | 28 |
+| 2 | Seafarers current | `02-seafarers/*.pdf` (not archive) | 32 |
+| 3 | Seafarers archive | `02-seafarers/archive/*` | 56 |
+| 4 | Cities & Knights | `03-cities-and-knights/**` | 44 |
+| 5 | T&B current | `04-traders-and-barbarians/*.pdf` (not archive) | 36 |
+| 6 | T&B archive | `04-traders-and-barbarians/archive/*` | 36 |
+| 7 | E&P current | `05-explorers-and-pirates/*.pdf` (not archive) | 44 |
+| 8 | E&P archive | `05-explorers-and-pirates/archive/*` | 22 |
+| 9 | Combination sheets | `06-combinations/*` (25 files) | 63 |
+
+Batch 3 is the largest and scenario-heavy (many maps); if it runs long, split
+the 2021 and 2023 books into two agents.
+
+### Brief template for each agent
+
+> You are converting official board-game rulebook PDFs into faithful Markdown
+> transcriptions in the repo at `/Users/morpheous/WORKSPACE/PROJECTS/Catan`.
+>
+> Read `docs/rulebooks/converting.md` in full, then read the worked example
+> `local/rulebooks/01-base/md/CATAN-2025-Rulebook.md` next to its PDF to see the expected
+> result. Follow the plan's method, conventions and checks exactly.
+>
+> Your files: <list from the batch table, full paths>.
+> Write each output to the `md/` folder beside its PDF. Touch nothing else in
+> the repo: no edits outside those `md/` folders, no git commands.
+> Put rendered page images and any temp files in your scratchpad, not the repo.
+> The check script is `scripts/rulebooks/md_check.py`; run it with `python3 -I` on
+> every file you write.
+>
+> When done, report for each file: output path, page count, word-coverage
+> percentage, any numbers the check flagged and how you resolved them, and every
+> place you were unsure (unreadable figure, ambiguous reading order, table you
+> couldn't fit). Do not claim a file is complete if a check failed.
+
+### Review (main session, after the agents report)
+
+1. Run the check script across all 46 outputs.
+2. Read each agent's report; open any file with low coverage or flagged numbers.
+3. Spot-check by eye one page per file against the rendered PDF, weighting
+   tables and scenario setups, which are where transcription errors hide.
+4. Fix or send back anything that fails, then add a "Markdown copies" note to
+   `docs/rulebooks/index.md` pointing at the `md/` folders.

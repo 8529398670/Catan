@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert rulebook PDFs to Markdown automatically.
 
-For each official-docs/rules/<dir>/<Name>.pdf that has no hand-checked
+For each local/rulebooks/<dir>/<Name>.pdf that has no hand-checked
 md/<Name>.md, writes md/<Name>.md: every page's image, then its text. The text
 comes from the PDF's text layer (exact letters, in the order the PDF stores
 them); headings, bold and italics come from its fonts. A page with almost no
@@ -9,18 +9,18 @@ text layer is read with tesseract instead, and says so. A PDF whose permissions
 forbid copying text is read with tesseract throughout; its text layer is not
 used.
 
-Run official-docs/extract-pages.sh first; it makes the page images. Output is
+Run scripts/rulebooks/extract-pages.sh first; it makes the page images. Output is
 not proofread, and tables and text on artwork can come out jumbled, so each
 page links its image. Files written here carry "method: automatic" and are
 replaced on the next run; any other md/ file is left alone. Everything stays
-local (official-docs/rules/ is gitignored).
+local (local/ is gitignored).
 
-    python3 -I official-docs/pdf-to-md.py          every PDF
-    python3 -I official-docs/pdf-to-md.py oil      only paths containing "oil"
+    python3 -I scripts/rulebooks/pdf-to-md.py          every PDF
+    python3 -I scripts/rulebooks/pdf-to-md.py oil      only paths containing "oil"
 
 Needs poppler, tesseract for pages without text, and ImageMagick for PDFs
 stored upside down. Corrections from proofreading the OCR go in
-rules/tools/ocr-fixes.tsv and are applied on every run.
+local/rulebooks/ocr-fixes.tsv and are applied on every run.
 """
 import collections
 import concurrent.futures
@@ -33,14 +33,14 @@ import subprocess
 import sys
 import tempfile
 
-RULES = pathlib.Path(__file__).resolve().parent / "rules"
+RULES = pathlib.Path(__file__).resolve().parents[2] / "local" / "rulebooks"
 MARK = "method: automatic"
 SYMBOL_FONTS = re.compile(r"webdings|wingdings|dingbats|symbol", re.I)
 BULLET = re.compile(r"^([•●▪■◆◦‣·]\s*|[-–]\s+)")
 LIGATURE = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
 PRINTER = re.compile(r"\.indd\s+\d+|^\d{1,2}/\d{1,2}/\d{2}\s+\d{1,2}:\d{2}")  # crop-mark notes
 OCR_BELOW = 15  # words on a page
-FIXES = RULES / "tools" / "ocr-fixes.tsv"
+FIXES = RULES / "ocr-fixes.tsv"
 DICT = pathlib.Path("/usr/share/dict/words")
 WORDS = {w.strip().lower() for w in DICT.open()} if DICT.exists() else set()
 
@@ -361,7 +361,7 @@ def convert(pdf):
 	if not allowed:
 		checked = any(key[0] == name for key in load_fixes())
 		out += ["> Note (conversion): read by OCR from the page images" + (
-			"; compared with the images and corrected (rules/tools/ocr-fixes.tsv)." if checked else ", not proofread."), ""]
+			"; compared with the images and corrected (local/rulebooks/ocr-fixes.tsv)." if checked else ", not proofread."), ""]
 	depth, ocred = 1, []
 	wanted = [n for n, spans in pages if sum(len(s["text"].split()) for s in spans) < OCR_BELOW]
 	with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:

@@ -4,7 +4,7 @@ import (
 	rand "math/rand/v2"
 )
 
-// Rivers of Catan (spec/04, T-8), a scenario on the base island, with a bigger
+// Rivers of Catan (docs/spec/04, T-8), a scenario on the base island, with a bigger
 // one for five and six seats (T-12.4).
 // Two rivers (three on the bigger island) run across it; a road or settlement on a river hex
 // pays gold, bridges cross the river and pay more, and the gold totals

@@ -67,5 +67,7 @@ $RECYCLE.BIN/
 \#*\#
 *.sublime-workspace
 
-# Reference rulebooks (large PDFs), not part of the app
-official-docs/rules/
+# Local only: the publisher's rulebooks and everything made from their text or
+# art. Nothing under local/ is ever pushed (docs/README.md).
+/local/
+*.pdf
