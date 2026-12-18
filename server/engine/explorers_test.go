@@ -82,6 +82,15 @@ func explorersSound( state *State ) ( err error ) {
 	for i , hex := range state.Board.Hexes {
 		if ( hex.Terrain == Fog ) != ( state.Explorers.Hidden[ i ] != "" ) { return fmt.Errorf( "hex %d is %s hiding %q" , i , hex.Terrain , state.Explorers.Hidden[ i ] ) }
 	}
+	if state.fishMission() {
+		hauls := state.Explorers.HaulSupply + len( state.Explorers.Hauls )
+		for _ , ship := range state.Explorers.Ships { hauls += cargoCount( ship.Cargo , CargoFish ) }
+		for _ , vertex := range state.Board.Vertices { hauls += cargoCount( vertex.Cargo , CargoFish ) }
+		if hauls != FishHauls { return fmt.Errorf( "%d fish hauls in the game" , hauls ) }
+		for _ , hex := range state.Explorers.Hauls {
+			if state.Board.Hexes[ hex ].Shoal == 0 { return fmt.Errorf( "a haul on hex %d, no shoal" , hex ) }
+		}
+	}
 	return
 }
 

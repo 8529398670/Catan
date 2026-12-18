@@ -8,7 +8,8 @@ package engine
 // face-down hexes. In Pirate Lairs they also build crews while a lair waits
 // to be taken, ferry them to it, chase an opposing pirate away from beside
 // an unmoved ship, and put their own pirate where it robs the strongest
-// rival.
+// rival. In Fish for Catan they cast for fish before their ships move,
+// send an empty ship to the nearest haul, and take hauls to the council.
 
 // botExplorersGoals is the scenario's builds, best first: a settler when
 // there is somewhere to land it, a crew while a lair waits, another ship,
@@ -29,6 +30,7 @@ func ( state *State ) botExplorersGoals( p *BotProfile , seat int ) ( goals []bo
 		}
 	}
 	want := 2
+	if state.fishMission() { want = 3 }
 	if open := state.botOpenLairs(); len( open ) > 0 {
 		want = 3
 		if state.botCrewsAfloat( seat ) < 2 {
@@ -47,6 +49,17 @@ func ( state *State ) botExplorersGoals( p *BotProfile , seat int ) ( goals []bo
 	}
 	if spots := state.portSpots( seat ); len( spots ) > 0 {
 		goals = append( goals , botGoal{ kind: ActBuildPort , cost: CostPort , vertex: spots[ 0 ] } )
+	}
+	return
+}
+
+// botShoalFree is whether a cast for fish could put a haul down: a shoal
+// found without a haul or the pirate on it, and a haul in the supply.
+func ( state *State ) botShoalFree() ( result bool ) {
+	explorers := state.Explorers
+	if explorers.HaulSupply == 0 { return }
+	for i , hex := range state.Board.Hexes {
+		if hex.Shoal > 0 && !state.hasHaul( i ) && explorers.Pirate != i { result = true }
 	}
 	return
 }
@@ -104,8 +117,22 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 	board := &state.Board
 	scarce , have := state.scarcity( p ) , state.production( seat )
 	open := state.botOpenLairs()
+	// A cast for fish comes before any ship moves, as it ends the movement
+	// of the one under way.
+	if state.canNet() && state.Explorers.Sailing == 0 && state.botShoalFree() {
+		action , ok = Action{ Type: ActCastNet } , true
+		return
+	}
 	for _ , ship := range state.Explorers.Ships {
 		if ship.Seat != seat { continue }
+		if state.canDeliver( ship ) {
+			action , ok = Action{ Type: ActDeliverFish , Ship: ship.ID } , true
+			return
+		}
+		if catches := state.catches( ship ); len( catches ) > 0 {
+			action , ok = Action{ Type: ActCatchFish , Ship: ship.ID , Hex: catches[ 0 ] } , true
+			return
+		}
 		if state.canChase( ship ) {
 			action , ok = Action{ Type: ActChasePirate , Ship: ship.ID } , true
 			return
@@ -124,8 +151,9 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 		}
 		loads , _ := state.stows( ship )
 		for _ , load := range loads {
-			// A settler goes aboard an empty ship; crews while a lair waits.
-			if ( load.Cargo == CargoSettler && !ship.carries() ) || ( load.Cargo == CargoCrew && len( open ) > 0 && !ship.settler() ) {
+			// A settler or a haul goes aboard an empty ship; crews while a
+			// lair waits.
+			if ( ( load.Cargo == CargoSettler || load.Cargo == CargoFish ) && !ship.carries() ) || ( load.Cargo == CargoCrew && len( open ) > 0 && !ship.settler() && cargoCount( ship.Cargo , CargoFish ) == 0 ) {
 				action , ok = Action{ Type: ActLoad , Ship: ship.ID , Vertex: load.Vertex , Cargo: load.Cargo } , true
 				return
 			}
@@ -140,7 +168,7 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 	waiting := map[ int ]bool{}
 	for v , vertex := range board.Vertices {
 		if !board.portAt( v , seat ) || len( vertex.Cargo ) == 0 { continue }
-		if cargoCount( vertex.Cargo , CargoSettler ) == 0 && len( open ) == 0 { continue }
+		if cargoCount( vertex.Cargo , CargoSettler ) + cargoCount( vertex.Cargo , CargoFish ) == 0 && len( open ) == 0 { continue }
 		for _ , e := range vertex.Edges {
 			if board.voyageSide( e ) { waiting[ e ] = true }
 		}
@@ -149,19 +177,27 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 		if ship.Seat != seat || ship.Done { continue }
 		cost , came := state.voyage( ship , true )
 		target , score := -1 , 0
-		crews := cargoCount( ship.Cargo , CargoCrew )
+		crews , fish := cargoCount( ship.Cargo , CargoCrew ) , cargoCount( ship.Cargo , CargoFish )
 		for edge , mp := range cost {
 			if mp <= 0 || state.shipsOn( edge ) >= VesselRoom { continue }
 			value := 0
-			lair := false
+			lair , haul := false , false
 			for _ , hex := range open {
 				if board.touchesHex( edge , hex ) { lair = true }
+			}
+			for _ , hex := range state.Explorers.Hauls {
+				if board.touchesHex( edge , hex ) { haul = true }
 			}
 			switch {
 			case ship.settler():
 				worth , near := landing[ edge ]
 				if !near { continue }
 				value = worth * 10 - mp * 15
+			case fish > 0:
+				if !state.atDock( edge ) { continue }
+				value = 600 - mp * 20
+			case haul && !ship.carries():
+				value = 450 - mp * 20
 			case crews > 0 && lair:
 				value = 500 - mp * 20
 			case waiting[ edge ] && room( ship.Cargo ) > 0:

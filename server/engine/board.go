@@ -48,6 +48,10 @@ const (
 	Sea       = "sea"
 	GoldField = "gold_field"
 	Fog       = "fog"
+
+	// Explorers & Pirates' Fish for Catan (fish.go): a face-down hex that is
+	// a fish shoal. Turned over it becomes Sea with its die face as Shoal.
+	FishShoal = "fish_shoal"
 )
 
 var terrainResource = map[ string ]int{ Forest: Wood , Hills: Brick , Pasture: Wool , Fields: Grain , Mountains: Ore }
@@ -82,6 +86,10 @@ type Hex struct {
 	// number the hex also produces on.
 	River    bool   `json:"river,omitempty"`
 	Second   int    `json:"second,omitempty"`
+	// Explorers & Pirates' Fish for Catan (fish.go): a sea hex that is a
+	// fish shoal, by its die face (1 to 6), and the council hex.
+	Shoal    int    `json:"shoal,omitempty"`
+	Council  bool   `json:"council,omitempty"`
 }
 
 // rolls is whether the hex produces on this sum.

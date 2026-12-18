@@ -19,10 +19,79 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 ## Other expansions
 
-- [ ] Explorers & Pirates (spec/05): scenario 1, Land Ho! (`land_ho`, Landfall), and scenario 2, Pirate Lairs (`pirate_lairs`, Pirate Coves), are built; fish, spice, the council, scenarios 3 to 5 and 5-6 players are not.
+- [ ] Explorers & Pirates (spec/05): scenario 1, Land Ho! (`land_ho`, Landfall), scenario 2, Pirate Lairs (`pirate_lairs`, Pirate Coves), and scenario 3, Fish for Catan (`fish_for_catan`, Shoal Runs), are built; spice, scenarios 4 and 5 and 5-6 players are not.
 - [ ] Combinations (spec/06): the overlay layer, after its component
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.
+
+## Expansions and scenario packs not specced yet
+
+Played on the base game board. Taken from Wikipedia's "List of Catan
+products" (checked 2026-12-18) and the scenario packs in
+official-docs/RULES_INDEX.md. None has a spec file, a local PDF or a
+Markdown transcription yet; each needs those before engine work. Grouped by
+how easy the source is to get.
+
+English rulebook linked on catan.com (add to fetch-rulebooks.sh, transcribe,
+then spec):
+
+- [ ] Oil Springs: oil fields, disasters, sequestering oil for points; 5-6
+      parts included.
+- [ ] Frenemies of Catan: favor tokens for helping other players.
+- [ ] The Helpers (2nd edition) and Helpers of Catan (1st edition): helper
+      cards with one-off abilities.
+- [ ] Treasures, Dragons & Adventurers: scenario pack.
+- [ ] Legend of the Sea Robbers: scenario campaign (needs Seafarers).
+- [ ] Legend of the Conquerors: scenario campaign.
+- [ ] Crop Trust: rules and almanac.
+- [ ] The Fishermen of Catan (original stand-alone scenario; the T&B version
+      is already built as T-7).
+- [ ] Soccer Fever, with its league sheet.
+- [ ] Easter Bunny (print-and-play scenario).
+- [ ] 25th Anniversary Edition rules and almanac (check for rule changes from
+      the base game).
+- [ ] Seafarers + Cities & Knights (3D edition rules and appendix, on catan.com,
+      added to RULES_INDEX.md 2026-12-18): an official source for
+      lifting the C-15 refusal.
+
+All 16 of these PDFs were checked on 2026-12-18: every link answers, about
+150 MB in all (Legend of the Conquerors alone is 51 MB).
+
+Official source only in German:
+
+- [ ] Atlantis: Scenarios & Variants (2005): event cards, the Atlantis flood
+      scenario, The Specialists, Blockade, pirate variants. catan.com has the
+      German rules (rzregel_atlantis_hg.pdf, 0.3 MB). English: a complete fan
+      translation by Whaleyland, "Catan Atlantis Rules (En).pdf" (344 KB) on
+      BoardGameGeek (filepage 35895 area, game 21046), also uploaded to Scribd
+      as document 826469639. BGG is behind a bot check, so it has to be
+      fetched by hand.
+
+No official English rulebook (out of print, mostly German-only). Leads found
+2026-12-18:
+
+- [ ] Historical Scenarios I: Alexander & Cheops (1998). Mayfair shipped an
+      English rules insert with its imports; not online. BoardGameGeek game
+      306 lists fan English translations (Word files) of both scenarios.
+      An Italian PDF is on goblins.net.
+- [ ] Historical Scenarios II: Troy & the Great Wall (2001). Great Wall: full
+      English translation by Rick Heli at
+      http://spotlightongames.com/rules/greatwall.html. Troy and Great Wall:
+      English PDFs by user tphon on BoardGameGeek, game 1361.
+- [ ] The Game Book / The Play Book (2000): 15 scenarios plus variants.
+      Some US copies came with an English insert; BoardGameGeek game 1137 is
+      the place to look.
+- [ ] Discworld set: The Guilds of Ankh-Morpork & Rincewind and the Tourist
+      (2008, Österreichisches Spiele Museum, by Stefan and Heike Risthaus).
+      Only German found.
+- [ ] Other regional sets, nothing found yet: Catan-Austria & Vienna Meets
+      Catan, Saggsen Gaden & Offensive in Chemnitz, Castle Chaffenberch &
+      Renaissance in Styria, The Settlers of Hesse, The Settlers of North
+      Rhine-Westphalia.
+
+Out of scope (separate games, not played on the base board): the card games,
+Rivals, Starfarers, the dice games, Junior, the Catan Histories games and the
+other spin-offs in RULES_INDEX.md.
 
 ## Bots (docs/STRATEGY.md)
 

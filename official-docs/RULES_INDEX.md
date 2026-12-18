@@ -112,6 +112,9 @@ one file per game, with rule ids.
 - [Rivers + C&K](https://www.catan.com/sites/default/files/2025-07/The%20Rivers%20of%20Catan%20-%20Cities%20and%20Knights.pdf)
 - [T&B + C&K](https://www.catan.com/sites/default/files/2025-07/Traders%20and%20Barbarians%20-%20Cities%20and%20Knights.pdf)
 
+### Seafarers + Cities & Knights
+- [3D edition rules](https://www.catan.com/sites/default/files/2024-01/Rules_3D_Seafarers_Cities%26Knights.pdf), [appendix](https://www.catan.com/sites/default/files/2024-01/Appendix_3D_Seafarers_Cities%26Knights.pdf) (not downloaded yet)
+
 ### Explorers & Pirates combinations
 - [E&P + Seafarers](https://www.catan.com/sites/default/files/2025-08/CATAN%20-%20E%20%26%20P%20combination%20with%20Seafareres%20_old.pdf)
 - [E&P + Cities & Knights](https://www.catan.com/sites/default/files/2025-08/ExplorersPirates%20w%20CnK_0.pdf)
@@ -127,6 +130,7 @@ one file per game, with rule ids.
 - [Oil Springs](https://www.catan.com/sites/default/files/2021-08/catan_oilsprings_rules.pdf)
 - [The Fishermen of CATAN](https://www.catan.com/sites/default/files/2021-08/fishermen_rules_122806.pdf)
 - [Crop Trust (rules & almanac)](https://www.catan.com/sites/default/files/2021-06/catan-crop_trust_rulesalmanaceng_180705xs.pdf)
+- [Atlantis: Scenarios & Variants (German)](https://www.catan.com/sites/default/files/2021-07/rzregel_atlantis_hg.pdf)
 - [Soccer Fever](https://www.catan.com/sites/default/files/2024-05/Rules_Soccer%20Fever.pdf), [league sheet](https://www.catan.com/sites/default/files/2024-03/CATAN%20Soccer%20Fever%20ENG%20League%20Sheet.pdf)
 - [Easter Bunny scenario (print & play)](https://www.catan.com/sites/default/files/2021-08/200409_catan-scenario_easter_bunny.pdf)
 - [25th Anniversary Edition rules & almanac](https://www.catan.com/sites/default/files/2021-07/catan-25th-rules_eng-200313.pdf)

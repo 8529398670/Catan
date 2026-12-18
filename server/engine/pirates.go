@@ -349,6 +349,8 @@ func ( state *State ) placePirate( rng *rand.Rand , seat int , hex int ) {
 	if explorers.Captain >= 0 && explorers.Captain != seat { args[ "home" ] = explorers.Captain }
 	explorers.Pirate , explorers.Captain = hex , seat
 	state.log( seat , "pirate_ship" , args )
+	// A fish haul on the hex goes back to the supply (E-10.2 step 4).
+	state.scareFish( hex )
 	targets := state.pirateTargets( seat , hex )
 	switch {
 	case len( targets ) == 1:
@@ -602,7 +604,7 @@ func ( state *State ) captureLair( rng *rand.Rand , index int ) {
 		if crews[ seat ] == 0 { continue }
 		involved = append( involved , seat )
 		state.Players[ seat ].Gold += LairGold
-		state.progress( seat )
+		state.progress( seat , MissionLairs )
 	}
 	state.log( -1 , "lair_captured" , map[ string ]any{ "hex": lair.Hex , "seats": involved , "gold": LairGold } )
 	hero := involved[ 0 ]
@@ -628,7 +630,7 @@ func ( state *State ) captureLair( rng *rand.Rand , index int ) {
 		}
 		hero = contenders[ 0 ]
 	}
-	state.progress( hero )
+	state.progress( hero , MissionLairs )
 	lair.Crews = removeSeat( lair.Crews , hero )
 	state.Players[ hero ].Crews++
 	lair.Taken , lair.Captured = false , true
@@ -636,38 +638,62 @@ func ( state *State ) captureLair( rng *rand.Rand , index int ) {
 	state.log( hero , "hero" , map[ string ]any{ "hex": lair.Hex , "number": lair.Number } )
 }
 
-// ---- the mission track -----------------------------------------------------------
+// ---- the mission tracks ----------------------------------------------------------
 
-// progress moves seat a space along the pirate lairs track; past the last
-// space it is lost (E-11).
-func ( state *State ) progress( seat int ) {
+// The mission tracks (E-11): the pirate lairs one, and in Fish for Catan the
+// fish one.
+const (
+	MissionLairs = "lairs"
+	MissionFish  = "fish"
+)
+
+// track is a mission's spaces and arrival stamps by seat.
+func ( state *State ) track( mission string ) ( spaces []int , arrived []int ) {
 	explorers := state.Explorers
-	if explorers.Track[ seat ] >= TrackSpaces { return }
-	explorers.Track[ seat ]++
-	explorers.Stamp++
-	explorers.Arrived[ seat ] = explorers.Stamp
-	explorers.Scourge = state.scourge()
-	state.log( seat , "progress" , map[ string ]any{ "space": explorers.Track[ seat ] } )
+	spaces , arrived = explorers.Track , explorers.Arrived
+	if mission == MissionFish { spaces , arrived = explorers.Fish , explorers.FishArrived }
+	return
 }
 
-// scourge is who holds the track's bonus tile: the furthest along, of
-// several the first to get there; nobody while all are on the start.
-func ( state *State ) scourge() ( seat int ) {
+// progress moves seat a space along a mission track; past the last space
+// it is lost (E-11).
+func ( state *State ) progress( seat int , mission string ) {
+	spaces , arrived := state.track( mission )
+	if seat >= len( spaces ) || spaces[ seat ] >= TrackSpaces { return }
+	explorers := state.Explorers
+	spaces[ seat ]++
+	explorers.Stamp++
+	arrived[ seat ] = explorers.Stamp
+	explorers.Scourge , explorers.Fisher = state.scourge() , state.fisher()
+	state.log( seat , "progress" , map[ string ]any{ "space": spaces[ seat ] , "mission": mission } )
+}
+
+// leader is who holds a track's bonus tile: the furthest along, of several
+// the first to get there; nobody while all are on the start.
+func ( state *State ) leader( mission string ) ( seat int ) {
 	seat = -1
 	if !state.pirates() { return }
-	explorers := state.Explorers
-	for i , space := range explorers.Track {
+	spaces , arrived := state.track( mission )
+	for i , space := range spaces {
 		if space == 0 { continue }
-		if seat < 0 || space > explorers.Track[ seat ] || ( space == explorers.Track[ seat ] && explorers.Arrived[ i ] < explorers.Arrived[ seat ] ) { seat = i }
+		if seat < 0 || space > spaces[ seat ] || ( space == spaces[ seat ] && arrived[ i ] < arrived[ seat ] ) { seat = i }
 	}
 	return
 }
 
-// missionPoints is seat's points from the track and its bonus tile.
+// scourge and fisher hold the pirate lairs and the fish bonus tiles.
+func ( state *State ) scourge() ( seat int ) { seat = state.leader( MissionLairs ); return }
+func ( state *State ) fisher() ( seat int ) { seat = state.leader( MissionFish ); return }
+
+// missionPoints is seat's points from the tracks and their bonus tiles.
 func ( state *State ) missionPoints( seat int ) ( points int ) {
 	if !state.pirates() { return }
-	points = trackPoints[ state.Explorers.Track[ seat ] ]
-	if state.scourge() == seat { points += BonusPoints }
+	for _ , mission := range []string{ MissionLairs , MissionFish } {
+		spaces , _ := state.track( mission )
+		if seat >= len( spaces ) { continue }
+		points += trackPoints[ spaces[ seat ] ]
+		if state.leader( mission ) == seat { points += BonusPoints }
+	}
 	return
 }
 

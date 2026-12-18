@@ -1039,10 +1039,25 @@ roll (E-12, E-8.4), the lairs track with its bonus tile (E-11), captured
 gold fields paying 2 gold a building, and 12 points to win. The lair
 tokens follow E-24 item 12.
 
+Scenario 3, Fish for Catan (E-19), is the scenario `fish_for_catan` (shown
+as Shoal Runs), in `server/engine/fish.go` on top of the Pirate Lairs code,
+for 2-4 players: the Pirate Lairs map with the council hex east of the
+island (E-16.4), the island's land shuffled with its discs in place, the
+hidden hexes of E-19 with two of the three parrot shoal faces picked at
+random, shoals that pay 2 gold and show their face, casting for fish once a
+movement phase, which also ends the move of the ship under way (E-13.2),
+hauls taking both carrying spaces, loading them from a shoal and
+delivering them at a dock (E-13.3), pirates scaring a haul off their hex
+(E-10.2 step 4), the fish track and its bonus tile beside the lairs track,
+no ships built on the council's sea-only sides (E-24 item 18), and 15
+points to win. The docks are the council hex's upper right and lower left
+sides (E-24 item 9), and a ship on a dock side or touching one of its ends
+delivers. Hauls may also be left at and loaded from harbor settlements.
+
 Simplifications there: a ship with a free path to a side sails it free
 even when a shorter one passes the pirate; nothing is discarded to make
 room for a new piece (E-7.5) and pieces are not swapped directly between
-two ships; the starting island is not reshuffled. Nothing else in this
-spec is built yet: no fish, spice, the council, scenarios 3 to 5, or 5-6
-players. Check `server/engine/explorers.go` and `pirates.go` before relying
-on this note.
+two ships; the starting island of Pirate Lairs is not reshuffled. Nothing
+else in this spec is built yet: no spice, scenarios 4 and 5, or 5-6
+players. Check `server/engine/explorers.go`, `pirates.go` and `fish.go`
+before relying on this note.

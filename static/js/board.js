@@ -234,6 +234,12 @@ const Board = {
     board.hexes.forEach( ( hex , index ) => {
       if ( hex.terrain === "sea" ) {
         layers.deep.appendChild( this.titled( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 0.97 ) ) } ) , this.hexLabel( hex ) ) );
+        // Shoal Runs: a shoal or the Guildhall is a sea hex with a tile.
+        const tile = view.explorers ? Explorers.seaTile( hex , index ) : null;
+        if ( tile ) {
+          const text = hex.council ? I18n.get( "game.explorers.council" ) : Table.fill( "game.explorers.shoal" , { face: hex.shoal } );
+          layers.land.appendChild( this.titled( this.place( `<use href="#art-${tile}"/>` , this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } ) , text ) );
+        }
         return;
       }
       if ( hex.terrain === "fog" && view.explorers ) {
@@ -289,6 +295,7 @@ const Board = {
     if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
     if ( view.explorers ) {
       Explorers.drawLairs( board , view , layers.marks );
+      Explorers.drawFish( board , view , layers.marks );
       Explorers.drawStarts( board , view , layers.marks );
       Explorers.drawShips( board , view , layers.ships );
       Explorers.drawCargo( board , view , layers.buildings );
