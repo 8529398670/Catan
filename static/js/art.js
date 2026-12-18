@@ -461,9 +461,18 @@ const Art = {
       + this.line( `M${left + 3} -1.700H${left + width - 3}` , "#ffffff" , 1.1 , 'opacity="0.55"' );
   },
 
-  // How far from its corner a road starts so it clears what stands there.
-  // along is the side's direction: [ 0 , 1 ] for an upright one.
+  // How far from its corner a road starts. With nothing there it stops short
+  // of the other roads that meet at the corner. With a piece there it runs
+  // the same distance in on every side, slanted or upright, and its end goes
+  // under the piece, which is drawn over the roads; a square kept clear round
+  // the piece cut slanted roads short. along is the side's direction.
   roadStart( along , half ) {
+    return half ? half - 1 : 7;
+  },
+
+  // How far from its corner something on a side starts so it keeps clear of
+  // the whole square round the piece there (a ship, which is not covered).
+  clearStart( along , half ) {
     if ( !half ) return 7;
     const [ dx , dy ] = along.map( Math.abs );
     const clear = half + this.gap;

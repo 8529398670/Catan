@@ -413,7 +413,7 @@ function laidOut( side , halfA , halfB , start ) {
   return { along , from , to , length: to - from , middle: ( from + to ) / 2 , a , b };
 }
 
-check( "a bridge keeps its length and clears a city or settlement at each end" , () => {
+check( "a bridge keeps its length and ends under a city or settlement at each end" , () => {
   [ [ Art.cityHalf , Art.cityHalf ] , [ Art.cityHalf , Art.settlementHalf ] , [ Art.settlementHalf , 0 ] , [ 0 , 0 ] ].forEach( ( [ x , y ] ) => {
     for ( let side = 0; side < 6; side++ ) {
       const lay = laidOut( side , x , y , ( along , size ) => T.bridgeStart( along , size ) );
@@ -422,7 +422,7 @@ check( "a bridge keeps its length and clears a city or settlement at each end" ,
         return [ lay.a[ 0 ] + lay.along[ 0 ] * d + across[ 0 ] , lay.a[ 1 ] + lay.along[ 1 ] * d + across[ 1 ] ];
       } );
       [ [ lay.a , x ] , [ lay.b , y ] ].forEach( ( [ corner , size ] ) => {
-        if ( size ) assert.ok( apart( hull , box( corner[ 0 ] , corner[ 1 ] , size , size ) ) > 1 , `side ${side} touches a building of ${size}` );
+        if ( size ) assert.ok( Math.hypot( ...[ 0 , 1 ].map( ( k ) => ( lay.a[ k ] + lay.along[ k ] * ( corner === lay.a ? lay.from : lay.to ) ) - corner[ k ] ) ) < size , `side ${side}: the end shows past a building of ${size}` );
       } );
       assert.ok( lay.length >= T.bankHalf * 2 , `side ${side}: ${lay.length.toFixed( 1 )} long` );
       // What it draws fits its own width and length.

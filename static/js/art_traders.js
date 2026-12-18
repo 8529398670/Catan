@@ -728,14 +728,10 @@ const ArtTraders = {
 
   // ---- edge pieces ---------------------------------------------------------
 
-  // How far from its corner a bridge starts so it clears what stands there; the
-  // same sum as Art.roadStart with the bridge's own width.
+  // How far from its corner a bridge starts: as Art.roadStart, under the piece
+  // that stands there.
   bridgeStart( along , half ) {
-    if ( !half ) return 7;
-    const [ dx , dy ] = along.map( Math.abs );
-    const clear = half + Art.gap;
-    const past = ( main , cross ) => main < 0.01 ? Infinity : ( clear + this.bridgeHalf * cross ) / main;
-    return Math.min( past( dx , dy ) , past( dy , dx ) );
+    return Art.roadStart( along , half );
   },
 
   // A bridge, length long: a plank deck that rises in the middle, with a rail

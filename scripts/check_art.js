@@ -81,14 +81,23 @@ check( "every number fits its token" , () => {
   } );
 } );
 
-check( "a road clears a building at either end and keeps its length" , () => {
+check( "a road runs the same way into a piece on every side and ends under it" , () => {
+  [ Art.settlementHalf , Art.cityHalf ].forEach( ( size ) => {
+    const starts = [ [ 0 , 1 ] , [ Math.sqrt( 3 ) / 2 , 0.5 ] , [ Math.sqrt( 3 ) / 2 , -0.5 ] ].map( ( along ) => Art.roadStart( along , size ) );
+    assert.ok( starts.every( ( start ) => start === starts[ 0 ] ) , "slanted and upright roads differ: " + starts.join( " " ) );
+    // Its end is inside the piece's square, so the piece covers it.
+    assert.ok( starts[ 0 ] < size , "stops at " + starts[ 0 ] + ", outside the square of " + size );
+    const length = 60 - 2 * starts[ 0 ];
+    assert.ok( length > 24 , "only " + length.toFixed( 1 ) + " long between two pieces" );
+  } );
+} );
+
+check( "a ship clears the whole square of a piece at its end" , () => {
   [ [ 0 , 1 ] , [ Math.sqrt( 3 ) / 2 , 0.5 ] ].forEach( ( along ) => [ Art.settlementHalf , Art.cityHalf ].forEach( ( size ) => {
-    const start = Art.roadStart( along , size );
+    const start = Art.clearStart( along , size );
     const across = [ -along[ 1 ] * Art.roadHalf , along[ 0 ] * Art.roadHalf ];
-    const end = 60 - Art.roadStart( along , 0 );
-    const road = [ [ start , 1 ] , [ end , 1 ] , [ end , -1 ] , [ start , -1 ] ].map( ( [ d , side ] ) => [ along[ 0 ] * d + across[ 0 ] * side , along[ 1 ] * d + across[ 1 ] * side ] );
+    const road = [ [ start , 1 ] , [ start + 10 , 1 ] , [ start + 10 , -1 ] , [ start , -1 ] ].map( ( [ d , side ] ) => [ along[ 0 ] * d + across[ 0 ] * side , along[ 1 ] * d + across[ 1 ] * side ] );
     assert.ok( apart( road , box( 0 , 0 , size , size ) ) > 1 , "touches" );
-    assert.ok( end - start > 24 , "only " + ( end - start ).toFixed( 1 ) + " long" );
   } ) );
 } );
 

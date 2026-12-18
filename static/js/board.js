@@ -623,8 +623,8 @@ const Board = {
     return vertex.city ? Art.cityHalf : Art.settlementHalf;
   },
 
-  // A road fills the side it is on, centered between whatever stands at its
-  // two ends, so it never runs under a building.
+  // A road fills the side it is on; its ends run under whatever stands at its
+  // two corners, which the buildings layer draws on top.
   drawRoad( board , edge , color ) {
     const [ ax , ay ] = this.vertexPoint( board , edge.a );
     const [ bx , by ] = this.vertexPoint( board , edge.b );
@@ -673,7 +673,7 @@ const Board = {
     const [ bx , by ] = this.vertexPoint( board , edge.b );
     const full = Math.hypot( bx - ax , by - ay );
     const along = [ ( bx - ax ) / full , ( by - ay ) / full ];
-    const middle = ( Art.roadStart( along , this.cornerSize( board , edge.a ) ) + full - Art.roadStart( along , this.cornerSize( board , edge.b ) ) ) / 2;
+    const middle = ( Art.clearStart( along , this.cornerSize( board , edge.a ) ) + full - Art.clearStart( along , this.cornerSize( board , edge.b ) ) ) / 2;
     const point = [ ax + along[ 0 ] * middle , ay + along[ 1 ] * middle ];
     const water = edge.hexes.filter( ( index ) => this.isSea( board , index ) );
     if ( water.length !== 1 || edge.hexes.length !== 2 ) return point;

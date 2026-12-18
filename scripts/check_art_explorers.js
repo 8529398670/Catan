@@ -523,13 +523,12 @@ check( "the harbor settlement stays inside a city's square and is neither a sett
   assert.notStrictEqual( E.harborSettlement( 0 ) , E.harborSettlement( 1 ) );
 } );
 
-check( "a road clears a harbor settlement at its end, as it does a city" , () => {
+check( "a road ends under a harbor settlement, as it does under a city" , () => {
   const b = bounds( shapes( E.harborSettlement( 0 ) ) );
   [ [ 0 , 1 ] , [ Math.sqrt( 3 ) / 2 , 0.5 ] ].forEach( ( along ) => {
     const start = Art.roadStart( along , Art.cityHalf );
-    const across = [ -along[ 1 ] * Art.roadHalf , along[ 0 ] * Art.roadHalf ];
-    const road = [ [ start , 1 ] , [ start + 25 , 1 ] , [ start + 25 , -1 ] , [ start , -1 ] ].map( ( [ d , side ] ) => [ along[ 0 ] * d + across[ 0 ] * side , along[ 1 ] * d + across[ 1 ] * side ] );
-    assert.ok( apart( road , box( b.cx , b.cy , b.w / 2 , b.h / 2 ) ) > 1 , "touches" );
+    const tip = [ along[ 0 ] * start , along[ 1 ] * start ];
+    assert.ok( Math.abs( tip[ 0 ] - b.cx ) < b.w / 2 && Math.abs( tip[ 1 ] - b.cy ) < b.h / 2 , "the road's end shows past the settlement" );
   } );
 } );
 
