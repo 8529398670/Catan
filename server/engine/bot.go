@@ -372,6 +372,8 @@ type botGoal struct {
 	resource string
 	track    string
 	work     string
+	// Explorers & Pirates: the ship a settler goes aboard.
+	ship int
 }
 
 // botGoals is what seat would like to build, best first. A city on the best
@@ -412,6 +414,7 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	if goal , ok := state.botUpgradeGoal( seat ); ok { goals = append( goals , goal ) }
 	if state.cardsLeft() > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
 	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
+	goals = append( state.botExplorersGoals( p , seat ) , goals... )
 	return
 }
 
@@ -423,7 +426,7 @@ func ( state *State ) buildings( seat int ) ( count int ) {
 }
 
 func ( goal botGoal ) action() ( action Action ) {
-	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge , Resource: goal.resource , Work: goal.work , Track: goal.track }
+	action = Action{ Type: goal.kind , Vertex: goal.vertex , Edge: goal.edge , Resource: goal.resource , Work: goal.work , Track: goal.track , Ship: goal.ship }
 	return
 }
 
@@ -438,6 +441,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	// Once its knights march, or its wagon moves, the turn holds nothing
 	// else (T-10.5, T-11.6).
 	if state.marching() {
+		if move , ok := state.botFleet( p , seat ); ok {
+			action = move
+			return
+		}
 		if move , ok := state.botWagon( seat ); ok {
 			action = move
 			return
@@ -505,6 +512,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	if move , ok := state.botMarch( seat ); ok {
+		action = move
+		return
+	}
+	if move , ok := state.botFleet( p , seat ); ok {
 		action = move
 		return
 	}

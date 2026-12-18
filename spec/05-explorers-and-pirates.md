@@ -1017,8 +1017,16 @@ described in E-22.2.
 
 ## E-25 Engine status
 
-The engine (`server/engine/`) has the base game, Seafarers, Cities & Knights
-and the Traders & Barbarians variants, but nothing in this spec is
-implemented. No ships, harbor
-settlements, gold, exploration, pirates or missions exist in the code. Check
-`server/engine/rules.go` before relying on this note.
+The engine (`server/engine/`) has scenario 1, Land Ho! (E-17), as the
+scenario `land_ho` (shown as Landfall), in `server/engine/explorers.go`, with
+its bots in `server/engine/bot_explorers.go` and its table in
+`static/js/explorers.js`. That covers the map and the starting pieces for 2-4
+players (E-17), harbor settlements, ships and settlers (E-7.3 to E-7.5),
+movement, boosting with wool, loading and landing (E-8.2 to E-8.5),
+exploring with the two hidden stacks and their discs (E-9), gold for a roll
+that pays nothing, buying with gold, the 3:1 cap, a 7 without the robber,
+and 8 points to win.
+
+Nothing else in this spec is built yet: no pirate ships or lairs, crews,
+fish, spice, the council, or scenarios 2 to 5, and no missions. Check
+`server/engine/explorers.go` before relying on this note.

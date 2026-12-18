@@ -478,7 +478,7 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks() || Traders.wagonPicks();
+        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Explorers.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks() || Traders.wagonPicks() || Explorers.fleetPicks();
       // Fish may buy a road before the roll (Fishing Grounds).
       case "roll": return this.mode === "fish_road" ? Traders.picks( this.mode ) : null;
       default: return null;
@@ -493,7 +493,7 @@ const Table = {
       case "build_road": this.move( { type: act , edge: index } ); break;
       case "build_settlement":
       case "build_city": this.move( { type: act , vertex: index } ); break;
-      default: if ( !Cities.pick( act , index ) && !Traders.pick( act , index ) ) Sea.pick( act , index );
+      default: if ( !Cities.pick( act , index ) && !Traders.pick( act , index ) && !Explorers.pick( act , index ) ) Sea.pick( act , index );
     }
   },
 
@@ -502,6 +502,7 @@ const Table = {
     Sea.from = -1;
     Cities.from = -1;
     Cities.card = null;
+    Explorers.reset();
     this.render();
   },
 
@@ -537,10 +538,12 @@ const Table = {
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
     key = Cities.statusKey( key );
+    // Landfall: no cards to play, and once a ship moves the building is over.
+    key = Explorers.statusKey( key );
     if ( view.events && key === "roll_you" ) key = "roll_you_events";
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
-    if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
-    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint() + Traders.wagonHint();
+    if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
+    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -764,10 +767,12 @@ const Table = {
       builds.push( this.button( I18n.get( "game.dock.road" ) , Art.piece( "road" , me.color ) , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
       if ( view.map ) builds.push( Sea.shipButton( legal , costs , me ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
-      builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
+      // Landfall has no cities and no development cards.
+      if ( !view.explorers ) builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
       builds.push( ...Traders.buttons( me ) );
+      if ( view.explorers ) builds.push( ...Explorers.buttons( me ) );
       if ( view.cities ) builds.push( ...Cities.buttons( me ) );
-      else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) + Traders.deckText() , click: () => this.move( { type: "buy_card" } ) } ) );
+      else if ( !view.explorers ) builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) + Traders.deckText() , click: () => this.move( { type: "buy_card" } ) } ) );
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
       // No trading at all in a special building phase.
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { disabled: !legal.can_bank_trade && !legal.can_offer , click: () => this.tradeDialog() } ) );
@@ -797,6 +802,8 @@ const Table = {
   ],
   get guideItems() {
     if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => !item.sea && !item.rivers && item.key !== "card" ).concat( Cities.items );
+    // Landfall's ships are in the dock, and it has no cities or cards.
+    if ( this.view && this.view.explorers ) return this.allItems.filter( ( item ) => [ "road" , "settlement" ].includes( item.key ) );
     return this.allItems.filter( ( item ) => ( !item.sea || ( this.view && this.view.map ) ) && ( !item.rivers || Traders.rivers() ) );
   },
   itemIcon( item , color ) {
@@ -980,10 +987,10 @@ const Table = {
         typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
         stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
-        view.cities || Traders.siege() ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
-        view.cities || Traders.siege() || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
-        ( view.map && !view.map.route ) || view.commerce ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
-        ...Sea.stats( player ).concat( Cities.stats( player , seat ) , Traders.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
+        view.cities || Traders.siege() || view.explorers ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
+        view.cities || Traders.siege() || view.explorers || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        ( view.map && !view.map.route ) || view.commerce || view.explorers ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
+        ...Sea.stats( player ).concat( Cities.stats( player , seat ) , Traders.stats( player , seat ) , Explorers.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
       ].filter( Boolean );
       const awards = [];
       if ( view.longest_road === seat ) awards.push( Dom.badge( I18n.get( Sea.key( "game.awards.longest_road" ) ) , "warning" ) );
@@ -1002,7 +1009,7 @@ const Table = {
   logLine( entry ) {
     const args = entry.args || {};
     const values = { name: this.nameOf( entry.seat ) };
-    const line = Traders.logLine( entry , values ) || Sea.logLine( entry , values ) || Cities.logLine( entry , values );
+    const line = Explorers.logLine( entry , values ) || Traders.logLine( entry , values ) || Sea.logLine( entry , values ) || Cities.logLine( entry , values );
     if ( line ) return line;
     switch ( entry.kind ) {
       case "start": values.first = this.nameOf( args.first ); break;

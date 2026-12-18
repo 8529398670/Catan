@@ -19,7 +19,7 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 ## Other expansions
 
-- [ ] Explorers & Pirates (spec/05): nothing built yet.
+- [ ] Explorers & Pirates (spec/05): scenario 1, Land Ho!, is built (`land_ho`, Landfall); pirates, crews, fish, spice, the council and scenarios 2 to 5 are not.
 - [ ] Combinations (spec/06): the overlay layer, after its component
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.

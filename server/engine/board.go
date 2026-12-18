@@ -130,6 +130,10 @@ type Vertex struct {
 	// beginner board: it belongs to nobody and produces nothing, but still
 	// keeps others from building next to it (B-9.3).
 	Neutral    bool         `json:"neutral,omitempty"`
+	// Explorers & Pirates (explorers.go): a harbor settlement, worth 2
+	// points in place of 1, and what waits in its two carrying spaces.
+	Port       bool         `json:"port,omitempty"`
+	Cargo      []string     `json:"cargo,omitempty"`
 }
 
 // Edge is a side between two vertices, where a road goes, or on a sea map a
@@ -144,6 +148,9 @@ type Edge struct {
 	War   bool  `json:"war,omitempty"`
 	// Damaged is a road an earthquake turned aside (traders.go).
 	Damaged bool `json:"damaged,omitempty"`
+	// Neutral is a road of a color nobody plays (explorers.go): it belongs
+	// to nobody, but nothing else is built on its side.
+	Neutral bool `json:"neutral,omitempty"`
 }
 
 // Kinds of piece on an edge. A road is the one that needs no saying.
@@ -157,7 +164,7 @@ func ( edge Edge ) ship() ( result bool ) { result = edge.Kind == KindShip; retu
 // lay puts a piece of seat's on the edge, and lift takes whatever is there off.
 func ( edge *Edge ) lay( seat int , kind string ) { edge.Owner , edge.Kind = seat , kind }
 
-func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War , edge.Damaged = -1 , KindRoad , false , false }
+func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War , edge.Damaged , edge.Neutral = -1 , KindRoad , false , false , false }
 
 // Harbor trades 3:1 for anything (Resource -1) or 2:1 for one resource. It
 // sits off the coast at X, Y (same units, fractional) beside Edge.
@@ -253,40 +260,50 @@ func NewBoard( rng *rand.Rand , size string ) ( board Board ) {
 // buildGrid makes the hexes row by row and finds their shared corners and
 // sides.
 func buildGrid( rows []int ) ( board Board ) {
-	vertexAt := map[ [ 2 ]int ]int{}
-	edgeAt := map[ [ 2 ]int ]int{}
+	cells := [][ 2 ]int{}
 	middle := len( rows ) / 2
 	for row , width := range rows {
-		for column := 0; column < width; column++ {
-			hex := Hex{ X: -( width - 1 ) + 2 * column , Y: 3 * ( row - middle ) }
-			hex_index := len( board.Hexes )
-			for corner , offset := range cornerOffsets {
-				point := [ 2 ]int{ hex.X + offset[ 0 ] , hex.Y + offset[ 1 ] }
-				index , found := vertexAt[ point ]
-				if !found {
-					index = len( board.Vertices )
-					vertexAt[ point ] = index
-					board.Vertices = append( board.Vertices , Vertex{ X: point[ 0 ] , Y: point[ 1 ] , Harbor: -1 , Owner: -1 } )
-				}
-				hex.Vertices[ corner ] = index
-				board.Vertices[ index ].Hexes = append( board.Vertices[ index ].Hexes , hex_index )
+		for column := 0; column < width; column++ { cells = append( cells , [ 2 ]int{ -( width - 1 ) + 2 * column , 3 * ( row - middle ) } ) }
+	}
+	board = buildCells( cells )
+	return
+}
+
+// buildCells makes a hex at each of these middles, in this order, and finds
+// their shared corners and sides. A row is 3 apart in Y, and its hexes 2
+// apart in X, offset by 1 from the rows above and below.
+func buildCells( cells [][ 2 ]int ) ( board Board ) {
+	vertexAt := map[ [ 2 ]int ]int{}
+	edgeAt := map[ [ 2 ]int ]int{}
+	for _ , cell := range cells {
+		hex := Hex{ X: cell[ 0 ] , Y: cell[ 1 ] }
+		hex_index := len( board.Hexes )
+		for corner , offset := range cornerOffsets {
+			point := [ 2 ]int{ hex.X + offset[ 0 ] , hex.Y + offset[ 1 ] }
+			index , found := vertexAt[ point ]
+			if !found {
+				index = len( board.Vertices )
+				vertexAt[ point ] = index
+				board.Vertices = append( board.Vertices , Vertex{ X: point[ 0 ] , Y: point[ 1 ] , Harbor: -1 , Owner: -1 } )
 			}
-			for corner := 0; corner < 6; corner++ {
-				a , b := hex.Vertices[ corner ] , hex.Vertices[ ( corner + 1 ) % 6 ]
-				if a > b { a , b = b , a }
-				key := [ 2 ]int{ a , b }
-				index , found := edgeAt[ key ]
-				if !found {
-					index = len( board.Edges )
-					edgeAt[ key ] = index
-					board.Edges = append( board.Edges , Edge{ A: a , B: b , Owner: -1 } )
-					board.Vertices[ a ].Edges = append( board.Vertices[ a ].Edges , index )
-					board.Vertices[ b ].Edges = append( board.Vertices[ b ].Edges , index )
-				}
-				board.Edges[ index ].Hexes = append( board.Edges[ index ].Hexes , hex_index )
-			}
-			board.Hexes = append( board.Hexes , hex )
+			hex.Vertices[ corner ] = index
+			board.Vertices[ index ].Hexes = append( board.Vertices[ index ].Hexes , hex_index )
 		}
+		for corner := 0; corner < 6; corner++ {
+			a , b := hex.Vertices[ corner ] , hex.Vertices[ ( corner + 1 ) % 6 ]
+			if a > b { a , b = b , a }
+			key := [ 2 ]int{ a , b }
+			index , found := edgeAt[ key ]
+			if !found {
+				index = len( board.Edges )
+				edgeAt[ key ] = index
+				board.Edges = append( board.Edges , Edge{ A: a , B: b , Owner: -1 } )
+				board.Vertices[ a ].Edges = append( board.Vertices[ a ].Edges , index )
+				board.Vertices[ b ].Edges = append( board.Vertices[ b ].Edges , index )
+			}
+			board.Edges[ index ].Hexes = append( board.Edges[ index ].Hexes , hex_index )
+		}
+		board.Hexes = append( board.Hexes , hex )
 	}
 	return
 }

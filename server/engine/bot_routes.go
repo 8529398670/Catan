@@ -119,7 +119,7 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 			next.vertex = edge.other( current.vertex )
 			if edge.Owner < 0 {
 				if current.ship {
-					if player.Ships <= current.depth || !board.seaSide( e ) || state.pirateBlocks( e ) { continue }
+					if state.explorers() || player.Ships <= current.depth || !board.seaSide( e ) || state.pirateBlocks( e ) { continue }
 					if mode.sail != nil && !mode.sail( state , seat , e ) { continue }
 				} else if player.Roads <= current.depth || !board.roadSide( e ) {
 					continue

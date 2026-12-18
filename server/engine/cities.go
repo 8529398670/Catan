@@ -145,6 +145,7 @@ func ( state *State ) citiesPoints( seat int ) ( points int ) {
 func ( state *State ) clearTurn() {
 	state.GoldBought = 0
 	state.clearCommerce()
+	state.clearExplorers()
 	if state.Cities == nil { return }
 	state.Cities.Alchemy = [ 2 ]int{}
 	state.Cities.Cranes , state.Cities.Promotions = 0 , 0

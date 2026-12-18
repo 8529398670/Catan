@@ -216,6 +216,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		result.Ports = options.Ports
 		result.Events = options.Events && !result.Cities && result.Sea == ""
 		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
+		if result.Scenario == ScenarioLandHo { result.Ports , result.Events = false , false }
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
@@ -225,6 +226,8 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
 		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
 		if result.Scenario != "" { result.Board = BoardStandard }
+		// Explorers & Pirates has no harbors to master and no event deck.
+		if result.Scenario == ScenarioLandHo { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
 		if result.Fixed {
 			result.Board = BoardStandard
 			if seats >= 5 { result.Board = BoardLarge }
@@ -315,6 +318,10 @@ type Player struct {
 	FishSwap    int       `json:"fish_swap,omitempty"`
 	// Barbarians taken prisoner in Barbarian Attack (siege.go).
 	Prisoners   int       `json:"prisoners,omitempty"`
+	// Explorers & Pirates (explorers.go): harbor settlements and settlers
+	// left to build. Ships counts their ships in stock.
+	Ports       int       `json:"ports,omitempty"`
+	Settlers    int       `json:"settlers,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -426,6 +433,9 @@ type State struct {
 	// Traders & Barbarians' wagons and barbarians (commerce.go), nil without
 	// it.
 	Commerce    *Commerce `json:"commerce,omitempty"`
+	// Explorers & Pirates' ships and face-down hexes (explorers.go), nil
+	// without it.
+	Explorers   *Explorers `json:"explorers,omitempty"`
 	// Seed is where the next move's dice and shuffles come from when the
 	// game keeps the same dice after an undo (Options.SameDice): rewinding
 	// brings back the seed with the rest of the state. Never in a view.
@@ -460,6 +470,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewSiegeBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioCommerce {
 		state.Board = NewCommerceBoard( rng )
+	} else if mode == nil && options.Scenario == ScenarioLandHo {
+		state.Board = NewLandHoBoard()
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -491,6 +503,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Scenario == ScenarioCommerce { state.startCommerce( rng ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
+	if options.Scenario == ScenarioLandHo { state.startExplorers( rng ) }
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	if mode != nil {
@@ -500,10 +513,11 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.Turn = state.First
 	state.Actor = state.First
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
-	// The beginner board starts with the pieces placed and the first turn.
-	if options.Fixed {
+	// The beginner board, and Land Ho!, start with the pieces placed and the
+	// first turn.
+	if options.Fixed || state.explorers() {
 		state.SetupOrder , state.SetupIndex = nil , 0
-		state.placeFixedStarts( rng )
+		if options.Fixed { state.placeFixedStarts( rng ) }
 		state.TurnNo = 1
 		state.Phase = PhaseRoll
 		state.log( state.Turn , "turn" , map[ string ]any{ "turn": state.TurnNo } ).V = 0
@@ -543,7 +557,7 @@ func ( state *State ) SpecialBuilding() ( result bool ) {
 func ( state *State ) Spared( seat int ) ( result bool ) {
 	// Barbarian Attack and Traders & Barbarians have no robber to be friendly
 	// (T-4.1).
-	result = state.Rules().FriendlyRobber && !state.siege() && !state.commerce() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
+	result = state.Rules().FriendlyRobber && !state.siege() && !state.commerce() && !state.explorers() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
 	return
 }
 
@@ -587,6 +601,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	points += state.trainPoints( seat )
 	points += state.prisonerPoints( seat )
 	points += state.commercePoints( seat )
+	points += state.explorersPoints( seat )
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }
@@ -645,6 +660,10 @@ func ( state *State ) Rates( seat int ) ( rates Res ) {
 		if rates[ i ] > general { rates[ i ] = general }
 	}
 	state.citiesRates( seat , &rates )
+	// Explorers & Pirates: the supply trades 3:1 for anything (E-6.2).
+	if state.explorers() {
+		for i := range rates { rates[ i ] = min( rates[ i ] , ExplorerRate ) }
+	}
 	return
 }
 

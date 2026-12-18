@@ -62,6 +62,9 @@ type PlayerView struct {
 	// the board.
 	Prisoners     int      `json:"prisoners,omitempty"`
 	Lances        int      `json:"lances,omitempty"`
+	// Explorers & Pirates: harbor settlements and settlers left to build.
+	Ports         int      `json:"ports,omitempty"`
+	Settlers      int      `json:"settlers,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -123,6 +126,9 @@ type Legal struct {
 	Siege          *SiegeLegal  `json:"siege,omitempty"`
 	// Commerce is Traders & Barbarians' wagon moves, nil without it.
 	Commerce       *CommerceLegal `json:"commerce,omitempty"`
+	// Explorers is Explorers & Pirates' builds and ship moves, nil without
+	// it or when the seat has none.
+	Explorers      *ExplorersLegal `json:"explorers,omitempty"`
 }
 
 // CitiesLegal is the moves of Cities & Knights open to the seat: corners for a
@@ -237,6 +243,9 @@ type View struct {
 	// Commerce is Traders & Barbarians' barbarians and wagons, public but
 	// for the order of the commodity stacks; nil without it.
 	Commerce    *Commerce    `json:"commerce,omitempty"`
+	// Explorers is Explorers & Pirates' ships, public but for what the
+	// face-down hexes are and the order of the number discs; nil without it.
+	Explorers   *Explorers   `json:"explorers,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -263,6 +272,11 @@ type Costs struct {
 	// Repair is mending a road an earthquake damaged.
 	Repair     Res `json:"repair"`
 	Bridge     Res `json:"bridge"`
+	// Explorers & Pirates: a harbor settlement, a settler, and the wool for
+	// a ship's longer move.
+	Port       Res `json:"port"`
+	Settler    Res `json:"settler"`
+	Boost      Res `json:"boost"`
 }
 
 // Pieces is how many of each a player starts with.
@@ -295,11 +309,11 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Building: state.Building , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
-		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge } ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge , Port: CostPort , Settler: CostSettler , Boost: CostBoost } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
-		Siege: state.siegeView() , Commerce: state.commerceView() ,
+		Siege: state.siegeView() , Commerce: state.commerceView() , Explorers: state.explorersView() ,
 	}
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
@@ -334,6 +348,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		}
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
 		if state.siege() { row.Prisoners , row.Lances = player.Prisoners , state.lancesLeft( i ) }
+		if state.explorers() { row.Ports , row.Settlers = player.Ports , player.Settlers }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
 		if i == seat {
@@ -368,6 +383,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
 	legal.Siege = state.siegeLegal( seat )
 	legal.Commerce = state.commerceLegal( seat )
+	legal.Explorers = state.explorersLegal( seat )
 	if seat != state.Actor { return }
 	if state.fishing() && state.fishTime() == nil {
 		for _ , kind := range FishBuys {

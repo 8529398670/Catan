@@ -108,6 +108,9 @@ type Action struct {
 	WantGold  int      `json:"want_gold"`
 	// Fish is what fish buy (FishBuys).
 	Fish      string   `json:"fish"`
+	// Ship is the id of one of the seat's ships in Explorers & Pirates
+	// (explorers.go); 0 for none.
+	Ship      int      `json:"ship"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -173,6 +176,10 @@ func ( state *State ) finish( seats ...int ) {
 }
 
 func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err error ) {
+	if handled , refusal := state.actExplorers( seat , action ); handled {
+		err = refusal
+		return
+	}
 	switch action.Type {
 	case ActRoll:
 		err = state.roll( rng , seat )
@@ -270,6 +277,7 @@ func ( state *State ) mainPhase() ( err error ) {
 	if state.marching() {
 		err = refuse( "your knights are on the march: you may only move knights and end your turn" )
 		if state.commerce() { err = refuse( "your wagon is on its way: you may only move it and end your turn" ) }
+		if state.explorers() { err = refuse( "your ships are under way: you may only move them and end your turn" ) }
 	}
 	return
 }
@@ -320,7 +328,10 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 func ( state *State ) resolveRoll( rng *rand.Rand ) {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	if sum != 7 {
+		had := state.Players[ state.Actor ].Hand
 		state.produce( sum )
+		// Explorers & Pirates: a roller who got nothing takes a coin (E-5.2).
+		state.compensate( had )
 		state.produceFish( rng , sum )
 		if mode := state.mode(); mode != nil && mode.produced != nil { mode.produced( state , sum ) }
 		return
@@ -355,6 +366,8 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 		state.raidStart( state.Actor )
 		return
 	}
+	// Land Ho! has no robber and no pirate: a 7 only discards (E-5.3).
+	if state.explorers() { return }
 	// Until the barbarians first land the bandit is off the island (C-9.6).
 	if state.Cities != nil && state.Cities.Attacks == 0 { return }
 	state.interrupt( PhaseRobber )

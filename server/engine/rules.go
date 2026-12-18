@@ -18,7 +18,7 @@ func ( board *Board ) clearSpot( vertex int ) ( result bool ) {
 // keeps a knight on it.
 func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
 	owner := state.Board.Vertices[ vertex ].Owner
-	result = ( owner >= 0 && owner != seat ) || state.rivalKnight( vertex , seat )
+	result = ( owner >= 0 && owner != seat ) || state.Board.Vertices[ vertex ].Neutral || state.rivalKnight( vertex , seat )
 	return
 }
 
@@ -28,6 +28,8 @@ func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
 func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( result bool ) {
 	board := &state.Board
 	if !board.clearSpot( vertex ) || board.closedCorner( vertex ) { return }
+	// Explorers & Pirates: on land that is face up (E-7.1).
+	if state.explorers() && ( !board.dry( vertex ) || board.touches( vertex , Fog ) ) { return }
 	connected := setup
 	for _ , edge := range board.Vertices[ vertex ].Edges {
 		if board.Edges[ edge ].Owner == seat { connected = true }
@@ -41,7 +43,7 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 // setup it must touch the settlement just placed.
 func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) ( result bool ) {
 	board := &state.Board
-	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 { return }
+	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 || board.Edges[ edge_index ].Neutral { return }
 	if !board.roadSide( edge_index ) || state.overrunEdge( edge_index ) { return }
 	// A damaged road stops its owner building roads until it is mended (T-4.3.1).
 	if state.Events != nil && state.cracked( seat ) { return }
@@ -142,8 +144,9 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 // longest road of 5 or more, or to nobody when that is tied.
 func ( state *State ) updateLongestRoad() {
 	if mode := state.mode(); mode != nil && mode.no_route { return }
-	// Traders & Barbarians has no longest route (T-11).
-	if state.commerce() { return }
+	// Traders & Barbarians and Explorers & Pirates have no longest route
+	// (T-11, E-3).
+	if state.commerce() || state.explorers() { return }
 	most := 0
 	for seat := range state.Players {
 		length := state.roadLength( seat )

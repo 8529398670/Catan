@@ -207,9 +207,12 @@ const Board = {
     if ( !this.defs ) this.defs = Art.defs();
     // The Traders & Barbarians terrains (a swamp) are drawn only where used.
     if ( !this.tradersDefs && board.hexes.some( ( hex ) => ArtTraders.terrain[ hex.terrain ] ) ) this.tradersDefs = ArtTraders.defs();
+    // Landfall's face-down hexes, likewise.
+    if ( !this.explorersDefs && view.explorers ) this.explorersDefs = ArtExplorers.defs();
     const layers = {
       defs: this.defs,
       tradersDefs: this.tradersDefs || this.node( "g" ),
+      explorersDefs: this.explorersDefs || this.node( "g" ),
       sea: this.node( "rect" , { class: "board-waves" , x: -6000 , y: -6000 , width: 12000 , height: 12000 , fill: "url(#art-waves)" } ),
       deep: this.node( "g" , { class: "board-deep" } ),
       shallows: this.node( "g" , { class: "board-shallows" } ),
@@ -233,6 +236,11 @@ const Board = {
         layers.deep.appendChild( this.titled( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 0.97 ) ) } ) , this.hexLabel( hex ) ) );
         return;
       }
+      if ( hex.terrain === "fog" && view.explorers ) {
+        const group = this.place( `<use href="#art-${Explorers.hiddenTile( hex )}-0"/>` , this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } );
+        layers.land.appendChild( this.titled( group , I18n.get( "game.explorers.hidden_" + Explorers.hiddenTile( hex ).slice( 7 ) ) ) );
+        return;
+      }
       if ( hex.terrain === "fog" ) {
         layers.land.appendChild( this.drawHex( hex , index , 0 , false ) );
         return;
@@ -248,6 +256,8 @@ const Board = {
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     ( board.grounds || [] ).forEach( ( ground ) => layers.harbors.appendChild( this.drawGround( board , ground ) ) );
     board.edges.forEach( ( edge , index ) => {
+      // Landfall with 2 players: the road of a start nobody plays.
+      if ( edge.neutral ) layers.roads.appendChild( this.titled( this.drawRoad( board , edge , "neutral" ) , I18n.get( "game.pieces.neutral_road" ) ) );
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
       if ( edge.kind === "bridge" ) {
@@ -273,10 +283,14 @@ const Board = {
         layers.buildings.appendChild( building );
       }
       // A settlement of a color nobody plays (5 players on the beginner board).
-      if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( "game.pieces.neutral" ) ) );
+      if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( vertex.port ? "game.pieces.neutral_harbor" : "game.pieces.neutral" ) ) );
       if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
     } );
     if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
+    if ( view.explorers ) {
+      Explorers.drawShips( board , view , layers.ships );
+      Explorers.drawCargo( board , view , layers.buildings );
+    }
     if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( mark( this.drawRobber( board.hexes[ board.robber ] ) , same && before.robber !== now.robber ) );
     if ( view.cities && view.cities.merchant >= 0 ) layers.robber.appendChild( this.drawMerchant( board.hexes[ view.cities.merchant ] ) );
@@ -618,6 +632,7 @@ const Board = {
     const vertex = board.vertices[ index ];
     if ( [ board.villages , board.strongholds ].some( ( list ) => ( list || [] ).some( ( one ) => one.vertex === index && one.lairs !== 0 ) ) ) return Art.cityHalf;
     if ( vertex.knight ) return Art.cityHalf;
+    if ( vertex.port ) return Art.cityHalf;
     if ( vertex.neutral ) return Art.settlementHalf;
     if ( vertex.owner < 0 ) return 0;
     return vertex.city ? Art.cityHalf : Art.settlementHalf;
@@ -644,7 +659,9 @@ const Board = {
   // Centered on its corner.
   drawBuilding( board , index , city , color ) {
     const [ x , y ] = this.vertexPoint( board , index );
-    const { wall , metropolis } = board.vertices[ index ];
+    const { wall , metropolis , port } = board.vertices[ index ];
+    // Landfall: a harbor settlement.
+    if ( port ) return this.titled( this.place( ArtExplorers.harborSettlement( color ) , x , y , { class: "building" } ) , I18n.get( "game.explorers.harbor_settlement" ) );
     const group = this.place( ( city ? Art.city( color ) : Art.settlement( color ) ) + ( wall ? ArtKnights.wall( color ) : "" ) + ( metropolis ? ArtKnights.metropolis( metropolis ) : "" ) , x , y , { class: "building" } );
     return metropolis ? this.titled( group , Table.fill( "game.cities.metropolis_of" , { track: Cities.trackName( metropolis ) } ) ) : group;
   },
