@@ -325,9 +325,11 @@ const Board = {
   },
 
   hexLabel( hex ) {
+    // A lake has no token but pays on numbers of its own.
+    const lake = hex.terrain === "lake" ? "(" + ( hex.lake || ArtTraders.lakeNumbers ).join( ", " ) + ")" : "";
     const label = I18n.get( "game.board.hex" )
       .replace( "{terrain}" , () => I18n.get( "game.terrain." + hex.terrain ) )
-      .replace( "{number}" , hex.number ? String( hex.number ) + ( hex.second ? " " + I18n.get( "game.board.and" ) + " " + hex.second : "" ) : "" ).trim();
+      .replace( "{number}" , hex.number ? String( hex.number ) + ( hex.second ? " " + I18n.get( "game.board.and" ) + " " + hex.second : "" ) : lake ).trim();
     // Trade Wagons: what a commodity hex takes and gives.
     const trade = Traders.hexTrade( hex.terrain );
     return trade ? label + ": " + trade : label;
@@ -358,8 +360,10 @@ const Board = {
     else if ( robbed ) picture = traders ? ArtTraders.tile( hex.terrain , scene , true ) : Art.tile( hex.terrain , scene , Boolean( hex.number ) );
     else picture = `<use href="#art-${name}"/>`;
     // Trade Wagons: a commodity hex is turned so its closed sides face the coast.
-    const turns = ArtTraders.turns[ hex.terrain ] || 0;
+    const plaza = ( board && board.plazas || [] ).find( ( candidate ) => candidate.hex === index );
+    const turns = plaza ? ArtTraders.turnsFor( plaza.kind , this.plazaCorners( board , plaza ) ) : 0;
     if ( turns ) picture = `<g transform="rotate(${60 * turns})">${picture}</g>`;
+    if ( hex.lake && hex.lake.join() !== ArtTraders.lakeNumbers.join() ) picture += ArtTraders.lakeBoard( hex.lake );
     const token = hex.number ? ( conquered ? this.faceDownToken() : Art.token( hex.number ) ) : "";
     const group = this.place( picture + token + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
       this.px( hex.x ) , this.py( hex.y ) , { class: "hex" + ( conquered ? " hex-taken" : "" ) , "data-hex": index } );
@@ -411,14 +415,22 @@ const Board = {
     } );
   },
 
+  // Trade Wagons: the corners of its hex a plaza's paths reach, 0 at the top
+  // and then clockwise: four, or all six of an open hex.
+  plazaCorners( board , plaza ) {
+    const ends = new Set( plaza.paths.map( ( path ) => board.edges[ path ].a === plaza.vertex ? board.edges[ path ].b : board.edges[ path ].a ) );
+    return [ 0 , 1 , 2 , 3 , 4 , 5 ].filter( ( i ) => ends.has( board.hexes[ plaza.hex ].vertices[ i ] ) );
+  },
+
   // Trade Wagons: the sides of a commodity hex on the coast, which no road or
-  // wagon uses (a board side with one hex, a commodity one, and no plaza at
-  // either end).
+  // wagon uses (a board side with one hex, a commodity one that is not open,
+  // and no plaza at either end).
   closedSides( board ) {
     const plazas = new Set( board.plazas.map( ( plaza ) => plaza.vertex ) );
+    const closed = new Set( board.plazas.filter( ( plaza ) => plaza.paths.length < 6 ).map( ( plaza ) => plaza.hex ) );
     const sides = [];
     board.edges.forEach( ( edge , index ) => {
-      if ( edge.hexes.length !== 1 || !ArtTraders.turns.hasOwnProperty( board.hexes[ edge.hexes[ 0 ] ].terrain ) ) return;
+      if ( edge.hexes.length !== 1 || !closed.has( edge.hexes[ 0 ] ) ) return;
       if ( !plazas.has( edge.a ) && !plazas.has( edge.b ) ) sides.push( index );
     } );
     return sides;
@@ -441,8 +453,9 @@ const Board = {
       // Corner 0 is at the top, then clockwise.
       const joined = hex.vertices.map( ( corner , i ) => open.has( corner ) ? Math.round( ( angles[ i ] + 90 ) / 60 ) % 6 : -1 ).filter( ( corner ) => corner >= 0 ).map( ( corner ) => ( corner + 6 ) % 6 );
       course.appendChild( this.titled( this.place( ArtTraders.plaza( joined ) , cx , cy , { class: "plaza" } ) , I18n.get( "game.commerce.plaza" ) ) );
-      // The count sits toward the closed sides, away from the tracks.
-      let fx = 0;
+      // The count sits toward the closed sides, away from the tracks, or in an
+      // open hex to the right, between two of them.
+      let fx = open.size < 6 ? 0 : 1;
       let fy = 0;
       hex.vertices.forEach( ( corner , i ) => {
         if ( open.has( corner ) ) return;
@@ -519,8 +532,8 @@ const Board = {
   },
 
   // The sides a river enters and leaves a hex by (0 to 5, as ArtTraders
-  // numbers them), from the bridge sites on it: it flows down the island, so
-  // it leaves by the lower one and, where there are two, enters by the upper.
+  // numbers them), from the bridge sites on it: the upper one first, as
+  // the drawing is the same whichever way the water runs. A source has one.
   riverSides( board , hex ) {
     const index = board.hexes.indexOf( hex );
     const sides = [];

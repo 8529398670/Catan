@@ -46,7 +46,7 @@ func fishTokensHeld( state *State ) ( all []int ) {
 // harbor on a ground's sides, and the bandit off the island.
 func TestFishingBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
-		board := NewFishingBoard( rand.New( rand.NewPCG( seed , 9 ) ) )
+		board := NewFishingBoard( rand.New( rand.NewPCG( seed , 9 ) ) , 4 )
 		near := board.neighbors()
 		terrains := map[ string ]int{}
 		for i , hex := range board.Hexes {
@@ -82,7 +82,7 @@ func TestFishingBoard( t *testing.T ) {
 			}
 		}
 		sort.Ints( numbers )
-		if !sameInts( numbers , groundNumbers ) { t.Errorf( "seed %d: ground numbers %v" , seed , numbers ) }
+		if !sameInts( numbers , fishingSmall.numbers ) { t.Errorf( "seed %d: ground numbers %v" , seed , numbers ) }
 		if len( board.Harbors ) != 9 { t.Errorf( "seed %d: %d harbors" , seed , len( board.Harbors ) ) }
 	}
 }
@@ -96,14 +96,14 @@ func sameInts( a []int , b []int ) ( result bool ) {
 	return
 }
 
-// The pile is the 29 tokens and the boot; the scenario is for 3-4 seats.
+// The pile is the 29 tokens and the boot; the board follows the seats.
 func TestFishingStart( t *testing.T ) {
 	state , _ := fishingGame( 4 )
 	if state.Fishing == nil || len( state.Fishing.Pile ) != 30 || state.Fishing.Boot != -1 { t.Fatalf( "fishing %+v" , state.Fishing ) }
 	count := map[ int ]int{}
 	for _ , token := range state.Fishing.Pile { count[ token ]++ }
 	if count[ 0 ] != 1 || count[ 1 ] != 11 || count[ 2 ] != 10 || count[ 3 ] != 8 { t.Errorf( "pile %v" , count ) }
-	if got := ( Options{ Board: BoardStandard , Scenario: ScenarioFishing } ).Normalize( 5 ); got.Scenario != "" { t.Error( "5 seats kept fishing" ) }
+	if got := ( Options{ Board: BoardStandard , Scenario: ScenarioFishing } ).Normalize( 5 ); got.Scenario != ScenarioFishing || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
 	if got := ( Options{ Board: BoardLarge , Scenario: ScenarioFishing } ).Normalize( 3 ); got.Scenario != ScenarioFishing || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "3 seats: %+v" , got ) }
 	plain , _ := newGame( 3 )
 	if plain.Fishing != nil || len( plain.Board.Grounds ) != 0 { t.Error( "fish in a base game" ) }

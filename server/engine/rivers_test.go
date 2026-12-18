@@ -26,7 +26,7 @@ func riversMain( n int ) ( state *State , rng *rand.Rand ) {
 // the 2 on the 12's hex and the robber on a swamp.
 func TestRiversBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
-		board := NewRiversBoard( rand.New( rand.NewPCG( seed , 8 ) ) )
+		board := NewRiversBoard( rand.New( rand.NewPCG( seed , 8 ) ) , 4 )
 		if len( board.Hexes ) != 19 { t.Fatalf( "%d hexes" , len( board.Hexes ) ) }
 		terrains := map[ string ]int{}
 		rivers , numbers , twos := 0 , 0 , 0
@@ -49,7 +49,7 @@ func TestRiversBoard( t *testing.T ) {
 		if terrains[ Desert ] != 0 || rivers != 7 || numbers != 17 || twos != 1 { t.Errorf( "seed %d: desert %d rivers %d numbers %d twos %d" , seed , terrains[ Desert ] , rivers , numbers , twos ) }
 		if board.Hexes[ board.Robber ].Terrain != Swamp { t.Errorf( "robber on %s" , board.Hexes[ board.Robber ].Terrain ) }
 		if len( board.Harbors ) != 9 { t.Errorf( "%d harbors" , len( board.Harbors ) ) }
-		// Seven bridge sites, each the lower-right side of a river hex.
+		// Seven bridge sites, one where the river leaves each river hex.
 		seen := map[ int ]bool{}
 		for _ , edge := range board.Bridges {
 			if seen[ edge ] || edge < 0 { t.Fatalf( "bridge sites %v" , board.Bridges ) }
@@ -60,7 +60,8 @@ func TestRiversBoard( t *testing.T ) {
 	}
 }
 
-// The scenario is for 3-4 seats on a base board, and plays to 10.
+// The scenario takes a base board, or the larger one past four seats, and
+// plays to 10.
 func TestRiversOptions( t *testing.T ) {
 	base := Options{ Board: BoardLarge , Scenario: ScenarioRivers }
 	if got := base.Normalize( 4 ); got.Scenario != ScenarioRivers || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "4 seats: %+v" , got ) }
@@ -72,7 +73,7 @@ func TestRiversOptions( t *testing.T ) {
 	} {
 		if got := options.Normalize( 4 ); got.Scenario != "" { t.Errorf( "%+v kept scenario %q" , options , got.Scenario ) }
 	}
-	if got := base.Normalize( 5 ); got.Scenario != "" { t.Errorf( "5 seats kept the scenario" ) }
+	if got := base.Normalize( 5 ); got.Scenario != ScenarioRivers || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
 	state , _ := riversGame( 3 )
 	if !state.GoldOn || state.Players[ 2 ].Bridges != PiecesBridges || state.Board.Hexes[ state.Board.Robber ].Terrain != Swamp { t.Errorf( "start: gold %v bridges %d" , state.GoldOn , state.Players[ 2 ].Bridges ) }
 	plain , _ := newGame( 3 )

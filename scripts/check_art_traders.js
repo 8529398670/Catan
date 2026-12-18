@@ -262,6 +262,15 @@ check( "the lake's four numbers fit their sign and clear the bandit's box" , () 
   assert.ok( drawn.maxY < T.lakeSign.halfY && drawn.minY > -T.lakeSign.halfY && drawn.maxX < T.lakeSign.halfX && drawn.minX > -T.lakeSign.halfX , "numbers leave the sign: " + JSON.stringify( drawn ) );
   const { x , y , halfX , halfY } = Art.robberBox;
   assert.ok( apart( box( 0 , 0 , T.lakeSign.halfX , T.lakeSign.halfY ) , box( x , y , halfX , halfY ) ) > 0.8 , "sign touches the bandit" );
+  const second = bounds( T.lakeBoard( [ 4 , 10 ] ).match( /<path transform="translate\([^>]*>/g ).join( "" ) );
+  assert.ok( second.maxY < T.lakeSign.halfY && second.minY > -T.lakeSign.halfY && second.maxX < T.lakeSign.halfX && second.minX > -T.lakeSign.halfX , "the second lake's numbers leave the sign: " + JSON.stringify( second ) );
+} );
+
+check( "a commodity hex turns its closed corners to the board's, and an open one stays" , () => {
+  Object.entries( T.plazaCorners ).forEach( ( [ kind , drawn ] ) => {
+    for ( let turn = 0; turn < 6; turn++ ) assert.strictEqual( T.turnsFor( kind , drawn.map( ( corner ) => ( corner + turn ) % 6 ) ) , turn , kind );
+    assert.strictEqual( T.turnsFor( kind , [ 0 , 1 , 2 , 3 , 4 , 5 ] ) , 0 , kind );
+  } );
 } );
 
 check( "a robbed tile of each new terrain keeps some sprites and loses those under the bandit" , () => {

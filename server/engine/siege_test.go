@@ -19,7 +19,9 @@ func siegeMain( n int ) ( state *State , rng *rand.Rand ) {
 // hexNumbered is the coastal hex with this number.
 func hexNumbered( t *testing.T , state *State , number int ) ( hex int ) {
 	t.Helper()
-	if hex = state.coastal( number ); hex < 0 { t.Fatalf( "no coastal %d" , number ) }
+	hexes := state.coastal( number )
+	if len( hexes ) == 0 { t.Fatalf( "no coastal %d" , number ) }
+	hex = hexes[ 0 ]
 	return
 }
 
@@ -42,11 +44,11 @@ func TestSiegeBoard( t *testing.T ) {
 		board := state.Board
 		outer , inner := map[ string ]int{} , map[ string ]int{}
 		for i , hex := range board.Hexes {
-			if hex.Number != siegeNumbers[ i ] { t.Errorf( "hex %d number %d" , i , hex.Number ) }
+			if hex.Number != siegeSmall.numbers[ i ] { t.Errorf( "hex %d number %d" , i , hex.Number ) }
 			switch {
-			case i == siegeCastle:
+			case has( siegeSmall.castles , i ):
 				if hex.Terrain != CastleHex { t.Errorf( "castle is %s" , hex.Terrain ) }
-			case i == siegeDesert:
+			case has( siegeSmall.deserts , i ):
 				if hex.Terrain != Desert { t.Errorf( "desert is %s" , hex.Terrain ) }
 			case has( state.Siege.Coast , i ):
 				outer[ hex.Terrain ]++
@@ -54,10 +56,10 @@ func TestSiegeBoard( t *testing.T ) {
 				inner[ hex.Terrain ]++
 			}
 		}
-		for name , count := range siegeOuter {
+		for name , count := range siegeSmall.outer {
 			if outer[ name ] != count { t.Errorf( "coast %v" , outer ) }
 		}
-		for name , count := range siegeInner {
+		for name , count := range siegeSmall.inner {
 			if inner[ name ] != count { t.Errorf( "middle %v" , inner ) }
 		}
 		order := []int{}
@@ -66,7 +68,7 @@ func TestSiegeBoard( t *testing.T ) {
 		for i := range want {
 			if order[ i ] != want[ i ] { t.Fatalf( "expel order %v" , order ) }
 		}
-		if state.Siege.Camps[ state.coastal( 2 ) ] != 1 || state.Siege.Camps[ state.coastal( 12 ) ] != 1 || state.Siege.Supply != SiegeBarbarians - 2 {
+		if state.Siege.Camps[ hexNumbered( t , state , 2 ) ] != 1 || state.Siege.Camps[ hexNumbered( t , state , 12 ) ] != 1 || state.Siege.Supply != SiegeBarbarians - 2 {
 			t.Errorf( "camps %v supply %d" , state.Siege.Camps , state.Siege.Supply )
 		}
 		kinds := map[ string ]int{}
@@ -81,7 +83,7 @@ func TestSiegeBoard( t *testing.T ) {
 func TestSiegeSlants( t *testing.T ) {
 	state , _ := siegeMain( 3 )
 	board := &state.Board
-	castle := board.Hexes[ state.Siege.Castle ]
+	castle := board.Hexes[ siegeSmall.castles[ 0 ] ]
 	for corner := 0; corner < 3; corner++ {
 		side := func( c int ) int {
 			a , b := castle.Vertices[ c % 6 ] , castle.Vertices[ ( c + 1 ) % 6 ]
@@ -201,7 +203,7 @@ func TestSiegeConquest( t *testing.T ) {
 	if state.fallen( corner ) || state.Points( 0 , true ) != 1 { t.Errorf( "freed settlement worth %d" , state.Points( 0 , true ) ) }
 	// A corner shared with the desert or the castle never falls.
 	for i , vertex := range board.Vertices {
-		if !( has( vertex.Hexes , siegeDesert ) || has( vertex.Hexes , siegeCastle ) ) { continue }
+		if !( board.touches( i , Desert ) || board.touches( i , CastleHex ) ) { continue }
 		for _ , other := range vertex.Hexes {
 			if has( state.Siege.Coast , other ) { state.Siege.Camps[ other ] = SiegeFull }
 		}
@@ -247,7 +249,7 @@ func TestSiegeCapture( t *testing.T ) {
 	buy( t , state , rng , CardCapture )
 	choice := state.choiceOf( 0 )
 	if choice == nil || choice.Kind != ChoiceCapture || len( choice.Spots ) != 2 { t.Fatalf( "choice %+v" , choice ) }
-	if err := Apply( state , rng , 0 , Action{ Type: ActChoose , Hex: siegeCastle } ); err == nil { t.Error( "captured from the castle" ) }
+	if err := Apply( state , rng , 0 , Action{ Type: ActChoose , Hex: siegeSmall.castles[ 0 ] } ); err == nil { t.Error( "captured from the castle" ) }
 	answer( t , state , rng , 0 , Action{ Hex: twelve } )
 	if state.Players[ 0 ].Prisoners != 1 || state.conquered( twelve ) || state.Phase != PhaseMain { t.Errorf( "prisoners %d camp %d phase %s" , state.Players[ 0 ].Prisoners , state.Siege.Camps[ twelve ] , state.Phase ) }
 	if len( state.Siege.Used ) != 1 || len( state.Players[ 0 ].Dev ) != 0 { t.Errorf( "used %v dev %v" , state.Siege.Used , state.Players[ 0 ].Dev ) }

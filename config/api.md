@@ -2317,6 +2317,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -2737,7 +2738,6 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -2768,7 +2768,6 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -2877,6 +2876,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -3297,7 +3297,6 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -3328,7 +3327,6 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -3408,6 +3406,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -3828,7 +3827,6 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -3859,7 +3857,6 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -3940,6 +3937,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -4360,7 +4358,6 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -4391,7 +4388,6 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -7095,7 +7091,7 @@ Opens a lobby with you in the first seat.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this. |
-| `building` | boolean | no |  | 5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Not with cities or an Explorers & Pirates scenario. |
+| `building` | boolean | no |  | 5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Not with cities or a scenario. |
 | `cities` | boolean | no |  | Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
@@ -7107,7 +7103,7 @@ Opens a lobby with you in the first seat.
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
 | `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
-| `scenario` | string | no | one of `fishing`, `rivers`, `trains`, `barbarians`, `commerce`, `land_ho`, `pirate_lairs`, `fish_for_catan`, `spices_for_catan`, `explorers_and_pirates` | A scenario with its own board and rules; leave out for none. fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. pirate_lairs (Explorers & Pirates, Pirate Lairs): the land_ho board and rules on a different map, with these changes: the setup is three rounds, a harbor settlement on one of explorers.starts in turn order, a settlement anywhere on the home island in reverse order (paying its resources), then a road beside it and a ship carrying a settler beside the harbor settlement (with 2 players each also places a neutral harbor settlement and a neutral settlement); gold fields turned over hold pirate lairs (explorers.lairs), whose number stays hidden and whose corners and sides take no building until captured; crews (a wool and an ore, 9 each) are built on harbor settlements or ships beside one and take one carrying space (a settler takes both); three crews on a lair take it, and at the end of that turn everyone with a crew there takes 2 gold and moves a space on the pirate hunt track (explorers.track), the one with the best die plus crews (the hero) a space more and takes a crew home; the field then pays 2 gold to each building beside it on its number; the track pays 1, 1, 2, 2, 2, 3, 3 points by space and its leader (explorers.scourge) 1 more; a 7 asks the roller pirate_ship (hex, a sea hex away from the home island) and robs a rival with a ship on one of its sides (a card, or a gold from a player with none); ships pay 1 gold to the supply once a turn to sail along another player's pirate; played to 12. fish_for_catan (Explorers & Pirates, Fish for Catan): pirate_lairs with these changes: the home island's land hexes are shuffled (numbers stay), the face-down hexes hold no sea, the south one gold field fewer, and five fish shoals (board hex shoal, its die face, 2 of 1-3 in the north and 4-6 in the south) that pay 2 gold when found; the council hex (board hex council) east of the island has two docks (explorers.docks, its top and bottom corners); nothing is built on its sides away from land, ships included; once a turn, in the movement phase, cast_net rolls a die and puts a fish haul (explorers.hauls; 6 in all, explorers.haul_supply beside the board) on the shoal found with that face, unless one is there or the pirate is; a ship with both spaces empty takes a haul from a shoal it touches (it fills both) and delivers it from a side with an end at a dock, a space on the fish track (explorers.fish), whose leader (explorers.fisher) has 1 point more; a pirate ship put on a shoal sends its haul back; played to 15. spices_for_catan (Explorers & Pirates, Spices for Catan): fish_for_catan on a wider map with these changes: no gold fields, lairs or pirate hunt track; three shoals and a sea hex in each region; and three spice farms in each (terrain spice_farm, in explorers.farms once found, with their perk, sacks and crews), which pay 2 gold when found and hold a sack for each player; a ship touching a farm puts a crew on it (land_crew), once a player and for good, and takes a sack aboard in its place; only players with a crew there build on its corners and sides; each also has its perk: swift (a movement point more for every ship), pirate (the farm's face, 5 or 4, chases a pirate away as a 6 does) or fast_gold (sell_card: a card for a gold, once a turn in the action phase), one farm of each in each region, and two of a kind add up; a ship at a dock delivers its sacks (deliver_spice), a space each on the spice track (explorers.spice), whose leader (explorers.merchant) has 1 point more; played to 15. explorers_and_pirates (Explorers & Pirates, the scenario of that name): spices_for_catan on a map a hex wider again, with the gold fields, lairs and pirate hunt track of pirate_lairs as well: each region hides three gold fields, three shoals, three spice farms and a sea hex, land_crew puts a crew on a lair or a farm, and all three tracks count; played to 17. Each scenario has its own board and seats: land_ho 2-4, pirate_lairs, fish_for_catan, spices_for_catan and explorers_and_pirates 2-6, the others 3-4; not with sea, cities or fixed. With 5-6 seated those four use bigger maps: a home island of 22 hexes, shuffled in all four, with 18 starting corners, 14, 16, 16 and 20 face-down hexes in each region, four gold fields a region where there are any, all six shoals, 8 lairs, 8 fish hauls and 36 sacks; with paired turns the paired player has an action and a movement phase, without trading with players. |
+| `scenario` | string | no | one of `fishing`, `rivers`, `trains`, `barbarians`, `commerce`, `land_ho`, `pirate_lairs`, `fish_for_catan`, `spices_for_catan`, `explorers_and_pirates` | A scenario with its own board and rules; leave out for none. fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. pirate_lairs (Explorers & Pirates, Pirate Lairs): the land_ho board and rules on a different map, with these changes: the setup is three rounds, a harbor settlement on one of explorers.starts in turn order, a settlement anywhere on the home island in reverse order (paying its resources), then a road beside it and a ship carrying a settler beside the harbor settlement (with 2 players each also places a neutral harbor settlement and a neutral settlement); gold fields turned over hold pirate lairs (explorers.lairs), whose number stays hidden and whose corners and sides take no building until captured; crews (a wool and an ore, 9 each) are built on harbor settlements or ships beside one and take one carrying space (a settler takes both); three crews on a lair take it, and at the end of that turn everyone with a crew there takes 2 gold and moves a space on the pirate hunt track (explorers.track), the one with the best die plus crews (the hero) a space more and takes a crew home; the field then pays 2 gold to each building beside it on its number; the track pays 1, 1, 2, 2, 2, 3, 3 points by space and its leader (explorers.scourge) 1 more; a 7 asks the roller pirate_ship (hex, a sea hex away from the home island) and robs a rival with a ship on one of its sides (a card, or a gold from a player with none); ships pay 1 gold to the supply once a turn to sail along another player's pirate; played to 12. fish_for_catan (Explorers & Pirates, Fish for Catan): pirate_lairs with these changes: the home island's land hexes are shuffled (numbers stay), the face-down hexes hold no sea, the south one gold field fewer, and five fish shoals (board hex shoal, its die face, 2 of 1-3 in the north and 4-6 in the south) that pay 2 gold when found; the council hex (board hex council) east of the island has two docks (explorers.docks, its top and bottom corners); nothing is built on its sides away from land, ships included; once a turn, in the movement phase, cast_net rolls a die and puts a fish haul (explorers.hauls; 6 in all, explorers.haul_supply beside the board) on the shoal found with that face, unless one is there or the pirate is; a ship with both spaces empty takes a haul from a shoal it touches (it fills both) and delivers it from a side with an end at a dock, a space on the fish track (explorers.fish), whose leader (explorers.fisher) has 1 point more; a pirate ship put on a shoal sends its haul back; played to 15. spices_for_catan (Explorers & Pirates, Spices for Catan): fish_for_catan on a wider map with these changes: no gold fields, lairs or pirate hunt track; three shoals and a sea hex in each region; and three spice farms in each (terrain spice_farm, in explorers.farms once found, with their perk, sacks and crews), which pay 2 gold when found and hold a sack for each player; a ship touching a farm puts a crew on it (land_crew), once a player and for good, and takes a sack aboard in its place; only players with a crew there build on its corners and sides; each also has its perk: swift (a movement point more for every ship), pirate (the farm's face, 5 or 4, chases a pirate away as a 6 does) or fast_gold (sell_card: a card for a gold, once a turn in the action phase), one farm of each in each region, and two of a kind add up; a ship at a dock delivers its sacks (deliver_spice), a space each on the spice track (explorers.spice), whose leader (explorers.merchant) has 1 point more; played to 15. explorers_and_pirates (Explorers & Pirates, the scenario of that name): spices_for_catan on a map a hex wider again, with the gold fields, lairs and pirate hunt track of pirate_lairs as well: each region hides three gold fields, three shoals, three spice farms and a sea hex, land_crew puts a crew on a lair or a farm, and all three tracks count; played to 17. Each scenario has its own board and seats: land_ho 2-4, pirate_lairs, fish_for_catan, spices_for_catan and explorers_and_pirates 2-6, the others 3-6; not with sea, cities, fixed or building. With 5-6 seated every one but land_ho uses a bigger map, with paired turns. fishing: 30 hexes, two lakes (board hex lake: the numbers it pays on, 2, 3, 11 and 12 or 4 and 10), eight grounds, 43 tokens and the boot. rivers: 30 hexes, three rivers, ten bridge sites. trains: 30 hexes, two watering holes with three starting sides each, 33 wagons; each part of a paired turn can earn one. barbarians: 30 hexes, two castles, 48 barbarians; the 5 and the 9 are each on two coastal hexes, and a roll lands a barbarian on both. commerce: 37 hexes, three quarries, three glassworks and one palace in the middle, all but two of them open (six paths and no closed side); the hexes of a kind share one stack; 2 and 12 are not rolled again; 37 development cards (22 knights, 6 road building, 6 journey, 3 victory points). The four Explorers & Pirates ones: a home island of 22 hexes, shuffled in all four, with 18 starting corners, 14, 16, 16 and 20 face-down hexes in each region, four gold fields a region where there are any, all six shoals, 8 lairs, 8 fish hauls and 36 sacks; with paired turns the paired player has an action and a movement phase (fish, gold, knights, the wagon or ships, as the scenario has them), without trading with players. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. |
 | `takebacks` | string | no | one of `off`, `request`, `free` | What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks. |
 | `win_points` | integer | no | 8 to 17 | Points that win, 8-17. Default 10, 13 with cities, or the map's own (8-17). |
@@ -7238,6 +7234,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -7658,7 +7655,6 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -7689,7 +7685,6 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -7918,6 +7913,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -8338,7 +8334,6 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -8369,7 +8364,6 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -8634,6 +8628,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -9054,7 +9049,6 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -9085,7 +9079,6 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |
@@ -9188,6 +9181,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.haven` | integer | no |  |  |
 | `view.board.hexes` | array of object | yes |  |  |
 | `view.board.hexes[].council` | boolean | no |  |  |
+| `view.board.hexes[].lake` | array of integer | no |  |  |
 | `view.board.hexes[].number` | integer | yes |  |  |
 | `view.board.hexes[].region` | integer | no |  |  |
 | `view.board.hexes[].river` | boolean | no |  |  |
@@ -9608,7 +9602,6 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.siege.bribe.seat` | integer | yes |  |  |
 | `view.siege.bribe.to` | array of integer | yes |  |  |
 | `view.siege.camps` | array of integer | yes |  |  |
-| `view.siege.castle` | integer | yes |  |  |
 | `view.siege.coast` | array of integer | yes |  |  |
 | `view.siege.fallen` | array of integer | no |  |  |
 | `view.siege.knights` | array of object | yes |  |  |
@@ -9639,7 +9632,6 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
 | `view.trains.earned` | boolean | no |  |  |
-| `view.trains.hole` | integer | yes |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
 | `view.trains.trains` | array of object | yes |  |  |

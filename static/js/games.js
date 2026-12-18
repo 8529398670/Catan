@@ -10,9 +10,7 @@ const Games = {
   // The entries of the map list that are scenarios on the base island rather
   // than sea maps (server/engine/fishing.go, rivers.go), with the most seats
   // each takes.
-  scenarios: { fishing: 4 , rivers: 4 , trains: 4 , barbarians: 4 , commerce: 4 , land_ho: 4 , pirate_lairs: 6 , fish_for_catan: 6 , spices_for_catan: 6 , explorers_and_pirates: 6 },
-  // The scenarios with ships of their own, which have no special building phase.
-  voyages: [ "land_ho" , "pirate_lairs" , "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" ],
+  scenarios: { fishing: 6 , rivers: 6 , trains: 6 , barbarians: 6 , commerce: 6 , land_ho: 4 , pirate_lairs: 6 , fish_for_catan: 6 , spices_for_catan: 6 , explorers_and_pirates: 6 },
 
   async init( me ) {
     this.me = me;
@@ -108,12 +106,12 @@ const Games = {
     cities.disabled = id !== "";
     if ( id !== "" ) cities.checked = false;
     // The beginner board is the base game's, and the special building phase
-    // is not a Cities & Knights or an Explorers & Pirates rule.
+    // is not a Cities & Knights or a scenario rule.
     const board = Dom.get( "game-board" );
     board.querySelector( 'option[value="fixed"]' ).disabled = cities.checked;
     if ( cities.checked && board.value === "fixed" ) board.value = "standard";
     const turns = Dom.get( "game-turns" );
-    const pairs = cities.checked || this.voyages.includes( id );
+    const pairs = cities.checked || scenario;
     turns.querySelector( 'option[value="building"]' ).disabled = pairs;
     if ( pairs && turns.value === "building" ) turns.value = "paired";
     // The event deck replaces plain dice, so it is for the base island alone.

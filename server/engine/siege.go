@@ -6,10 +6,11 @@ import (
 	rand "math/rand/v2"
 )
 
-// Barbarian Attack (spec/04, T-10), a scenario on a fixed 3-4 player island
-// with a castle hex in place of one forest. Every building put up in the
+// Barbarian Attack (spec/04, T-10), a scenario on a fixed island with a
+// castle hex in place of one forest, or for five and six seats a bigger one
+// with two (T-12.6). Every building put up in the
 // action phase sets off a barbarian attack: up to three rolls, each landing a
-// barbarian on the coastal hex with that number. Three on a hex conquer it:
+// barbarian on each coastal hex with that number. Three on a hex conquer it:
 // it stops producing, nothing is built on its sides or corners, and a
 // building that touches only conquered hexes is worth nothing until the hex
 // is freed. There is no robber: a 7 lets the roller rob anybody.
@@ -34,11 +35,13 @@ const (
 	// SiegeWinPoints is the scenario's points to win, without the harbor
 	// masters award.
 	SiegeWinPoints = 12
-	// SiegeBarbarians is the barbarians at the start, SiegeFull how many
-	// conquer a hex, and SiegeLandings the most one attack lands.
-	SiegeBarbarians = 36
-	SiegeFull       = 3
-	SiegeLandings   = 3
+	// SiegeBarbarians is the barbarians at the start (SiegeBarbariansLarge
+	// with five or six seats), SiegeFull how many conquer a hex, and
+	// SiegeLandings the rolls of one attack.
+	SiegeBarbarians      = 36
+	SiegeBarbariansLarge = 48
+	SiegeFull            = 3
+	SiegeLandings        = 3
 	// SiegeKnights is each player's knights.
 	SiegeKnights = 6
 	// MarchNear is how far a knight marches for free, and MarchFar how far
@@ -84,26 +87,64 @@ const (
 // StepLanding is a barbarian attack, after a building goes up (T-10.3).
 const StepLanding = "landing"
 
-// The fixed island of T-10.1, as hex indexes in buildGrid order (row by row,
-// left to right). siegeNumbers is each hex's number; siegeCoast the coastal
+// siegePlan is the fixed island for a number of seats, as hex indexes in
+// buildGrid order (row by row, left to right): each hex's number, the coastal
 // hexes in the order they are checked at the end of a turn, clockwise from
-// the 4 beside the castle.
-var (
-	siegeNumbers = []int{ 3 , 8 , 0 , 9 , 4 , 5 , 10 , 12 , 6 , 10 , 8 , 11 , 4 , 9 , 3 , 5 , 0 , 6 , 2 }
-	siegeCoast   = []int{ 12 , 7 , 3 , 0 , 1 , 6 , 11 , 15 , 18 , 17 }
-	siegeCamps   = []int{ 2 , 12 }
-)
+// the one beside a castle, where the castles and deserts are, the terrains
+// dealt to the coastal hexes and to the inner ones, and the barbarians.
+type siegePlan struct {
+	size       layout
+	numbers    []int
+	coast      []int
+	castles    []int
+	deserts    []int
+	outer      map[ string ]int
+	inner      map[ string ]int
+	barbarians int
+}
 
-const (
-	siegeDesert = 2
-	siegeCastle = 16
-)
+// siegeSmall is T-10.1, checked from the 4 beside the castle.
+var siegeSmall = siegePlan{
+	size:       standardLayout,
+	numbers:    []int{ 3 , 8 , 0 , 9 , 4 , 5 , 10 , 12 , 6 , 10 , 8 , 11 , 4 , 9 , 3 , 5 , 0 , 6 , 2 },
+	coast:      []int{ 12 , 7 , 3 , 0 , 1 , 6 , 11 , 15 , 18 , 17 },
+	castles:    []int{ 16 },
+	deserts:    []int{ 2 },
+	outer:      map[ string ]int{ Hills: 2 , Forest: 2 , Pasture: 3 , Fields: 2 , Mountains: 1 },
+	inner:      map[ string ]int{ Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 2 , Mountains: 2 },
+	barbarians: SiegeBarbarians,
+}
 
-// The terrains dealt to the coastal hexes and to the inner ones.
-var (
-	siegeOuter = map[ string ]int{ Hills: 2 , Forest: 2 , Pasture: 3 , Fields: 2 , Mountains: 1 }
-	siegeInner = map[ string ]int{ Hills: 1 , Forest: 1 , Pasture: 1 , Fields: 2 , Mountains: 2 }
-)
+// siegeLarge is T-12.6, checked from the 5 beside the left castle. Two
+// coastal hexes carry the 5 and two the 9.
+var siegeLarge = siegePlan{
+	size: largeLayout,
+	numbers: []int{
+		12 , 9 , 3 ,
+		4 , 5 , 10 , 8 ,
+		5 , 11 , 6 , 3 , 0 ,
+		0 , 8 , 10 , 4 , 6 , 0 ,
+		0 , 3 , 8 , 11 , 9 ,
+		6 , 4 , 9 , 10 ,
+		2 , 5 , 11 ,
+	},
+	coast:      []int{ 7 , 3 , 0 , 1 , 2 , 6 , 22 , 26 , 29 , 28 , 27 , 23 },
+	castles:    []int{ 12 , 17 },
+	deserts:    []int{ 11 , 18 },
+	outer:      map[ string ]int{ Hills: 3 , Forest: 3 , Pasture: 2 , Fields: 2 , Mountains: 2 },
+	inner:      map[ string ]int{ Hills: 2 , Forest: 2 , Pasture: 3 , Fields: 4 , Mountains: 3 },
+	barbarians: SiegeBarbariansLarge,
+}
+
+// siegeCamps is the numbers whose coastal hexes start with a barbarian.
+var siegeCamps = []int{ 2 , 12 }
+
+// siegeFor is the plan for this many seats.
+func siegeFor( seats int ) ( plan siegePlan ) {
+	plan = siegeSmall
+	if seats > ScenarioSeats { plan = siegeLarge }
+	return
+}
 
 // Lance is a knight on the board: its owner and the edge it stands on.
 type Lance struct {
@@ -128,7 +169,6 @@ type Bribe struct {
 // shuffled when the deck runs out. Taken (conquered hexes) and Fallen
 // (conquered buildings) are filled in for a view only.
 type Siege struct {
-	Castle   int      `json:"castle"`
 	Coast    []int    `json:"coast"`
 	Camps    []int    `json:"camps"`
 	Supply   int      `json:"supply"`
@@ -156,11 +196,12 @@ type SiegeLegal struct {
 	Bound   []int       `json:"bound"`
 }
 
-// NewSiegeBoard lays out the Barbarian Attack island: the numbers, the
-// desert and the castle in their places, and the terrains dealt at random to
+// NewSiegeBoard lays out the Barbarian Attack island for this many seats: the
+// numbers, the deserts and the castles in their places, and the terrains dealt at random to
 // the coast and to the middle.
-func NewSiegeBoard( rng *rand.Rand ) ( board Board ) {
-	board = buildGrid( standardLayout.rows )
+func NewSiegeBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	plan := siegeFor( seats )
+	board = buildGrid( plan.size.rows )
 	board.Robber , board.Pirate = -1 , -1
 	deal := func( counts map[ string ]int ) ( list []string ) {
 		for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
@@ -169,22 +210,22 @@ func NewSiegeBoard( rng *rand.Rand ) ( board Board ) {
 		rng.Shuffle( len( list ) , func( i int , j int ) { list[ i ] , list[ j ] = list[ j ] , list[ i ] } )
 		return
 	}
-	outer , inner := deal( siegeOuter ) , deal( siegeInner )
+	outer , inner := deal( plan.outer ) , deal( plan.inner )
 	for i := range board.Hexes {
 		hex := &board.Hexes[ i ]
-		hex.Number = siegeNumbers[ i ]
+		hex.Number = plan.numbers[ i ]
 		switch {
-		case i == siegeDesert:
+		case has( plan.deserts , i ):
 			hex.Terrain = Desert
-		case i == siegeCastle:
+		case has( plan.castles , i ):
 			hex.Terrain = CastleHex
-		case has( siegeCoast , i ):
+		case has( plan.coast , i ):
 			hex.Terrain , outer = outer[ 0 ] , outer[ 1: ]
 		default:
 			hex.Terrain , inner = inner[ 0 ] , inner[ 1: ]
 		}
 	}
-	placeHarbors( &board , rng , standardLayout.harbors )
+	placeHarbors( &board , rng , plan.size.harbors )
 	return
 }
 
@@ -197,8 +238,9 @@ func ( state *State ) siege() ( result bool ) {
 // startSiege puts the first barbarians on the 2 and the 12, deals the
 // scenario's deck in place of the base one, and turns gold on.
 func ( state *State ) startSiege( rng *rand.Rand ) {
-	siege := &Siege{ Castle: siegeCastle , Coast: append( []int{} , siegeCoast... ) , Camps: make( []int , len( state.Board.Hexes ) ) ,
-		Supply: SiegeBarbarians , Knights: []Lance{} , Used: []string{} }
+	plan := siegeFor( len( state.Players ) )
+	siege := &Siege{ Coast: append( []int{} , plan.coast... ) , Camps: make( []int , len( state.Board.Hexes ) ) ,
+		Supply: plan.barbarians , Knights: []Lance{} , Used: []string{} }
 	for _ , number := range siegeCamps {
 		for _ , hex := range siege.Coast {
 			if state.Board.Hexes[ hex ].Number == number {
@@ -254,11 +296,11 @@ func ( state *State ) fallen( vertex int ) ( result bool ) {
 	return
 }
 
-// coastal is the coastal hex with this number, -1 for none.
-func ( state *State ) coastal( number int ) ( hex int ) {
-	hex = -1
+// coastal is the coastal hexes with this number: one, or two for the 5 and
+// the 9 of the bigger island.
+func ( state *State ) coastal( number int ) ( hexes []int ) {
 	for _ , index := range state.Siege.Coast {
-		if state.Board.Hexes[ index ].Number == number { hex = index }
+		if state.Board.Hexes[ index ].Number == number { hexes = append( hexes , index ) }
 	}
 	return
 }
@@ -272,8 +314,8 @@ func ( state *State ) besiege() {
 }
 
 // landing is StepLanding: up to three rolls, each a total that is not 7 and
-// not one already rolled, each landing a barbarian on its coastal hex unless
-// that is full.
+// not one already rolled, each landing a barbarian on every coastal hex with
+// that number that is not full, while there are any left.
 func ( state *State ) landing( rng *rand.Rand ) {
 	siege := state.Siege
 	rolled := []int{}
@@ -284,15 +326,16 @@ func ( state *State ) landing( rng *rand.Rand ) {
 			sum = dice[ 0 ] + dice[ 1 ]
 		}
 		rolled = append( rolled , sum )
-		hex := state.coastal( sum )
-		args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
-		if hex >= 0 && siege.Camps[ hex ] < SiegeFull {
-			siege.Camps[ hex ]++
-			siege.Supply--
-			args[ "count" ] = siege.Camps[ hex ]
-			if siege.Camps[ hex ] == SiegeFull { args[ "conquered" ] = true }
+		for _ , hex := range state.coastal( sum ) {
+			args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
+			if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
+				siege.Camps[ hex ]++
+				siege.Supply--
+				args[ "count" ] = siege.Camps[ hex ]
+				if siege.Camps[ hex ] == SiegeFull { args[ "conquered" ] = true }
+			}
+			state.log( -1 , "landing" , args )
 		}
-		state.log( -1 , "landing" , args )
 	}
 }
 
@@ -317,13 +360,15 @@ func ( state *State ) lancesLeft( seat int ) ( count int ) {
 	return
 }
 
-// castleSide is whether edge is one of the castle's.
+// castleSide is whether edge is one of a castle's.
 func ( state *State ) castleSide( edge int ) ( result bool ) {
-	result = has( state.Board.Edges[ edge ].Hexes , state.Siege.Castle )
+	for _ , hex := range state.Board.Edges[ edge ].Hexes {
+		if state.Board.Hexes[ hex ].Terrain == CastleHex { result = true }
+	}
 	return
 }
 
-// freeSides is the edges with no knight, the castle's only when castle is
+// freeSides is the edges with no knight, the castles' only when castle is
 // set.
 func ( state *State ) freeSides( castle bool ) ( edges []int ) {
 	edges = []int{}
@@ -517,7 +562,7 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	counts := map[ int ]int{}
 	involved := []int{}
 	for i := range state.Players {
-		seat := ( state.Turn + i ) % len( state.Players )
+		seat := ( state.Actor + i ) % len( state.Players )
 		for _ , lance := range guards {
 			if lance.Seat == seat { counts[ seat ]++ }
 		}

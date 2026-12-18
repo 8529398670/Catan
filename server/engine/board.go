@@ -89,6 +89,8 @@ type Hex struct {
 	// number the hex also produces on.
 	River    bool   `json:"river,omitempty"`
 	Second   int    `json:"second,omitempty"`
+	// Fishing on Catan (fishing.go): the sums a lake produces fish on.
+	Lake     []int  `json:"lake,omitempty"`
 	// Explorers & Pirates' Fish for Catan (fish.go): a sea hex that is a
 	// fish shoal, by its die face (1 to 6), and the council hex.
 	Shoal    int    `json:"shoal,omitempty"`
@@ -101,13 +103,11 @@ func ( hex Hex ) rolls( sum int ) ( result bool ) {
 	return
 }
 
-// pips is how often the hex produces, in pips: the lake of Fishing on Catan
-// (fishing.go) on each of its four numbers.
+// pips is how often the hex produces, in pips: a lake of Fishing on Catan
+// (fishing.go) on each of its numbers.
 func ( hex Hex ) pips() ( count int ) {
 	count = pips( hex.Number ) + pips( hex.Second )
-	if hex.Terrain == Lake {
-		for _ , number := range LakeNumbers { count += pips( number ) }
-	}
+	for _ , number := range hex.lakeNumbers() { count += pips( number ) }
 	return
 }
 

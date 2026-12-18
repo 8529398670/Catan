@@ -114,9 +114,7 @@ func TestLargeExplorersOptions( t *testing.T ) {
 		four := New( newRng() , seatList( 4 ) , got )
 		if four.Options.Board != BoardStandard || len( four.Explorers.Starts ) != 14 { t.Errorf( "%s: 4 seats on %s with %d starts" , plan.id , four.Options.Board , len( four.Explorers.Starts ) ) }
 	}
-	for _ , id := range []string{ ScenarioLandHo , ScenarioRivers , ScenarioCommerce } {
-		if got := ( Options{ Scenario: id , Board: BoardStandard } ).Normalize( 5 ); got.Scenario != "" { t.Errorf( "5 seats kept %s" , id ) }
-	}
+	if got := ( Options{ Scenario: ScenarioLandHo , Board: BoardStandard } ).Normalize( 5 ); got.Scenario != "" { t.Errorf( "5 seats kept %s" , got.Scenario ) }
 }
 
 // largeVoyageGame is a six-seat Explorers & Pirates game after its setup, seat

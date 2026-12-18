@@ -4,11 +4,12 @@ import (
 	rand "math/rand/v2"
 )
 
-// Merchant Trains (spec/04, T-9), a scenario on the 3-4 player base board. A
-// watering hole takes the desert's place in the middle of the island. A turn
+// Merchant Trains (spec/04, T-9), a scenario on the base island. A
+// watering hole takes the desert's place in the middle of the island; the
+// bigger island for five and six seats has two (T-12.5). A turn
 // in which the player builds a settlement or a city earns a wagon; at the end
 // of that turn everyone may bid wool and grain on where it goes. Wagons make
-// up to three trains running out from the hole. A road under a wagon counts
+// up to three trains running out from each hole. A road under a wagon counts
 // twice toward the longest route, and a building on a corner where two
 // wagons meet is worth a point more.
 //
@@ -19,11 +20,13 @@ import (
 const ScenarioTrains = "trains"
 
 const (
-	// WateringHole is the middle hex that replaces the desert: no number,
+	// WateringHole is a hex that replaces a desert: no number,
 	// no production, and the bandit never stands on it.
 	WateringHole = "watering_hole"
-	// TrainsWagons is the wagons in the supply at the start.
-	TrainsWagons = 22
+	// TrainsWagons is the wagons in the supply at the start, and
+	// TrainsWagonsLarge those with five or six seats.
+	TrainsWagons      = 22
+	TrainsWagonsLarge = 33
 	// TrainsWinPoints is the scenario's points to win, without the harbor
 	// masters award.
 	TrainsWinPoints = 12
@@ -35,7 +38,14 @@ const (
 	WagonBonus  = 1
 )
 
-// trainStarts are the watering hole's corners a train starts at (T-9.4):
+// trainHoles is where the watering holes lie, by board coordinates: the middle
+// of the 3-4 player island, or the two places of the 5-6 one (T-12.5).
+var (
+	trainHoles      = [][ 2 ]int{ { 0 , 0 } }
+	trainHolesLarge = [][ 2 ]int{ { -2 , -3 } , { 2 , 3 } }
+)
+
+// trainStarts are a watering hole's corners a train starts at (T-9.4):
 // upper left, upper right and bottom, as the hex numbers its corners.
 var trainStarts = []int{ 5 , 1 , 3 }
 
@@ -65,12 +75,11 @@ type Bid struct {
 	Edge  int `json:"edge"`
 }
 
-// Trains is the table's side of the scenario: the watering hole, the start
-// edges, the wagons left, the trains laid, whether the player on turn has
+// Trains is the table's side of the scenario: the start edges, three to a
+// watering hole, the wagons left, the trains laid, whether the actor has
 // earned a wagon this turn, and the bids of a voting round under way (nil
 // when none is).
 type Trains struct {
-	Hole   int     `json:"hole"`
 	Starts []int   `json:"starts"`
 	Supply int     `json:"supply"`
 	Trains []Train `json:"trains"`
@@ -78,26 +87,29 @@ type Trains struct {
 	Bids   []Bid   `json:"bids,omitempty"`
 }
 
-// NewTrainsBoard lays out the Merchant Trains island: the watering hole in
-// the middle, the 18 other base hexes at random round it, every number on
-// them, and no bandit on the island until the first 7 or Knight.
-func NewTrainsBoard( rng *rand.Rand ) ( board Board ) {
-	board = buildGrid( standardLayout.rows )
+// NewTrainsBoard lays out the Merchant Trains island for this many seats: the
+// watering holes in their places, the base hexes but the deserts at random
+// round them, every number on them, and no bandit on the island until the
+// first 7 or Knight.
+func NewTrainsBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	size , holes := standardLayout , trainHoles
+	if seats > ScenarioSeats { size , holes = largeLayout , trainHolesLarge }
+	board = buildGrid( size.rows )
 	board.Robber , board.Pirate = -1 , -1
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
-		for i := 0; i < standardLayout.terrain[ name ]; i++ { terrains = append( terrains , name ) }
+		for i := 0; i < size.terrain[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
 	for i := range board.Hexes {
-		if board.Hexes[ i ].X == 0 && board.Hexes[ i ].Y == 0 {
-			board.Hexes[ i ].Terrain = WateringHole
-			continue
+		for _ , hole := range holes {
+			if board.Hexes[ i ].X == hole[ 0 ] && board.Hexes[ i ].Y == hole[ 1 ] { board.Hexes[ i ].Terrain = WateringHole }
 		}
+		if board.Hexes[ i ].Terrain == WateringHole { continue }
 		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
 	}
-	placeNumbers( &board , rng , standardLayout.numbers )
-	placeHarbors( &board , rng , standardLayout.harbors )
+	placeNumbers( &board , rng , size.numbers )
+	placeHarbors( &board , rng , size.harbors )
 	return
 }
 
@@ -107,20 +119,17 @@ func ( state *State ) trains() ( result bool ) {
 	return
 }
 
-// startTrains finds the watering hole and the edges that lead away from it at
-// its three start corners, and fills the supply.
+// startTrains finds the edges that lead away from each watering hole at its
+// three start corners, and fills the supply.
 func ( state *State ) startTrains() {
 	board := &state.Board
-	trains := &Trains{ Hole: -1 , Starts: []int{} , Supply: TrainsWagons , Trains: []Train{} }
-	for i , hex := range board.Hexes {
-		if hex.Terrain == WateringHole { trains.Hole = i }
-	}
-	if trains.Hole >= 0 {
-		hole := board.Hexes[ trains.Hole ]
+	trains := &Trains{ Starts: []int{} , Supply: TrainsWagons , Trains: []Train{} }
+	if len( state.Players ) > ScenarioSeats { trains.Supply = TrainsWagonsLarge }
+	for i , hole := range board.Hexes {
+		if hole.Terrain != WateringHole { continue }
 		for _ , corner := range trainStarts {
-			vertex := hole.Vertices[ corner ]
-			for _ , edge := range board.Vertices[ vertex ].Edges {
-				if !has( board.Edges[ edge ].Hexes , trains.Hole ) { trains.Starts = append( trains.Starts , edge ) }
+			for _ , edge := range board.Vertices[ hole.Vertices[ corner ] ].Edges {
+				if !has( board.Edges[ edge ].Hexes , i ) { trains.Starts = append( trains.Starts , edge ) }
 			}
 		}
 	}
@@ -204,13 +213,14 @@ func ( state *State ) earnWagon() {
 }
 
 // startVote is endTurn's part: a voting round when a wagon was earned and has
-// somewhere to go. It reports whether one began.
+// somewhere to go. It reports whether one began. The actor, who may have the
+// paired part of a turn (T-12.5), counts as the active player in it.
 func ( state *State ) startVote() ( started bool ) {
 	if !state.trains() || !state.Trains.Earned { return }
 	state.Trains.Earned = false
 	if len( state.wagonSpots() ) == 0 { return }
 	state.Trains.Bids = []Bid{}
-	state.log( state.Turn , "vote" , nil )
+	state.log( state.Actor , "vote" , nil )
 	state.queue( StepVote , StepEndTurn )
 	state.resume()
 	started = true
@@ -224,7 +234,7 @@ func ( state *State ) voteCards( seat int ) ( count int ) {
 	return
 }
 
-// nextBid is StepVote: the next seat round the table from the player on turn
+// nextBid is StepVote: the next seat round the table from the active player
 // is asked for its bid, a seat with nothing to bid passing at once; once all
 // have bid, the vote is counted.
 func ( state *State ) nextBid() {
@@ -232,7 +242,7 @@ func ( state *State ) nextBid() {
 	if trains == nil || trains.Bids == nil { return }
 	count := len( state.Players )
 	for len( trains.Bids ) < count {
-		seat := ( state.Turn + len( trains.Bids ) ) % count
+		seat := ( state.Actor + len( trains.Bids ) ) % count
 		if state.voteCards( seat ) == 0 {
 			trains.Bids = append( trains.Bids , Bid{ Seat: seat , Edge: -1 } )
 			state.log( seat , "bid" , map[ string ]any{ "votes": 0 } )
@@ -280,8 +290,8 @@ func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
 
 // countVotes decides the round (T-9.3): a seat with more than half of the
 // votes picks the place; failing that the place with the most votes gets the
-// wagon; failing that the seat that bid most picks; failing that the player
-// on turn does.
+// wagon; failing that the seat that bid most picks; failing that the active
+// player does.
 func ( state *State ) countVotes() {
 	bids := state.Trains.Bids
 	total := 0
@@ -306,7 +316,7 @@ func ( state *State ) countVotes() {
 		}
 		if seat , single := top( seats ); single { picker = seat }
 	}
-	if picker < 0 { picker = state.Turn }
+	if picker < 0 { picker = state.Actor }
 	state.log( picker , "votes" , map[ string ]any{ "total": total , "picker": picker } )
 	state.ask( Choice{ Kind: ChoiceWagon , Seat: picker , Count: 1 , Spots: state.wagonSpots() } )
 }
@@ -340,10 +350,10 @@ func ( state *State ) layWagon( edge int ) {
 		laid = true
 	}
 	if !laid {
-		// A new train points away from the hole: its front is the end of the
+		// A new train points away from its hole: its front is the end of the
 		// start edge that is not one of the hole's corners.
 		front := state.Board.Edges[ edge ].A
-		if has( state.Board.Hexes[ trains.Hole ].Vertices[ : ] , front ) { front = state.Board.Edges[ edge ].B }
+		if state.Board.touches( front , WateringHole ) { front = state.Board.Edges[ edge ].B }
 		trains.Trains = append( trains.Trains , Train{ Start: edge , Edges: []int{ edge } , Front: front } )
 	}
 	trains.Supply--

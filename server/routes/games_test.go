@@ -18,16 +18,18 @@ func gameIDOf( reply map[ string ]any ) ( id string ) {
 func TestCreateScenarioSeats( t *testing.T ) {
 	fixture := newAuthFixture( t )
 	alice := fixture.signIn( t , fixture.alice.ID )
-	for _ , id := range []string{ "pirate_lairs" , "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" } {
+	for _ , id := range []string{ "fishing" , "rivers" , "trains" , "barbarians" , "commerce" , "pirate_lairs" , "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" } {
 		status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": id , "scenario": id , "max_players": 6 } )
 		if status != 201 { t.Fatalf( "%s: %d %v" , id , status , reply ) }
 		options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
-		if options[ "scenario" ] != id || options[ "board" ] != "large" || options[ "paired" ] != true { t.Errorf( "%s: %v" , id , options ) }
+		board := "large"
+		if id == "commerce" { board = "huge" }
+		if options[ "scenario" ] != id || options[ "board" ] != board || options[ "paired" ] != true { t.Errorf( "%s: %v" , id , options ) }
 	}
-	for _ , id := range []string{ "land_ho" , "rivers" } {
-		if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": id , "scenario": id , "max_players": 5 } ); status != 400 { t.Errorf( "%s with 5 seats: %d %v" , id , status , reply ) }
+	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Land" , "scenario": "land_ho" , "max_players": 5 } ); status != 400 { t.Errorf( "land_ho with 5 seats: %d %v" , status , reply ) }
+	for _ , id := range []string{ "rivers" , "pirate_lairs" } {
+		if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Phase" , "scenario": id , "max_players": 6 , "building": true } ); status != 400 { t.Errorf( "%s with special building: %d %v" , id , status , reply ) }
 	}
-	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Phase" , "scenario": "pirate_lairs" , "max_players": 6 , "building": true } ); status != 400 { t.Errorf( "special building: %d %v" , status , reply ) }
 }
 
 func TestCreateGameOptions( t *testing.T ) {

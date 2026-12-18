@@ -42,7 +42,7 @@ func TestCommerceBoard( t *testing.T ) {
 			terrains[ hex.Terrain ]++
 			numbers[ hex.Number ]++
 		}
-		for name , count := range commerceLand {
+		for name , count := range commerceSmall.land {
 			if terrains[ name ] != count { t.Errorf( "terrains %v" , terrains ) }
 		}
 		if terrains[ Quarry ] != 1 || terrains[ Glassworks ] != 1 || terrains[ Palace ] != 1 || terrains[ Desert ] != 0 { t.Errorf( "terrains %v" , terrains ) }
@@ -68,7 +68,7 @@ func TestCommerceBoard( t *testing.T ) {
 				corner := board.Edges[ path ].other( plaza.Vertex )
 				if len( board.Vertices[ corner ].Hexes ) < 2 { t.Errorf( "path to a coast corner" ) }
 			}
-			if len( state.Commerce.Stacks[ board.plazaAt( plaza.Vertex ) ] ) != 2 * StackGoods { t.Errorf( "stack of %s" , plaza.Kind ) }
+			if len( state.Commerce.Stacks[ board.stackOf( board.plazaAt( plaza.Vertex ) ) ] ) != 2 * StackGoods { t.Errorf( "stack of %s" , plaza.Kind ) }
 		}
 		for _ , harbor := range board.Harbors {
 			if board.closedSide( harbor.Edge ) { t.Errorf( "harbor on a closed side" ) }
@@ -221,7 +221,7 @@ func TestCommerceWagonCosts( t *testing.T ) {
 func TestCommerceDelivery( t *testing.T ) {
 	state , rng := commerceMain( 3 , 0 )
 	plaza , near , _ , _ := wagonWalk( t , state , Glassworks )
-	index := state.Board.plazaAt( plaza.Vertex )
+	index := state.Board.stackOf( state.Board.plazaAt( plaza.Vertex ) )
 	cart := &state.Commerce.Carts[ 0 ]
 	cart.Vertex , cart.Load , cart.Level = near , GoodSand , 3
 	state.Commerce.Raiders = []int{ -1 , -1 , -1 }

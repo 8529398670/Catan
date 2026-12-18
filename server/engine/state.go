@@ -229,10 +229,12 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if result.Scenario != "" {
 			result.Board = BoardStandard
 			if seats > ScenarioSeats { result.Board = BoardLarge }
+			// Traders & Barbarians has the 37-hex island (T-12.7).
+			if seats > ScenarioSeats && result.Scenario == ScenarioCommerce { result.Board = BoardHuge }
 		}
-		// Explorers & Pirates pairs its turns with five or six players; it
-		// has no special building phase (E-22.3).
-		if ExplorersScenario( result.Scenario ) && result.Building { result.Building , result.Paired = false , true }
+		// The scenarios pair their turns with five or six players; they have
+		// no special building phase (T-12.1, E-22.3).
+		if result.Scenario != "" && result.Building { result.Building , result.Paired = false , true }
 		// Explorers & Pirates has no harbors to master and no event deck.
 		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
 		if result.Fixed {
@@ -470,15 +472,15 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if mode == nil && options.Fixed {
 		state.Board = NewFixedBoard( len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioRivers {
-		state.Board = NewRiversBoard( rng )
+		state.Board = NewRiversBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioFishing {
-		state.Board = NewFishingBoard( rng )
+		state.Board = NewFishingBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioTrains {
-		state.Board = NewTrainsBoard( rng )
+		state.Board = NewTrainsBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioBarbarians {
-		state.Board = NewSiegeBoard( rng )
+		state.Board = NewSiegeBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioCommerce {
-		state.Board = NewCommerceBoard( rng )
+		state.Board = NewCommerceBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioLandHo {
 		state.Board = NewLandHoBoard()
 	} else if mode == nil && len( seats ) > ScenarioSeats && ExplorersScenario( options.Scenario ) {

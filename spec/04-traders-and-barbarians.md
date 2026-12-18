@@ -448,10 +448,12 @@ Normal starting placement with these changes:
 Interpretation: the 2020 text counts 7 bridge sites on its own (different)
 river layout and defines a site as a path the river crosses; the 2025 text
 names no number and also counts edges the river only meets. The 2025 setup
-picture shows each river leaving every river hex by its lower-right side:
-into the next hex of its strip, or from a swamp into the sea; each mountains
-hex holds the river's spring. This spec takes those sides as the bridge sites,
-7 in all (4 on the left strip, 3 on the right), matching the 2020 count.
+picture shows each river leaving every river hex by one side: into the next
+hex of its strip, which is its lower-right side, or from a swamp into the
+sea, by the lower-left side on the left strip and the right side on the
+right one. Each mountains hex holds the river's spring. This spec takes those
+sides as the bridge sites, 7 in all (4 on the left strip, 3 on the right),
+matching the 2020 count.
 
 ### T-8.4 Gold
 
@@ -882,7 +884,8 @@ other players (trading with the supply is fine). Win checks apply to each
 player at their own phases; if player 1 wins, player 2 never plays. Development
 cards bought in one role can be played in the other. Player 2 may use fish,
 gold, wagon boards, knights and the old boot normally. Variants (T-4) are not
-addressed in the 5-6 book.
+addressed in the 5-6 book. The special building phase (B-9.2) is not used: the
+2025 book has paired turns only.
 
 ### T-12.2 Added components
 
@@ -918,6 +921,10 @@ Fish tokens: 43 plus the boot. Two lakes exist, one producing on 2, 3, 11 and
 12, the other on 4 and 10; the robber may stand on either. Player 2 may spend
 fish and pass the old boot in their action phase.
 
+Where the setup picture puts the eight grounds, clockwise: above the top row,
+between its second and third hexes, right of rows 1, 3 and 6, below the
+bottom row, and left of rows 7, 5 and 3. Each touches three coastal corners.
+
 ### T-12.4 Rivers
 
 Return 2 hills, 3 pastures, 3 mountains and 2 deserts. Place three strips
@@ -940,6 +947,12 @@ hex 2; the 4-hex base strip (mountains, hills, pasture, swamp) runs down from
 row 4 hex 2 to row 7 hex 2; the 5-6 strip (mountains, pasture, pasture) fills
 row 4 hexes 4-6. The 20 open hexes are 3 hills, 6 forest, 3 pasture, 6 fields
 and 2 mountains.
+
+Bridge sites, read from the setup picture as in T-8.3, are the sides each
+river leaves its hexes by, 10 in all: the 3-hex base strip runs up the island,
+by the upper-right side of its mountains and hills and the upper-left side of
+its swamp; the 4-hex one runs down as in T-8.1; the 5-6 strip runs right, by
+the right side of its first two hexes and the upper-right side of the last.
 
 Poor tiles total 6. Player 2 may spend gold as normal.
 
@@ -1038,10 +1051,24 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and all five scenarios for 3-4 players: Fishing on Catan (T-7),
+game, gold, and all five scenarios for 3-6 players: Fishing on Catan (T-7),
 Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
-Traders & Barbarians (T-11). Catan for Two (T-4.4) and the 5-6 scenario
-setups (T-12) do not exist yet.
+Traders & Barbarians (T-11), with their 5-6 boards (T-12). Catan for Two
+(T-4.4) does not exist yet.
+
+- Five and six players (T-12): each scenario file holds a plan for the 3-4
+  board and one for the 5-6 board, picked by the seats the game starts with
+  (`riversPlan`, `fishingPlan`, `siegePlan`, `commercePlan`; the trains have
+  `trainHolesLarge`). `Options.Normalize` sets the board to `large`, or `huge`
+  for Traders & Barbarians, and drops the special building phase, which a new
+  game with any scenario refuses. A table can still turn paired turns off.
+  - A lake's numbers are `Hex.Lake`, as the two differ.
+  - A vote for a wagon goes round from the player acting, who is player 2 in
+    their part of a paired turn; so does the sharing out of prisoners.
+  - Watering holes and castles are known by their terrain, not by index.
+  - An open commodity hex has six paths in `Board.Plazas`; `closedSide` and
+    `closedCorner` only apply to the ones with four. `Commerce.Stacks` has one
+    stack a kind (`stackOf`), and `piles` gives each plaza its stack's count.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1064,7 +1091,7 @@ setups (T-12) do not exist yet.
   build and leave gold out of trades with players.
 
 - Rivers of Catan (T-8): option `scenario: "rivers"` (`rivers.go`), 3-4
-  seats on the standard board, not with a sea map, Cities & Knights or the
+  seats on the standard board and 5-6 on the large one, not with a sea map, Cities & Knights or the
   beginner board. River hexes are `Hex.River`; the hex with the 12 carries
   the 2 in `Hex.Second`; the bridge sites are `Board.Bridges` (T-8.3 above).
   A road never goes on a bridge site (`roadSide`). A road or settlement on a
@@ -1076,9 +1103,9 @@ setups (T-12) do not exist yet.
   the bandit off the island. Bots value river corners and build bridges.
 
 - Fishing on Catan (T-7): option `scenario: "fishing"` (`fishing.go`), 3-4
-  seats on the standard board, with the same limits as Rivers. The lake is
+  seats on the standard board and 5-6 on the large one, with the same limits as Rivers. The lake is
   terrain `lake`, on one of the 7 inner hexes, and produces on 2, 3, 11 and
-  12; the grounds are `Board.Grounds`, each with its number and its three
+  12 (`Hex.Lake`); the grounds are `Board.Grounds`, each with its number and its three
   corners, at the six frame spots of T-7.1 (no harbor goes on their sides).
   The pile and the boot's holder are `State.Fishing`, never in a view; a
   seat sees its own tokens' worth (`fish`), everyone sees how many each
@@ -1092,11 +1119,11 @@ setups (T-12) do not exist yet.
   a missing resource, or a road or a theft when at the limit.
 
 - Merchant Trains (T-9): option `scenario: "trains"` (`trains.go`), 3-4
-  seats on the standard board, with the same limits as Rivers; a new game
+  seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
   defaults to 12 points (13 with the harbor masters). The watering hole is
   terrain `watering_hole` on the middle hex; the bandit starts off the island
   and never stands on the hole. `State.Trains` (public, `view.trains`) holds
-  the hole, the three start edges (the edges leading away from its upper
+  the start edges (the edges leading away from the hole's upper
   left, upper right and bottom corners), the supply, each train as its edges
   from the hole out with its front corner, and the bids of a round under way.
   Building a settlement or city in the main phase sets `Earned`; `end_turn`
@@ -1113,7 +1140,7 @@ setups (T-12) do not exist yet.
   point, and pick that place when they win.
 
 - Barbarian Attack (T-10): option `scenario: "barbarians"` (`siege.go`), 3-4
-  seats on the standard board, with the same limits as Rivers; a new game
+  seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
   defaults to 12 points (13 with the harbor masters). The island is the
   fixed one of T-10.1 with the terrains dealt at random to the coast and the
   middle; the castle is terrain `castle`; there is no robber, and a 7 robs
@@ -1140,8 +1167,8 @@ setups (T-12) do not exist yet.
   a grain for a long march only when it gains clearly.
 
 - Traders & Barbarians (T-11): option `scenario: "commerce"`
-  (`commerce.go`), 3-4 seats on the standard board, with the same limits as
-  Rivers; a new game defaults to 13 points (14 with the harbor masters). The
+  (`commerce.go`), 3-4 seats on the standard board and 5-6 on the huge one,
+  with the same limits as Rivers; a new game defaults to 13 points (14 with the harbor masters). The
   commodity hexes are terrains `quarry`, `glassworks` and `palace` (the
   castle) at the fixed corners of T-11.1; each has a plaza, an extra vertex
   at its centre, and four path edges to its corners that touch other hexes
@@ -1152,7 +1179,7 @@ setups (T-12) do not exist yet.
   and the wagon phase of the turn; the stacks' order is never in a view,
   which counts them (`piles`). The second setup placement is a city and
   parks the seat's wagon there; everyone starts with 5 gold. A 2 or 12 is
-  rolled again (not with the event deck). A 7, after the discards, and a
+  rolled again (not with the event deck, nor where a hex carries it). A 7, after the discards, and a
   Knight card ask `raid_from` and `raid_to` (edges); landing on another
   player's road takes a random card from its owner. Moves `upgrade_wagon`,
   `move_wagon` (vertex), `boost_wagon` and `drive_off` (edge); the first of

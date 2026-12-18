@@ -4,15 +4,16 @@ import (
 	rand "math/rand/v2"
 )
 
-// Rivers of Catan (spec/04, T-8), a scenario on the 3-4 player base board.
-// Two rivers run across the island; a road or settlement on a river hex
+// Rivers of Catan (spec/04, T-8), a scenario on the base island, with a bigger
+// one for five and six seats (T-12.4).
+// Two rivers (three on the bigger island) run across it; a road or settlement on a river hex
 // pays gold, bridges cross the river and pay more, and the gold totals
 // decide who holds the Wealthiest tile (+1) and the Poor tiles (-2 each).
 //
-// The river leaves every river hex by its lower-right side (from the
-// rulebook's setup picture), into the next hex of its strip or, from a swamp,
-// into the sea. Those sides are the bridge sites (Board.Bridges): seven, as
-// the 2020 rulebook counts. Roads never go on them.
+// The river leaves every river hex by one side (from the rulebooks' setup
+// pictures), into the next hex of its strip or, from the last one, into the
+// sea. Those sides are the bridge sites (Board.Bridges): seven, as the 2020
+// rulebook counts, or ten on the bigger island. Roads never go on them.
 
 // ScenarioRivers is Options.Scenario for Rivers of Catan.
 const ScenarioRivers = "rivers"
@@ -44,11 +45,11 @@ func ScenarioWinPoints( id string ) ( points int ) {
 	return
 }
 
-// ScenarioMaxSeats is the most seats scenario id takes: Explorers & Pirates
-// has maps for five and six from Pirate Lairs on (E-22), the others none.
+// ScenarioMaxSeats is the most seats scenario id takes: all have a board for
+// five and six (T-12, E-22) but Land Ho!.
 func ScenarioMaxSeats( id string ) ( seats int ) {
-	seats = ScenarioSeats
-	if ExplorersScenario( id ) && id != ScenarioLandHo { seats = 6 }
+	seats = 6
+	if id == ScenarioLandHo { seats = ScenarioSeats }
 	return
 }
 
@@ -74,49 +75,80 @@ const (
 	// What the wealth tiles are worth.
 	WealthiestWorth = 1
 	PoorWorth       = 2
-	// ScenarioSeats is the most seats a 3-4 player board takes. Most
-	// scenarios have no other; ScenarioMaxSeats says which do.
+	// ScenarioSeats is the most seats a 3-4 player board takes; with more a
+	// scenario uses its 5-6 player one, if it has one (ScenarioMaxSeats).
 	ScenarioSeats = 4
 )
 
 var CostBridge = Res{ 1 , 2 , 0 , 0 , 0 }
 
-// riverHex is one hex of a river strip, by its board coordinates.
+// riverHex is one hex of a river strip, by its board coordinates, and the
+// side the river leaves it by: side n is the one from corner n to the next,
+// so 0 is the upper right and they go clockwise.
 type riverHex struct {
 	x , y   int
 	terrain string
+	out     int
 }
 
-// riverStrips are the two strips of T-8.1, each from its source down to its
-// swamp: the four-hex strip on the left, the three-hex one on the right.
-var riverStrips = [][]riverHex{
-	{ { -3 , -3 , Mountains } , { -2 , 0 , Hills } , { -1 , 3 , Pasture } , { 0 , 6 , Swamp } },
-	{ { 1 , -3 , Mountains } , { 2 , 0 , Hills } , { 3 , 3 , Swamp } },
+// riversPlan is the scenario's island for a number of seats: its size, the
+// river strips, each from its source down to the sea, what the other hexes are
+// dealt, and whether the 2 shares the 12's hex. The bandit starts on the last
+// strip's swamp.
+type riversPlan struct {
+	size   layout
+	strips [][]riverHex
+	open   map[ string ]int
+	shared bool
 }
 
-// riversOpen is the hexes dealt at random round the rivers.
-var riversOpen = map[ string ]int{ Hills: 1 , Forest: 4 , Pasture: 2 , Fields: 4 , Mountains: 1 }
+// riversSmall is T-8.1: the four-hex strip on the left, the three-hex one on
+// the right.
+var riversSmall = riversPlan{
+	size: standardLayout,
+	strips: [][]riverHex{
+		{ { -3 , -3 , Mountains , 2 } , { -2 , 0 , Hills , 2 } , { -1 , 3 , Pasture , 2 } , { 0 , 6 , Swamp , 3 } },
+		{ { 1 , -3 , Mountains , 2 } , { 2 , 0 , Hills , 2 } , { 3 , 3 , Swamp , 1 } },
+	},
+	open: map[ string ]int{ Hills: 1 , Forest: 4 , Pasture: 2 , Fields: 4 , Mountains: 1 },
+	shared: true,
+}
 
-// NewRiversBoard lays out the Rivers of Catan island: the river strips in
-// their places, the rest at random, the numbers on every hex but the swamps
-// with the 2 sharing the 12's hex, and the robber on the right-hand swamp.
-func NewRiversBoard( rng *rand.Rand ) ( board Board ) {
-	board = buildGrid( standardLayout.rows )
+// riversLarge is T-12.4, for five and six: the three-hex strip runs up to the
+// north coast, the 5-6 one east to the sea, and the four-hex one south.
+var riversLarge = riversPlan{
+	size: largeLayout,
+	strips: [][]riverHex{
+		{ { -2 , -3 , Mountains , 0 } , { -1 , -6 , Hills , 0 } , { 0 , -9 , Swamp , 5 } },
+		{ { 1 , 0 , Mountains , 1 } , { 3 , 0 , Pasture , 1 } , { 5 , 0 , Pasture , 0 } },
+		{ { -3 , 0 , Mountains , 2 } , { -2 , 3 , Hills , 2 } , { -1 , 6 , Pasture , 2 } , { 0 , 9 , Swamp , 3 } },
+	},
+	open: map[ string ]int{ Hills: 3 , Forest: 6 , Pasture: 3 , Fields: 6 , Mountains: 2 },
+}
+
+// NewRiversBoard lays out the Rivers of Catan island for this many seats: the
+// river strips in their places, the rest at random, the numbers on every hex
+// but the swamps (with up to four seats the 2 shares the 12's hex), and the
+// robber on a swamp.
+func NewRiversBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	plan := riversSmall
+	if seats > ScenarioSeats { plan = riversLarge }
+	board = buildGrid( plan.size.rows )
 	board.Robber , board.Pirate = -1 , -1
 	at := map[ [ 2 ]int ]int{}
 	for i , hex := range board.Hexes { at[ [ 2 ]int{ hex.X , hex.Y } ] = i }
-	for _ , strip := range riverStrips {
+	for _ , strip := range plan.strips {
 		for _ , place := range strip {
 			index := at[ [ 2 ]int{ place.x , place.y } ]
 			hex := &board.Hexes[ index ]
 			hex.Terrain , hex.River = place.terrain , true
-			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ 2 ] , hex.Vertices[ 3 ] ) )
+			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ place.out ] , hex.Vertices[ ( place.out + 1 ) % 6 ] ) )
 			if place.terrain == Swamp { board.Robber = index }
 		}
 	}
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
-		for i := 0; i < riversOpen[ name ]; i++ { terrains = append( terrains , name ) }
+		for i := 0; i < plan.open[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
 	for i := range board.Hexes {
@@ -125,14 +157,14 @@ func NewRiversBoard( rng *rand.Rand ) ( board Board ) {
 	}
 	// The 2 is set aside, then joins the 12 (T-8.1).
 	numbers := []int{}
-	for _ , number := range standardLayout.numbers {
-		if number != 2 { numbers = append( numbers , number ) }
+	for _ , number := range plan.size.numbers {
+		if number != 2 || !plan.shared { numbers = append( numbers , number ) }
 	}
 	placeNumbers( &board , rng , numbers )
 	for i := range board.Hexes {
-		if board.Hexes[ i ].Number == 12 { board.Hexes[ i ].Second = 2 }
+		if plan.shared && board.Hexes[ i ].Number == 12 { board.Hexes[ i ].Second = 2 }
 	}
-	placeHarbors( &board , rng , standardLayout.harbors )
+	placeHarbors( &board , rng , plan.size.harbors )
 	return
 }
 

@@ -5,9 +5,10 @@ import (
 	sort "sort"
 )
 
-// Fishing on Catan (spec/04, T-7), a scenario on the 3-4 player base board.
+// Fishing on Catan (spec/04, T-7), a scenario on the base island.
 // A lake takes the desert's place inside the island and six fishing grounds
-// lie off the coast. Buildings beside them draw hidden fish tokens when their
+// lie off the coast; the bigger island for five and six seats has two lakes
+// and eight grounds (T-12.3). Buildings beside them draw hidden fish tokens when their
 // number comes up; fish buy the actions of T-7.5. One token in the pile is
 // the old boot, which makes its holder need a point more to win.
 //
@@ -18,8 +19,8 @@ import (
 const ScenarioFishing = "fishing"
 
 const (
-	// Lake is the inner hex that replaces the desert. It has no number
-	// token: it produces fish on each of LakeNumbers.
+	// Lake is an inner hex that replaces a desert. It has no number token: it
+	// produces fish on each of Hex.Lake.
 	Lake = "lake"
 	// FishLimit is the most fish tokens a player may hold, the boot aside.
 	FishLimit = 7
@@ -29,20 +30,52 @@ const (
 	bootToken = 0
 )
 
-// LakeNumbers are the sums the lake produces on.
+// LakeNumbers are the sums the base lake produces on, and SecondLakeNumbers
+// those of the 5-6 player one (T-12.2).
 var LakeNumbers = []int{ 2 , 3 , 11 , 12 }
+var SecondLakeNumbers = []int{ 4 , 10 }
 
-// fishTokens is how many tokens of each worth the pile holds (T-1).
-var fishTokens = map[ int ]int{ 1: 11 , 2: 10 , 3: 8 }
+// fishingPlan is the scenario's island for a number of seats: its size, the
+// numbers of each lake, the fishing grounds' fixed numbers, where the grounds
+// lie, as the hex positions of the frame just off the coast, and how many
+// tokens of each worth the pile holds. Each ground shares two sides, three
+// corners, with the island.
+type fishingPlan struct {
+	size    layout
+	lakes   [][]int
+	numbers []int
+	spots   [][ 2 ]int
+	tokens  map[ int ]int
+}
 
-// groundNumbers are the fishing grounds' fixed numbers.
-var groundNumbers = []int{ 4 , 5 , 6 , 8 , 9 , 10 }
+// fishingSmall is T-7.1: the grounds lie above the top row's middle, right of
+// the second and fourth rows, below the bottom row's middle, left of the
+// bottom and top rows.
+var fishingSmall = fishingPlan{
+	size:    standardLayout,
+	lakes:   [][]int{ LakeNumbers },
+	numbers: []int{ 4 , 5 , 6 , 8 , 9 , 10 },
+	spots:   [][ 2 ]int{ { 1 , -9 } , { 5 , -3 } , { 5 , 3 } , { -1 , 9 } , { -4 , 6 } , { -4 , -6 } },
+	tokens:  map[ int ]int{ 1: 11 , 2: 10 , 3: 8 },
+}
 
-// groundSpots are where the six grounds lie, as the hex positions of the
-// frame just off the coast (T-7.1): above the top row's middle, right of the
-// second and fourth rows, below the bottom row's middle, left of the bottom
-// and top rows. Each one shares two sides, three corners, with the island.
-var groundSpots = [][ 2 ]int{ { 1 , -9 } , { 5 , -3 } , { 5 , 3 } , { -1 , 9 } , { -4 , 6 } , { -4 , -6 } }
+// fishingLarge is T-12.3: the grounds go clockwise from above the top row's
+// second and third hexes: right of rows 1, 3 and 6, below the bottom row, and
+// left of rows 7, 5 and 3.
+var fishingLarge = fishingPlan{
+	size:    largeLayout,
+	lakes:   [][]int{ LakeNumbers , SecondLakeNumbers },
+	numbers: []int{ 4 , 5 , 5 , 6 , 8 , 9 , 9 , 10 },
+	spots:   [][ 2 ]int{ { 1 , -12 } , { 4 , -9 } , { 6 , -3 } , { 5 , 6 } , { -1 , 12 } , { -4 , 9 } , { -6 , 3 } , { -6 , -3 } },
+	tokens:  map[ int ]int{ 1: 15 , 2: 15 , 3: 13 },
+}
+
+// fishingFor is the plan for this many seats.
+func fishingFor( seats int ) ( plan fishingPlan ) {
+	plan = fishingSmall
+	if seats > ScenarioSeats { plan = fishingLarge }
+	return
+}
 
 // What fish buy (T-7.5).
 const (
@@ -75,44 +108,50 @@ type Fishing struct {
 	Boot  int   `json:"boot"`
 }
 
-// lakeRolls is whether the lake produces on sum.
-func lakeRolls( sum int ) ( result bool ) {
-	for _ , number := range LakeNumbers {
-		if number == sum { result = true }
-	}
+// lakeNumbers is the sums hex produces fish on, none but for a lake. A lake
+// saved before there were two kinds has no list: it is the base one.
+func ( hex Hex ) lakeNumbers() ( numbers []int ) {
+	if hex.Terrain != Lake { return }
+	numbers = hex.Lake
+	if len( numbers ) == 0 { numbers = LakeNumbers }
 	return
 }
 
-// NewFishingBoard lays out the Fishing on Catan island: the base hexes with
-// the lake in the desert's place, somewhere inside, the numbers on the 18
-// land hexes, the grounds round the coast with their numbers shuffled, and
-// the harbors on the rest of the coast. The bandit starts off the island.
-func NewFishingBoard( rng *rand.Rand ) ( board Board ) {
-	board = buildGrid( standardLayout.rows )
+// NewFishingBoard lays out the Fishing on Catan island for this many seats:
+// the base hexes with a lake in each desert's place, somewhere inside, the
+// numbers on the other hexes, the grounds round the coast with their numbers
+// shuffled, and the harbors on the rest of the coast. The bandit starts off
+// the island.
+func NewFishingBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	plan := fishingFor( seats )
+	board = buildGrid( plan.size.rows )
 	board.Robber , board.Pirate = -1 , -1
 	near := board.neighbors()
 	inner := []int{}
 	for i := range board.Hexes {
 		if len( near[ i ] ) == 6 { inner = append( inner , i ) }
 	}
-	lake := inner[ rng.IntN( len( inner ) ) ]
-	board.Hexes[ lake ].Terrain = Lake
+	rng.Shuffle( len( inner ) , func( i int , j int ) { inner[ i ] , inner[ j ] = inner[ j ] , inner[ i ] } )
+	for i , numbers := range plan.lakes {
+		hex := &board.Hexes[ inner[ i ] ]
+		hex.Terrain , hex.Lake = Lake , append( []int{} , numbers... )
+	}
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
-		for i := 0; i < standardLayout.terrain[ name ]; i++ { terrains = append( terrains , name ) }
+		for i := 0; i < plan.size.terrain[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
 	for i := range board.Hexes {
-		if i == lake { continue }
+		if board.Hexes[ i ].Terrain == Lake { continue }
 		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
 	}
-	placeNumbers( &board , rng , standardLayout.numbers )
-	numbers := append( []int{} , groundNumbers... )
+	placeNumbers( &board , rng , plan.size.numbers )
+	numbers := append( []int{} , plan.numbers... )
 	rng.Shuffle( len( numbers ) , func( i int , j int ) { numbers[ i ] , numbers[ j ] = numbers[ j ] , numbers[ i ] } )
 	at := map[ [ 2 ]int ]int{}
 	for i , vertex := range board.Vertices { at[ [ 2 ]int{ vertex.X , vertex.Y } ] = i }
 	skip := map[ int ]bool{}
-	for k , spot := range groundSpots {
+	for k , spot := range plan.spots {
 		ground := Ground{ X: spot[ 0 ] , Y: spot[ 1 ] , Number: numbers[ k ] }
 		// The corners on the island are a run of three round the frame
 		// hex: start after the first that is missing, so the run is in order.
@@ -129,7 +168,7 @@ func NewFishingBoard( rng *rand.Rand ) ( board Board ) {
 		for i := 0; i + 1 < len( ground.Vertices ); i++ { skip[ board.edgeBetween( ground.Vertices[ i ] , ground.Vertices[ i + 1 ] ) ] = true }
 		board.Grounds = append( board.Grounds , ground )
 	}
-	placeHarborsAvoiding( &board , rng , standardLayout.harbors , skip )
+	placeHarborsAvoiding( &board , rng , plan.size.harbors , skip )
 	return
 }
 
@@ -142,7 +181,7 @@ func ( state *State ) fishing() ( result bool ) {
 // startFishing shuffles the fish tokens and the boot into the pile.
 func ( state *State ) startFishing( rng *rand.Rand ) {
 	pile := []int{ bootToken }
-	for worth , count := range fishTokens {
+	for worth , count := range fishingFor( len( state.Players ) ).tokens {
 		for i := 0; i < count; i++ { pile = append( pile , worth ) }
 	}
 	sort.Ints( pile )
@@ -243,9 +282,9 @@ func ( state *State ) fishStart( seat int , vertex int ) {
 	state.logFish( seat , got , boot )
 }
 
-// produceFish pays out the grounds and the lake on sum (T-7.3): a token for
+// produceFish pays out the grounds and the lakes on sum (T-7.3): a token for
 // each settlement beside them and two for each city, drawn one at a time
-// round the table from the player on turn. The bandit on the lake stops it.
+// round the table from the player on turn. The bandit on a lake stops that one.
 func ( state *State ) produceFish( rng *rand.Rand , sum int ) {
 	if !state.fishing() { return }
 	owed := make( []int , len( state.Players ) )
@@ -259,11 +298,9 @@ func ( state *State ) produceFish( rng *rand.Rand , sum int ) {
 		if ground.Number != sum { continue }
 		for _ , vertex := range ground.Vertices { pay( vertex ) }
 	}
-	if lakeRolls( sum ) {
-		for index , hex := range state.Board.Hexes {
-			if hex.Terrain != Lake || index == state.Board.Robber { continue }
-			for _ , vertex := range hex.Vertices { pay( vertex ) }
-		}
+	for index , hex := range state.Board.Hexes {
+		if index == state.Board.Robber || !has( hex.lakeNumbers() , sum ) { continue }
+		for _ , vertex := range hex.Vertices { pay( vertex ) }
 	}
 	count := len( state.Players )
 	got , boots := make( [][]int , count ) , make( []bool , count )
@@ -294,13 +331,13 @@ func ( state *State ) bootBurden( seat int ) ( points int ) {
 }
 
 // fishTime refuses unless the actor is on their own turn, before or after the
-// roll, with nothing else waiting.
+// roll, or has the paired part of one (T-12.3), with nothing else waiting.
 func ( state *State ) fishTime() ( err error ) {
 	if !state.fishing() {
 		err = refuse( "this game has no fish" )
 		return
 	}
-	if state.Building || state.Paired || ( state.Phase != PhaseMain && state.Phase != PhaseRoll ) { err = refuse( "you cannot do that now" ) }
+	if state.Building || ( state.Phase != PhaseMain && state.Phase != PhaseRoll ) { err = refuse( "you cannot do that now" ) }
 	return
 }
 

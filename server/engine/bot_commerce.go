@@ -56,7 +56,7 @@ func ( state *State ) wagonGoal( seat int , costs []int ) ( vertex int , cost in
 	for i , plaza := range state.Board.Plazas {
 		if plaza.Vertex == cart.Vertex || costs[ plaza.Vertex ] < 0 { continue }
 		if cart.Load != "" && !takes( plaza.Kind , cart.Load ) { continue }
-		if cart.Load == "" && len( state.Commerce.Stacks[ i ] ) == 0 { continue }
+		if cart.Load == "" && len( state.Commerce.Stacks[ state.Board.stackOf( i ) ] ) == 0 { continue }
 		if vertex < 0 || costs[ plaza.Vertex ] < cost { vertex , cost = plaza.Vertex , costs[ plaza.Vertex ] }
 	}
 	return

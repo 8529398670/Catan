@@ -29,17 +29,16 @@ func TestTrainsBoard( t *testing.T ) {
 			terrains[ hex.Terrain ]++
 			if hex.Terrain == WateringHole {
 				if hex.X != 0 || hex.Y != 0 || hex.Number != 0 { t.Errorf( "hole at %d,%d number %d" , hex.X , hex.Y , hex.Number ) }
-				if state.Trains.Hole != i { t.Errorf( "hole %d, trains say %d" , i , state.Trains.Hole ) }
+				if state.banditHex( i ) { t.Errorf( "the bandit may go on the hole" ) }
 			} else if hex.Number == 0 {
 				t.Errorf( "hex %d (%s) has no number" , i , hex.Terrain )
 			}
 		}
 		if terrains[ WateringHole ] != 1 || terrains[ Desert ] != 0 { t.Errorf( "terrains %v" , terrains ) }
 		if board.Robber != -1 { t.Errorf( "robber on %d" , board.Robber ) }
-		if state.banditHex( state.Trains.Hole ) { t.Errorf( "the bandit may go on the hole" ) }
 		if len( state.Trains.Starts ) != 3 || state.Trains.Supply != TrainsWagons { t.Fatalf( "starts %v supply %d" , state.Trains.Starts , state.Trains.Supply ) }
 		for _ , edge := range state.Trains.Starts {
-			if has( board.Edges[ edge ].Hexes , state.Trains.Hole ) { t.Errorf( "start %d is a side of the hole" , edge ) }
+			if holeSide( state , edge ) { t.Errorf( "start %d is a side of the hole" , edge ) }
 		}
 		if state.Rules().WinPoints != TrainsWinPoints { t.Errorf( "win %d" , state.Rules().WinPoints ) }
 	}
@@ -157,8 +156,7 @@ func TestTrainsGrow( t *testing.T ) {
 	start := state.Trains.Starts[ 0 ]
 	layAt( state , start )
 	train := state.Trains.Trains[ 0 ]
-	hole := state.Board.Hexes[ state.Trains.Hole ]
-	if has( hole.Vertices[ : ] , train.Front ) { t.Fatalf( "front %d is a hole corner" , train.Front ) }
+	if touchesHole( state , train.Front ) { t.Fatalf( "front %d is a hole corner" , train.Front ) }
 	spots := state.wagonSpots()
 	ends := state.trainEnds( state.wagons() , train )
 	if len( ends ) != 2 || has( spots , start ) || len( spots ) != 4 { t.Fatalf( "ends %v spots %v" , ends , spots ) }
@@ -245,8 +243,16 @@ func TestTrainsBotGames( t *testing.T ) {
 	t.Logf( "%d wagons and %d bids in 10 games" , laid , bids )
 }
 
-// touchesHole is whether vertex is a corner of the watering hole.
+// touchesHole is whether vertex is a corner of a watering hole.
 func touchesHole( state *State , vertex int ) ( result bool ) {
-	result = has( state.Board.Vertices[ vertex ].Hexes , state.Trains.Hole )
+	result = state.Board.touches( vertex , WateringHole )
+	return
+}
+
+// holeSide is whether edge is a side of a watering hole.
+func holeSide( state *State , edge int ) ( result bool ) {
+	for _ , hex := range state.Board.Edges[ edge ].Hexes {
+		if state.Board.Hexes[ hex ].Terrain == WateringHole { result = true }
+	}
 	return
 }

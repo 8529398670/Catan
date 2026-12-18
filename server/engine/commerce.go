@@ -8,7 +8,9 @@ import (
 // with three commodity hexes in its corners: the quarry, the glassworks and
 // the palace (the rulebook's castle). Each has a plaza in its middle, joined
 // to its four land corners by paths that roads and wagons may use; its three
-// sides on the coast are closed.
+// sides on the coast are closed. The island for five and six seats (T-12.7)
+// has seven: three quarries, three glassworks, and the palace in the middle.
+// All but two of them are open: six paths and no closed side.
 //
 // Every player has a wagon. At the end of a turn the player may drive it
 // corner to corner, paying movement points for each side (fewer along roads,
@@ -20,7 +22,8 @@ import (
 //
 // Three barbarians stand on sides of the island. A 7 or a Knight card moves
 // one, robbing the owner of a road it lands on. There is no robber and no
-// longest route; the 2 and the 12 are rolled again. Gold is on.
+// longest route; the 2 and the 12 are rolled again on the smaller island,
+// which has no hex for them. Gold is on.
 //
 // Everything here is public but the order of the commodity stacks, which
 // lives in State.Commerce and never goes into a view.
@@ -58,8 +61,10 @@ const (
 	RaiderMP = 2
 	TollGold = 1
 	BoostMP  = 2
-	// StackGoods is how many of each commodity a hex's stack holds.
-	StackGoods = 6
+	// StackGoods is how many of each commodity a stack holds, and
+	// StackGoodsLarge with five or six seats. The hexes of a kind share one.
+	StackGoods      = 6
+	StackGoodsLarge = 9
 )
 
 // CardJourney is the Swift Journey development card: the wagon moves again
@@ -102,22 +107,75 @@ func takes( kind string , good string ) ( result bool ) {
 	return
 }
 
-// The island of T-11.1 as hex indexes in buildGrid order: the commodity
-// hexes, the pairs of hexes whose shared side a barbarian starts on, and what
-// the other hexes are dealt.
-var (
-	commerceHexes   = []struct {
-		hex  int
-		kind string
-	}{ { 2 , Quarry } , { 7 , Palace } , { 18 , Glassworks } }
-	commerceRaiders = [][ 2 ]int{ { 1 , 5 } , { 8 , 12 } , { 14 , 15 } }
-	commerceLand    = map[ string ]int{ Hills: 3 , Forest: 4 , Pasture: 3 , Fields: 3 , Mountains: 3 }
-	commerceNumbers = []int{ 3 , 3 , 4 , 4 , 5 , 5 , 6 , 6 , 8 , 8 , 9 , 9 , 10 , 10 , 11 , 11 }
-	commerceCards   = []struct {
-		kind  string
-		count int
-	}{ { Knight , 16 } , { RoadBuilding , 3 } , { CardJourney , 3 } , { VictoryPoint , 3 } }
-)
+// commercePlace is a commodity hex by its index in buildGrid order. An open
+// one has six paths and no closed side (T-12.7).
+type commercePlace struct {
+	hex  int
+	kind string
+	open bool
+}
+
+// commercePlan is the island for a number of seats, as hex indexes in
+// buildGrid order: the commodity hexes, the deserts, the pairs of hexes whose
+// shared side a barbarian starts on, what the other hexes are dealt, and the
+// numbers: set ones hex by hex, or else the discs to deal.
+type commercePlan struct {
+	rows    []int
+	places  []commercePlace
+	deserts []int
+	raiders [][ 2 ]int
+	land    map[ string ]int
+	set     []int
+	discs   []int
+	harbors []int
+	goods   int
+	cards   map[ string ]int
+}
+
+// commerceSmall is T-11.1.
+var commerceSmall = commercePlan{
+	rows:    standardLayout.rows,
+	places:  []commercePlace{ { hex: 2 , kind: Quarry } , { hex: 7 , kind: Palace } , { hex: 18 , kind: Glassworks } },
+	raiders: [][ 2 ]int{ { 1 , 5 } , { 8 , 12 } , { 14 , 15 } },
+	land:    map[ string ]int{ Hills: 3 , Forest: 4 , Pasture: 3 , Fields: 3 , Mountains: 3 },
+	discs:   []int{ 3 , 3 , 4 , 4 , 5 , 5 , 6 , 6 , 8 , 8 , 9 , 9 , 10 , 10 , 11 , 11 },
+	harbors: standardLayout.harbors,
+	goods:   StackGoods,
+	cards:   map[ string ]int{ Knight: 16 , RoadBuilding: 3 , CardJourney: 3 , VictoryPoint: 3 },
+}
+
+// commerceLarge is T-12.7: 37 hexes with the numbers in set places, all 28
+// land hexes of the 5-6 player game, and its 11 harbors.
+var commerceLarge = commercePlan{
+	rows: hugeLayout.rows,
+	places: []commercePlace{
+		{ hex: 0 , kind: Quarry } , { hex: 3 , kind: Glassworks , open: true } ,
+		{ hex: 15 , kind: Glassworks , open: true } , { hex: 18 , kind: Palace , open: true } , { hex: 21 , kind: Quarry , open: true } ,
+		{ hex: 33 , kind: Quarry , open: true } , { hex: 36 , kind: Glassworks },
+	},
+	deserts: []int{ 5 , 31 },
+	raiders: [][ 2 ]int{ { 2 , 7 } , { 16 , 22 } , { 31 , 32 } },
+	land:    map[ string ]int{ Hills: 5 , Forest: 6 , Pasture: 6 , Fields: 6 , Mountains: 5 },
+	set: []int{
+		0 , 6 , 10 , 0 ,
+		4 , 0 , 3 , 12 , 8 ,
+		3 , 5 , 10 , 5 , 9 , 11 ,
+		0 , 8 , 12 , 0 , 2 , 6 , 0 ,
+		11 , 9 , 4 , 9 , 5 , 3 ,
+		6 , 2 , 11 , 0 , 4 ,
+		0 , 10 , 8 , 0 ,
+	},
+	harbors: largeLayout.harbors,
+	goods:   StackGoodsLarge,
+	cards:   map[ string ]int{ Knight: 22 , RoadBuilding: 6 , CardJourney: 6 , VictoryPoint: 3 },
+}
+
+// commerceFor is the plan for this many seats.
+func commerceFor( seats int ) ( plan commercePlan ) {
+	plan = commerceSmall
+	if seats > ScenarioSeats { plan = commerceLarge }
+	return
+}
 
 // Kinds of choice the barbarians put to a player, each answered with edge,
 // one of its spots.
@@ -128,7 +186,8 @@ const (
 )
 
 // Plaza is a commodity hex's middle: the hex, its corner in the board's
-// vertices, which hex it is, and its paths, the edges to its land corners.
+// vertices, which hex it is, and its paths, the edges to its land corners, or
+// to all six when the hex is an open one.
 type Plaza struct {
 	Hex    int    `json:"hex"`
 	Vertex int    `json:"vertex"`
@@ -155,8 +214,10 @@ type Raid struct {
 }
 
 // Commerce is the table's side of the scenario. Raiders is the edge each
-// barbarian stands on; Stacks each plaza's commodities, top first, never in
-// a view, where Piles counts them instead; Carts the wagons by seat.
+// barbarian stands on; Stacks the commodities of each kind of hex, in the
+// order the plazas first have them (stackOf), top first, never in a view,
+// where Piles counts what is left at each plaza instead; Carts the wagons by
+// seat.
 //
 // The rest is the turn of the player moving their wagon: Moving once the
 // wagon has started, which ends the action phase; Legs the moves not yet
@@ -202,45 +263,49 @@ type CommerceLegal struct {
 	UpgradeCost *Res        `json:"upgrade_cost,omitempty"`
 }
 
-// NewCommerceBoard lays out the island of T-11.1: the commodity hexes in
-// their corners with their closed sides on the coast, the other terrains and
-// numbers dealt at random (no 2 or 12), the harbors on the coast but the
-// closed sides, and a plaza in each commodity hex with its paths.
-func NewCommerceBoard( rng *rand.Rand ) ( board Board ) {
-	board = buildGrid( standardLayout.rows )
+// NewCommerceBoard lays out the island for this many seats (T-11.1, T-12.7):
+// the commodity hexes in their places, the other terrains dealt at random,
+// the numbers, the harbors on the coast but the closed sides, and a plaza in
+// each commodity hex with its paths.
+func NewCommerceBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	plan := commerceFor( seats )
+	board = buildGrid( plan.rows )
 	board.Robber , board.Pirate = -1 , -1
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
-		for i := 0; i < commerceLand[ name ]; i++ { terrains = append( terrains , name ) }
+		for i := 0; i < plan.land[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
-	kinds := map[ int ]string{}
-	for _ , place := range commerceHexes { kinds[ place.hex ] = place.kind }
-	for i := range board.Hexes {
-		if kind , found := kinds[ i ]; found {
-			board.Hexes[ i ].Terrain = kind
-			continue
+	closed := map[ int ]bool{}
+	for _ , place := range plan.places {
+		board.Hexes[ place.hex ].Terrain = place.kind
+		for i , edge := range board.Edges {
+			if !place.open && len( edge.Hexes ) == 1 && edge.Hexes[ 0 ] == place.hex { closed[ i ] = true }
 		}
+	}
+	for _ , hex := range plan.deserts { board.Hexes[ hex ].Terrain = Desert }
+	for i := range board.Hexes {
+		if board.Hexes[ i ].Terrain != "" { continue }
 		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
 	}
-	placeNumbers( &board , rng , commerceNumbers )
-	closed := map[ int ]bool{}
-	for i , edge := range board.Edges {
-		if len( edge.Hexes ) == 1 && commodityHex( board.Hexes[ edge.Hexes[ 0 ] ].Terrain ) { closed[ i ] = true }
+	if plan.set == nil {
+		placeNumbers( &board , rng , plan.discs )
+	} else {
+		for i , number := range plan.set { board.Hexes[ i ].Number = number }
 	}
-	placeHarborsAvoiding( &board , rng , standardLayout.harbors , closed )
-	for _ , place := range commerceHexes { board.addPlaza( place.hex , place.kind ) }
+	placeHarborsAvoiding( &board , rng , plan.harbors , closed )
+	for _ , place := range plan.places { board.addPlaza( place.hex , place.kind , place.open ) }
 	return
 }
 
 // addPlaza puts a corner in the middle of hex and a path from it to each of
-// the hex's corners another hex shares.
-func ( board *Board ) addPlaza( hex int , kind string ) {
+// the hex's corners another hex shares, or to all six when it is open.
+func ( board *Board ) addPlaza( hex int , kind string , open bool ) {
 	center := board.Hexes[ hex ]
 	plaza := Plaza{ Hex: hex , Vertex: len( board.Vertices ) , Kind: kind , Paths: []int{} }
 	board.Vertices = append( board.Vertices , Vertex{ X: center.X , Y: center.Y , Hexes: []int{ hex } , Harbor: -1 , Owner: -1 } )
 	for _ , corner := range center.Vertices {
-		if len( board.Vertices[ corner ].Hexes ) < 2 { continue }
+		if !open && len( board.Vertices[ corner ].Hexes ) < 2 { continue }
 		edge := len( board.Edges )
 		board.Edges = append( board.Edges , Edge{ A: corner , B: plaza.Vertex , Hexes: []int{ hex } , Owner: -1 } )
 		board.Vertices[ corner ].Edges = append( board.Vertices[ corner ].Edges , edge )
@@ -259,22 +324,43 @@ func ( board *Board ) plazaAt( vertex int ) ( index int ) {
 	return
 }
 
-// closedSide is a commodity hex's side on the coast, with an X marker: no
-// road goes there and no wagon takes it (T-11.2).
+// closedHex is whether hex is a commodity hex with closed sides on the coast:
+// one whose plaza does not reach all its corners.
+func ( board *Board ) closedHex( hex int ) ( result bool ) {
+	for _ , plaza := range board.Plazas {
+		if plaza.Hex == hex && len( plaza.Paths ) < 6 { result = true }
+	}
+	return
+}
+
+// closedSide is a closed commodity hex's side on the coast, with an X marker:
+// no road goes there and no wagon takes it (T-11.2).
 func ( board *Board ) closedSide( edge int ) ( result bool ) {
 	if len( board.Plazas ) == 0 { return }
 	side := board.Edges[ edge ]
-	if len( side.Hexes ) != 1 || !commodityHex( board.Hexes[ side.Hexes[ 0 ] ].Terrain ) { return }
+	if len( side.Hexes ) != 1 || !board.closedHex( side.Hexes[ 0 ] ) { return }
 	result = board.plazaAt( side.A ) < 0 && board.plazaAt( side.B ) < 0
 	return
 }
 
-// closedCorner is a corner nothing is built on: a plaza, or a commodity
-// hex's corner that touches no other hex.
+// closedCorner is a corner nothing is built on: a plaza, or a closed
+// commodity hex's corner that touches no other hex.
 func ( board *Board ) closedCorner( vertex int ) ( result bool ) {
 	if len( board.Plazas ) == 0 { return }
 	hexes := board.Vertices[ vertex ].Hexes
-	result = len( hexes ) == 1 && commodityHex( board.Hexes[ hexes[ 0 ] ].Terrain )
+	result = board.plazaAt( vertex ) >= 0 || ( len( hexes ) == 1 && board.closedHex( hexes[ 0 ] ) )
+	return
+}
+
+// stackOf is the index in Commerce.Stacks of the stack a plaza hands out: the
+// plazas of a kind share one (T-12.7), and the kinds are numbered as the
+// plazas first have them.
+func ( board *Board ) stackOf( plaza int ) ( index int ) {
+	seen := map[ string ]int{}
+	for _ , other := range board.Plazas {
+		if _ , known := seen[ other.Kind ]; !known { seen[ other.Kind ] = len( seen ) }
+	}
+	index = seen[ board.Plazas[ plaza ].Kind ]
 	return
 }
 
@@ -289,24 +375,26 @@ func ( state *State ) commerce() ( result bool ) {
 // everyone a wagon at level 1 and their starting gold. Gold is on.
 func ( state *State ) startCommerce( rng *rand.Rand ) {
 	board := &state.Board
+	plan := commerceFor( len( state.Players ) )
 	commerce := &Commerce{ Raiders: []int{} , Carts: make( []Cart , len( state.Players ) ) , Legs: 1 }
-	for _ , pair := range commerceRaiders {
+	for _ , pair := range plan.raiders {
 		for i , edge := range board.Edges {
 			if len( edge.Hexes ) == 2 && has( edge.Hexes , pair[ 0 ] ) && has( edge.Hexes , pair[ 1 ] ) { commerce.Raiders = append( commerce.Raiders , i ) }
 		}
 	}
-	for _ , plaza := range board.Plazas {
+	for i , plaza := range board.Plazas {
+		if board.stackOf( i ) < len( commerce.Stacks ) { continue }
 		stack := []string{}
 		for _ , good := range goodsTrade[ plaza.Kind ].gives {
-			for i := 0; i < StackGoods; i++ { stack = append( stack , good ) }
+			for n := 0; n < plan.goods; n++ { stack = append( stack , good ) }
 		}
 		rng.Shuffle( len( stack ) , func( i int , j int ) { stack[ i ] , stack[ j ] = stack[ j ] , stack[ i ] } )
 		commerce.Stacks = append( commerce.Stacks , stack )
 	}
 	for i := range commerce.Carts { commerce.Carts[ i ] = Cart{ Vertex: -1 , Level: 1 } }
 	state.Deck = []string{}
-	for _ , card := range commerceCards {
-		for i := 0; i < card.count; i++ { state.Deck = append( state.Deck , card.kind ) }
+	for _ , kind := range []string{ Knight , RoadBuilding , CardJourney , VictoryPoint } {
+		for i := 0; i < plan.cards[ kind ]; i++ { state.Deck = append( state.Deck , kind ) }
 	}
 	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
 	for i := range state.Players { state.Players[ i ].Gold = CommerceGold }
@@ -339,11 +427,15 @@ func ( state *State ) clearCommerce() {
 	commerce.Tried = nil
 }
 
-// rerolls is whether the dice must be rolled again: the 2 and the 12, which
-// no hex carries (T-11.4).
+// rerolls is whether the dice must be rolled again: the 2 and the 12, when no
+// hex carries them (T-11.4). The bigger island has both (T-12.7).
 func ( state *State ) rerolls( dice [ 2 ]int ) ( result bool ) {
 	sum := dice[ 0 ] + dice[ 1 ]
-	result = state.commerce() && ( sum == 2 || sum == 12 )
+	if !state.commerce() || ( sum != 2 && sum != 12 ) { return }
+	for _ , hex := range state.Board.Hexes {
+		if hex.rolls( sum ) { return }
+	}
+	result = true
 	return
 }
 
@@ -548,9 +640,10 @@ func ( state *State ) arrive( seat int , plaza int ) {
 		state.Players[ seat ].Gold += gold
 		cart.Load = ""
 	}
-	if cart.Load != "" || len( commerce.Stacks[ plaza ] ) == 0 { return }
-	cart.Load = commerce.Stacks[ plaza ][ 0 ]
-	commerce.Stacks[ plaza ] = commerce.Stacks[ plaza ][ 1: ]
+	stack := &commerce.Stacks[ state.Board.stackOf( plaza ) ]
+	if cart.Load != "" || len( *stack ) == 0 { return }
+	cart.Load = ( *stack )[ 0 ]
+	*stack = ( *stack )[ 1: ]
 	state.log( seat , "pick_up" , map[ string ]any{ "good": cart.Load , "hex": hex } )
 }
 
@@ -659,7 +752,7 @@ func ( state *State ) commerceView() ( view *Commerce ) {
 	view = &copied
 	view.Stacks = nil
 	view.Piles = []int{}
-	for _ , stack := range state.Commerce.Stacks { view.Piles = append( view.Piles , len( stack ) ) }
+	for i := range state.Board.Plazas { view.Piles = append( view.Piles , len( state.Commerce.Stacks[ state.Board.stackOf( i ) ] ) ) }
 	return
 }
 

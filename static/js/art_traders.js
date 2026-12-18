@@ -467,19 +467,29 @@ const ArtTraders = {
 
   // ---- terrain -------------------------------------------------------------
 
-  // The four numbers printed on the lake (T-7.1): the lake has no token.
+  // The four numbers printed on the lake (T-7.1): the lake has no token. The
+  // second lake of the 5-6 player board prints its own two instead (T-12.3).
   lakeNumbers: [ 2 , 3 , 11 , 12 ],  // two rows: 2 3 over 11 12
   lakeSign: { halfX: 15 , halfY: 11 },
+
+  // The sign in the middle of a lake: up to two numbers in a single row, more
+  // in two.
+  lakeBoard( numbers ) {
+    const split = numbers.length > 2 ? Math.ceil( numbers.length / 2 ) : numbers.length;
+    const rows = [ numbers.slice( 0 , split ) , numbers.slice( split ) ].filter( ( list ) => list.length );
+    const { halfX , halfY } = this.lakeSign;
+    return Art.rect( -halfX , -halfY , halfX * 2 , halfY * 2 , "#fff4d6" , 'rx="6" stroke="#b08a5c" stroke-width="1"' )
+      + rows.map( ( list , i ) => this.numberRow( list , 0 , rows.length > 1 ? ( i ? 4.600 : -4.600 ) : 0 , rows.length > 1 ? 7.600 : 10 , Art.ink , 4 ).body ).join( "" );
+  },
 
   // Same shape as Art.terrain: ground, then three arrangements of sprites [
   // sprite , x , y , scale , tone ]. The commodity hexes keep their sprites on
   // the three sides that carry X markers (T-11.1) and their plaza tracks on the
   // other four corners; the quarry and the castle are drawn as the spec turns
-  // them, the glassworks like the quarry and the board turns it (see turns).
+  // them, the glassworks like the quarry and the board turns it (see turnsFor).
   terrain: {
     lake: {
       ground( art ) {
-        const [ top , bottom ] = [ ArtTraders.lakeNumbers.slice( 0 , 2 ) , ArtTraders.lakeNumbers.slice( 2 ) ].map( ( list , i ) => ArtTraders.numberRow( list , 0 , i ? 4.600 : -4.600 , 7.600 , art.ink , 4 ) );
         return art.rect( -60 , -62 , 120 , 124 , "#bcd98c" )
           + art.path( art.hexPath( 0.9 , 14 ) , "#efdfae" )
           + art.path( art.hexPath( 0.84 , 14 ) , "#6cc0da" )
@@ -487,8 +497,7 @@ const ArtTraders = {
           + art.path( art.hexPath( 0.5 , 16 ) , "#49a3c6" )
           + art.line( "M-32 -24q6 -4 12 0t12 0M10 -33q6 -4 12 0t12 0M-38 18q6 -4 12 0t12 0M16 26q6 -4 12 0t12 0M30 -10q5 -3 10 0" , "#b5e4f0" , 1.600 , 'opacity="0.8"' )
           + art.line( "M-14 28q5 -3 10 0t10 0" , "#2f86ac" , 1.600 , 'opacity="0.7"' )
-          + art.rect( -ArtTraders.lakeSign.halfX , -ArtTraders.lakeSign.halfY , ArtTraders.lakeSign.halfX * 2 , ArtTraders.lakeSign.halfY * 2 , "#fff4d6" , 'rx="6" stroke="#b08a5c" stroke-width="1"' )
-          + top.body + bottom.body;
+          + ArtTraders.lakeBoard( ArtTraders.lakeNumbers );
       },
       scenes: [
         [ [ "lily" , -26 , -23 , 1 ] , [ "duck" , 25 , -22 , 0.9 ] , [ "lily" , -36.5 , 9.5 , 0.8 ] , [ "reed" , 28 , 18.5 , 0.9 ] , [ "fish" , -2 , 27 , 0.9 ] , [ "ripple" , 24 , 26 , 0.9 ] ],
@@ -624,9 +633,15 @@ const ArtTraders = {
 
   // Which corners the plaza of each commodity hex joins, as drawn.
   plazaCorners: { quarry: [ 2 , 3 , 4 , 5 ] , castle: [ 0 , 1 , 2 , 3 ] , palace: [ 0 , 1 , 2 , 3 ] , glassworks: [ 2 , 3 , 4 , 5 ] },
-  // How many sixths of a turn clockwise the board turns each drawing to put the
-  // X markers where T-11.1 has them (the castle is not turned: its colors are fixed).
-  turns: { quarry: 0 , castle: 0 , palace: 0 , glassworks: 2 },
+  // How many sixths of a turn clockwise the board turns a commodity hex's
+  // drawing to put its X markers on the coast: joined is the corners its plaza
+  // joins on the board. An open hex, with all six joined (T-12.7), stays as
+  // drawn.
+  turnsFor( kind , joined ) {
+    const first = ( corners ) => [ 0 , 1 , 2 , 3 , 4 , 5 ].find( ( i ) => corners.includes( i ) && !corners.includes( ( i + 5 ) % 6 ) );
+    const [ drawn , wanted ] = [ first( this.plazaCorners[ kind ] ) , first( joined ) ];
+    return wanted === undefined ? 0 : ( wanted - drawn + 6 ) % 6;
+  },
 
   // Art's terrain or one of these.
   kind( name ) { return this.terrain[ name ] || Art.terrain[ name ]; },
