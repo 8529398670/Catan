@@ -87,10 +87,14 @@ func ( state *State ) startPirates( rng *rand.Rand ) {
 	count := len( state.Players )
 	if state.lairMission() {
 		explorers.Tokens = append( []int{} , lairTokens... )
+		if state.largeVoyage() { explorers.Tokens = append( []int{} , largeLairTokens... ) }
 		rng.Shuffle( len( explorers.Tokens ) , func( i int , j int ) { explorers.Tokens[ i ] , explorers.Tokens[ j ] = explorers.Tokens[ j ] , explorers.Tokens[ i ] } )
 		explorers.Track , explorers.Arrived = make( []int , count ) , make( []int , count )
 	}
 	for i := range state.Players { state.Players[ i ].Crews = CrewPieces }
+	// Five and six players deal the island's land out in every scenario
+	// (E-22.2); the others leave that to startFish.
+	if state.largeVoyage() && !state.fishMission() { state.shuffleIsland( rng ) }
 	// Two corners beside each row's easternmost island hex: its upper and
 	// lower right (E-18).
 	explorers.Starts = []int{}
@@ -131,9 +135,14 @@ func ( state *State ) lairMission() ( result bool ) {
 }
 
 // pirateRows is the printed map the scenario is laid out from. All of them
-// have the same starting island, hex for hex.
+// have the same starting island, hex for hex, and a bigger one for five and
+// six players.
 func ( state *State ) pirateRows() ( rows [][]mapCell ) {
 	rows = pirateLairsRows
+	if state.largeVoyage() {
+		rows = largeRows( state.Options.Scenario )
+		return
+	}
 	switch state.Options.Scenario {
 	case ScenarioSpices:
 		rows = spiceRows

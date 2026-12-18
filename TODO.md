@@ -19,8 +19,6 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 ## Other expansions
 
-- [ ] Explorers & Pirates (spec/05): 5-6 players (E-22). All five scenarios
-      are built for 2-4 players.
 - [ ] Combinations (spec/06): the overlay layer, after its component
       expansions. Includes Cities & Knights with Seafarers (C-15), refused
       today.

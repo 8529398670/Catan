@@ -90,7 +90,7 @@ func ( state *State ) startSpices( rng *rand.Rand ) {
 		explorers.Perks = append( explorers.Perks , perks )
 	}
 	count := len( state.Players )
-	explorers.SackSupply = SpiceSacks
+	explorers.SackSupply = state.spiceSacks()
 	explorers.Farms = []Farm{}
 	explorers.Spice , explorers.SpiceArrived = make( []int , count ) , make( []int , count )
 	explorers.Merchant = -1

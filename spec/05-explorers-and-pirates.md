@@ -909,7 +909,21 @@ maps agree):
 | 3 and 4 | 3 (1, gap, 2), 5, 4 (3, gap, 1), 4 (1, gap, 2, gap, 1) | 4 (1, gap, 2, gap, 1), 4 (3, gap, 1), 5, 3 (1, gap, 2) |
 | 5 | 3 (with gaps), 6, 7, 4 (1, gap, 1, gap, 1, gap, 1) | 4 (1, gap, 1, gap, 1, gap, 1), 7, 6, 3 (with gaps) |
 
-Gap positions inside rows are read from the 2022 maps and are approximate.
+Exact columns, from the 2025 maps. A column counts half hexes east of the
+frame pasture, so neighbors in a row are 2 apart; the island's rows 1 to 5
+start at columns 4, 3, 2, 1 and 0, and its last hexes stand at 6, 5, 4, 5 and
+6. The goose region is the parrot region turned upside down (its row 9 is row
+1, and so on), and the island is the same both ways apart from its discs.
+
+| Scenario | Row 1 | Row 2 | Row 3 | Row 4 | Last column, rows 1 to 5 |
+|---|---|---|---|---|---|
+| 2 | 12, 16 | 11, 13, 15, 17 | 10, 12, 14, 16, 18 | 11, 15, 19 | 16, 17, 18, 19, 18 |
+| 3 and 4 | 12, 16, 18 | 11, 13, 15, 17, 19 | 10, 12, 14, 20 | 11, 15, 17, 21 | 18, 19, 20, 21, 20 |
+| 5 | 12, 16, 20 | 11 to 21 | 10 to 22 | 11, 15, 19, 23 | 20, 21, 22, 23, 22 |
+
+The Council hex is at column 8 of row 5. Filling the rest with sea gives the
+face-up sea counts of the table above (28, 32, 32 and 33), which confirms the
+reading.
 
 ### E-22.3 Paired turns
 
@@ -1077,7 +1091,17 @@ win. It has no rules of its own.
 Simplifications there: a ship with a free path to a side sails it free
 even when a shorter one passes the pirate; nothing is discarded to make
 room for a new piece (E-7.5) and pieces are not swapped directly between
-two ships; the starting island of Pirate Lairs is not reshuffled. The
-5-6 player game (E-22) is not built yet. Check `server/engine/explorers.go`,
-`pirates.go`, `fish.go`, `spice.go` and `voyage.go` before relying on this
-note.
+two ships; with 2-4 players the starting island of Pirate Lairs is not
+reshuffled.
+
+Five and six players (E-22) have scenarios 2 to 5, in
+`server/engine/explorers_large.go`: the four maps, the island dealt at random
+in each, the bigger hidden stacks with their discs, 8 lair tokens, 8 hauls, 36
+sacks and all six shoal faces. Turns are paired (E-22.3): the second player
+has an action and a movement phase with limits of their own and no trading with
+players. The host may turn pairing off; the special building phase is refused.
+The bigger map follows the seats taken when the game starts, so a table for
+six that starts with four plays the 3-4 player one. Land Ho! stays at 2-4.
+
+Check `server/engine/explorers.go`, `explorers_large.go`, `pirates.go`,
+`fish.go`, `spice.go` and `voyage.go` before relying on this note.

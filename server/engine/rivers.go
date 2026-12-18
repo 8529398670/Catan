@@ -44,6 +44,14 @@ func ScenarioWinPoints( id string ) ( points int ) {
 	return
 }
 
+// ScenarioMaxSeats is the most seats scenario id takes: Explorers & Pirates
+// has maps for five and six from Pirate Lairs on (E-22), the others none.
+func ScenarioMaxSeats( id string ) ( seats int ) {
+	seats = ScenarioSeats
+	if ExplorersScenario( id ) && id != ScenarioLandHo { seats = 6 }
+	return
+}
+
 // ValidScenario is whether id names a scenario.
 func ValidScenario( id string ) ( result bool ) {
 	for _ , known := range Scenarios {
@@ -66,8 +74,8 @@ const (
 	// What the wealth tiles are worth.
 	WealthiestWorth = 1
 	PoorWorth       = 2
-	// ScenarioSeats is the most seats a scenario is played with: each has
-	// only its 3-4 player board so far.
+	// ScenarioSeats is the most seats a 3-4 player board takes. Most
+	// scenarios have no other; ScenarioMaxSeats says which do.
 	ScenarioSeats = 4
 )
 

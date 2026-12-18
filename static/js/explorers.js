@@ -222,6 +222,8 @@ const Explorers = {
       if ( explorers.round === 2 ) return ( explorers.for_neutral ? "setup_neutral" : "setup_inland" ) + you;
       if ( explorers.launch ) return "setup_launch" + you;
     }
+    // With 5-6 players the paired player builds, then moves ships, too.
+    if ( key.startsWith( "paired" ) ) return key.replace( "paired" , explorers.moving ? "paired_sailing" : "paired_voyage" );
     return explorers.moving && key.startsWith( "main" ) ? key.replace( "main" , "sailing" ) : key;
   },
 

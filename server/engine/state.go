@@ -156,8 +156,9 @@ type Options struct {
 	Events         bool   `json:"events"`
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
 	// fishing.go, trains.go, siege.go, commerce.go), or empty
-	// for none. A scenario has its own board: the 3-4 player one, so not with
-	// more seats, a sea map, Cities & Knights or the beginner board.
+	// for none; or an Explorers & Pirates one (explorers.go). A scenario has
+	// its own board, so not with a sea map, Cities & Knights, the beginner
+	// board or more seats than it takes (ScenarioMaxSeats).
 	Scenario       string `json:"scenario,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
@@ -224,8 +225,14 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	defer func() {
 		if result.Building { result.Paired = false }
 		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
-		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
-		if result.Scenario != "" { result.Board = BoardStandard }
+		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioMaxSeats( result.Scenario ) || !ValidScenario( result.Scenario ) { result.Scenario = "" }
+		if result.Scenario != "" {
+			result.Board = BoardStandard
+			if seats > ScenarioSeats { result.Board = BoardLarge }
+		}
+		// Explorers & Pirates pairs its turns with five or six players; it
+		// has no special building phase (E-22.3).
+		if ExplorersScenario( result.Scenario ) && result.Building { result.Building , result.Paired = false , true }
 		// Explorers & Pirates has no harbors to master and no event deck.
 		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
 		if result.Fixed {
@@ -244,7 +251,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
 	if result.Sea != "" || result.Cities { result.Events = false }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
-	if result.WinPoints == 0 && seats <= ScenarioSeats { result.WinPoints = ScenarioWinPoints( result.Scenario ) }
+	if result.WinPoints == 0 && seats <= ScenarioMaxSeats( result.Scenario ) { result.WinPoints = ScenarioWinPoints( result.Scenario ) }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
 	if result.WinPoints > WinMax { result.WinPoints = WinMax }
@@ -474,6 +481,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewCommerceBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioLandHo {
 		state.Board = NewLandHoBoard()
+	} else if mode == nil && len( seats ) > ScenarioSeats && ExplorersScenario( options.Scenario ) {
+		state.Board = NewLargeExplorersBoard( options.Scenario )
 	} else if mode == nil && options.Scenario == ScenarioPirateLairs {
 		state.Board = NewPirateLairsBoard()
 	} else if mode == nil && options.Scenario == ScenarioFish {

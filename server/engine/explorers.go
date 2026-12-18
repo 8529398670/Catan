@@ -32,7 +32,8 @@ import (
 // and the pirate lairs mission track. Its starting pieces are placed in a
 // setup of three rounds (E-16.3) instead of standing ready. Fish for Catan
 // (E-19, fish.go) and Spices for Catan (E-20, spice.go) build on it, and
-// Explorers & Pirates (E-21, voyage.go) is all of them at once.
+// Explorers & Pirates (E-21, voyage.go) is all of them at once. Those four
+// have bigger maps for five and six players (E-22, explorers_large.go).
 
 // Options.Scenario for Explorers & Pirates' Land Ho!, Pirate Lairs, Fish for
 // Catan, Spices for Catan, and the one named after the expansion.
@@ -417,7 +418,7 @@ func NewPirateLairsBoard() ( board Board ) {
 func explorersBoard( rows [][]mapCell ) ( board Board ) {
 	cells := [][ 2 ]int{}
 	for row , hexes := range rows {
-		for _ , cell := range hexes { cells = append( cells , [ 2 ]int{ cell.x , 3 * ( row - 3 ) } ) }
+		for _ , cell := range hexes { cells = append( cells , [ 2 ]int{ cell.x , 3 * ( row - len( rows ) / 2 ) } ) }
 	}
 	board = buildCells( cells )
 	board.Robber , board.Pirate = -1 , -1
@@ -495,11 +496,16 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	case ScenarioVoyage:
 		north , south = voyageNorth , voyageSouth
 	}
+	northDiscs , southDiscs := landHoNorthDiscs , landHoSouthDiscs
+	if len( state.Players ) > ScenarioSeats {
+		north , south = largeDeck( largeNorthLand , state.Options.Scenario ) , largeDeck( largeSouthLand , state.Options.Scenario )
+		northDiscs , southDiscs = largeNorthDiscs , largeSouthDiscs
+	}
 	for _ , deck := range []struct {
 		region int
 		hexes  map[ string ]int
 		discs  []int
-	}{ { DeckNorth , north , landHoNorthDiscs } , { DeckSouth , south , landHoSouthDiscs } } {
+	}{ { DeckNorth , north , northDiscs } , { DeckSouth , south , southDiscs } } {
 		pile := []string{}
 		for _ , name := range hiddenKinds {
 			for i := 0; i < deck.hexes[ name ]; i++ { pile = append( pile , name ) }

@@ -38,8 +38,10 @@ func explorersSound( state *State ) ( err error ) {
 		if !player.Hand.valid() { return fmt.Errorf( "a hand of %v" , player.Hand ) }
 		total = total.Plus( player.Hand )
 	}
+	cards := 19
+	if len( state.Players ) >= 5 { cards = 24 }
 	for r := 0; r < NumResources; r++ {
-		if total[ r ] != 19 { return fmt.Errorf( "%d %s in the game" , total[ r ] , ResourceNames[ r ] ) }
+		if total[ r ] != cards { return fmt.Errorf( "%d %s in the game" , total[ r ] , ResourceNames[ r ] ) }
 	}
 	on := map[ int ]int{}
 	for _ , ship := range state.Explorers.Ships {
@@ -94,13 +96,13 @@ func explorersSound( state *State ) ( err error ) {
 			if ship.Swift != state.perks( ship.Seat , PerkSwift ) { return fmt.Errorf( "ship %d is %d swift" , ship.ID , ship.Swift ) }
 		}
 		for _ , vertex := range state.Board.Vertices { sacks += cargoCount( vertex.Cargo , CargoSack ) }
-		if sacks != SpiceSacks { return fmt.Errorf( "%d sacks in the game" , sacks ) }
+		if sacks != state.spiceSacks() { return fmt.Errorf( "%d sacks in the game" , sacks ) }
 	}
 	if state.fishMission() {
 		hauls := state.Explorers.HaulSupply + len( state.Explorers.Hauls )
 		for _ , ship := range state.Explorers.Ships { hauls += cargoCount( ship.Cargo , CargoFish ) }
 		for _ , vertex := range state.Board.Vertices { hauls += cargoCount( vertex.Cargo , CargoFish ) }
-		if hauls != FishHauls { return fmt.Errorf( "%d fish hauls in the game" , hauls ) }
+		if hauls != state.fishHauls() { return fmt.Errorf( "%d fish hauls in the game" , hauls ) }
 		for _ , hex := range state.Explorers.Hauls {
 			if state.Board.Hexes[ hex ].Shoal == 0 { return fmt.Errorf( "a haul on hex %d, no shoal" , hex ) }
 		}

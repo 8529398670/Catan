@@ -72,13 +72,13 @@ func ( state *State ) startFish( rng *rand.Rand ) {
 		faces = append( []int{} , faces... )
 		rng.Shuffle( len( faces ) , func( i int , j int ) { faces[ i ] , faces[ j ] = faces[ j ] , faces[ i ] } )
 		// Fish for Catan's parrot region has two shoals: the third face stays
-		// in the box.
-		if deck == 0 && state.Options.Scenario == ScenarioFish { faces = faces[ :2 ] }
+		// in the box, except with five or six players (E-22.2).
+		if deck == 0 && state.Options.Scenario == ScenarioFish && !state.largeVoyage() { faces = faces[ :2 ] }
 		explorers.Faces = append( explorers.Faces , faces )
 	}
 	state.shuffleIsland( rng )
 	count := len( state.Players )
-	explorers.HaulSupply = FishHauls
+	explorers.HaulSupply = state.fishHauls()
 	explorers.Hauls = []int{}
 	explorers.Fish , explorers.FishArrived = make( []int , count ) , make( []int , count )
 	explorers.Fisher = -1
@@ -100,7 +100,8 @@ func ( state *State ) docks() ( corners []int ) {
 func ( state *State ) shuffleIsland( rng *rand.Rand ) {
 	board := &state.Board
 	rows := state.pirateRows()
-	frame := len( rows[ 0 ] ) + len( rows[ 1 ] ) + len( rows[ 2 ] )
+	frame := 0
+	for _ , row := range rows[ :len( rows ) / 2 ] { frame += len( row ) }
 	spots , terrains := []int{} , []string{}
 	for i , hex := range board.Hexes {
 		if i == frame || !hex.land() || hex.Region != 0 { continue }
