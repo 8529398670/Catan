@@ -121,6 +121,8 @@ type Legal struct {
 	Knights        *CitiesLegal `json:"knights,omitempty"`
 	// Siege is Barbarian Attack's knight moves, nil without it.
 	Siege          *SiegeLegal  `json:"siege,omitempty"`
+	// Commerce is Traders & Barbarians' wagon moves, nil without it.
+	Commerce       *CommerceLegal `json:"commerce,omitempty"`
 }
 
 // CitiesLegal is the moves of Cities & Knights open to the seat: corners for a
@@ -232,6 +234,9 @@ type View struct {
 	// Siege is Barbarian Attack's barbarians, knights and conquests, all
 	// public; nil without it.
 	Siege       *Siege       `json:"siege,omitempty"`
+	// Commerce is Traders & Barbarians' barbarians and wagons, public but
+	// for the order of the commodity stacks; nil without it.
+	Commerce    *Commerce    `json:"commerce,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -294,7 +299,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
-		Siege: state.siegeView() ,
+		Siege: state.siegeView() , Commerce: state.commerceView() ,
 	}
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
@@ -362,6 +367,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	}
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
 	legal.Siege = state.siegeLegal( seat )
+	legal.Commerce = state.commerceLegal( seat )
 	if seat != state.Actor { return }
 	if state.fishing() && state.fishTime() == nil {
 		for _ , kind := range FishBuys {

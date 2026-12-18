@@ -1,0 +1,675 @@
+package engine
+
+import (
+	rand "math/rand/v2"
+)
+
+// Traders & Barbarians, the scenario (spec/04, T-11), on a 3-4 player island
+// with three commodity hexes in its corners: the quarry, the glassworks and
+// the palace (the rulebook's castle). Each has a plaza in its middle, joined
+// to its four land corners by paths that roads and wagons may use; its three
+// sides on the coast are closed.
+//
+// Every player has a wagon. At the end of a turn the player may drive it
+// corner to corner, paying movement points for each side (fewer along roads,
+// more past a barbarian), and a wagon that ends in a plaza delivers the
+// commodity it carries if that hex takes it (a point and gold) and picks up
+// the next one from the hex's stack. Upgrading the wagon gives it more
+// movement, more gold a delivery, and a better chance of driving barbarians
+// off its way.
+//
+// Three barbarians stand on sides of the island. A 7 or a Knight card moves
+// one, robbing the owner of a road it lands on. There is no robber and no
+// longest route; the 2 and the 12 are rolled again. Gold is on.
+//
+// Everything here is public but the order of the commodity stacks, which
+// lives in State.Commerce and never goes into a view.
+
+// ScenarioCommerce is Options.Scenario for Traders & Barbarians.
+const ScenarioCommerce = "commerce"
+
+// The commodity hexes' terrains. None has a number or produces.
+const (
+	Quarry     = "quarry"
+	Glassworks = "glassworks"
+	Palace     = "palace"
+)
+
+// The commodities a wagon carries (T-11.2).
+const (
+	GoodTools  = "tools"
+	GoodSand   = "sand"
+	GoodMarble = "marble"
+	GoodGlass  = "glass"
+)
+
+const (
+	// CommerceWinPoints is the scenario's points to win, without the harbor
+	// masters award; CommerceGold each player's gold at the start.
+	CommerceWinPoints = 13
+	CommerceGold      = 5
+	// CartTop is the highest wagon level, which is worth a point.
+	CartTop = 5
+	// What a side costs a wagon (T-11.6): RoadMP along a road, OpenMP
+	// without one, RaiderMP more past a barbarian, and TollGold to the owner
+	// of another player's road. BoostMP is what a grain adds once a turn.
+	RoadMP   = 1
+	OpenMP   = 2
+	RaiderMP = 2
+	TollGold = 1
+	BoostMP  = 2
+	// StackGoods is how many of each commodity a hex's stack holds.
+	StackGoods = 6
+)
+
+// CardJourney is the Swift Journey development card: the wagon moves again
+// this turn (T-11.8).
+const CardJourney = "journey"
+
+// BoostCost is what BoostMP costs.
+var BoostCost = Res{ 0 , 0 , 0 , 1 , 0 }
+
+// cartMoves is a wagon's movement points by level, cartDrive the lowest die
+// face that drives a barbarian off (0: it cannot try), and CartCosts what
+// each level after the first costs to reach (T-11.5).
+var (
+	cartMoves = [ CartTop ]int{ 4 , 5 , 6 , 7 , 7 }
+	cartDrive = [ CartTop ]int{ 0 , 6 , 5 , 4 , 3 }
+	CartCosts = [ CartTop - 1 ]Res{ { 1 , 0 , 1 , 0 , 1 } , { 1 , 0 , 1 , 0 , 1 } , { 2 , 0 , 1 , 0 , 1 } , { 2 , 0 , 1 , 0 , 1 } }
+)
+
+// goodsTrade is what each commodity hex takes and what its stack holds.
+var goodsTrade = map[ string ]struct {
+	takes []string
+	gives []string
+}{
+	Quarry:     { takes: []string{ GoodTools } , gives: []string{ GoodSand , GoodMarble } },
+	Glassworks: { takes: []string{ GoodSand } , gives: []string{ GoodGlass , GoodTools } },
+	Palace:     { takes: []string{ GoodMarble , GoodGlass } , gives: []string{ GoodTools , GoodSand } },
+}
+
+// commodityHex is whether terrain is one of the commodity hexes.
+func commodityHex( terrain string ) ( result bool ) {
+	_ , result = goodsTrade[ terrain ]
+	return
+}
+
+// takes is whether the hex of this kind accepts good.
+func takes( kind string , good string ) ( result bool ) {
+	for _ , wanted := range goodsTrade[ kind ].takes {
+		if wanted == good { result = true }
+	}
+	return
+}
+
+// The island of T-11.1 as hex indexes in buildGrid order: the commodity
+// hexes, the pairs of hexes whose shared side a barbarian starts on, and what
+// the other hexes are dealt.
+var (
+	commerceHexes   = []struct {
+		hex  int
+		kind string
+	}{ { 2 , Quarry } , { 7 , Palace } , { 18 , Glassworks } }
+	commerceRaiders = [][ 2 ]int{ { 1 , 5 } , { 8 , 12 } , { 14 , 15 } }
+	commerceLand    = map[ string ]int{ Hills: 3 , Forest: 4 , Pasture: 3 , Fields: 3 , Mountains: 3 }
+	commerceNumbers = []int{ 3 , 3 , 4 , 4 , 5 , 5 , 6 , 6 , 8 , 8 , 9 , 9 , 10 , 10 , 11 , 11 }
+	commerceCards   = []struct {
+		kind  string
+		count int
+	}{ { Knight , 16 } , { RoadBuilding , 3 } , { CardJourney , 3 } , { VictoryPoint , 3 } }
+)
+
+// Kinds of choice the barbarians put to a player, each answered with edge,
+// one of its spots.
+const (
+	ChoiceRaidFrom = "raid_from" // the barbarian moved after a 7 or a Knight
+	ChoiceRaidTo   = "raid_to"   // where it goes; a road there is robbed
+	ChoiceDrive    = "drive"     // where a barbarian driven off goes, no robbing
+)
+
+// Plaza is a commodity hex's middle: the hex, its corner in the board's
+// vertices, which hex it is, and its paths, the edges to its land corners.
+type Plaza struct {
+	Hex    int    `json:"hex"`
+	Vertex int    `json:"vertex"`
+	Kind   string `json:"kind"`
+	Paths  []int  `json:"paths"`
+}
+
+// Cart is one player's wagon: the corner it stands on, its level (1 to
+// CartTop), the commodity it carries ("" for none) and how many it has
+// delivered, each a point.
+type Cart struct {
+	Vertex    int    `json:"vertex"`
+	Level     int    `json:"level"`
+	Load      string `json:"load,omitempty"`
+	Delivered int    `json:"delivered,omitempty"`
+}
+
+// Raid is a barbarian being moved: by whom, which one (an index in Raiders,
+// -1 until picked), and whether landing on a road robs its owner.
+type Raid struct {
+	Seat  int  `json:"seat"`
+	From  int  `json:"from"`
+	Steal bool `json:"steal,omitempty"`
+}
+
+// Commerce is the table's side of the scenario. Raiders is the edge each
+// barbarian stands on; Stacks each plaza's commodities, top first, never in
+// a view, where Piles counts them instead; Carts the wagons by seat.
+//
+// The rest is the turn of the player moving their wagon: Moving once the
+// wagon has started, which ends the action phase; Legs the moves not yet
+// begun (one a turn, and one more for each Swift Journey), Leg whether one
+// is under way and MP what it has left, Begun how many have started; Boosted once the grain is spent; and
+// Tried the barbarians the wagon has tried to drive off.
+type Commerce struct {
+	Raiders []int      `json:"raiders"`
+	Stacks  [][]string `json:"stacks,omitempty"`
+	Piles   []int      `json:"piles,omitempty"`
+	Carts   []Cart     `json:"carts"`
+	Moving  bool       `json:"moving,omitempty"`
+	Legs    int        `json:"legs"`
+	Leg     bool       `json:"leg,omitempty"`
+	MP      int        `json:"mp"`
+	Boosted bool       `json:"boosted,omitempty"`
+	Begun   int        `json:"begun,omitempty"`
+	Tried   []int      `json:"tried,omitempty"`
+	Raid    *Raid      `json:"raid,omitempty"`
+}
+
+// WagonStep is a side the actor's wagon may take now: the corner it leads
+// to, the edge, what it costs, and whether it starts a further move (Swift
+// Journey) because the one before has ended or cannot pay for it. The
+// turn's first move is not a further one.
+type WagonStep struct {
+	To    int  `json:"to"`
+	Edge  int  `json:"edge"`
+	MP    int  `json:"mp"`
+	Gold  int  `json:"gold"`
+	Fresh bool `json:"fresh,omitempty"`
+}
+
+// CommerceLegal is the wagon moves open to the seat: the sides it may take,
+// whether a grain may add movement, the barbarians beside it it may try to
+// drive off, and whether it may be upgraded now (UpgradeCost is the next
+// level's price, nothing at the top).
+type CommerceLegal struct {
+	Steps       []WagonStep `json:"steps"`
+	CanBoost    bool        `json:"can_boost"`
+	Drives      []int       `json:"drives"`
+	CanUpgrade  bool        `json:"can_upgrade"`
+	UpgradeCost *Res        `json:"upgrade_cost,omitempty"`
+}
+
+// NewCommerceBoard lays out the island of T-11.1: the commodity hexes in
+// their corners with their closed sides on the coast, the other terrains and
+// numbers dealt at random (no 2 or 12), the harbors on the coast but the
+// closed sides, and a plaza in each commodity hex with its paths.
+func NewCommerceBoard( rng *rand.Rand ) ( board Board ) {
+	board = buildGrid( standardLayout.rows )
+	board.Robber , board.Pirate = -1 , -1
+	terrains := []string{}
+	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
+		for i := 0; i < commerceLand[ name ]; i++ { terrains = append( terrains , name ) }
+	}
+	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
+	kinds := map[ int ]string{}
+	for _ , place := range commerceHexes { kinds[ place.hex ] = place.kind }
+	for i := range board.Hexes {
+		if kind , found := kinds[ i ]; found {
+			board.Hexes[ i ].Terrain = kind
+			continue
+		}
+		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
+	}
+	placeNumbers( &board , rng , commerceNumbers )
+	closed := map[ int ]bool{}
+	for i , edge := range board.Edges {
+		if len( edge.Hexes ) == 1 && commodityHex( board.Hexes[ edge.Hexes[ 0 ] ].Terrain ) { closed[ i ] = true }
+	}
+	placeHarborsAvoiding( &board , rng , standardLayout.harbors , closed )
+	for _ , place := range commerceHexes { board.addPlaza( place.hex , place.kind ) }
+	return
+}
+
+// addPlaza puts a corner in the middle of hex and a path from it to each of
+// the hex's corners another hex shares.
+func ( board *Board ) addPlaza( hex int , kind string ) {
+	center := board.Hexes[ hex ]
+	plaza := Plaza{ Hex: hex , Vertex: len( board.Vertices ) , Kind: kind , Paths: []int{} }
+	board.Vertices = append( board.Vertices , Vertex{ X: center.X , Y: center.Y , Hexes: []int{ hex } , Harbor: -1 , Owner: -1 } )
+	for _ , corner := range center.Vertices {
+		if len( board.Vertices[ corner ].Hexes ) < 2 { continue }
+		edge := len( board.Edges )
+		board.Edges = append( board.Edges , Edge{ A: corner , B: plaza.Vertex , Hexes: []int{ hex } , Owner: -1 } )
+		board.Vertices[ corner ].Edges = append( board.Vertices[ corner ].Edges , edge )
+		board.Vertices[ plaza.Vertex ].Edges = append( board.Vertices[ plaza.Vertex ].Edges , edge )
+		plaza.Paths = append( plaza.Paths , edge )
+	}
+	board.Plazas = append( board.Plazas , plaza )
+}
+
+// plazaAt is the index in Board.Plazas of the plaza on vertex, -1 for none.
+func ( board *Board ) plazaAt( vertex int ) ( index int ) {
+	index = -1
+	for i , plaza := range board.Plazas {
+		if plaza.Vertex == vertex { index = i }
+	}
+	return
+}
+
+// closedSide is a commodity hex's side on the coast, with an X marker: no
+// road goes there and no wagon takes it (T-11.2).
+func ( board *Board ) closedSide( edge int ) ( result bool ) {
+	if len( board.Plazas ) == 0 { return }
+	side := board.Edges[ edge ]
+	if len( side.Hexes ) != 1 || !commodityHex( board.Hexes[ side.Hexes[ 0 ] ].Terrain ) { return }
+	result = board.plazaAt( side.A ) < 0 && board.plazaAt( side.B ) < 0
+	return
+}
+
+// closedCorner is a corner nothing is built on: a plaza, or a commodity
+// hex's corner that touches no other hex.
+func ( board *Board ) closedCorner( vertex int ) ( result bool ) {
+	if len( board.Plazas ) == 0 { return }
+	hexes := board.Vertices[ vertex ].Hexes
+	result = len( hexes ) == 1 && commodityHex( board.Hexes[ hexes[ 0 ] ].Terrain )
+	return
+}
+
+// commerce is whether the game is the Traders & Barbarians scenario.
+func ( state *State ) commerce() ( result bool ) {
+	result = state.Options.Scenario == ScenarioCommerce && state.Commerce != nil
+	return
+}
+
+// startCommerce puts the barbarians on their sides, shuffles the commodity
+// stacks, deals the scenario's deck in place of the base one, and gives
+// everyone a wagon at level 1 and their starting gold. Gold is on.
+func ( state *State ) startCommerce( rng *rand.Rand ) {
+	board := &state.Board
+	commerce := &Commerce{ Raiders: []int{} , Carts: make( []Cart , len( state.Players ) ) , Legs: 1 }
+	for _ , pair := range commerceRaiders {
+		for i , edge := range board.Edges {
+			if len( edge.Hexes ) == 2 && has( edge.Hexes , pair[ 0 ] ) && has( edge.Hexes , pair[ 1 ] ) { commerce.Raiders = append( commerce.Raiders , i ) }
+		}
+	}
+	for _ , plaza := range board.Plazas {
+		stack := []string{}
+		for _ , good := range goodsTrade[ plaza.Kind ].gives {
+			for i := 0; i < StackGoods; i++ { stack = append( stack , good ) }
+		}
+		rng.Shuffle( len( stack ) , func( i int , j int ) { stack[ i ] , stack[ j ] = stack[ j ] , stack[ i ] } )
+		commerce.Stacks = append( commerce.Stacks , stack )
+	}
+	for i := range commerce.Carts { commerce.Carts[ i ] = Cart{ Vertex: -1 , Level: 1 } }
+	state.Deck = []string{}
+	for _ , card := range commerceCards {
+		for i := 0; i < card.count; i++ { state.Deck = append( state.Deck , card.kind ) }
+	}
+	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
+	for i := range state.Players { state.Players[ i ].Gold = CommerceGold }
+	state.GoldOn = true
+	state.Commerce = commerce
+}
+
+// parkCart puts seat's wagon on the corner of its starting city (T-11.3).
+func ( state *State ) parkCart( seat int , vertex int ) {
+	if !state.commerce() { return }
+	state.Commerce.Carts[ seat ].Vertex = vertex
+}
+
+// commercePoints is what seat's deliveries and a wagon at the top level are
+// worth.
+func ( state *State ) commercePoints( seat int ) ( points int ) {
+	if !state.commerce() { return }
+	cart := state.Commerce.Carts[ seat ]
+	points = cart.Delivered
+	if cart.Level >= CartTop { points++ }
+	return
+}
+
+// clearCommerce readies the wagons for the next turn.
+func ( state *State ) clearCommerce() {
+	if !state.commerce() { return }
+	commerce := state.Commerce
+	commerce.Moving , commerce.Leg , commerce.Boosted = false , false , false
+	commerce.Legs , commerce.MP , commerce.Begun = 1 , 0 , 0
+	commerce.Tried = nil
+}
+
+// rerolls is whether the dice must be rolled again: the 2 and the 12, which
+// no hex carries (T-11.4).
+func ( state *State ) rerolls( dice [ 2 ]int ) ( result bool ) {
+	sum := dice[ 0 ] + dice[ 1 ]
+	result = state.commerce() && ( sum == 2 || sum == 12 )
+	return
+}
+
+// ---- barbarians --------------------------------------------------------------
+
+// raiderAt is the index in Raiders of the barbarian on edge, -1 for none.
+func ( state *State ) raiderAt( edge int ) ( index int ) {
+	index = -1
+	for i , at := range state.Commerce.Raiders {
+		if at == edge { index = i }
+	}
+	return
+}
+
+// raiderSpots is the sides a barbarian may be moved to: a land side, not a
+// closed one, with no barbarian.
+func ( state *State ) raiderSpots() ( edges []int ) {
+	edges = []int{}
+	for i := range state.Board.Edges {
+		if state.Board.roadSide( i ) && state.raiderAt( i ) < 0 { edges = append( edges , i ) }
+	}
+	return
+}
+
+// raidStart has seat move a barbarian: after a 7 or a Knight card it robs
+// the owner of a road it lands on (T-11.4, T-11.8).
+func ( state *State ) raidStart( seat int ) {
+	state.Commerce.Raid = &Raid{ Seat: seat , From: -1 , Steal: true }
+	state.ask( Choice{ Kind: ChoiceRaidFrom , Seat: seat , Spots: append( []int{} , state.Commerce.Raiders... ) } )
+}
+
+// moveRaider puts the barbarian being moved on edge and robs the road's
+// owner when the raid allows it.
+func ( state *State ) moveRaider( rng *rand.Rand , edge int ) {
+	commerce := state.Commerce
+	raid := commerce.Raid
+	commerce.Raid = nil
+	from := commerce.Raiders[ raid.From ]
+	commerce.Raiders[ raid.From ] = edge
+	state.log( raid.Seat , "raider" , map[ string ]any{ "from": from , "to": edge } )
+	if !raid.Steal { return }
+	owner := state.Board.Edges[ edge ].Owner
+	if owner < 0 || owner == raid.Seat || state.Players[ owner ].Hand.Total() == 0 { return }
+	state.takeRandom( rng , raid.Seat , owner )
+}
+
+// chooseCommerce answers a barbarian choice; handled is false for other
+// kinds.
+func ( state *State ) chooseCommerce( rng *rand.Rand , choice Choice , action Action ) ( handled bool , err error ) {
+	switch choice.Kind {
+	case ChoiceRaidFrom , ChoiceRaidTo , ChoiceDrive:
+	default:
+		return
+	}
+	handled = true
+	if !has( choice.Spots , action.Edge ) {
+		err = refuse( "choose one of the sides shown" )
+		return
+	}
+	if choice.Kind == ChoiceRaidFrom {
+		state.Commerce.Raid.From = state.raiderAt( action.Edge )
+		kind := ChoiceRaidTo
+		if !state.Commerce.Raid.Steal { kind = ChoiceDrive }
+		state.ask( Choice{ Kind: kind , Seat: choice.Seat , Other: action.Edge , Spots: state.raiderSpots() } )
+		return
+	}
+	state.moveRaider( rng , action.Edge )
+	return
+}
+
+// anyCommerce is an answer always allowed: the first spot.
+func ( state *State ) anyCommerce( choice Choice , action *Action ) ( handled bool ) {
+	switch choice.Kind {
+	case ChoiceRaidFrom , ChoiceRaidTo , ChoiceDrive:
+		action.Edge = first( choice.Spots )
+		handled = true
+	}
+	return
+}
+
+// ---- the wagon ---------------------------------------------------------------
+
+// cartTime is whether seat may work its wagon now: its own turn, after the
+// roll, and not in a special building phase.
+func ( state *State ) cartTime( seat int ) ( result bool ) {
+	result = state.commerce() && seat == state.Actor && state.Phase == PhaseMain && !state.Building
+	return
+}
+
+// startCart ends the action phase: from here on the turn is the wagon's.
+func ( state *State ) startCart() {
+	state.Commerce.Moving = true
+	state.Trade = nil
+}
+
+// sideCost is what taking edge costs seat's wagon: movement points, and the
+// gold owed to payee (-1 for nobody) for another player's road. A damaged
+// road counts as none (T-4.3.1).
+func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , payee int ) {
+	side := state.Board.Edges[ edge ]
+	mp , payee = OpenMP , -1
+	if side.Owner >= 0 && !side.ship() && !side.Damaged {
+		mp = RoadMP
+		if side.Owner != seat { gold , payee = TollGold , side.Owner }
+	}
+	if state.raiderAt( edge ) >= 0 { mp += RaiderMP }
+	return
+}
+
+// cartMP is a full move's points for seat's wagon.
+func ( state *State ) cartMP( seat int ) ( mp int ) {
+	mp = cartMoves[ state.Commerce.Carts[ seat ].Level - 1 ]
+	return
+}
+
+// wagonSteps is every side seat's wagon may take now.
+func ( state *State ) wagonSteps( seat int ) ( steps []WagonStep ) {
+	steps = []WagonStep{}
+	if !state.cartTime( seat ) { return }
+	commerce := state.Commerce
+	at := commerce.Carts[ seat ].Vertex
+	if at < 0 { return }
+	for _ , edge := range state.Board.Vertices[ at ].Edges {
+		if state.Board.closedSide( edge ) { continue }
+		mp , gold , _ := state.sideCost( seat , edge )
+		if state.Players[ seat ].Gold < gold { continue }
+		step := WagonStep{ To: state.Board.Edges[ edge ].other( at ) , Edge: edge , MP: mp , Gold: gold }
+		switch {
+		case commerce.Leg && commerce.MP >= mp:
+		case commerce.Legs > 0 && state.cartMP( seat ) >= mp:
+			step.Fresh = commerce.Begun > 0
+		default:
+			continue
+		}
+		steps = append( steps , step )
+	}
+	return
+}
+
+// beginLeg starts the next move of the turn with a full set of points.
+func ( state *State ) beginLeg( seat int ) {
+	commerce := state.Commerce
+	commerce.Legs--
+	commerce.Begun++
+	commerce.Leg = true
+	commerce.MP = state.cartMP( seat )
+}
+
+// moveWagon takes seat's wagon one side, to the corner to (T-11.6). A move
+// that cannot pay starts the next one, if Swift Journey gave one; entering a
+// plaza ends the move there.
+func ( state *State ) moveWagon( seat int , to int ) ( err error ) {
+	if !state.cartTime( seat ) {
+		err = refuse( "you cannot move your wagon now" )
+		return
+	}
+	var step *WagonStep
+	for _ , option := range state.wagonSteps( seat ) {
+		if option.To == to { step = &option }
+	}
+	if step == nil {
+		err = refuse( "your wagon cannot go there now" )
+		return
+	}
+	commerce := state.Commerce
+	cart := &commerce.Carts[ seat ]
+	if !commerce.Moving { state.startCart() }
+	if !commerce.Leg || commerce.MP < step.MP { state.beginLeg( seat ) }
+	_ , gold , payee := state.sideCost( seat , step.Edge )
+	commerce.MP -= step.MP
+	if payee >= 0 {
+		state.Players[ seat ].Gold -= gold
+		state.Players[ payee ].Gold += gold
+	}
+	from := cart.Vertex
+	cart.Vertex = to
+	args := map[ string ]any{ "from": from , "to": to , "mp": step.MP }
+	if payee >= 0 {
+		args[ "gold" ] = gold
+		args[ "payee" ] = payee
+	}
+	state.log( seat , "wagon_move" , args )
+	if plaza := state.Board.plazaAt( to ); plaza >= 0 {
+		commerce.Leg , commerce.MP = false , 0
+		state.arrive( seat , plaza )
+	}
+	return
+}
+
+// arrive is a wagon ending its move in a plaza (T-11.7): it delivers what
+// the hex takes, for a point and gold by its level, then picks up the top of
+// the hex's stack if it carries nothing.
+func ( state *State ) arrive( seat int , plaza int ) {
+	commerce := state.Commerce
+	cart := &commerce.Carts[ seat ]
+	kind := state.Board.Plazas[ plaza ].Kind
+	hex := state.Board.Plazas[ plaza ].Hex
+	if cart.Load != "" && takes( kind , cart.Load ) {
+		gold := cart.Level
+		state.log( seat , "deliver" , map[ string ]any{ "good": cart.Load , "hex": hex , "gold": gold } )
+		cart.Delivered++
+		state.Players[ seat ].Gold += gold
+		cart.Load = ""
+	}
+	if cart.Load != "" || len( commerce.Stacks[ plaza ] ) == 0 { return }
+	cart.Load = commerce.Stacks[ plaza ][ 0 ]
+	commerce.Stacks[ plaza ] = commerce.Stacks[ plaza ][ 1: ]
+	state.log( seat , "pick_up" , map[ string ]any{ "good": cart.Load , "hex": hex } )
+}
+
+// canBoost is whether seat may spend a grain on BoostMP now: once a turn,
+// with a move under way or one still to begin.
+func ( state *State ) canBoost( seat int ) ( result bool ) {
+	commerce := state.Commerce
+	result = state.cartTime( seat ) && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 ) && state.Players[ seat ].Hand.Has( BoostCost )
+	return
+}
+
+// boostWagon spends a grain for BoostMP more this move, starting it if none
+// is under way.
+func ( state *State ) boostWagon( seat int ) ( err error ) {
+	if !state.canBoost( seat ) {
+		err = refuse( "you cannot spend a grain on your wagon now" )
+		return
+	}
+	if err = state.pay( seat , BoostCost ); err != nil { return }
+	commerce := state.Commerce
+	if !commerce.Moving { state.startCart() }
+	if !commerce.Leg { state.beginLeg( seat ) }
+	commerce.MP += BoostMP
+	commerce.Boosted = true
+	state.log( seat , "wagon_boost" , map[ string ]any{ "mp": BoostMP } )
+	return
+}
+
+// drives is the barbarians beside seat's wagon it may try to drive off: on a
+// side of its corner, not tried this turn, with the wagon past level 1.
+func ( state *State ) drives( seat int ) ( edges []int ) {
+	edges = []int{}
+	if !state.cartTime( seat ) { return }
+	commerce := state.Commerce
+	cart := commerce.Carts[ seat ]
+	if cart.Vertex < 0 || cartDrive[ cart.Level - 1 ] == 0 { return }
+	for i , edge := range commerce.Raiders {
+		side := state.Board.Edges[ edge ]
+		if ( side.A == cart.Vertex || side.B == cart.Vertex ) && !has( commerce.Tried , i ) { edges = append( edges , edge ) }
+	}
+	return
+}
+
+// driveOff rolls a die against the barbarian on edge (T-11.6): a face in
+// the wagon level's range lets seat move it to any free side, without
+// robbing anyone. Each barbarian is tried once a turn.
+func ( state *State ) driveOff( rng *rand.Rand , seat int , edge int ) ( err error ) {
+	if !has( state.drives( seat ) , edge ) {
+		err = refuse( "your wagon cannot drive off a barbarian there" )
+		return
+	}
+	commerce := state.Commerce
+	if !commerce.Moving { state.startCart() }
+	index := state.raiderAt( edge )
+	commerce.Tried = append( commerce.Tried , index )
+	face := rng.IntN( 6 ) + 1
+	won := face >= cartDrive[ commerce.Carts[ seat ].Level - 1 ]
+	state.log( seat , "drive_off" , map[ string ]any{ "edge": edge , "face": face , "driven": won } )
+	if !won { return }
+	commerce.Raid = &Raid{ Seat: seat , From: index }
+	state.ask( Choice{ Kind: ChoiceDrive , Seat: seat , Other: edge , Spots: state.raiderSpots() } )
+	return
+}
+
+// upgradeCost is what the next level of seat's wagon costs, ok false at the
+// top.
+func ( state *State ) upgradeCost( seat int ) ( cost Res , ok bool ) {
+	level := state.Commerce.Carts[ seat ].Level
+	if level >= CartTop { return }
+	cost , ok = CartCosts[ level - 1 ] , true
+	return
+}
+
+// upgradeWagon raises seat's wagon a level, in the action phase (T-11.5).
+func ( state *State ) upgradeWagon( seat int ) ( err error ) {
+	if !state.commerce() {
+		err = refuse( "this game has no wagons" )
+		return
+	}
+	if err = state.mainPhase(); err != nil { return }
+	cost , ok := state.upgradeCost( seat )
+	if !ok {
+		err = refuse( "your wagon is at its top level" )
+		return
+	}
+	if err = state.pay( seat , cost ); err != nil { return }
+	cart := &state.Commerce.Carts[ seat ]
+	cart.Level++
+	state.log( seat , "wagon_upgrade" , map[ string ]any{ "level": cart.Level } )
+	return
+}
+
+// journey is the Swift Journey card: one more move this turn.
+func ( state *State ) journey( seat int ) {
+	state.Commerce.Legs++
+	state.log( seat , "journey" , nil )
+}
+
+// ---- what everyone sees ------------------------------------------------------
+
+// commerceView is the scenario as everyone sees it: the stacks counted, not
+// shown; nil without it.
+func ( state *State ) commerceView() ( view *Commerce ) {
+	if !state.commerce() { return }
+	copied := *state.Commerce
+	view = &copied
+	view.Stacks = nil
+	view.Piles = []int{}
+	for _ , stack := range state.Commerce.Stacks { view.Piles = append( view.Piles , len( stack ) ) }
+	return
+}
+
+// commerceLegal is the wagon moves open to seat, nil outside the scenario.
+func ( state *State ) commerceLegal( seat int ) ( legal *CommerceLegal ) {
+	if !state.commerce() { return }
+	legal = &CommerceLegal{ Steps: state.wagonSteps( seat ) , CanBoost: state.canBoost( seat ) , Drives: state.drives( seat ) }
+	if cost , ok := state.upgradeCost( seat ); ok {
+		legal.UpgradeCost = &cost
+		legal.CanUpgrade = state.cartTime( seat ) && !state.Commerce.Moving && state.Players[ seat ].Hand.Has( cost )
+	}
+	return
+}

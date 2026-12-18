@@ -1347,6 +1347,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* Raider Coast: a conquered hex is dimmed; its raiders and knights are drawn above it. */
 .hex-conquered { fill: #1f1a26; fill-opacity: 0.45; pointer-events: none; }
 .lance-moved { opacity: 0.7; }
+/* Trade Wagons: the count of commodities left at a plaza, and the pieces drawn over the board. */
+.pile-disc { fill: #fff4d6; stroke: #3f2d2a; stroke-width: 1.2; }
+.pile-count { fill: #3f2d2a; font-size: 11px; font-weight: 700; pointer-events: none; }
 /* Caravan Trails: a start side no trail has used yet. */
 .trail-start { stroke: #b07a3c; stroke-opacity: 0.75; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 8; }
 .fleet-course { fill: none; stroke: #fff4d6; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 2 10; stroke-linecap: round; }
@@ -1383,6 +1386,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .pick-march_to { stroke: #b6f0b0; stroke-opacity: 0.75; }
 .pick-march_far { stroke: #ffb27a; stroke-opacity: 0.8; stroke-dasharray: 2 12; }
 .pick-choose_hex { fill: #ffe9a8; fill-opacity: 0.2; stroke: #ffe9a8; animation: pick-pulse 1.4s ease-in-out infinite; }
+.pick-wagon_step { fill: #fff4d6; fill-opacity: 0.6; stroke: #7e5a1a; }
+.pick-drive_off { stroke: #ff8d7a; stroke-opacity: 0.8; }
 .pick-displace_knight { fill: #ff8d7a; stroke: #8f2416; }
 .pick-vertex:hover, .pick-vertex:focus-visible { fill-opacity: 0.95; stroke-width: 4; }
 .pick-edge:hover, .pick-edge:focus-visible { stroke-opacity: 1; }

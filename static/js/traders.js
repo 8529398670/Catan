@@ -7,13 +7,14 @@
 // boot (options.scenario "fishing"); and the Caravan Trails scenario's voting
 // round for a wagon (options.scenario "trains", view.trains); and the Raider
 // Coast scenario's cards answered on the map, knights marched along the sides,
-// captives and log lines (options.scenario "barbarians", view.siege). In a
-// game with none of them view.events is missing, ports_holder is -1 and
+// captives and log lines (options.scenario "barbarians", view.siege); and the
+// Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenario
+// "commerce", view.commerce). In a game with none of them view.events is missing, ports_holder is -1 and
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" ],
-  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" ],
   // The side of the knight picked up to march, or -1.
   marching: -1,
 
@@ -53,6 +54,7 @@ const Traders = {
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
     if ( [ "capture" , "bribe_from" , "bribe_to" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
     if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
+    if ( [ "raid_from" , "raid_to" , "drive" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
     return null;
   },
 
@@ -79,6 +81,25 @@ const Traders = {
     ];
   },
 
+  // Trade Wagons: in the main phase the corners the wagon can reach are lit,
+  // grouped by what getting there costs, and the raiders it may try to drive
+  // off.
+  wagonPicks() {
+    const legal = Table.view.legal;
+    const wagon = legal && legal.commerce;
+    if ( !wagon ) return null;
+    const groups = {};
+    ( wagon.steps || [] ).forEach( ( step ) => {
+      let title = Table.fill( "game.commerce.step" , { mp: step.mp } );
+      if ( step.gold ) title += " " + Table.fill( "game.commerce.step_gold" , { gold: step.gold } );
+      if ( step.fresh ) title += " " + I18n.get( "game.commerce.step_fresh" );
+      ( groups[ title ] = groups[ title ] || [] ).push( step.to );
+    } );
+    const list = Object.entries( groups ).map( ( [ title , spots ] ) => ( { kind: "vertex" , act: "wagon_step" , spots: spots , title: title } ) );
+    if ( ( wagon.drives || [] ).length ) list.push( { kind: "edge" , act: "drive_off" , spots: wagon.drives , title: I18n.get( "game.commerce.title.drive_off" ) } );
+    return list.length ? list : null;
+  },
+
   picks( mode ) {
     const legal = Table.view.legal;
     if ( !legal ) return null;
@@ -96,6 +117,8 @@ const Traders = {
       case "bid_place": this.bidDialog( index ); return true;
       case "choose_hex": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , hex: index } ); return true;
       case "choose_edge": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
+      case "wagon_step": Table.move( { type: "move_wagon" , vertex: index } ); return true;
+      case "drive_off": Table.move( { type: "drive_off" , edge: index } ); return true;
       case "march_select": this.marching = index; Table.render(); return true;
       case "march_unselect": this.marching = -1; Table.render(); return true;
       case "march_to":
@@ -118,6 +141,38 @@ const Traders = {
   rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
   trains() { return Boolean( Table.view && Table.view.trains ); },
   siege() { return Boolean( Table.view && Table.view.siege ); },
+  commerce() { return Boolean( Table.view && Table.view.commerce ); },
+
+  // Trade Wagons: what a commodity hex takes and gives, "" for any other hex.
+  hexTrade( terrain ) {
+    if ( ![ "quarry" , "glassworks" , "palace" ].includes( terrain ) ) return "";
+    return I18n.get( "game.commerce.trade." + terrain );
+  },
+
+  // A commodity hex by its name alone, in the log.
+  placeName( index ) {
+    const hex = Table.view.board.hexes[ index ];
+    return hex ? I18n.get( "game.terrain." + hex.terrain ) : String( index );
+  },
+
+  // Trade Wagons: the line under the status once the wagon has started: moves
+  // still to begin, and the grain.
+  cartHint() {
+    const view = Table.view;
+    const commerce = view.commerce;
+    if ( !commerce || !commerce.moving ) return "";
+    let text = "";
+    if ( commerce.legs > 0 ) text += " " + Table.fill( "game.commerce.legs" + ( commerce.legs === 1 ? "_one" : "" ) , { n: commerce.legs } );
+    return text;
+  },
+
+  // What to do on a turn in Trade Wagons: moving the wagon ends the action phase.
+  wagonHint() {
+    const view = Table.view;
+    const legal = view.legal;
+    if ( !view.commerce || !legal || !legal.commerce ) return "";
+    return view.commerce.moving ? this.cartHint() : " " + I18n.get( "game.commerce.hint" );
+  },
 
   // What to do on a turn in Raider Coast: marching ends the action phase.
   siegeHint() {
@@ -159,6 +214,15 @@ const Traders = {
         { disabled: !legal.can_repair , active: Table.mode === "repair" , title: Table.costText( Table.view.costs.repair ) , click: () => Table.setMode( "repair" ) } ) );
     }
     if ( this.fishing() ) list.push( this.fishButton() );
+    if ( this.commerce() && legal.commerce ) {
+      const wagon = legal.commerce;
+      const cart = Table.view.commerce.carts[ Table.view.you ];
+      const cost = wagon.upgrade_cost;
+      list.push( Table.button( I18n.get( "game.commerce.upgrade" ) , this.piece( ArtTraders.tradeWagon( me.color , Math.min( 5 , ( cart ? cart.level : 1 ) + 1 ) ) ) ,
+        { disabled: !wagon.can_upgrade , title: cost ? Table.costText( cost ) : I18n.get( "game.commerce.top" ) , click: () => Table.move( { type: "upgrade_wagon" } ) } ) );
+      list.push( Table.button( I18n.get( "game.commerce.boost" ) , "bi-lightning-charge" ,
+        { disabled: !wagon.can_boost , title: I18n.get( "game.commerce.boost_title" ) , click: () => Table.move( { type: "boost_wagon" } ) } ) );
+    }
     return list;
   },
 
@@ -443,6 +507,12 @@ const Traders = {
       list.push( [ "bi-person-x" , Table.fill( "game.siege.captives" , { n: captives , vp: Math.floor( captives / 2 ) } ) , false ] );
       list.push( [ "bi-shield-fill" , Table.fill( "game.siege.stock" , { n: player.lances || 0 } ) , false ] );
     }
+    if ( this.commerce() ) {
+      const cart = view.commerce.carts[ seat ];
+      list.push( [ this.piece( ArtTraders.tradeWagon( player.color , cart.level ) ) , Table.fill( "game.commerce.level" , { n: cart.level } ) , false ] );
+      list.push( [ cart.load ? ArtTradersCards.icon( "cargo_" + cart.load ) : "bi-box" , cart.load ? Table.fill( "game.commerce.load" , { good: I18n.get( "game.commerce.goods." + cart.load ) } ) : I18n.get( "game.commerce.empty" ) , false ] );
+      list.push( [ "bi-patch-check" , Table.fill( "game.commerce.delivered" , { n: cart.delivered || 0 } ) , false ] );
+    }
     if ( this.fishing() ) {
       const count = player.fish_count || 0;
       let text = Table.fill( "game.traders.fish.count" + ( count === 1 ? "_one" : "" ) , { n: count } );
@@ -496,9 +566,31 @@ const Traders = {
     }
   },
 
+  // The lines Trade Wagons writes; null for any other kind.
+  commerceLine( entry , values ) {
+    const args = entry.args || {};
+    const say = ( key , more ) => Table.fill( "game.commerce.log." + key , Object.assign( {} , values , more || {} ) );
+    const good = () => I18n.get( "game.commerce.goods." + args.good );
+    switch ( entry.kind ) {
+      case "raider": return say( "raider" , { from: args.from , to: args.to } );
+      case "wagon_move": return args.payee !== undefined ? say( "wagon_toll" , { mp: args.mp , gold: args.gold , payee: Table.nameOf( args.payee ) } ) : say( "wagon_move" , { mp: args.mp } );
+      case "deliver": return say( "deliver" , { good: good() , hex: this.placeName( args.hex ) , gold: args.gold } );
+      case "pick_up": return say( "pick_up" , { good: good() , hex: this.placeName( args.hex ) } );
+      case "wagon_boost": return say( "wagon_boost" , { mp: args.mp } );
+      case "drive_off": return say( args.driven ? "drive_won" : "drive_lost" , { edge: args.edge , face: args.face } );
+      case "wagon_upgrade": return say( "wagon_upgrade" , { level: args.level } );
+      case "journey": return say( "journey" );
+      default: return null;
+    }
+  },
+
   logLine( entry , values ) {
     const args = entry.args || {};
     const say = ( key , more ) => Table.fill( "game.traders.log." + key , Object.assign( {} , values , more || {} ) );
+    if ( this.commerce() ) {
+      const line = this.commerceLine( entry , values );
+      if ( line ) return line;
+    }
     if ( this.siege() ) {
       const line = this.siegeLine( entry , values );
       if ( line ) return line;

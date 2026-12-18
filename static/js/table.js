@@ -55,7 +55,11 @@ const Table = {
     return Dom.el( "span" , { class: "art-label" , children: [ this.icon( name ) , Dom.el( "span" , { text: this.word( name ) } ) ] } );
   },
   // The picture of a resource, commodity or card.
-  icon( name ) { return this.view && this.view.cities && Cities.icon( name ) || Art.icon( name ); },
+  icon( name ) {
+    // Trade Wagons: its own pictures for the cards that differ.
+    if ( this.view && this.view.commerce && [ "journey" , "knight" ].includes( name ) ) return ArtTradersCards.icon( name === "journey" ? "swift_journey" : "wagon_knight" );
+    return this.view && this.view.cities && Cities.icon( name ) || Art.icon( name );
+  },
   word( name ) { return I18n.get( "game.resources." + name ); },
   // "2:1 Wood", or "3:1" for a harbor that takes anything ("any").
   harborName( name ) {
@@ -474,7 +478,7 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks();
+        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks() || Traders.wagonPicks();
       // Fish may buy a road before the roll (Fishing Grounds).
       case "roll": return this.mode === "fish_road" ? Traders.picks( this.mode ) : null;
       default: return null;
@@ -527,14 +531,16 @@ const Table = {
     if ( view.phase === "main" && view.building ) key = "building";
     // Raider Coast: once knights march the action phase is over.
     if ( view.phase === "main" && view.siege && view.siege.marching ) key = "march";
+    // Trade Wagons: once the wagon moves the action phase is over.
+    if ( view.phase === "main" && view.commerce && view.commerce.moving ) key = "cart";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
     key = Cities.statusKey( key );
     if ( view.events && key === "roll_you" ) key = "roll_you_events";
-    let text = this.fill( "game.status." + key , { name: name , count: view.free_roads } );
+    let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
-    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint();
+    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint() + Traders.wagonHint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -809,6 +815,7 @@ const Table = {
     let key = kind;
     if ( map && kind === "knight" ) key = map.army ? ( map.pirate ? "knight_pirate" : kind ) : "knight_warship";
     if ( map && kind === "road_building" ) key = "road_building_sea";
+    if ( this.view.commerce && kind === "knight" ) key = "knight_raider";
     if ( this.view.cities && kind !== "road_building" ) return I18n.get( "game.cities.card_help." + kind );
     return I18n.get( "game.card_help." + key );
   },
@@ -817,6 +824,7 @@ const Table = {
   // longest route.
   guideEffect( item ) {
     const map = this.view.map;
+    if ( item.key === "road" && this.view.commerce ) return I18n.get( "game.guide.effect.road_plain" );
     if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
     if ( this.view.cities && item.key === "city" ) return I18n.get( "game.cities.effect.city" );
     return I18n.get( ( item.cities ? "game.cities.effect." : "game.guide.effect." ) + item.key );
@@ -935,7 +943,7 @@ const Table = {
     const held = {};
     ( me.dev || [] ).forEach( ( card ) => { held[ card.kind ] = ( held[ card.kind ] || 0 ) + 1; } );
     if ( this.view.cities ) Cities.hand( me ).forEach( ( card ) => { held[ card.kind ] = card.count; } );
-    const cards = ( this.view.cities ? Cities.guideCards() : this.guideCards ).map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
+    const cards = ( this.view.cities ? Cities.guideCards() : this.view.commerce ? [ "knight" , "road_building" , "journey" , "victory_point" ] : this.guideCards ).map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
       Dom.el( "div" , { class: "guide-picture" , children: [ this.icon( kind ) ] } ),
       Dom.el( "div" , { class: "guide-head" , children: [
         Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
@@ -974,7 +982,7 @@ const Table = {
         stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
         view.cities || Traders.siege() ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
         view.cities || Traders.siege() || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
-        view.map && !view.map.route ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
+        ( view.map && !view.map.route ) || view.commerce ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
         ...Sea.stats( player ).concat( Cities.stats( player , seat ) , Traders.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
       ].filter( Boolean );
       const awards = [];
@@ -1268,7 +1276,7 @@ const Table = {
       Cities.play( kind );
       return;
     }
-    if ( kind === "knight" || kind === "road_building" ) {
+    if ( kind === "knight" || kind === "road_building" || kind === "journey" ) {
       this.move( { type: "play_card" , card: kind } );
       return;
     }

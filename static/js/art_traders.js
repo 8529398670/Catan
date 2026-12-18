@@ -580,6 +580,28 @@ const ArtTraders = {
       },
       scenes: [ [] ],
     },
+    // Trade Wagons' palace: marble paving inside a ring of six columns, and no keep
+    // in the middle, where the plaza goes. X markers on sides 5, 4 and 3 like the
+    // castle, whose place on the board it takes.
+    palace: {
+      ground( art ) {
+        let columns = "";
+        for ( let i = 0; i < 6; i++ ) {
+          const [ x , y ] = ArtTraders.normal( i ).map( ( v ) => v * ArtTraders.apothem * 0.7 );
+          columns += art.circle( x , y + 1 , 8 , "#6f6a60" , 'opacity="0.35"' )
+            + art.circle( x , y , 7.400 , "#ece6d8" , 'stroke="#8a8372" stroke-width="1"' )
+            + art.circle( x , y , 4.400 , "#d7d0c4" , 'stroke="#aaa194" stroke-width="0.8"' )
+            + art.circle( x - 1.200 , y - 1.400 , 1.400 , "#ffffff" , 'opacity="0.5"' );
+        }
+        return art.rect( -60 , -62 , 120 , 124 , "#b9cf8c" )
+          + art.path( art.hexPath( 0.84 , 10 ) , "#d9c9a0" )
+          + art.path( art.hexPath( 0.77 , 9 ) , "#f1ecdf" , 'stroke="#aaa194" stroke-width="1.600" stroke-linejoin="round"' )
+          + art.path( art.hexPath( 0.5 , 8 ) , "#e4ddcc" , 'stroke="#aaa194" stroke-width="1"' )
+          + art.path( art.hexPath( 0.3 , 8 ) , "#d7d0c4" )
+          + columns;
+      },
+      scenes: [ [] ],
+    },
     // Drawn with X markers on sides 5, 0 and 1 like the quarry; turned twice.
     glassworks: {
       ground( art ) {
@@ -601,10 +623,10 @@ const ArtTraders = {
   },
 
   // Which corners the plaza of each commodity hex joins, as drawn.
-  plazaCorners: { quarry: [ 2 , 3 , 4 , 5 ] , castle: [ 0 , 1 , 2 , 3 ] , glassworks: [ 2 , 3 , 4 , 5 ] },
+  plazaCorners: { quarry: [ 2 , 3 , 4 , 5 ] , castle: [ 0 , 1 , 2 , 3 ] , palace: [ 0 , 1 , 2 , 3 ] , glassworks: [ 2 , 3 , 4 , 5 ] },
   // How many sixths of a turn clockwise the board turns each drawing to put the
   // X markers where T-11.1 has them (the castle is not turned: its colors are fixed).
-  turns: { quarry: 0 , castle: 0 , glassworks: 2 },
+  turns: { quarry: 0 , castle: 0 , palace: 0 , glassworks: 2 },
 
   // Art's terrain or one of these.
   kind( name ) { return this.terrain[ name ] || Art.terrain[ name ]; },

@@ -263,6 +263,8 @@ const Board = {
     } );
     if ( view.trains ) this.drawTrains( board , view.trains , layers.marks );
     if ( siege ) this.drawSiege( board , view , siege , layers.marks );
+    if ( ( board.plazas || [] ).length ) this.drawPlazas( board , view , layers.course , layers.marks );
+    if ( view.commerce ) this.drawRaiders( board , view.commerce , layers.marks );
     board.vertices.forEach( ( vertex , index ) => {
       const changed = same && before.vertices[ index ] !== now.vertices[ index ];
       if ( vertex.owner >= 0 ) {
@@ -274,6 +276,7 @@ const Board = {
       if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( "game.pieces.neutral" ) ) );
       if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
     } );
+    if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
     if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( mark( this.drawRobber( board.hexes[ board.robber ] ) , same && before.robber !== now.robber ) );
     if ( view.cities && view.cities.merchant >= 0 ) layers.robber.appendChild( this.drawMerchant( board.hexes[ view.cities.merchant ] ) );
@@ -297,9 +300,12 @@ const Board = {
   },
 
   hexLabel( hex ) {
-    return I18n.get( "game.board.hex" )
+    const label = I18n.get( "game.board.hex" )
       .replace( "{terrain}" , () => I18n.get( "game.terrain." + hex.terrain ) )
       .replace( "{number}" , hex.number ? String( hex.number ) + ( hex.second ? " " + I18n.get( "game.board.and" ) + " " + hex.second : "" ) : "" ).trim();
+    // Trade Wagons: what a commodity hex takes and gives.
+    const trade = Traders.hexTrade( hex.terrain );
+    return trade ? label + ": " + trade : label;
   },
 
   // A picture from js/art.js, moved to x, y.
@@ -324,6 +330,9 @@ const Board = {
     else if ( merchant ) picture = ArtKnights.tile( hex.terrain , scene , robbed , true );
     else if ( robbed ) picture = traders ? ArtTraders.tile( hex.terrain , scene , true ) : Art.tile( hex.terrain , scene , Boolean( hex.number ) );
     else picture = `<use href="#art-${name}"/>`;
+    // Trade Wagons: a commodity hex is turned so its closed sides face the coast.
+    const turns = ArtTraders.turns[ hex.terrain ] || 0;
+    if ( turns ) picture = `<g transform="rotate(${60 * turns})">${picture}</g>`;
     const token = hex.number ? ( conquered ? this.faceDownToken() : Art.token( hex.number ) ) : "";
     const group = this.place( picture + token + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
       this.px( hex.x ) , this.py( hex.y ) , { class: "hex" + ( conquered ? " hex-taken" : "" ) , "data-hex": index } );
@@ -372,6 +381,98 @@ const Board = {
       const group = this.place( ArtKnights.knight( view.players[ lance.seat ].color , 1 , !rested ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
         { class: "lance" + ( rested ? " lance-moved" : "" ) } , " scale(0.85)" );
       layer.appendChild( this.titled( group , Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: Table.nameOf( lance.seat ) } ) ) );
+    } );
+  },
+
+  // Trade Wagons: the sides of a commodity hex on the coast, which no road or
+  // wagon uses (a board side with one hex, a commodity one, and no plaza at
+  // either end).
+  closedSides( board ) {
+    const plazas = new Set( board.plazas.map( ( plaza ) => plaza.vertex ) );
+    const sides = [];
+    board.edges.forEach( ( edge , index ) => {
+      if ( edge.hexes.length !== 1 || !ArtTraders.turns.hasOwnProperty( board.hexes[ edge.hexes[ 0 ] ].terrain ) ) return;
+      if ( !plazas.has( edge.a ) && !plazas.has( edge.b ) ) sides.push( index );
+    } );
+    return sides;
+  },
+
+  // Trade Wagons: each plaza with its dirt tracks under the roads, a small
+  // red X on each closed side and the count of what is left to pick up.
+  drawPlazas( board , view , course , marks ) {
+    board.plazas.forEach( ( plaza , index ) => {
+      const hex = board.hexes[ plaza.hex ];
+      const [ cx , cy ] = this.vertexPoint( board , plaza.vertex );
+      const open = new Set( plaza.paths.map( ( path ) => {
+        const edge = board.edges[ path ];
+        return edge.a === plaza.vertex ? edge.b : edge.a;
+      } ) );
+      const angles = hex.vertices.map( ( corner ) => {
+        const [ x , y ] = this.vertexPoint( board , corner );
+        return Math.atan2( y - cy , x - cx ) * 180 / Math.PI;
+      } );
+      // Corner 0 is at the top, then clockwise.
+      const joined = hex.vertices.map( ( corner , i ) => open.has( corner ) ? Math.round( ( angles[ i ] + 90 ) / 60 ) % 6 : -1 ).filter( ( corner ) => corner >= 0 ).map( ( corner ) => ( corner + 6 ) % 6 );
+      course.appendChild( this.titled( this.place( ArtTraders.plaza( joined ) , cx , cy , { class: "plaza" } ) , I18n.get( "game.commerce.plaza" ) ) );
+      // The count sits toward the closed sides, away from the tracks.
+      let fx = 0;
+      let fy = 0;
+      hex.vertices.forEach( ( corner , i ) => {
+        if ( open.has( corner ) ) return;
+        fx += Math.cos( angles[ i ] * Math.PI / 180 );
+        fy += Math.sin( angles[ i ] * Math.PI / 180 );
+      } );
+      const length = Math.hypot( fx , fy ) || 1;
+      const left = view.commerce && view.commerce.piles ? view.commerce.piles[ index ] : 0;
+      const badge = this.node( "g" , { class: "pile" , transform: `translate(${( cx + fx / length * 27 ).toFixed( 1 )} ${( cy + fy / length * 27 ).toFixed( 1 )})` } );
+      badge.appendChild( this.node( "circle" , { r: 9 , class: "pile-disc" } ) );
+      badge.appendChild( this.text( 0 , 3.6 , String( left ) , { class: "pile-count" , "text-anchor": "middle" } ) );
+      marks.appendChild( this.titled( badge , Table.fill( "game.commerce.pile" , { hex: I18n.get( "game.terrain." + plaza.kind ) , n: left } ) ) );
+    } );
+    this.closedSides( board ).forEach( ( index ) => {
+      const edge = board.edges[ index ];
+      const [ ax , ay ] = this.vertexPoint( board , edge.a );
+      const [ bx , by ] = this.vertexPoint( board , edge.b );
+      marks.appendChild( this.titled( this.place( ArtTraders.closed() , ( ax + bx ) / 2 , ( ay + by ) / 2 , { class: "closed-side" } ) , I18n.get( "game.commerce.closed" ) ) );
+    } );
+  },
+
+  // Trade Wagons: a raider on the middle of its side.
+  drawRaiders( board , commerce , layer ) {
+    commerce.raiders.forEach( ( index ) => {
+      const edge = board.edges[ index ];
+      const [ ax , ay ] = this.vertexPoint( board , edge.a );
+      const [ bx , by ] = this.vertexPoint( board , edge.b );
+      layer.appendChild( this.titled( this.place( ArtTraders.barbarian() , ( ax + bx ) / 2 , ( ay + by ) / 2 , { class: "raider" } ) , I18n.get( "game.commerce.raider" ) ) );
+    } );
+  },
+
+  // Trade Wagons: each wagon below its corner, side by side where several
+  // share one, with a token for what it carries.
+  drawWagons( board , view , layer ) {
+    const plazas = new Set( board.plazas.map( ( plaza ) => plaza.vertex ) );
+    const there = {};
+    view.commerce.carts.forEach( ( cart , seat ) => {
+      if ( cart.vertex < 0 ) return;
+      ( there[ cart.vertex ] = there[ cart.vertex ] || [] ).push( seat );
+    } );
+    Object.entries( there ).forEach( ( [ vertex , seats ] ) => {
+      const [ vx , vy ] = this.vertexPoint( board , Number( vertex ) );
+      const lift = plazas.has( Number( vertex ) ) ? 0 : ArtTraders.wagonSpot[ 1 ];
+      const scale = seats.length > 1 ? 0.85 : 1;
+      seats.forEach( ( seat , i ) => {
+        const cart = view.commerce.carts[ seat ];
+        const x = vx + ( i - ( seats.length - 1 ) / 2 ) * 24;
+        let body = ArtTraders.tradeWagon( view.players[ seat ].color , cart.level );
+        if ( cart.load ) {
+          body += Art.circle( 9 , -13 , 8 , "#fff4d6" , 'stroke="#3f2d2a" stroke-width="1"' )
+            + Art.at( 9 , -13 , 0.28 , ArtTradersCards.paint( ArtTradersCards.icons[ "cargo_" + cart.load ] ) );
+        }
+        const group = this.place( body , x , vy + lift , { class: "cart" } , ` scale(${scale})` );
+        const name = Table.nameOf( seat );
+        const key = cart.load ? "game.commerce.wagon_loaded" : "game.commerce.wagon_empty";
+        layer.appendChild( this.titled( group , Table.fill( key , { name: name , level: cart.level , good: cart.load ? I18n.get( "game.commerce.goods." + cart.load ) : "" } ) ) );
+      } );
     } );
   },
 

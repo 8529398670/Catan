@@ -811,6 +811,14 @@ Optional. Move from corner to adjacent corner. Spend MPs for each edge:
   level's range, move that barbarian to any edge without one (no steal). You may
   keep moving. Each barbarian can be tried once per turn.
 
+Interpretation: a barbarian may stand on any side a road could go on,
+interior paths included, never on a side with an X marker. A wagon never
+takes a side with an X marker either: it would lead only to a corner
+nothing can use.
+Interpretation: a drive-off may be tried at any point of the wagon phase,
+before the first step too, and starting one ends the action phase as a
+step does.
+
 Open point: the 2025 rule text and 2020 allow the wheat boost once per turn,
 but the 2025 Traders & Barbarians player aid prints it as usable up to twice
 per turn. This spec follows the rule text: once per turn.
@@ -828,6 +836,9 @@ A token the plaza does not accept stays on the wagon. A player with no token
 who reaches any plaza draws one.
 
 Interpretation: a stack that is empty yields nothing.
+Interpretation: delivery is made whenever the hex takes the token. 2025 says
+"may", but delivering is never worse (it adds a point and gold and frees the
+wagon for a new token), so the engine does not ask.
 
 ### T-11.8 Development cards
 
@@ -844,7 +855,9 @@ Interpretation: Largest Army is not removed by the rulebook, so these Knights
 count toward it as played cards (B-7.2) and can be discarded in T-4.4. The
 2025 text does not say either way.
 Interpretation: a second wagon move from Swift Journey restores the full MP
-budget; the wheat bonus remains once per turn.
+budget; the wheat bonus remains once per turn. The second move begins when
+the first has ended in a plaza or cannot pay for the next side; the first
+move's unused points are then lost.
 
 ### T-11.9 Adaptations
 
@@ -1025,10 +1038,10 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and Fishing on Catan (T-7), Rivers of Catan (T-8), Merchant
-Trains (T-9) and Barbarian Attack (T-10) for 3-4 players. The Traders &
-Barbarians scenario (T-11), Catan for Two (T-4.4) and the 5-6 scenario setups
-(T-12) do not exist yet.
+game, gold, and all five scenarios for 3-4 players: Fishing on Catan (T-7),
+Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
+Traders & Barbarians (T-11). Catan for Two (T-4.4) and the 5-6 scenario
+setups (T-12) do not exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1126,8 +1139,36 @@ Barbarians scenario (T-11), Catan for Two (T-4.4) and the 5-6 scenario setups
   and march knights where they free a hex or guard their buildings, and pay
   a grain for a long march only when it gains clearly.
 
+- Traders & Barbarians (T-11): option `scenario: "commerce"`
+  (`commerce.go`), 3-4 seats on the standard board, with the same limits as
+  Rivers; a new game defaults to 13 points (14 with the harbor masters). The
+  commodity hexes are terrains `quarry`, `glassworks` and `palace` (the
+  castle) at the fixed corners of T-11.1; each has a plaza, an extra vertex
+  at its centre, and four path edges to its corners that touch other hexes
+  (`Board.Plazas`). Its coast sides are closed (`closedSide`: no road, no
+  wagon, no harbor) and its coast corners and plaza take no building
+  (`closedCorner`). `State.Commerce` (`view.commerce`) holds the barbarians
+  as edges (`raiders`), the carts by seat (corner, level, load, delivered)
+  and the wagon phase of the turn; the stacks' order is never in a view,
+  which counts them (`piles`). The second setup placement is a city and
+  parks the seat's wagon there; everyone starts with 5 gold. A 2 or 12 is
+  rolled again (not with the event deck). A 7, after the discards, and a
+  Knight card ask `raid_from` and `raid_to` (edges); landing on another
+  player's road takes a random card from its owner. Moves `upgrade_wagon`,
+  `move_wagon` (vertex), `boost_wagon` and `drive_off` (edge); the first of
+  the last three ends the action phase (`marching`). A successful drive-off
+  asks `drive`. The deck is 16 Knight, 3 Road Building, 3 `journey` (Swift
+  Journey) and 3 Victory Point; Knights still count toward the largest army.
+  There is no longest route. With the event deck, a damaged road costs a
+  wagon what no road does and Robber Flees does nothing. Bots drive the
+  cheapest way to a plaza that takes their load (or the nearest with a
+  stack), spend a grain when it reaches the plaza this turn, try every
+  barbarian in reach, upgrade the wagon as a build goal, and put barbarians
+  on the roads of the player they most want to hold back.
+
 The table shows our own names for these variants, the event cards and the
 scenarios: River Crossings, with the Richest and Poorest tiles, Fishing
 Grounds, Caravan Trails, with its oasis and caravan wagons, and Raider
 Coast, with its keep, raiders and captives and the cards Ambush, Call to
-Arms, Outrider and Bribe.
+Arms, Outrider and Bribe, and Trade Wagons, with its Palace in place of the
+castle and the card Second Wind.

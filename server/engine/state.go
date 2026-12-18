@@ -155,7 +155,7 @@ type Options struct {
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
-	// fishing.go, trains.go, siege.go), or empty
+	// fishing.go, trains.go, siege.go, commerce.go), or empty
 	// for none. A scenario has its own board: the 3-4 player one, so not with
 	// more seats, a sea map, Cities & Knights or the beginner board.
 	Scenario       string `json:"scenario,omitempty"`
@@ -423,6 +423,9 @@ type State struct {
 	Trains      *Trains  `json:"trains,omitempty"`
 	// Barbarian Attack's barbarians and knights (siege.go), nil without it.
 	Siege       *Siege   `json:"siege,omitempty"`
+	// Traders & Barbarians' wagons and barbarians (commerce.go), nil without
+	// it.
+	Commerce    *Commerce `json:"commerce,omitempty"`
 	// Seed is where the next move's dice and shuffles come from when the
 	// game keeps the same dice after an undo (Options.SameDice): rewinding
 	// brings back the seed with the rest of the state. Never in a view.
@@ -455,6 +458,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewTrainsBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioBarbarians {
 		state.Board = NewSiegeBoard( rng )
+	} else if mode == nil && options.Scenario == ScenarioCommerce {
+		state.Board = NewCommerceBoard( rng )
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -483,6 +488,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Scenario == ScenarioFishing { state.startFishing( rng ) }
 	if options.Scenario == ScenarioTrains { state.startTrains() }
 	if options.Scenario == ScenarioBarbarians { state.startSiege( rng ) }
+	if options.Scenario == ScenarioCommerce { state.startCommerce( rng ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -535,8 +541,9 @@ func ( state *State ) SpecialBuilding() ( result bool ) {
 
 // Spared is whether a friendly robber leaves seat alone.
 func ( state *State ) Spared( seat int ) ( result bool ) {
-	// Barbarian Attack has no robber to be friendly (T-4.1).
-	result = state.Rules().FriendlyRobber && !state.siege() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
+	// Barbarian Attack and Traders & Barbarians have no robber to be friendly
+	// (T-4.1).
+	result = state.Rules().FriendlyRobber && !state.siege() && !state.commerce() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
 	return
 }
 
@@ -579,6 +586,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	points += state.wealthPoints( seat )
 	points += state.trainPoints( seat )
 	points += state.prisonerPoints( seat )
+	points += state.commercePoints( seat )
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }

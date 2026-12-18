@@ -327,6 +327,11 @@ func ( state *State ) botVictim( p *BotProfile , seat int ) ( target int ) {
 // or the knight takes or keeps the largest army in reach.
 func ( state *State ) botKnightNow( p *BotProfile , seat int , before_roll bool ) ( result bool ) {
 	if !contains( state.playable( seat ) , Knight ) { return }
+	// In Traders & Barbarians a knight moves a barbarian (bot_commerce.go).
+	if state.commerce() {
+		result = state.botCommerceKnight( seat )
+		return
+	}
 	// Where a knight does something else it is only playable when it helps.
 	if mode := state.mode(); mode != nil && mode.knight != nil { return true }
 	if robber := state.Board.Robber; robber >= 0 && state.Board.Hexes[ robber ].pips() > 0 {
@@ -404,6 +409,7 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	}
 	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
 	if edge := state.botBridge( seat ); edge >= 0 { goals = append( goals , botGoal{ kind: ActBuildBridge , cost: CostBridge , edge: edge } ) }
+	if goal , ok := state.botUpgradeGoal( seat ); ok { goals = append( goals , goal ) }
 	if state.cardsLeft() > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
 	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
 	return
@@ -429,8 +435,13 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		action = Action{ Type: ActCancelTrade }
 		return
 	}
-	// Once its knights march the turn holds nothing else (T-10.5).
+	// Once its knights march, or its wagon moves, the turn holds nothing
+	// else (T-10.5, T-11.6).
 	if state.marching() {
+		if move , ok := state.botWagon( seat ); ok {
+			action = move
+			return
+		}
 		if move , ok := state.botMarch( seat ); ok {
 			action = move
 			return
@@ -494,6 +505,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	if move , ok := state.botMarch( seat ); ok {
+		action = move
+		return
+	}
+	if move , ok := state.botWagon( seat ); ok {
 		action = move
 		return
 	}
@@ -572,6 +587,11 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 	player := state.Players[ seat ]
 	if contains( playable , Knight ) && state.botKnightNow( p , seat , false ) {
 		action , ok = Action{ Type: ActPlayCard , Card: Knight } , true
+		return
+	}
+	// Swift Journey: another move for the wagon this turn.
+	if contains( playable , CardJourney ) {
+		action , ok = Action{ Type: ActPlayCard , Card: CardJourney } , true
 		return
 	}
 	goals := state.botGoals( p , seat )

@@ -411,10 +411,10 @@ func ( state *State ) marchSpots( from int ) ( near []int , far []int ) {
 	return
 }
 
-// marching is whether the actor has begun moving knights, which ends the
-// action phase.
+// marching is whether the actor has begun moving knights, or in Traders &
+// Barbarians their wagon, which ends the action phase.
 func ( state *State ) marching() ( result bool ) {
-	result = state.siege() && state.Siege.Marching
+	result = ( state.siege() && state.Siege.Marching ) || ( state.commerce() && state.Commerce.Moving )
 	return
 }
 

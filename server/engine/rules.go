@@ -27,7 +27,7 @@ func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
 // ship.
 func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( result bool ) {
 	board := &state.Board
-	if !board.clearSpot( vertex ) { return }
+	if !board.clearSpot( vertex ) || board.closedCorner( vertex ) { return }
 	connected := setup
 	for _ , edge := range board.Vertices[ vertex ].Edges {
 		if board.Edges[ edge ].Owner == seat { connected = true }
@@ -142,6 +142,8 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 // longest road of 5 or more, or to nobody when that is tied.
 func ( state *State ) updateLongestRoad() {
 	if mode := state.mode(); mode != nil && mode.no_route { return }
+	// Traders & Barbarians has no longest route (T-11).
+	if state.commerce() { return }
 	most := 0
 	for seat := range state.Players {
 		length := state.roadLength( seat )

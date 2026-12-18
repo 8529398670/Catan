@@ -192,6 +192,9 @@ type Board struct {
 	Bridges     []int        `json:"bridges,omitempty"`
 	// Grounds is the fishing grounds of Fishing on Catan (fishing.go).
 	Grounds     []Ground     `json:"grounds,omitempty"`
+	// Plazas is the commodity hexes' middles of Traders & Barbarians
+	// (commerce.go).
+	Plazas      []Plaza      `json:"plazas,omitempty"`
 }
 
 // layout is what goes on one size of board.

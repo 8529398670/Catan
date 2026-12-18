@@ -49,6 +49,12 @@ const (
 	// boot handed on.
 	ActSpendFish       = "spend_fish"
 	ActPassBoot        = "pass_boot"
+	// Traders & Barbarians (commerce.go): the wagon raised a level, moved a
+	// side, given a grain's worth of movement, or set on a barbarian.
+	ActUpgradeWagon    = "upgrade_wagon"
+	ActMoveWagon       = "move_wagon"
+	ActBoostWagon      = "boost_wagon"
+	ActDriveOff        = "drive_off"
 	// Answers one of the choices waiting for the seat (steps.go).
 	ActChoose          = "choose"
 
@@ -220,6 +226,14 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.recruitKnight( seat , action.Vertex )
 	case ActPromoteKnight:
 		err = state.promoteKnight( seat , action.Vertex )
+	case ActUpgradeWagon:
+		err = state.upgradeWagon( seat )
+	case ActMoveWagon:
+		err = state.moveWagon( seat , action.Vertex )
+	case ActBoostWagon:
+		err = state.boostWagon( seat )
+	case ActDriveOff:
+		err = state.driveOff( rng , seat , action.Edge )
 	case ActActivateKnight:
 		err = state.activateKnight( seat , action.Vertex )
 	case ActMoveKnight:
@@ -253,7 +267,10 @@ func ( state *State ) mainPhase() ( err error ) {
 		err = refuse( "you cannot do that now" )
 		return
 	}
-	if state.marching() { err = refuse( "your knights are on the march: you may only move knights and end your turn" ) }
+	if state.marching() {
+		err = refuse( "your knights are on the march: you may only move knights and end your turn" )
+		if state.commerce() { err = refuse( "your wagon is on its way: you may only move it and end your turn" ) }
+	}
 	return
 }
 
@@ -274,6 +291,8 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 }
+	// Traders & Barbarians rolls a 2 or a 12 again (T-11.4).
+	for state.Events == nil && state.rerolls( state.Dice ) { state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 } }
 	if state.Events != nil { state.Dice = diceFor( rng , state.drawEvent( rng ).Number ) }
 	if state.Cities != nil {
 		if state.Cities.Alchemy[ 0 ] > 0 { state.Dice = state.Cities.Alchemy }
@@ -328,6 +347,12 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 	// Barbarian Attack has no bandit: the roller robs anybody (T-10.2).
 	if state.siege() {
 		state.startSteal( rng , state.Actor , StealAny )
+		return
+	}
+	// Traders & Barbarians: the roller moves a barbarian, robbing the road it
+	// lands on (T-11.4).
+	if state.commerce() {
+		state.raidStart( state.Actor )
 		return
 	}
 	// Until the barbarians first land the bandit is off the island (C-9.6).
@@ -449,7 +474,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	// The last round of the setup pays, and in Cities & Knights and Barbarian
 	// Attack it places a city instead (C-3.3, T-10.1).
 	last := setup && state.SetupIndex >= len( state.SetupOrder ) - len( state.Players )
-	city := last && ( state.Cities != nil || state.siege() )
+	city := last && ( state.Cities != nil || state.siege() || state.commerce() )
 	if player.Settlements == 0 {
 		err = refuse( "you have no settlements left" )
 		return
@@ -489,6 +514,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 			state.Bank = state.Bank.Minus( got )
 			if got.Total() > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": map[ string ]any{ strconv.Itoa( seat ): got } } ) }
 			state.fishStart( seat , vertex )
+			state.parkCart( seat , vertex )
 		}
 		return
 	}
@@ -574,6 +600,11 @@ func ( state *State ) playCard( seat int , action Action ) ( err error ) {
 		if mode := state.mode(); mode != nil && mode.knight != nil {
 			if err = mode.knight( state , seat , false ); err != nil { return }
 		}
+	case CardJourney:
+		if !state.commerce() {
+			err = refuse( "you cannot play that card now" )
+			return
+		}
 	case RoadBuilding:
 		if !state.freePieceFits( seat ) {
 			err = refuse( "you have nowhere to build a road" )
@@ -628,7 +659,14 @@ func ( state *State ) playCard( seat int , action Action ) ( err error ) {
 		}
 		player.Knights++
 		state.updateLargestArmy( seat )
+		// Traders & Barbarians: a barbarian moves in place of the bandit (T-11.8).
+		if state.commerce() {
+			state.raidStart( seat )
+			return
+		}
 		state.interrupt( PhaseRobber )
+	case CardJourney:
+		state.journey( seat )
 	case RoadBuilding:
 		state.FreeRoads = 2
 		if left := player.Roads + player.Ships; left < 2 { state.FreeRoads = left }
