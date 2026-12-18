@@ -88,6 +88,22 @@ SOURCES='
 06-combinations/EP+Seafarers.pdf|2025-08/CATAN%20-%20E%20%26%20P%20combination%20with%20Seafareres%20_old.pdf
 06-combinations/EP+CK.pdf|2025-08/ExplorersPirates%20w%20CnK_0.pdf
 06-combinations/EP+TB.pdf|2025-08/CATAN%20-%20E%20%26%20P%20combination%20with%20T%26B%20_old.pdf
+06-combinations/Seafarers+CK-3D-Rules.pdf|2024-01/Rules_3D_Seafarers_Cities%26Knights.pdf
+06-combinations/Seafarers+CK-3D-Appendix.pdf|2024-01/Appendix_3D_Seafarers_Cities%26Knights.pdf
+07-scenario-packs/Oil-Springs.pdf|2021-08/catan_oilsprings_rules.pdf
+07-scenario-packs/Frenemies.pdf|2021-07/catan_frenemies_rules_093012s.pdf
+07-scenario-packs/Helpers-2nd-Edition.pdf|2023-02/Helpers_Rules.pdf
+07-scenario-packs/archive/Helpers-of-Catan-1st-Edition.pdf|2021-07/helpers_of_catan_rules_190228.pdf
+07-scenario-packs/Treasures-Dragons-and-Adventurers.pdf|2021-08/Treasure%20Dragons%20and%20Adventurers%20Rulebook_210107-sm.pdf
+07-scenario-packs/Legend-of-the-Sea-Robbers.pdf|2021-06/catan-searobbers_rule_book_171009s_0.pdf
+07-scenario-packs/Legend-of-the-Conquerors.pdf|2024-06/Legend%20of%20the%20Conquerers%20Rule%20Book%20210112.pdf
+07-scenario-packs/Crop-Trust-Rules-and-Almanac.pdf|2021-06/catan-crop_trust_rulesalmanaceng_180705xs.pdf
+07-scenario-packs/Fishermen-of-Catan-Original.pdf|2021-08/fishermen_rules_122806.pdf
+07-scenario-packs/Soccer-Fever.pdf|2024-05/Rules_Soccer%20Fever.pdf
+07-scenario-packs/Soccer-Fever-League-Sheet.pdf|2024-03/CATAN%20Soccer%20Fever%20ENG%20League%20Sheet.pdf
+07-scenario-packs/Easter-Bunny.pdf|2021-08/200409_catan-scenario_easter_bunny.pdf
+07-scenario-packs/25th-Anniversary-Rules-and-Almanac.pdf|2021-07/catan-25th-rules_eng-200313.pdf
+07-scenario-packs/Atlantis-German.pdf|2021-07/rzregel_atlantis_hg.pdf
 '
 
 wanted() {

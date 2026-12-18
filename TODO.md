@@ -28,21 +28,22 @@ Traders & Barbarians scenario (T-11) for 3-4 players.
 
 Played on the base game board. Taken from Wikipedia's "List of Catan
 products" (checked 2026-12-18) and the scenario packs in
-official-docs/RULES_INDEX.md. None has a spec file, a local PDF or a
-Markdown transcription yet; each needs those before engine work. Grouped by
-how easy the source is to get.
+official-docs/RULES_INDEX.md. None has a spec file or a Markdown
+transcription yet; each needs those before engine work. Grouped by how easy
+the source is to get; links are in RULES_INDEX.md.
 
-English rulebook linked on catan.com (add to fetch-rulebooks.sh, transcribe,
-then spec):
+English rulebook downloaded by fetch-rulebooks.sh (next: transcribe, then
+spec):
 
 - [ ] Oil Springs: oil fields, disasters, sequestering oil for points; 5-6
       parts included.
 - [ ] Frenemies of Catan: favor tokens for helping other players.
 - [ ] The Helpers (2nd edition) and Helpers of Catan (1st edition): helper
       cards with one-off abilities.
-- [ ] Treasures, Dragons & Adventurers: scenario pack.
+- [ ] Treasures, Dragons & Adventurers: scenario pack (needs Seafarers; some
+      scenarios can add Cities & Knights).
 - [ ] Legend of the Sea Robbers: scenario campaign (needs Seafarers).
-- [ ] Legend of the Conquerors: scenario campaign.
+- [ ] Legend of the Conquerors: scenario campaign (needs Cities & Knights).
 - [ ] Crop Trust: rules and almanac.
 - [ ] The Fishermen of Catan (original stand-alone scenario; the T&B version
       is already built as T-7).
@@ -50,22 +51,16 @@ then spec):
 - [ ] Easter Bunny (print-and-play scenario).
 - [ ] 25th Anniversary Edition rules and almanac (check for rule changes from
       the base game).
-- [ ] Seafarers + Cities & Knights (3D edition rules and appendix, on catan.com,
-      added to RULES_INDEX.md 2026-12-18): an official source for
+- [ ] Seafarers + Cities & Knights (3D edition rules, section "Cities & Knights
+      + Seafarers Variants", and appendix): a second official source for
       lifting the C-15 refusal.
-
-All 16 of these PDFs were checked on 2026-12-18: every link answers, about
-150 MB in all (Legend of the Conquerors alone is 51 MB).
 
 Official source only in German:
 
 - [ ] Atlantis: Scenarios & Variants (2005): event cards, the Atlantis flood
-      scenario, The Specialists, Blockade, pirate variants. catan.com has the
-      German rules (rzregel_atlantis_hg.pdf, 0.3 MB). English: a complete fan
-      translation by Whaleyland, "Catan Atlantis Rules (En).pdf" (344 KB) on
-      BoardGameGeek (filepage 35895 area, game 21046), also uploaded to Scribd
-      as document 826469639. BGG is behind a bot check, so it has to be
-      fetched by hand.
+      scenario, The Specialists, Blockade, pirate variants. The
+      German rules are downloaded. English: a fan translation by Whaleyland
+      on BoardGameGeek and Scribd; both have to be fetched by hand.
 
 No official English rulebook (out of print, mostly German-only). Leads found
 2026-12-18:

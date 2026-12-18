@@ -2,7 +2,7 @@
 
 ## Goal
 
-Every PDF under `official-docs/rules/` (46 files, about 420 pages) gets a faithful Markdown
+Every core and combination PDF under `official-docs/rules/` (46 files, about 420 pages; not the 16 added on 2026-12-18) gets a faithful Markdown
 version next to it, so the rules can be searched, diffed and quoted while
 building the engine (`server/engine/rules.go` and friends) without opening PDFs.
 

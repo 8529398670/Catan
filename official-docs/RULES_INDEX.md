@@ -9,7 +9,7 @@ scenario write-ups that some newer booklets shortened.
 
 ## Local copies
 
-The core rulebooks and all combination sheets (46 PDFs, about 217 MB) are
+The core rulebooks, all combination sheets and the scenario packs (62 PDFs, about 367 MB) are
 downloaded into [rules/](rules/):
 
 | Folder | Contents |
@@ -19,13 +19,16 @@ downloaded into [rules/](rules/):
 | [rules/03-cities-and-knights](rules/03-cities-and-knights) | Cities & Knights 2025 rulebook and 5-6 rules; `archive/` holds the 2020 rules & almanac and 2023 5-6 rules |
 | [rules/04-traders-and-barbarians](rules/04-traders-and-barbarians) | Traders & Barbarians 2025 rulebook and 5-6 rules; `archive/` holds the 2020 editions |
 | [rules/05-explorers-and-pirates](rules/05-explorers-and-pirates) | Explorers & Pirates 2025 rulebook, missions and 5-6 rules; `archive/` holds the 2020 and 2022 editions |
-| [rules/06-combinations](rules/06-combinations) | Official sheets for combining expansions. Prefixes: `TB-` (T&B scenarios with each other), `TB+Seafarers`, `TB+CK`, `EP+` |
+| [rules/06-combinations](rules/06-combinations) | Official sheets for combining expansions. Prefixes: `TB-` (T&B scenarios with each other), `TB+Seafarers`, `TB+CK`, `EP+`, `Seafarers+CK` (3D edition rules and appendix) |
+| [rules/07-scenario-packs](rules/07-scenario-packs) | Scenario packs and variants for the base board; `archive/` holds the first edition of Helpers |
 
-Scenario packs, spin-offs and the other games below are links only.
+Spin-offs, the other games and the fan translations below are links only.
 
 ### Markdown copies
 
-Every local PDF has a Markdown transcription in an `md/` folder beside it, for
+The 46 core and combination PDFs have a Markdown transcription (the 16 added on
+2026-12-18, `07-scenario-packs` and `Seafarers+CK-3D-*`, do not yet) in an
+`md/` folder beside each PDF, for
 example `official-docs/rules/01-base/md/CATAN-2025-Rulebook.md` (archive PDFs:
 `official-docs/rules/<folder>/archive/md/`). Each file keeps the booklet's section order and
 wording, marks every PDF page with `<!-- page N -->`, and describes boards and
@@ -47,7 +50,7 @@ local.
 
 ### Fetching the PDFs and the committed spec
 
-[fetch-rulebooks.sh](fetch-rulebooks.sh) downloads all 46 PDFs above into `official-docs/rules/` from these
+[fetch-rulebooks.sh](fetch-rulebooks.sh) downloads all 62 PDFs above into `official-docs/rules/` from these
 links, so a fresh clone can rebuild the folder. The committed rules reference
 is [spec/](../spec/README.md): our own description of the rules for the engine,
 one file per game, with rule ids.
@@ -113,7 +116,7 @@ one file per game, with rule ids.
 - [T&B + C&K](https://www.catan.com/sites/default/files/2025-07/Traders%20and%20Barbarians%20-%20Cities%20and%20Knights.pdf)
 
 ### Seafarers + Cities & Knights
-- [3D edition rules](https://www.catan.com/sites/default/files/2024-01/Rules_3D_Seafarers_Cities%26Knights.pdf), [appendix](https://www.catan.com/sites/default/files/2024-01/Appendix_3D_Seafarers_Cities%26Knights.pdf) (not downloaded yet)
+- [3D edition rules](https://www.catan.com/sites/default/files/2024-01/Rules_3D_Seafarers_Cities%26Knights.pdf), [appendix](https://www.catan.com/sites/default/files/2024-01/Appendix_3D_Seafarers_Cities%26Knights.pdf)
 
 ### Explorers & Pirates combinations
 - [E&P + Seafarers](https://www.catan.com/sites/default/files/2025-08/CATAN%20-%20E%20%26%20P%20combination%20with%20Seafareres%20_old.pdf)
@@ -134,6 +137,19 @@ one file per game, with rule ids.
 - [Soccer Fever](https://www.catan.com/sites/default/files/2024-05/Rules_Soccer%20Fever.pdf), [league sheet](https://www.catan.com/sites/default/files/2024-03/CATAN%20Soccer%20Fever%20ENG%20League%20Sheet.pdf)
 - [Easter Bunny scenario (print & play)](https://www.catan.com/sites/default/files/2021-08/200409_catan-scenario_easter_bunny.pdf)
 - [25th Anniversary Edition rules & almanac](https://www.catan.com/sites/default/files/2021-07/catan-25th-rules_eng-200313.pdf)
+
+### Unofficial translations and leads
+
+For packs with no official English rulebook. These are fan work on other
+sites, so `fetch-rulebooks.sh` does not download them. BoardGameGeek is behind
+a bot check: open its pages in a browser. Its files were seen in search
+results only, not opened.
+
+- Atlantis, English, by Whaleyland: [BoardGameGeek game page](https://boardgamegeek.com/boardgame/21046/die-siedler-von-catan-atlantis-szenarien-and-varia), [Scribd copy](https://www.scribd.com/document/826469639/Catan-Atlantis-Rules-En)
+- The Great Wall (Historical Scenarios II), English, by Rick Heli: [web page](http://spotlightongames.com/rules/greatwall.html)
+- Troy & the Great Wall (Historical Scenarios II), English files: [BoardGameGeek game page](https://boardgamegeek.com/boardgame/1361/die-siedler-von-catan-historische-szenarien-ii)
+- Alexander & Cheops (Historical Scenarios I): [BoardGameGeek game page](https://boardgamegeek.com/boardgame/306/die-siedler-von-catan-historische-szenarien) (English files), [Italian PDF](https://www.goblins.net/files/downloads/Coloni%20di%20Catan%20Cheops%20%26%20Alexandros%20-%20ITArules.pdf)
+- The Game Book / The Play Book: [BoardGameGeek game page](https://boardgamegeek.com/boardgame/1137/die-siedler-von-catan-das-buch-zum-spielen) (no English file confirmed)
 
 ## Related standalone CATAN games
 
