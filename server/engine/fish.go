@@ -33,21 +33,19 @@ const (
 
 // shoalFaces is the die faces of each region's three shoals, parrot then
 // goose (E-2.3). Fish for Catan uses two of the parrot ones, picked at
-// random, and all three goose ones (E-19).
+// random, and all three goose ones (E-19); Spices for Catan all six (E-20).
 var shoalFaces = [][]int{ { 1 , 2 , 3 } , { 4 , 5 , 6 } }
 
 // The council hex's place in pirateLairsRows: the first sea east of the
-// island in the fixed pasture's row (E-16.4). Its docks are its upper right
-// and lower left sides, opposite each other and away from the land (E-24
-// item 9: the printed hex is not in the sources).
+// island in the fixed pasture's row (E-16.4).
 const (
 	councilRow    = 3
 	councilColumn = 3
 )
 
-// councilDocks is the docked sides, by the corners (of cornerOffsets) at
-// their ends.
-var councilDocks = [][ 2 ]int{ { 0 , 1 } , { 3 , 4 } }
+// councilDocks is the council hex's docked corners, of cornerOffsets: its top
+// and its bottom one, where the map of E-20 prints the anchors (E-16.4).
+var councilDocks = []int{ 0 , 3 }
 
 // NewFishBoard lays out the map of E-19: Pirate Lairs' with the council hex.
 func NewFishBoard() ( board Board ) {
@@ -58,22 +56,24 @@ func NewFishBoard() ( board Board ) {
 	return
 }
 
-// fishMission is whether the game is Fish for Catan.
+// fishMission is whether the scenario has shoals, the council and the fish
+// track: Fish for Catan and Spices for Catan.
 func ( state *State ) fishMission() ( result bool ) {
-	result = state.explorers() && state.Options.Scenario == ScenarioFish
+	result = state.explorers() && ( state.Options.Scenario == ScenarioFish || state.Options.Scenario == ScenarioSpices )
 	return
 }
 
 // startFish deals the shoals' faces, shuffles the starting island, puts the
-// hauls beside the board, readies the fish track and marks the docks.
+// hauls beside the board and readies the fish track.
 func ( state *State ) startFish( rng *rand.Rand ) {
 	explorers := state.Explorers
 	explorers.Faces = [][]int{}
 	for deck , faces := range shoalFaces {
 		faces = append( []int{} , faces... )
 		rng.Shuffle( len( faces ) , func( i int , j int ) { faces[ i ] , faces[ j ] = faces[ j ] , faces[ i ] } )
-		// The parrot region has two shoals: the third face stays in the box.
-		if deck == 0 { faces = faces[ :2 ] }
+		// Fish for Catan's parrot region has two shoals: the third face stays
+		// in the box.
+		if deck == 0 && state.Options.Scenario == ScenarioFish { faces = faces[ :2 ] }
 		explorers.Faces = append( explorers.Faces , faces )
 	}
 	state.shuffleIsland( rng )
@@ -82,12 +82,16 @@ func ( state *State ) startFish( rng *rand.Rand ) {
 	explorers.Hauls = []int{}
 	explorers.Fish , explorers.FishArrived = make( []int , count ) , make( []int , count )
 	explorers.Fisher = -1
-	explorers.Docks = []int{}
-	board := &state.Board
-	for _ , hex := range board.Hexes {
+}
+
+// docks is the council hex's two docked corners, none in a scenario without
+// it.
+func ( state *State ) docks() ( corners []int ) {
+	for _ , hex := range state.Board.Hexes {
 		if !hex.Council { continue }
-		for _ , dock := range councilDocks { explorers.Docks = append( explorers.Docks , board.sideBetween( hex.Vertices[ dock[ 0 ] ] , hex.Vertices[ dock[ 1 ] ] ) ) }
+		for _ , corner := range councilDocks { corners = append( corners , hex.Vertices[ corner ] ) }
 	}
+	return
 }
 
 // shuffleIsland lays the starting island's land hexes out at random, all
@@ -95,7 +99,8 @@ func ( state *State ) startFish( rng *rand.Rand ) {
 // are (E-16.1).
 func ( state *State ) shuffleIsland( rng *rand.Rand ) {
 	board := &state.Board
-	frame := len( pirateLairsRows[ 0 ] ) + len( pirateLairsRows[ 1 ] ) + len( pirateLairsRows[ 2 ] )
+	rows := state.pirateRows()
+	frame := len( rows[ 0 ] ) + len( rows[ 1 ] ) + len( rows[ 2 ] )
 	spots , terrains := []int{} , []string{}
 	for i , hex := range board.Hexes {
 		if i == frame || !hex.land() || hex.Region != 0 { continue }
@@ -117,14 +122,12 @@ func ( board *Board ) councilSea( edge int ) ( result bool ) {
 	return
 }
 
-// atDock is whether a ship on edge may deliver at the council: it lies on a
-// docked side or touches one of its ends (E-16.4).
+// atDock is whether a ship on edge may deliver at the council: one end of it
+// is a docked corner (E-16.4).
 func ( state *State ) atDock( edge int ) ( result bool ) {
 	side := state.Board.Edges[ edge ]
-	for _ , dock := range state.Explorers.Docks {
-		other := state.Board.Edges[ dock ]
-		if edge == dock || side.A == other.A || side.A == other.B || side.B == other.A || side.B == other.B { result = true }
-	}
+	docks := state.docks()
+	result = has( docks , side.A ) || has( docks , side.B )
 	return
 }
 

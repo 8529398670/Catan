@@ -1827,7 +1827,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* Players and log in the side panel. */
 .player-turn { box-shadow: inset 3px 0 0 var(--bs-primary); }
 .turn-marker { color: var(--bs-primary); }
-.player-stat { white-space: nowrap; }
+/* A stat takes a line of its own before it wraps, as its widest form sets
+   where the row breaks. */
+.player-stat { min-width: 0; overflow-wrap: anywhere; }
 .play-map { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--bs-border-color); }
 .play-map[hidden] { display: none; }
 /* Cities & Knights: how far the barbarians have sailed, and the improvement

@@ -29,7 +29,7 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 	board := &state.Board
 	if !board.clearSpot( vertex ) || board.closedCorner( vertex ) { return }
 	// Explorers & Pirates: on land that is face up (E-7.1).
-	if state.explorers() && ( !board.dry( vertex ) || board.touches( vertex , Fog ) || state.lockedCorner( vertex ) ) { return }
+	if state.explorers() && ( !board.dry( vertex ) || board.touches( vertex , Fog ) || state.lockedCorner( seat , vertex ) ) { return }
 	connected := setup
 	for _ , edge := range board.Vertices[ vertex ].Edges {
 		if board.Edges[ edge ].Owner == seat { connected = true }
@@ -45,8 +45,9 @@ func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) (
 	board := &state.Board
 	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 || board.Edges[ edge_index ].Neutral { return }
 	if !board.roadSide( edge_index ) || state.overrunEdge( edge_index ) { return }
-	// Explorers & Pirates: nothing beside a lair until it is captured (E-7.1).
-	if state.explorers() && state.lockedSide( edge_index ) { return }
+	// Explorers & Pirates: nothing beside a lair until it is captured, or a
+	// spice farm without a crew of one's own (E-7.1).
+	if state.explorers() && state.lockedSide( seat , edge_index ) { return }
 	// A damaged road stops its owner building roads until it is mended (T-4.3.1).
 	if state.Events != nil && state.cracked( seat ) { return }
 	result = state.joins( seat , edge_index , setup_vertex , false )

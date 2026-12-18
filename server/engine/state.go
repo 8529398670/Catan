@@ -478,6 +478,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewPirateLairsBoard()
 	} else if mode == nil && options.Scenario == ScenarioFish {
 		state.Board = NewFishBoard()
+	} else if mode == nil && options.Scenario == ScenarioSpices {
+		state.Board = NewSpiceBoard()
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {

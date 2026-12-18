@@ -1,14 +1,16 @@
 // What the Explorers & Pirates scenarios (options.scenario "land_ho", shown
-// as Landfall, "pirate_lairs", shown as Pirate Coves, and "fish_for_catan",
-// shown as Shoal Runs; view.explorers)
-// add to the table; js/table.js and js/board.js ask for each part: the
+// as Landfall, "pirate_lairs", shown as Pirate Coves, "fish_for_catan",
+// shown as Shoal Runs, and "spices_for_catan", shown as Spice Trails;
+// view.explorers) add to the table; js/table.js and js/board.js ask for each part: the
 // face-down hexes, the ships on the sides with what they carry, harbor
 // settlements and the settlers and crews on them, the neutral starts of a
 // 2-player game, the builds in the dock, picking a ship and what it does,
 // and the log lines only they write. Pirate Coves adds the lairs on the gold
 // fields, the pirate ships, the crews, the mission track and its own setup
 // rounds. Shoal Runs adds the shoals with their die faces, the fish hauls,
-// casting nets, the Guildhall and the catch tally. In any other game
+// casting nets, the Guildhall and the catch tally. Spice Trails has all of
+// that but the lairs, and adds the spice farms with their perks, the sacks,
+// selling a card for gold and the spice trade. In any other game
 // view.explorers is missing and nothing here shows.
 const Explorers = {
   // The id of the ship picked up to move, or 0.
@@ -18,10 +20,20 @@ const Explorers = {
   launching: -1,
 
   on() { return Boolean( Table.view && Table.view.explorers ); },
-  // Pirate Coves: the pirates, crews and lairs.
-  pirates() { return this.on() && Table.view.options && [ "pirate_lairs" , "fish_for_catan" ].includes( Table.view.options.scenario ); },
-  // Shoal Runs: the shoals, the hauls and the Guildhall.
-  fish() { return this.on() && Table.view.options && Table.view.options.scenario === "fish_for_catan"; },
+  scenario( ...ids ) { return this.on() && Boolean( Table.view.options ) && ids.includes( Table.view.options.scenario ); },
+  // From Pirate Coves on: the pirates and crews.
+  pirates() { return this.scenario( "pirate_lairs" , "fish_for_catan" , "spices_for_catan" ); },
+  // The lairs and the pirate hunt.
+  lairs() { return this.scenario( "pirate_lairs" , "fish_for_catan" ); },
+  // The shoals, the hauls and the Guildhall.
+  fish() { return this.scenario( "fish_for_catan" , "spices_for_catan" ); },
+  // Spice Trails: the farms, the sacks and the spice trade.
+  spices() { return this.scenario( "spices_for_catan" ); },
+  farms() { return Table.view.explorers.farms || []; },
+  // The farms with one of seat's crews on them.
+  friends( seat ) { return this.farms().filter( ( farm ) => farm.crews.includes( seat ) ); },
+  // A farm's perk in words.
+  perkText( farm ) { return Table.fill( "game.explorers.perks." + farm.perk , { face: farm.face || 6 } ); },
   // The Guildhall's hex, -1 for none.
   council() { return Table.view.board.hexes.findIndex( ( hex ) => hex.council ); },
   legal() { return Table.view && Table.view.legal ? Table.view.legal.explorers : null; },
@@ -83,10 +95,15 @@ const Explorers = {
     const stows = this.stows( chosen );
     if ( stows.length ) list.push( { kind: "vertex" , act: "stow" , spots: [ ...new Set( stows.map( ( stow ) => stow.vertex ) ) ] , title: I18n.get( "game.explorers.title.stow" ) } );
     if ( chosen.landings.length ) list.push( { kind: "vertex" , act: "land_settler" , spots: chosen.landings , title: I18n.get( "game.explorers.title.land" ) } );
-    if ( ( chosen.raids || [] ).length ) list.push( { kind: "hex" , act: "land_crew" , spots: chosen.raids , title: I18n.get( "game.explorers.title.raid" ) } );
+    const farms = new Set( this.farms().map( ( farm ) => farm.hex ) );
+    const raids = ( chosen.raids || [] ).filter( ( hex ) => !farms.has( hex ) );
+    const visits = ( chosen.raids || [] ).filter( ( hex ) => farms.has( hex ) );
+    if ( raids.length ) list.push( { kind: "hex" , act: "land_crew" , spots: raids , title: I18n.get( "game.explorers.title.raid" ) } );
+    if ( visits.length ) list.push( { kind: "hex" , act: "land_crew" , spots: visits , title: I18n.get( "game.explorers.title.befriend" ) } );
     if ( ( chosen.boards || [] ).length ) list.push( { kind: "hex" , act: "board_crew" , spots: chosen.boards , title: I18n.get( "game.explorers.title.board" ) } );
     if ( ( chosen.catches || [] ).length ) list.push( { kind: "hex" , act: "catch_fish" , spots: chosen.catches , title: I18n.get( "game.explorers.title.catch" ) } );
     if ( chosen.deliver ) list.push( { kind: "hex" , act: "deliver_fish" , spots: [ this.council() ] , title: I18n.get( "game.explorers.title.deliver" ) } );
+    if ( chosen.deliver_spice ) list.push( { kind: "hex" , act: "deliver_spice" , spots: [ this.council() ] , title: I18n.get( "game.explorers.title.deliver_spice" ) } );
     return list;
   },
 
@@ -163,6 +180,7 @@ const Explorers = {
       case "board_crew": Table.move( { type: "board_crew" , ship: this.sailing , hex: index } ); return true;
       case "catch_fish": Table.move( { type: "catch_fish" , ship: this.sailing , hex: index } ); return true;
       case "deliver_fish": Table.move( { type: "deliver_fish" , ship: this.sailing } ); return true;
+      case "deliver_spice": Table.move( { type: "deliver_spice" , ship: this.sailing } ); return true;
       case "settler_ship": {
         const ids = this.legal().settler_ships;
         const ship = this.ships().find( ( one ) => one.edge === index && ids.includes( one.id ) );
@@ -238,16 +256,43 @@ const Explorers = {
       list.push( Table.button( I18n.get( "game.explorers.dock.net" ) , ArtExplorers.icon( "mission_fish" ) ,
         { disabled: !legal.can_net , title: I18n.get( "game.explorers.net_title" ) , click: () => Table.move( { type: "cast_net" } ) } ) );
     }
+    if ( this.friends( Table.view.you ).some( ( farm ) => farm.perk === "fast_gold" ) ) {
+      list.push( Table.button( I18n.get( "game.explorers.dock.sell" ) , ArtExplorers.icon( "perk_fast_gold" ) ,
+        { disabled: !legal.can_sell , title: I18n.get( "game.explorers.sell_title" ) , click: () => this.sellDialog() } ) );
+    }
     const move = legal.fleet.find( ( one ) => one.ship === this.sailing );
     if ( move ) {
       list.push( Table.button( I18n.get( "game.explorers.dock.boost" ) , "bi-wind" ,
         { disabled: !move.can_boost , title: I18n.get( "game.explorers.boost_title" ) , click: () => Table.move( { type: "boost_ship" , ship: this.sailing } ) } ) );
       if ( this.pirates() ) {
         list.push( Table.button( I18n.get( "game.explorers.dock.chase" ) , ArtExplorers.icon( "pirate_ship" ) ,
-          { disabled: !move.can_chase , title: I18n.get( "game.explorers.chase_title" ) , click: () => Table.move( { type: "chase_pirate" , ship: this.sailing } ) } ) );
+          { disabled: !move.can_chase , title: this.chaseTitle() , click: () => Table.move( { type: "chase_pirate" , ship: this.sailing } ) } ) );
       }
     }
     return list;
+  },
+
+  // What chases a pirate away: a 6, and the faces of farms with a crew.
+  chaseTitle() {
+    const faces = this.friends( Table.view.you ).filter( ( farm ) => farm.face ).map( ( farm ) => farm.face ).sort();
+    return I18n.get( "game.explorers.chase_title" ) + faces.map( ( face ) => " " + Table.fill( "game.explorers.chase_also" , { face: face } ) ).join( "" );
+  },
+
+  // One card to the bank for a gold, at a farm that buys.
+  sellDialog() {
+    const legal = this.legal();
+    if ( !legal || !legal.can_sell ) return;
+    const hand = Table.player( Table.view.you ).hand || [];
+    const buttons = Table.resources().slice( 0 , 5 ).map( ( name , i ) => {
+      const button = Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } , children: [ Table.named( name ) ] ,
+        on: { click: async () => { if ( await Table.move( { type: "sell_card" , resource: name } ) ) Table.close(); } } } );
+      button.disabled = !hand[ i ];
+      return button;
+    } );
+    Table.dialog( I18n.get( "game.explorers.sell_heading" ) , [
+      Dom.el( "p" , { text: Table.fill( "game.explorers.sell_hint" , { n: legal.sales } ) } ),
+      Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ),
+    ] , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
   },
 
   // ---- the board ----------------------------------------------------------------
@@ -274,15 +319,16 @@ const Explorers = {
           { class: "vessel" + ( picked ? " vessel-picked" : "" ) + ( ship.done ? " vessel-done" : "" ) } , ` rotate(${angle.toFixed( 2 )}) translate(0 ${lane}) scale(1.5)` );
         const cargo = ship.cargo || [];
         const crews = cargo.filter( ( piece ) => piece === "crew" ).length;
-        let text = Table.fill( cargo.includes( "settler" ) ? "game.explorers.ship_loaded" : cargo.includes( "fish_haul" ) ? "game.explorers.ship_fish" : crews ? "game.explorers.ship_crews" + ( crews === 1 ? "_one" : "" ) : "game.explorers.ship_empty" ,
-          { name: Table.nameOf( ship.seat ) , n: crews } );
+        const sacks = cargo.filter( ( piece ) => piece === "spice_sack" ).length;
+        let text = Table.fill( sacks ? "game.explorers.ship_spice" + ( crews ? "_crew" : sacks === 1 ? "_one" : "" ) : cargo.includes( "settler" ) ? "game.explorers.ship_loaded" : cargo.includes( "fish_haul" ) ? "game.explorers.ship_fish" : crews ? "game.explorers.ship_crews" + ( crews === 1 ? "_one" : "" ) : "game.explorers.ship_empty" ,
+          { name: Table.nameOf( ship.seat ) , n: sacks || crews } );
         if ( ship.done ) text += " " + I18n.get( "game.explorers.ship_done" );
         layer.appendChild( Board.titled( group , text ) );
       } );
     } );
   },
 
-  // A settler, crews or a fish haul waiting on a harbor settlement, at its
+  // A settler, crews, a fish haul or spice waiting on a harbor settlement, at its
   // upper right.
   drawCargo( board , view , layer ) {
     board.vertices.forEach( ( vertex , index ) => {
@@ -290,9 +336,9 @@ const Explorers = {
       const [ x , y ] = Board.vertexPoint( board , index );
       const color = view.players[ vertex.owner ].color;
       vertex.cargo.forEach( ( piece , i ) => {
-        const art = piece === "crew" ? ArtExplorers.crew( color ) : piece === "fish_haul" ? ArtExplorers.fishHaul() : ArtExplorers.settler( color );
+        const art = piece === "crew" ? ArtExplorers.crew( color ) : piece === "fish_haul" ? ArtExplorers.fishHaul() : piece === "spice_sack" ? ArtExplorers.spiceSack() : ArtExplorers.settler( color );
         const group = Board.place( art , x + 13 + i * 8 , y - 13 , { class: "harbor-cargo" } , " scale(0.9)" );
-        const key = piece === "crew" ? "waiting_crew" : piece === "fish_haul" ? "waiting_fish" : "waiting";
+        const key = piece === "crew" ? "waiting_crew" : piece === "fish_haul" ? "waiting_fish" : piece === "spice_sack" ? "waiting_spice" : "waiting";
         layer.appendChild( Board.titled( group , Table.fill( "game.explorers." + key , { name: Table.nameOf( vertex.owner ) } ) ) );
       } );
     } );
@@ -344,6 +390,20 @@ const Explorers = {
     } );
   },
 
+  // Spice Trails: each farm's perk in its middle, and below it the crews
+  // there and the sacks left.
+  drawFarms( board , view , layer ) {
+    this.farms().forEach( ( farm ) => {
+      const hex = board.hexes[ farm.hex ];
+      const colors = farm.crews.map( ( seat ) => view.players[ seat ].color );
+      const perk = { swift: "perk_swift" , pirate: "perk_pirate" , fast_gold: "perk_fast_gold" }[ farm.perk ];
+      const group = Board.place( ArtExplorers.perkMarker( perk , farm.face || 0 ) + ArtExplorers.farmRow( colors , farm.sacks ) , Board.px( hex.x ) , Board.py( hex.y ) , { class: "spice-farm" } );
+      let text = I18n.get( "game.explorers.farm" ) + " " + this.perkText( farm );
+      if ( colors.length ) text += " " + Table.fill( "game.explorers.lair_crews" , { names: farm.crews.map( ( seat ) => Table.nameOf( seat ) ).join( ", " ) } );
+      layer.appendChild( Board.titled( group , text ) );
+    } );
+  },
+
   // The pirate ship at sea, in its captain's color.
   drawPirate( board , view , layer ) {
     const explorers = view.explorers;
@@ -378,11 +438,16 @@ const Explorers = {
       const explorers = Table.view.explorers;
       const space = ( explorers.track || [] )[ seat ] || 0;
       list.push( [ ArtExplorers.piece( "crew" , player.color ) , Table.fill( "game.explorers.crews" + ( player.crews === 1 ? "_one" : "" ) , { n: player.crews || 0 } ) , false ] );
-      list.push( [ ArtExplorers.icon( "mission_lairs" ) , Table.fill( "game.explorers.track" , { n: space , max: 7 } ) , false ] );
-      if ( explorers.scourge === seat ) list.push( [ ArtExplorers.icon( "bonus_lairs" ) , I18n.get( "game.explorers.scourge" ) , true ] );
+      if ( this.lairs() ) list.push( [ ArtExplorers.icon( "mission_lairs" ) , Table.fill( "game.explorers.track" , { n: space , max: 7 } ) , false ] );
+      if ( this.lairs() && explorers.scourge === seat ) list.push( [ ArtExplorers.icon( "bonus_lairs" ) , I18n.get( "game.explorers.scourge" ) , true ] );
       if ( this.fish() ) {
         list.push( [ ArtExplorers.icon( "mission_fish" ) , Table.fill( "game.explorers.fish_track" , { n: ( explorers.fish || [] )[ seat ] || 0 , max: 7 } ) , false ] );
         if ( explorers.fisher === seat ) list.push( [ ArtExplorers.icon( "bonus_fish" ) , I18n.get( "game.explorers.fisher" ) , true ] );
+      }
+      if ( this.spices() ) {
+        list.push( [ ArtExplorers.icon( "mission_spices" ) , Table.fill( "game.explorers.spice_track" , { n: ( explorers.spice || [] )[ seat ] || 0 , max: 7 } ) , false ] );
+        if ( explorers.merchant === seat ) list.push( [ ArtExplorers.icon( "bonus_spices" ) , I18n.get( "game.explorers.merchant" ) , true ] );
+        this.friends( seat ).forEach( ( farm ) => list.push( [ ArtExplorers.icon( "perk_" + farm.perk ) , this.perkText( farm ) , false ] ) );
       }
     }
     return list;
@@ -400,12 +465,15 @@ const Explorers = {
       case "build_settler": return say( args.ship ? "build_settler_ship" : "build_settler" );
       case "sail": return say( args.mp === 1 ? "sail_one" : "sail" , { mp: args.mp } ) + ( args.tribute !== undefined ? " " + say( "tribute" , { target: Table.nameOf( args.tribute ) } ) : "" );
       case "boost_ship": return say( "boost_ship" );
-      case "load": return say( args.cargo === "crew" ? "load_crew" : args.cargo === "fish_haul" ? "load_fish" : "load" );
-      case "unload": return say( args.cargo === "crew" ? "unload_crew" : args.cargo === "fish_haul" ? "unload_fish" : "unload" );
+      case "load": return say( args.cargo === "crew" ? "load_crew" : args.cargo === "fish_haul" ? "load_fish" : args.cargo === "spice_sack" ? "load_spice" : "load" );
+      case "unload": return say( args.cargo === "crew" ? "unload_crew" : args.cargo === "fish_haul" ? "unload_fish" : args.cargo === "spice_sack" ? "unload_spice" : "unload" );
       case "cast_net": return say( args.hex >= 0 ? "cast_net" : "cast_net_none" , { face: args.face } );
       case "catch_fish": return say( "catch_fish" );
       case "deliver_fish": return say( "deliver_fish" );
       case "fish_scared": return say( "fish_scared" );
+      case "befriend": return say( "befriend" , { perk: this.perkText( args ) } );
+      case "deliver_spice": return say( args.sacks === 1 ? "deliver_spice_one" : "deliver_spice" , { n: args.sacks } );
+      case "sell_card": return say( "sell_card" , { resource: Table.word( args.resource ) } );
       case "land_settler": return say( "land_settler" );
       case "build_crew": return say( args.ship ? "build_crew_ship" : "build_crew" );
       case "land_crew": return say( "land_crew" , { n: args.crews } );
@@ -414,7 +482,7 @@ const Explorers = {
       case "lair_captured": return say( "lair_captured" , { names: ( args.seats || [] ).map( ( seat ) => Table.nameOf( seat ) ).join( ", " ) , gold: args.gold } );
       case "hero_roll": return say( "hero_roll" , { rolls: Object.entries( args.rolls || {} ).map( ( [ seat , roll ] ) => Table.fill( "game.explorers.log.hero_score" , { name: Table.nameOf( Number( seat ) ) , face: roll[ 0 ] , total: roll[ 1 ] } ) ).join( ", " ) } );
       case "hero": return say( "hero" , { number: args.number } );
-      case "progress": return say( args.mission === "fish" ? "progress_fish" : "progress" , { n: args.space } );
+      case "progress": return say( args.mission === "fish" ? "progress_fish" : args.mission === "spices" ? "progress_spice" : "progress" , { n: args.space } );
       case "pirate_ship": return say( args.home !== undefined ? "pirate_ship_home" : "pirate_ship" , { target: args.home !== undefined ? Table.nameOf( args.home ) : "" } );
       case "steal_gold": return say( "steal_gold" , { target: Table.nameOf( args.target ) } );
       case "chase": return say( args.won ? "chase_won" : "chase_lost" , { face: args.face , target: Table.nameOf( args.target ) } );
@@ -425,6 +493,7 @@ const Explorers = {
         const terrain = I18n.get( "game.terrain." + args.terrain );
         if ( args.lair ) return say( "explore_lair" , { terrain: terrain , gold: args.gold || 2 } );
         if ( args.terrain === "fish_shoal" ) return say( "explore_shoal" , { face: args.shoal || "" , gold: args.gold || 2 } );
+        if ( args.perk ) return say( "explore_farm" , { gold: args.gold || 2 } );
         if ( args.gold ) return say( "explore_sea" , { terrain: terrain , gold: args.gold } );
         const more = { terrain: terrain , number: args.number || "" , resource: args.resource ? Table.word( args.resource ) : "" };
         if ( !args.number ) return say( args.resource ? "explore_plain" : "explore_none" , more );

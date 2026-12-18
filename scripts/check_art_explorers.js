@@ -362,19 +362,15 @@ check( "every scene names sprites that exist and has a ground" , () => {
   [ "sea" , "gold_field" ].forEach( ( name ) => assert.ok( !E.terrain[ name ] , name + " is not drawn here" ) );
 } );
 
-check( "the council's two docks sit on opposite sides, neither the land side" , () => {
-  assert.strictEqual( E.dockSides.length , 2 );
-  assert.strictEqual( ( E.dockSides[ 1 ] - E.dockSides[ 0 ] + 6 ) % 6 , 3 , "not opposite" );
-  assert.ok( !E.dockSides.includes( 4 ) , "the west side faces the island" );
+check( "the council's two docks sit at its top and bottom corners" , () => {
+  assert.deepStrictEqual( [ ...E.dockCorners ] , [ 0 , 3 ] );
   const docks = E.terrain.council.scenes[ 0 ].filter( ( item ) => item[ 0 ] === "dock" );
   assert.strictEqual( docks.length , 2 );
   const found = docks.map( ( [ , x , y ] ) => {
-    const direction = Math.atan2( y , x );
-    const best = sides.map( ( side , i ) => [ i , Math.cos( direction - Math.atan2( side.mid[ 1 ] , side.mid[ 0 ] ) ) ] ).sort( ( p , q ) => q[ 1 ] - p[ 1 ] )[ 0 ];
-    assert.ok( best[ 1 ] > 0.99 , "a dock is not on a side's middle line" );
-    return best[ 0 ];
+    assert.strictEqual( x , 0 , "a dock is not on the line to its corner" );
+    return y < 0 ? 0 : 3;
   } ).sort();
-  assert.deepStrictEqual( found , E.dockSides.slice().sort() );
+  assert.deepStrictEqual( [ ...found ] , [ ...E.dockCorners ] );
 } );
 
 check( "the two hidden backs differ in pattern as well as color" , () => {
@@ -554,6 +550,12 @@ check( "crews on a lair or farm are counted by what shows, stay apart and clear 
   assert.strictEqual( lairShapes( [ 0 , 1 , 2 , 3 , 4 ] ) , lairShapes( [ 0 , 1 , 2 ] ) , "room for only 3" );
   assert.strictEqual( shapes( E.crewRowOf( [ 0 , 1 , 2 , 3 , 4 , 5 , 0 ] ) ).length , 6 * one , "room for only 6" );
   assert.strictEqual( E.crewRowOf( [] ).length , 0 );
+  const sack = shapes( E.spiceSack() ).length;
+  assert.strictEqual( shapes( E.farmRow( [ 0 , 1 ] , 2 ) ).length , 2 * one + 2 * sack , "two crews and two sacks" );
+  assert.strictEqual( E.farmRow( [] , 0 ).length , 0 );
+  const row = bounds( shapes( E.farmRow( [] , 6 ) ) );
+  const room = bounds( shapes( E.crewRowOf( [ 0 , 1 , 2 , 3 , 4 , 5 ] ) ) );
+  assert.ok( row.x0 >= room.x0 - 0.5 && row.x1 <= room.x1 + 0.5 && row.y0 >= room.y0 && row.y1 <= room.y1 + 0.5 , "sacks reach past the crews' room" );
   [ 3 , 6 ].forEach( ( n ) => {
     const crews = E.crewSpots( n ).map( ( [ x , y ] ) => outline( shapes( Art.at( x , y , 1 , E.crew( 0 ) ) ) , ( s ) => s.opacity < 1 ) );
     crews.forEach( ( crew , i ) => {

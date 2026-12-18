@@ -9,7 +9,10 @@ package engine
 // to be taken, ferry them to it, chase an opposing pirate away from beside
 // an unmoved ship, and put their own pirate where it robs the strongest
 // rival. In Fish for Catan they cast for fish before their ships move,
-// send an empty ship to the nearest haul, and take hauls to the council.
+// send an empty ship to the nearest haul, and take hauls to the council. In
+// Spices for Catan farms take the place of lairs: a crew goes to each one
+// they have none on, the sacks go to the council, and a card they hold three
+// of is sold where a farm allows it.
 
 // botExplorersGoals is the scenario's builds, best first: a settler when
 // there is somewhere to land it, a crew while a lair waits, another ship,
@@ -31,7 +34,7 @@ func ( state *State ) botExplorersGoals( p *BotProfile , seat int ) ( goals []bo
 	}
 	want := 2
 	if state.fishMission() { want = 3 }
-	if open := state.botOpenLairs(); len( open ) > 0 {
+	if open := state.botCrewHexes( seat ); len( open ) > 0 {
 		want = 3
 		if state.botCrewsAfloat( seat ) < 2 {
 			ports , ships := state.crewSpots( seat )
@@ -64,12 +67,15 @@ func ( state *State ) botShoalFree() ( result bool ) {
 	return
 }
 
-// botOpenLairs is the lairs a crew can still go on.
-func ( state *State ) botOpenLairs() ( hexes []int ) {
+// botCrewHexes is the lairs and spice farms a crew of seat's can still go on.
+func ( state *State ) botCrewHexes( seat int ) ( hexes []int ) {
 	hexes = []int{}
 	if !state.pirates() { return }
 	for _ , lair := range state.Explorers.Lairs {
 		if !lair.Captured && !lair.Taken && len( lair.Crews ) < LairCrews { hexes = append( hexes , lair.Hex ) }
+	}
+	for _ , farm := range state.Explorers.Farms {
+		if farm.Sacks > 0 && !has( farm.Crews , seat ) { hexes = append( hexes , farm.Hex ) }
 	}
 	return
 }
@@ -98,7 +104,7 @@ func ( state *State ) botLandingSides( p *BotProfile , seat int ) ( worth map[ i
 	board := &state.Board
 	scarce , have := state.scarcity( p ) , state.production( seat )
 	for v := range board.Vertices {
-		if !board.dry( v ) || board.touches( v , Fog ) || state.lockedCorner( v ) || !board.clearSpot( v ) { continue }
+		if !board.dry( v ) || board.touches( v , Fog ) || state.lockedCorner( seat , v ) || !board.clearSpot( v ) { continue }
 		value := state.spotValue( p , seat , v , scarce , have )
 		for _ , e := range board.Vertices[ v ].Edges {
 			if !board.voyageSide( e ) || len( board.hiddenAt( e ) ) > 0 { continue }
@@ -116,7 +122,18 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 	if !state.explorers() || state.Phase != PhaseMain || state.Trade != nil { return }
 	board := &state.Board
 	scarce , have := state.scarcity( p ) , state.production( seat )
-	open := state.botOpenLairs()
+	open := state.botCrewHexes( seat )
+	// A card held three times over is worth more as a gold (E-6.3).
+	if state.canSell( seat ) {
+		hand , most := state.Players[ seat ].Hand , 0
+		for r := 1; r < NumResources; r++ {
+			if hand[ r ] > hand[ most ] { most = r }
+		}
+		if hand[ most ] >= 3 {
+			action , ok = Action{ Type: ActSellCard , Resource: ResourceNames[ most ] } , true
+			return
+		}
+	}
 	// A cast for fish comes before any ship moves, as it ends the movement
 	// of the one under way.
 	if state.canNet() && state.Explorers.Sailing == 0 && state.botShoalFree() {
@@ -127,6 +144,10 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 		if ship.Seat != seat { continue }
 		if state.canDeliver( ship ) {
 			action , ok = Action{ Type: ActDeliverFish , Ship: ship.ID } , true
+			return
+		}
+		if state.canDeliverSpice( ship ) {
+			action , ok = Action{ Type: ActDeliverSpice , Ship: ship.ID } , true
 			return
 		}
 		if catches := state.catches( ship ); len( catches ) > 0 {
@@ -177,11 +198,11 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 		if ship.Seat != seat || ship.Done { continue }
 		cost , came := state.voyage( ship , true )
 		target , score := -1 , 0
-		crews , fish := cargoCount( ship.Cargo , CargoCrew ) , cargoCount( ship.Cargo , CargoFish )
+		crews , fish , sacks := cargoCount( ship.Cargo , CargoCrew ) , cargoCount( ship.Cargo , CargoFish ) , cargoCount( ship.Cargo , CargoSack )
 		for edge , mp := range cost {
 			if mp <= 0 || state.shipsOn( edge ) >= VesselRoom { continue }
 			value := 0
-			lair , haul := false , false
+			lair , haul := false , false // lair: a hex that wants a crew
 			for _ , hex := range open {
 				if board.touchesHex( edge , hex ) { lair = true }
 			}
@@ -196,13 +217,15 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 			case fish > 0:
 				if !state.atDock( edge ) { continue }
 				value = 600 - mp * 20
+			case sacks > 0 && state.atDock( edge ):
+				value = 480 + sacks * 60 - mp * 20
 			case haul && !ship.carries():
 				value = 450 - mp * 20
 			case crews > 0 && lair:
 				value = 500 - mp * 20
-			case waiting[ edge ] && room( ship.Cargo ) > 0:
+			case waiting[ edge ] && room( ship.Cargo ) > 0 && sacks == 0:
 				value = 400 - mp * 20
-			case len( board.hiddenAt( edge ) ) > 0 && crews == 0:
+			case len( board.hiddenAt( edge ) ) > 0 && ( crews == 0 || state.spiceMission() ):
 				value = 300 - mp * 20
 			default:
 				continue

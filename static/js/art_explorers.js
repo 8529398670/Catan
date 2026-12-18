@@ -37,9 +37,9 @@ const ArtExplorers = {
   // What a shoal hex keeps free: the die face to the left of the middle, the
   // fish haul to the right, and the pirate ship in the middle (halves).
   shoalSpots: { die: { x: -27 , y: -2 , half: 9 } , haul: { x: 27 , y: 4 , halfX: 10 , halfY: 7.5 } , pirate: { x: 0 , y: 0 , halfX: 15.5 , halfY: 17 } },
-  // The sides of the council hex that carry a dock, counted from the upper
-  // right as Art.hexPath draws them; the land is on side 4, the west one.
-  dockSides: [ 0 , 3 ],
+  // The corners of the council hex that carry a dock, counted from the top one
+  // to the right: the top and the bottom, as the engine's councilDocks.
+  dockCorners: [ 0 , 3 ],
 
   thin: 'stroke="#3f2d2a" stroke-width="0.9" stroke-linejoin="round"',
   cream: "#fff4d6",
@@ -240,6 +240,14 @@ const ArtExplorers = {
     return this.crewSpots( list.length ).map( ( [ x , y ] , i ) => Art.at( x , y , 1 , this.crew( list[ i ] ) ) ).join( "" );
   },
 
+  // What stands on a spice farm: its crews (a list of colors), then the sacks
+  // still to be taken, in one row with a place for each player.
+  farmRow( crews , sacks ) {
+    const list = this.crewList( crews , 6 );
+    const count = Math.min( 6 , list.length + Math.max( 0 , Math.floor( sacks ) || 0 ) );
+    return this.crewSpots( count ).map( ( [ x , y ] , i ) => ( i < list.length ? Art.at( x , y , 1 , this.crew( list[ i ] ) ) : Art.at( x , y + 1 , 0.8 , this.spiceSack() ) ) ).join( "" );
+  },
+
   // The perk marker on a spice farm, token-sized: the perk's icon, and under it
   // the number that says when it works (pirate bonus), in a space of its own.
   perkMarker( perk , number ) {
@@ -371,7 +379,7 @@ const ArtExplorers = {
           + art.ellipse( 0 , 0 , 50 , 54 , "#4aa0ab" ) + art.ellipse( 0 , 0 , 34 , 38 , "#5cb1b6" )
           + art.line( "M-44 -14q4 -3 8 0t8 0M20 -40q4 -3 8 0t8 0M30 24q4 -3 8 0t8 0M-30 34q4 -3 8 0t8 0M-14 -44q4 -3 8 0t8 0M-46 16q4 -3 8 0t8 0M34 -6q4 -3 8 0t8 0" , "#b9e4e0" , 1.600 , 'opacity="0.6"' );
       },
-      scenes: [ [ [ "hall" , 0 , 0 , 0.95 ] , [ "dock" , 15.500 , -26.800 , 1 ] , [ "dock" , -15.500 , 26.800 , 1 ] ] ],
+      scenes: [ [ [ "hall" , 0 , 0 , 0.95 ] , [ "dock" , 0 , -33.500 , 1 ] , [ "dock" , 0 , 33.500 , 1 ] ] ],
     },
     // The back of an unexplored hex in the north: blue, diagonal stripes, a
     // compass star whose north point is long.

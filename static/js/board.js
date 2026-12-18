@@ -296,6 +296,7 @@ const Board = {
     if ( view.explorers ) {
       Explorers.drawLairs( board , view , layers.marks );
       Explorers.drawFish( board , view , layers.marks );
+      Explorers.drawFarms( board , view , layers.marks );
       Explorers.drawStarts( board , view , layers.marks );
       Explorers.drawShips( board , view , layers.ships );
       Explorers.drawCargo( board , view , layers.buildings );
@@ -348,7 +349,9 @@ const Board = {
   // of Catan's 2 beside the 12) on a small disc below it.
   drawHex( hex , index , scene , robbed , merchant , board , conquered ) {
     const traders = Boolean( ArtTraders.terrain[ hex.terrain ] );
-    const name = hex.terrain + "-" + ( scene % ( traders ? ArtTraders.scenes( hex.terrain ) : Art.scenes( hex.terrain ) ) );
+    // Spice Trails' farms are ArtExplorers' to draw.
+    const art = traders ? ArtTraders : hex.terrain === "spice_farm" ? ArtExplorers : Art;
+    const name = hex.terrain + "-" + ( scene % art.scenes( hex.terrain ) );
     let picture;
     if ( hex.river && board ) picture = ArtTraders.tile( hex.terrain , scene , robbed , this.riverSides( board , hex ) );
     else if ( merchant ) picture = ArtKnights.tile( hex.terrain , scene , robbed , true );

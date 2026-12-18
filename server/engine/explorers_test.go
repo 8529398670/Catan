@@ -71,6 +71,7 @@ func explorersSound( state *State ) ( err error ) {
 		}
 		if state.pirates() {
 			for _ , lair := range state.Explorers.Lairs { crews += len( removeOthers( lair.Crews , seat ) ) }
+			for _ , farm := range state.Explorers.Farms { crews += len( removeOthers( farm.Crews , seat ) ) }
 		}
 		want := 0
 		if state.pirates() { want = CrewPieces }
@@ -81,6 +82,19 @@ func explorersSound( state *State ) ( err error ) {
 	}
 	for i , hex := range state.Board.Hexes {
 		if ( hex.Terrain == Fog ) != ( state.Explorers.Hidden[ i ] != "" ) { return fmt.Errorf( "hex %d is %s hiding %q" , i , hex.Terrain , state.Explorers.Hidden[ i ] ) }
+	}
+	if state.spiceMission() {
+		sacks := state.Explorers.SackSupply
+		for _ , farm := range state.Explorers.Farms {
+			sacks += farm.Sacks
+			if farm.Sacks + len( farm.Crews ) != len( state.Players ) { return fmt.Errorf( "farm %+v" , farm ) }
+		}
+		for _ , ship := range state.Explorers.Ships {
+			sacks += cargoCount( ship.Cargo , CargoSack )
+			if ship.Swift != state.perks( ship.Seat , PerkSwift ) { return fmt.Errorf( "ship %d is %d swift" , ship.ID , ship.Swift ) }
+		}
+		for _ , vertex := range state.Board.Vertices { sacks += cargoCount( vertex.Cargo , CargoSack ) }
+		if sacks != SpiceSacks { return fmt.Errorf( "%d sacks in the game" , sacks ) }
 	}
 	if state.fishMission() {
 		hauls := state.Explorers.HaulSupply + len( state.Explorers.Hauls )

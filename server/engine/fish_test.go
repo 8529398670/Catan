@@ -65,9 +65,11 @@ func TestFishBoard( t *testing.T ) {
 		}
 	}
 	if land != 1 { t.Errorf( "the council hex meets land on %d sides" , land ) }
-	if len( state.Explorers.Docks ) != 2 { t.Fatalf( "docks %v" , state.Explorers.Docks ) }
-	for _ , dock := range state.Explorers.Docks {
-		if !has( state.Board.Edges[ dock ].Hexes , council ) || !state.Board.councilSea( dock ) { t.Errorf( "dock %d is not a sea side of the council" , dock ) }
+	docks := state.ViewFor( 0 ).Explorers.Docks
+	if len( docks ) != 2 { t.Fatalf( "docks %v" , docks ) }
+	for i , dock := range docks {
+		corner , hex := state.Board.Vertices[ dock ] , state.Board.Hexes[ council ]
+		if corner.X != hex.X || corner.Y != hex.Y - 2 + 4 * i || state.Board.dry( dock ) { t.Errorf( "dock %d is not the council's top or bottom corner" , dock ) }
 	}
 	hidden := map[ int ]map[ string ]int{ DeckNorth: {} , DeckSouth: {} }
 	for i , hex := range state.Board.Hexes {
@@ -167,20 +169,19 @@ func TestFishDeliver( t *testing.T ) {
 	if err := Apply( state , rng , 0 , Action{ Type: ActCatchFish , Ship: ship.ID , Hex: shoal } ); err != nil { t.Fatal( err ) }
 	if room( moved.Cargo ) != 0 || len( state.Explorers.Hauls ) != 0 { t.Fatalf( "cargo %v, hauls %v" , moved.Cargo , state.Explorers.Hauls ) }
 	if err := Apply( state , rng , 0 , Action{ Type: ActDeliverFish , Ship: ship.ID } ); err == nil { t.Error( "delivered away from the docks" ) }
-	moved.Edge = state.Explorers.Docks[ 0 ]
+	moved.Edge = state.Board.Vertices[ state.docks()[ 0 ] ].Edges[ 0 ]
 	points := state.Points( 0 , true )
 	if err := Apply( state , rng , 0 , Action{ Type: ActDeliverFish , Ship: ship.ID } ); err != nil { t.Fatal( err ) }
 	if state.Explorers.Fish[ 0 ] != 1 || state.fisher() != 0 || state.Explorers.HaulSupply != FishHauls || moved.carries() {
 		t.Fatalf( "track %v, fisher %d, supply %d" , state.Explorers.Fish , state.fisher() , state.Explorers.HaulSupply )
 	}
 	if got := state.Points( 0 , true ); got != points + trackPoints[ 1 ] + BonusPoints { t.Errorf( "%d points, had %d" , got , points ) }
-	// A side touching a dock's end also delivers.
-	dock := state.Board.Edges[ state.Explorers.Docks[ 1 ] ]
-	near := -1
-	for _ , e := range state.Board.Vertices[ dock.A ].Edges {
-		if e != state.Explorers.Docks[ 1 ] && state.Board.voyageSide( e ) { near = e }
+	// The three sides meeting at a dock deliver, and no others (E-16.4).
+	sides := 0
+	for e := range state.Board.Edges {
+		if state.atDock( e ) { sides++ }
 	}
-	if near < 0 || !state.atDock( near ) { t.Error( "a side at a dock's end does not deliver" ) }
+	if sides != 6 { t.Errorf( "%d sides deliver, want 3 at each dock" , sides ) }
 	// The lairs and fish tracks score apart, each with its own tile.
 	state.Explorers.Track[ 1 ] , state.Explorers.Arrived[ 1 ] = 2 , 99
 	if state.scourge() != 1 || state.fisher() != 0 { t.Errorf( "scourge %d, fisher %d" , state.scourge() , state.fisher() ) }

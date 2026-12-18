@@ -84,16 +84,18 @@ type Lair struct {
 // the setup.
 func ( state *State ) startPirates( rng *rand.Rand ) {
 	explorers := state.Explorers
-	explorers.Tokens = append( []int{} , lairTokens... )
-	rng.Shuffle( len( explorers.Tokens ) , func( i int , j int ) { explorers.Tokens[ i ] , explorers.Tokens[ j ] = explorers.Tokens[ j ] , explorers.Tokens[ i ] } )
 	count := len( state.Players )
-	explorers.Track , explorers.Arrived = make( []int , count ) , make( []int , count )
+	if state.lairMission() {
+		explorers.Tokens = append( []int{} , lairTokens... )
+		rng.Shuffle( len( explorers.Tokens ) , func( i int , j int ) { explorers.Tokens[ i ] , explorers.Tokens[ j ] = explorers.Tokens[ j ] , explorers.Tokens[ i ] } )
+		explorers.Track , explorers.Arrived = make( []int , count ) , make( []int , count )
+	}
 	for i := range state.Players { state.Players[ i ].Crews = CrewPieces }
 	// Two corners beside each row's easternmost island hex: its upper and
 	// lower right (E-18).
 	explorers.Starts = []int{}
 	index := 0
-	for _ , row := range pirateLairsRows {
+	for _ , row := range state.pirateRows() {
 		last := -1
 		for column , cell := range row {
 			if len( cell.kind ) > 1 { last = index + column }
@@ -119,6 +121,21 @@ func ( state *State ) startPirates( rng *rand.Rand ) {
 	add( 2 , false , reverse... )
 	if count == 2 { add( 2 , true , reverse... ) }
 	add( 3 , false , order... )
+}
+
+// lairMission is whether the scenario has pirate lairs and their track
+// (E-12): Pirate Lairs and Fish for Catan.
+func ( state *State ) lairMission() ( result bool ) {
+	result = state.pirates() && !state.spiceMission()
+	return
+}
+
+// pirateRows is the printed map the scenario is laid out from. All of them
+// have the same starting island, hex for hex.
+func ( state *State ) pirateRows() ( rows [][]mapCell ) {
+	rows = pirateLairsRows
+	if state.spiceMission() { rows = spiceRows }
+	return
 }
 
 // pirateSetup is whether Pirate Lairs' starting pieces are being placed.
@@ -283,18 +300,26 @@ func ( state *State ) locked( hex int ) ( result bool ) {
 	return
 }
 
+// closedTo is whether hex takes no building of seat's yet (E-7.1): a locked
+// gold field, or a spice farm seat has no crew on.
+func ( state *State ) closedTo( seat int , hex int ) ( result bool ) {
+	result = state.locked( hex )
+	if index := state.farmOn( hex ); index >= 0 && !has( state.Explorers.Farms[ index ].Crews , seat ) { result = true }
+	return
+}
+
 // lockedCorner and lockedSide are whether a corner or a side belongs to a
-// gold field still held by pirates: nothing is built there (E-7.1).
-func ( state *State ) lockedCorner( vertex int ) ( result bool ) {
+// hex that takes no building of seat's yet.
+func ( state *State ) lockedCorner( seat int , vertex int ) ( result bool ) {
 	for _ , hex := range state.Board.Vertices[ vertex ].Hexes {
-		if state.locked( hex ) { result = true }
+		if state.closedTo( seat , hex ) { result = true }
 	}
 	return
 }
 
-func ( state *State ) lockedSide( edge int ) ( result bool ) {
+func ( state *State ) lockedSide( seat int , edge int ) ( result bool ) {
 	for _ , hex := range state.Board.Edges[ edge ].Hexes {
-		if state.locked( hex ) { result = true }
+		if state.closedTo( seat , hex ) { result = true }
 	}
 	return
 }
@@ -405,8 +430,9 @@ func ( state *State ) canChase( ship Vessel ) ( result bool ) {
 	return
 }
 
-// chasePirate rolls a die for ship against the pirate beside it: a 6
-// sends it home and puts seat's own to sea (E-10.4).
+// chasePirate rolls a die for ship against the pirate beside it: a 6, or the
+// face of a pirate farm of seat's, sends it home and puts seat's own to sea
+// (E-10.4).
 func ( state *State ) chasePirate( rng *rand.Rand , seat int , id int ) ( err error ) {
 	if err = state.movementPhase(); err != nil { return }
 	ship , err := state.ownShip( seat , id )
@@ -419,7 +445,7 @@ func ( state *State ) chasePirate( rng *rand.Rand , seat int , id int ) ( err er
 	explorers.Moving = true
 	ship.Fought = true
 	face := rng.IntN( 6 ) + 1
-	won := face >= ChaseFace
+	won := state.chases( seat , face )
 	from , owner := explorers.Pirate , explorers.Captain
 	state.log( seat , "chase" , map[ string ]any{ "ship": id , "face": face , "won": won , "target": owner } )
 	if !won { return }
@@ -500,10 +526,10 @@ func ( state *State ) buildCrew( seat int , vertex int , ship int ) ( err error 
 	return
 }
 
-// raids is the lairs a ship can put one of its crews on (E-12.2): ones it
-// touches with fewer than 3 crews.
+// raids is the hexes a ship can put one of its crews on: lairs it touches
+// with fewer than 3 crews (E-12.2), and spice farms its owner has none on.
 func ( state *State ) raids( ship Vessel ) ( hexes []int ) {
-	hexes = []int{}
+	hexes = state.befriends( ship )
 	if !state.pirates() || cargoCount( ship.Cargo , CargoCrew ) == 0 { return }
 	for _ , lair := range state.Explorers.Lairs {
 		if !lair.Captured && !lair.Taken && len( lair.Crews ) < LairCrews && state.Board.touchesHex( ship.Edge , lair.Hex ) { hexes = append( hexes , lair.Hex ) }
@@ -522,17 +548,22 @@ func ( state *State ) boards( ship Vessel ) ( hexes []int ) {
 	return
 }
 
-// landCrew puts a crew from a ship of seat's on the lair on hex; the third
-// crew takes it, and the capture is carried out at the end of the turn.
+// landCrew puts a crew from a ship of seat's on the lair or the spice farm
+// on hex; the third crew takes a lair, and the capture is carried out at the
+// end of the turn.
 func ( state *State ) landCrew( seat int , id int , hex int ) ( err error ) {
 	if err = state.movementPhase(); err != nil { return }
 	ship , err := state.ownShip( seat , id )
 	if err != nil { return }
 	if !has( state.raids( *ship ) , hex ) {
-		err = refuse( "that ship cannot put a crew on a lair there" )
+		err = refuse( "that ship cannot put a crew there" )
 		return
 	}
 	state.Explorers.Moving = true
+	if state.farmOn( hex ) >= 0 {
+		state.befriend( ship , hex )
+		return
+	}
 	lair := &state.Explorers.Lairs[ state.lairOn( hex ) ]
 	ship.Cargo = cargoWithout( ship.Cargo , CargoCrew )
 	lair.Crews = append( lair.Crews , seat )
@@ -640,11 +671,12 @@ func ( state *State ) captureLair( rng *rand.Rand , index int ) {
 
 // ---- the mission tracks ----------------------------------------------------------
 
-// The mission tracks (E-11): the pirate lairs one, and in Fish for Catan the
-// fish one.
+// The mission tracks (E-11): pirate lairs, fish and spices. A track the
+// scenario does not have is empty.
 const (
-	MissionLairs = "lairs"
-	MissionFish  = "fish"
+	MissionLairs  = "lairs"
+	MissionFish   = "fish"
+	MissionSpices = "spices"
 )
 
 // track is a mission's spaces and arrival stamps by seat.
@@ -652,6 +684,7 @@ func ( state *State ) track( mission string ) ( spaces []int , arrived []int ) {
 	explorers := state.Explorers
 	spaces , arrived = explorers.Track , explorers.Arrived
 	if mission == MissionFish { spaces , arrived = explorers.Fish , explorers.FishArrived }
+	if mission == MissionSpices { spaces , arrived = explorers.Spice , explorers.SpiceArrived }
 	return
 }
 
@@ -664,7 +697,7 @@ func ( state *State ) progress( seat int , mission string ) {
 	spaces[ seat ]++
 	explorers.Stamp++
 	arrived[ seat ] = explorers.Stamp
-	explorers.Scourge , explorers.Fisher = state.scourge() , state.fisher()
+	explorers.Scourge , explorers.Fisher , explorers.Merchant = state.scourge() , state.fisher() , state.merchant()
 	state.log( seat , "progress" , map[ string ]any{ "space": spaces[ seat ] , "mission": mission } )
 }
 
@@ -681,14 +714,16 @@ func ( state *State ) leader( mission string ) ( seat int ) {
 	return
 }
 
-// scourge and fisher hold the pirate lairs and the fish bonus tiles.
+// scourge, fisher and merchant hold the pirate lairs, fish and spice bonus
+// tiles.
 func ( state *State ) scourge() ( seat int ) { seat = state.leader( MissionLairs ); return }
 func ( state *State ) fisher() ( seat int ) { seat = state.leader( MissionFish ); return }
+func ( state *State ) merchant() ( seat int ) { seat = state.leader( MissionSpices ); return }
 
 // missionPoints is seat's points from the tracks and their bonus tiles.
 func ( state *State ) missionPoints( seat int ) ( points int ) {
 	if !state.pirates() { return }
-	for _ , mission := range []string{ MissionLairs , MissionFish } {
+	for _ , mission := range []string{ MissionLairs , MissionFish , MissionSpices } {
 		spaces , _ := state.track( mission )
 		if seat >= len( spaces ) { continue }
 		points += trackPoints[ spaces[ seat ] ]

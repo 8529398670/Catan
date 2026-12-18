@@ -608,13 +608,10 @@ sea-only edges, no buildings on its 4 sea-only corners). Ships move along
 all its edges normally, since they must reach the docks. No pirate ship may
 be placed on it, because it borders the starting island.
 
-Two docks (anchor symbols, drawn on two opposite sides of the hex) mark where
-fish and spices are delivered. A ship may deliver when one end of it touches
-an anchor. Open point (E-24 item 9): this spec treats each anchor as marking
-one edge of the hex, and a ship qualifies if it lies on that edge or one of
-its endpoints is a corner of that edge. The narrower reading allows only a
-ship lying on the anchored edge. Which two sides carry anchors must be read
-from the printed hex; neither of them is the land-facing edge.
+Two docks (anchor symbols) mark where fish and spices are delivered. The
+scenario 4 map draws them on the hex's top and bottom corners. A ship may
+deliver when one end of it touches an anchor, so when it lies on any of the
+three sides that meet at a docked corner (E-24 item 9).
 
 Position: in the first sea space east of the starting island, directly east
 of the easternmost land hex of the fixed pasture's row (row 4 of the 3-4p
@@ -788,7 +785,7 @@ Pirates, crews, Council hex, fish (E-13), spices (E-14).
 | Parrot | 1 | 1 | 1 | 1 | 1 | 2 | 3 | 3 | 13 |
 | Goose | 1 | 1 | 1 | 1 | 2 | 1 | 3 | 3 | 13 |
 
-Face-up sea hexes elsewhere: 22. The printed parrot disc table for this scenario lists a second 9 and sums to
+Face-up sea hexes elsewhere: 22, not counting the Council hex. The printed parrot disc table for this scenario lists a second 9 and sums to
 7 against a stated total of 6. The parrot disc set (E-2.3) has only one 9, so
 treat the table as a misprint.
 
@@ -986,7 +983,8 @@ described in E-22.2.
 8. The ship that receives the sack after befriending: settled by 2020
    (same ship), E-14.2.
 9. Dock positions on the Council hex and which ships may deliver there:
-   E-16.4 (both readings stated there).
+   settled by the scenario 4 map, which draws the anchors on the top and
+   bottom corners, E-16.4.
 10. Marker cannot advance beyond space 7: E-11.
 11. VP dots for the fish and spice tracks are not legible in the sources.
     Interpretation: the same 1, 1, 2, 2, 2, 3, 3 pattern as the lairs track.
@@ -1015,6 +1013,9 @@ described in E-22.2.
     restates the road and settlement limit.
 19. The 2025 Pirate Bonus text says "robber" for the doubled case; it means
     the pirate ship.
+20. The two pirate farms carry the chase numbers 5 and 4, and the sources do
+    not say which region holds which. Interpretation: 5 in the parrot
+    region, 4 in the goose region.
 
 ## E-25 Engine status
 
@@ -1050,14 +1051,26 @@ hauls taking both carrying spaces, loading them from a shoal and
 delivering them at a dock (E-13.3), pirates scaring a haul off their hex
 (E-10.2 step 4), the fish track and its bonus tile beside the lairs track,
 no ships built on the council's sea-only sides (E-24 item 18), and 15
-points to win. The docks are the council hex's upper right and lower left
-sides (E-24 item 9), and a ship on a dock side or touching one of its ends
-delivers. Hauls may also be left at and loaded from harbor settlements.
+points to win. The docks are the council hex's top and bottom corners
+(E-24 item 9), and a ship with an end on one delivers. Hauls may also be
+left at and loaded from harbor settlements.
+
+Scenario 4, Spices for Catan (E-20), is the scenario `spices_for_catan`
+(shown as Spice Trails), in `server/engine/spice.go` on top of the Pirate
+Lairs and Fish for Catan code, for 2-4 players: the map of E-20 with its two
+hidden stacks of 13, the council hex and the shoals with all three parrot
+faces, spice farms in place of gold fields and lairs, befriending a farm with
+a crew, which puts a sack of spice on the same ship (E-14), the farms' locked
+corners and sides for those without a crew there, delivering sacks at a
+dock, the three farm bonuses (a move more for every ship, a better chance
+when chasing the pirate ship, and selling cards for gold), the spice track
+and its bonus tile beside the fish track, and 15 points to win. The pirate
+farms' numbers follow E-24 item 20.
 
 Simplifications there: a ship with a free path to a side sails it free
 even when a shorter one passes the pirate; nothing is discarded to make
 room for a new piece (E-7.5) and pieces are not swapped directly between
 two ships; the starting island of Pirate Lairs is not reshuffled. Nothing
-else in this spec is built yet: no spice, scenarios 4 and 5, or 5-6
-players. Check `server/engine/explorers.go`, `pirates.go` and `fish.go`
-before relying on this note.
+else in this spec is built yet: not scenario 5, and not 5-6 players. Check
+`server/engine/explorers.go`, `pirates.go`, `fish.go` and `spice.go` before
+relying on this note.

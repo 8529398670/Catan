@@ -18,7 +18,7 @@ import (
 const ScenarioRivers = "rivers"
 
 // Scenarios is every scenario's id, in the order the page lists them.
-var Scenarios = []string{ ScenarioFishing , ScenarioRivers , ScenarioTrains , ScenarioBarbarians , ScenarioCommerce , ScenarioLandHo , ScenarioPirateLairs , ScenarioFish }
+var Scenarios = []string{ ScenarioFishing , ScenarioRivers , ScenarioTrains , ScenarioBarbarians , ScenarioCommerce , ScenarioLandHo , ScenarioPirateLairs , ScenarioFish , ScenarioSpices }
 
 // ScenarioWinPoints is the points a scenario is played to when the host sets
 // none, without the harbor masters award; 0 for the usual.
@@ -36,6 +36,8 @@ func ScenarioWinPoints( id string ) ( points int ) {
 		points = PirateLairsWinPoints
 	case ScenarioFish:
 		points = FishWinPoints
+	case ScenarioSpices:
+		points = SpiceWinPoints
 	}
 	return
 }

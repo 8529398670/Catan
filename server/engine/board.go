@@ -52,6 +52,9 @@ const (
 	// Explorers & Pirates' Fish for Catan (fish.go): a face-down hex that is
 	// a fish shoal. Turned over it becomes Sea with its die face as Shoal.
 	FishShoal = "fish_shoal"
+	// SpiceFarm is Spices for Catan's farm (spice.go): land that produces
+	// nothing.
+	SpiceFarm = "spice_farm"
 )
 
 var terrainResource = map[ string ]int{ Forest: Wood , Hills: Brick , Pasture: Wool , Fields: Grain , Mountains: Ore }
