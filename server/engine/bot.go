@@ -106,6 +106,10 @@ func BotFallback( state *State , seat int ) ( action Action ) {
 		action = state.robbing( first( state.stealTargets() ) )
 	case state.Trade != nil:
 		action = Action{ Type: ActCancelTrade }
+	case len( state.bound( seat ) ) > 0:
+		from := state.bound( seat )[ 0 ]
+		near , _ := state.marchSpots( from )
+		action = Action{ Type: ActMoveKnight , From: from , Edge: first( near ) }
 	default:
 		action = Action{ Type: ActEndTurn }
 	}
@@ -153,7 +157,7 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 // twice and the bandit's hex nothing.
 func ( state *State ) production( seat int ) ( made Res ) {
 	for hex_index , hex := range state.Board.Hexes {
-		if hex.Number == 0 || hex_index == state.Board.Robber { continue }
+		if hex.Number == 0 || hex_index == state.Board.Robber || state.conquered( hex_index ) { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner != seat { continue }
@@ -167,6 +171,7 @@ func ( state *State ) production( seat int ) ( made Res ) {
 func ( state *State ) vertexYield( vertex int ) ( made Res ) {
 	for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ hex_index ]
+		if state.conquered( hex_index ) { continue }
 		for r , count := range state.hexYield( hex.Terrain , false ) { made[ r ] += hex.pips() * count }
 	}
 	return
@@ -399,7 +404,7 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	}
 	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
 	if edge := state.botBridge( seat ); edge >= 0 { goals = append( goals , botGoal{ kind: ActBuildBridge , cost: CostBridge , edge: edge } ) }
-	if len( state.Deck ) > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
+	if state.cardsLeft() > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
 	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
 	return
 }
@@ -422,6 +427,15 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	player := state.Players[ seat ]
 	if state.Trade != nil && state.Trade.From == seat {
 		action = Action{ Type: ActCancelTrade }
+		return
+	}
+	// Once its knights march the turn holds nothing else (T-10.5).
+	if state.marching() {
+		if move , ok := state.botMarch( seat ); ok {
+			action = move
+			return
+		}
+		action = Action{ Type: ActEndTurn }
 		return
 	}
 	if card , ok := state.botCard( p , seat ); ok {
@@ -478,6 +492,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 			action = Action{ Type: ActBuildRoad , Edge: spots[ 0 ] }
 			return
 		}
+	}
+	if move , ok := state.botMarch( seat ); ok {
+		action = move
+		return
 	}
 	action = Action{ Type: ActEndTurn }
 	return

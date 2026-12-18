@@ -177,7 +177,7 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActBuildCity:
 		err = state.buildCity( seat , action.Vertex )
 	case ActBuyCard:
-		err = state.buyCard( seat )
+		err = state.buyCard( rng , seat )
 	case ActPlayCard:
 		if state.Cities != nil {
 			err = state.playProgress( rng , seat , action )
@@ -223,7 +223,11 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActActivateKnight:
 		err = state.activateKnight( seat , action.Vertex )
 	case ActMoveKnight:
-		err = state.moveKnight( seat , action.From , action.Vertex )
+		if state.siege() {
+			err = state.march( seat , action.From , action.Edge )
+		} else {
+			err = state.moveKnight( seat , action.From , action.Vertex )
+		}
 	case ActChaseRobber:
 		err = state.chaseRobber( seat , action.Vertex )
 	case ActOfferHarbor:
@@ -242,9 +246,14 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	return
 }
 
-// mainPhase refuses unless the actor is free to trade and build.
+// mainPhase refuses unless the actor is free to trade and build: in the main
+// phase, and in Barbarian Attack before any knight has marched (T-10.5).
 func ( state *State ) mainPhase() ( err error ) {
-	if state.Phase != PhaseMain { err = refuse( "you cannot do that now" ) }
+	if state.Phase != PhaseMain {
+		err = refuse( "you cannot do that now" )
+		return
+	}
+	if state.marching() { err = refuse( "your knights are on the march: you may only move knights and end your turn" ) }
 	return
 }
 
@@ -316,6 +325,11 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 		state.startSteal( rng , state.Actor , StealAny )
 		return
 	}
+	// Barbarian Attack has no bandit: the roller robs anybody (T-10.2).
+	if state.siege() {
+		state.startSteal( rng , state.Actor , StealAny )
+		return
+	}
 	// Until the barbarians first land the bandit is off the island (C-9.6).
 	if state.Cities != nil && state.Cities.Attacks == 0 { return }
 	state.interrupt( PhaseRobber )
@@ -327,7 +341,7 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 func ( state *State ) produce( sum int ) {
 	owed := make( []Res , len( state.Players ) )
 	for hex_index , hex := range state.Board.Hexes {
-		if !hex.rolls( sum ) || hex_index == state.Board.Robber { continue }
+		if !hex.rolls( sum ) || hex_index == state.Board.Robber || state.conquered( hex_index ) { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner < 0 { continue }
@@ -387,6 +401,7 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 			return
 		}
 	case PhaseMain:
+		if err = state.mainPhase(); err != nil { return }
 		if !state.roadSpot( seat , edge , -1 ) {
 			err = refuse( "you cannot build a road there" )
 			return
@@ -431,10 +446,10 @@ func ( state *State ) freePieceFits( seat int ) ( result bool ) {
 func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	player := &state.Players[ seat ]
 	setup := state.Phase == PhaseSetupSettlement
-	// The last round of the setup pays, and in Cities & Knights it places a
-	// city instead (C-3.3).
+	// The last round of the setup pays, and in Cities & Knights and Barbarian
+	// Attack it places a city instead (C-3.3, T-10.1).
 	last := setup && state.SetupIndex >= len( state.SetupOrder ) - len( state.Players )
-	city := last && state.Cities != nil
+	city := last && ( state.Cities != nil || state.siege() )
 	if player.Settlements == 0 {
 		err = refuse( "you have no settlements left" )
 		return
@@ -480,6 +495,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	state.settleRegion( seat , vertex , false )
 	state.earnWagon()
 	state.updateLongestRoad()
+	state.besiege()
 	return
 }
 
@@ -513,13 +529,18 @@ func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
 	if err = state.pay( seat , CostCity ); err != nil { return }
 	state.raiseCity( seat , vertex )
 	state.earnWagon()
+	state.besiege()
 	return
 }
 
-func ( state *State ) buyCard( seat int ) ( err error ) {
+func ( state *State ) buyCard( rng *rand.Rand , seat int ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
 	if state.Cities != nil {
 		err = refuse( "this game has no development cards" )
+		return
+	}
+	if state.siege() {
+		err = state.buySiege( rng , seat )
 		return
 	}
 	if len( state.Deck ) == 0 {
@@ -919,7 +940,17 @@ func ( state *State ) cancelTrade( seat int ) ( err error ) {
 // action phase first, or to each other seat for a special building phase,
 // then to the next seat.
 func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
-	if err = state.mainPhase(); err != nil { return }
+	if state.Phase != PhaseMain {
+		err = refuse( "you cannot do that now" )
+		return
+	}
+	// Barbarian Attack: knights on the castle ride out, then the coast is
+	// checked for barbarians to drive off (T-10.5).
+	if err = state.siegeEnding( rng , seat ); err != nil { return }
+	if state.siege() && state.wins( seat ) {
+		state.finish( seat )
+		return
+	}
 	state.Trade = nil
 	state.DevPlayed = false
 	state.ShipsBuilt = nil

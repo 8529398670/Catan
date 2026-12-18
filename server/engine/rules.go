@@ -32,7 +32,7 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 	for _ , edge := range board.Vertices[ vertex ].Edges {
 		if board.Edges[ edge ].Owner == seat { connected = true }
 	}
-	result = connected && !state.shaken( vertex ) && state.settleable( seat , vertex , setup )
+	result = connected && !state.shaken( vertex ) && !state.overrun( vertex ) && state.settleable( seat , vertex , setup )
 	return
 }
 
@@ -42,7 +42,7 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) ( result bool ) {
 	board := &state.Board
 	if edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 { return }
-	if !board.roadSide( edge_index ) { return }
+	if !board.roadSide( edge_index ) || state.overrunEdge( edge_index ) { return }
 	// A damaged road stops its owner building roads until it is mended (T-4.3.1).
 	if state.Events != nil && state.cracked( seat ) { return }
 	result = state.joins( seat , edge_index , setup_vertex , false )
@@ -80,7 +80,7 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 // citySpot is a settlement of seat's own; a ruined city comes before the rest.
 func ( state *State ) citySpot( seat int , vertex int ) ( result bool ) {
 	board := &state.Board
-	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City
+	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City && !state.overrun( vertex )
 	if ruin := state.ruined( seat ); result && ruin >= 0 { result = vertex == ruin }
 	return
 }

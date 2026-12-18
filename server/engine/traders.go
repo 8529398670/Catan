@@ -114,8 +114,8 @@ var CostRepair = Res{ 1 , 1 , 0 , 0 , 0 }
 
 // portPoints is the points seat's buildings on harbor corners are worth.
 func ( state *State ) portPoints( seat int ) ( points int ) {
-	for _ , vertex := range state.Board.Vertices {
-		if vertex.Owner != seat || vertex.Harbor < 0 { continue }
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner != seat || vertex.Harbor < 0 || state.fallen( i ) { continue }
 		points++
 		if vertex.City { points++ }
 	}
@@ -229,12 +229,19 @@ func ( state *State ) drawnEvent( rng *rand.Rand ) {
 	case EventTradeWind:
 		state.robAnyone( state.LongestRoad )
 	case EventFeud:
+		// Barbarian Attack: whoever alone has the most knights standing (T-4.3.1).
+		if state.siege() {
+			if leaders := state.mostOf( state.knightsOnBoard ); len( leaders ) == 1 { state.robAnyone( leaders[ 0 ] ) }
+			return
+		}
 		robber := state.LargestArmy
 		if robber < 0 {
 			if leaders := state.mostOf( func( seat int ) int { return state.Players[ seat ].Knights } ); len( leaders ) == 1 { robber = leaders[ 0 ] }
 		}
 		state.robAnyone( robber )
 	case EventRetreat:
+		// Barbarian Attack has no bandit to flee (T-4.3.1).
+		if state.siege() { return }
 		// With no desert (Rivers of Catan) the bandit leaves the island (T-8.6).
 		to := -1
 		for hex , tile := range state.Board.Hexes {
@@ -278,8 +285,8 @@ func ( state *State ) mostOf( count func( seat int ) int ) ( seats []int ) {
 
 // harborBuildings is how many of seat's buildings stand on harbor corners.
 func ( state *State ) harborBuildings( seat int ) ( count int ) {
-	for _ , vertex := range state.Board.Vertices {
-		if vertex.Owner == seat && vertex.Harbor >= 0 { count++ }
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner == seat && vertex.Harbor >= 0 && !state.fallen( i ) { count++ }
 	}
 	return
 }

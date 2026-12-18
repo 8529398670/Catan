@@ -38,7 +38,7 @@ func ( state *State ) hasTerms( seat int , cards Res , gold int ) ( result bool 
 // canBuy is whether seat may buy a resource with gold now, if the bank has
 // one.
 func ( state *State ) canBuy( seat int ) ( result bool ) {
-	result = state.GoldOn && seat == state.Actor && state.Phase == PhaseMain && !state.Building &&
+	result = state.GoldOn && seat == state.Actor && state.Phase == PhaseMain && !state.Building && !state.marching() &&
 		state.GoldBought < GoldBuys && state.Players[ seat ].Gold >= GoldPrice
 	return
 }

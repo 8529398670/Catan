@@ -225,6 +225,9 @@ const Board = {
       picks: this.node( "g" ),
     };
     const seen = {};
+    const siege = view.siege;
+    const taken = new Set( ( siege && siege.taken ) || [] );
+    const fallen = new Set( ( siege && siege.fallen ) || [] );
     board.hexes.forEach( ( hex , index ) => {
       if ( hex.terrain === "sea" ) {
         layers.deep.appendChild( this.titled( this.node( "polygon" , { points: this.points( this.hexCorners( board , hex , 0.97 ) ) } ) , this.hexLabel( hex ) ) );
@@ -239,7 +242,8 @@ const Board = {
       // Each terrain's scenes are dealt out in turn.
       const scene = seen[ hex.terrain ] || 0;
       seen[ hex.terrain ] = scene + 1;
-      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant , board ) );
+      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant , board , taken.has( index ) ) );
+      if ( taken.has( index ) ) layers.land.appendChild( this.node( "polygon" , { class: "hex-conquered" , points: this.points( this.hexCorners( board , hex , 1 ) ) } ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     ( board.grounds || [] ).forEach( ( ground ) => layers.harbors.appendChild( this.drawGround( board , ground ) ) );
@@ -258,9 +262,14 @@ const Board = {
       layers.ships.appendChild( mark( this.drawShip( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
     } );
     if ( view.trains ) this.drawTrains( board , view.trains , layers.marks );
+    if ( siege ) this.drawSiege( board , view , siege , layers.marks );
     board.vertices.forEach( ( vertex , index ) => {
       const changed = same && before.vertices[ index ] !== now.vertices[ index ];
-      if ( vertex.owner >= 0 ) layers.buildings.appendChild( mark( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) , changed ) );
+      if ( vertex.owner >= 0 ) {
+        const building = mark( this.drawBuilding( board , index , vertex.city , view.players[ vertex.owner ].color ) , changed );
+        if ( fallen.has( index ) ) this.drawFallen( building );
+        layers.buildings.appendChild( building );
+      }
       // A settlement of a color nobody plays (5 players on the beginner board).
       if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( "game.pieces.neutral" ) ) );
       if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
@@ -307,7 +316,7 @@ const Board = {
 
   // The tile and, in its exact middle, the number; a second number (Rivers
   // of Catan's 2 beside the 12) on a small disc below it.
-  drawHex( hex , index , scene , robbed , merchant , board ) {
+  drawHex( hex , index , scene , robbed , merchant , board , conquered ) {
     const traders = Boolean( ArtTraders.terrain[ hex.terrain ] );
     const name = hex.terrain + "-" + ( scene % ( traders ? ArtTraders.scenes( hex.terrain ) : Art.scenes( hex.terrain ) ) );
     let picture;
@@ -315,9 +324,62 @@ const Board = {
     else if ( merchant ) picture = ArtKnights.tile( hex.terrain , scene , robbed , true );
     else if ( robbed ) picture = traders ? ArtTraders.tile( hex.terrain , scene , true ) : Art.tile( hex.terrain , scene , Boolean( hex.number ) );
     else picture = `<use href="#art-${name}"/>`;
-    const group = this.place( picture + ( hex.number ? Art.token( hex.number ) : "" ) + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
-      this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } );
-    return this.titled( group , this.hexLabel( hex ) );
+    const token = hex.number ? ( conquered ? this.faceDownToken() : Art.token( hex.number ) ) : "";
+    const group = this.place( picture + token + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
+      this.px( hex.x ) , this.py( hex.y ) , { class: "hex" + ( conquered ? " hex-taken" : "" ) , "data-hex": index } );
+    return this.titled( group , this.hexLabel( hex ) + ( conquered ? ". " + I18n.get( "game.siege.conquered" ) : "" ) );
+  },
+
+  // Raider Coast: the number token of a conquered hex, turned face down.
+  faceDownToken() {
+    const r = Art.tokenRadius;
+    return Art.circle( 0.6 , 1.2 , r , Art.shadow , 'opacity="0.28"' )
+      + Art.circle( 0 , 0 , r , "#7d7468" , 'stroke="#4a443c" stroke-width="1.1"' )
+      + Art.circle( 0 , 0 , r - 4 , "none" , 'stroke="#4a443c" stroke-width="0.8" stroke-dasharray="2 2.4"' )
+      + Art.line( "M-4 -4L4 4M4 -4L-4 4" , "#3a352f" , 1.8 );
+  },
+
+  // Raider Coast: a raider, a horned helmet over a dark face, about 16 wide.
+  raider() {
+    return Art.ellipse( 0 , 7.600 , 6.500 , 1.400 , Art.shadow , 'opacity="0.35"' )
+      + Art.path( "M-6 -2Q-9 -5 -8 -10Q-5 -8 -3.600 -5.500Z" , "#e3d6ae" , Art.outline.replace( "1.3" , "0.8" ) )
+      + Art.path( "M6 -2Q9 -5 8 -10Q5 -8 3.600 -5.500Z" , "#e3d6ae" , Art.outline.replace( "1.3" , "0.8" ) )
+      + Art.path( "M-6.500 6.500V-1Q-6.500 -7 0 -7Q6.500 -7 6.500 -1V6.500Q0 8.500 -6.500 6.500Z" , "#6b3f33" , Art.outline )
+      + Art.path( "M-6.500 -1Q-6.500 -7 0 -7Q6.500 -7 6.500 -1Q0 0.500 -6.500 -1Z" , "#8e9aa6" , Art.outline )
+      + Art.path( "M2 -6.800Q6.500 -6 6.500 -1Q4.500 -0.200 2 0.200Z" , "#000000" , 'opacity="0.22"' )
+      + Art.circle( -2.4 , 3 , 0.9 , "#f4e9c9" ) + Art.circle( 2.4 , 3 , 0.9 , "#f4e9c9" );
+  },
+
+  // Raider Coast: the raiders on each hex, in a row below the number; the
+  // knights on their sides, asleep once they have marched this turn.
+  drawSiege( board , view , siege , layer ) {
+    ( siege.camps || [] ).forEach( ( count , index ) => {
+      if ( !count ) return;
+      const hex = board.hexes[ index ];
+      for ( let i = 0; i < count; i++ ) {
+        const x = this.px( hex.x ) + ( i - ( count - 1 ) / 2 ) * 17;
+        const y = this.py( hex.y ) + 31;
+        const group = this.place( this.raider() , x , y , { class: "raider" } );
+        layer.appendChild( this.titled( group , Table.fill( "game.siege.raiders_on" , { n: count } ) ) );
+      }
+    } );
+    const moved = new Set( siege.moved || [] );
+    ( siege.knights || [] ).forEach( ( lance ) => {
+      const edge = board.edges[ lance.edge ];
+      const [ ax , ay ] = this.vertexPoint( board , edge.a );
+      const [ bx , by ] = this.vertexPoint( board , edge.b );
+      const rested = moved.has( lance.edge );
+      const group = this.place( ArtKnights.knight( view.players[ lance.seat ].color , 1 , !rested ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
+        { class: "lance" + ( rested ? " lance-moved" : "" ) } , " scale(0.85)" );
+      layer.appendChild( this.titled( group , Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: Table.nameOf( lance.seat ) } ) ) );
+    } );
+  },
+
+  // Raider Coast: a conquered settlement or city, tipped over.
+  drawFallen( group ) {
+    group.setAttribute( "transform" , group.getAttribute( "transform" ) + " rotate(78) translate(0 4)" );
+    group.setAttribute( "opacity" , "0.6" );
+    this.titled( group , I18n.get( "game.siege.fallen" ) );
   },
 
   // A small disc with a second number, below the token.
@@ -611,6 +673,7 @@ const Board = {
         element = this.node( "polygon" , { class: "pick pick-hex pick-" + picks.act , points: this.points( this.hexCorners( board , hex , 0.9 ) ) } );
         label = this.hexLabel( hex );
       }
+      if ( picks.title ) this.titled( element , picks.title );
       element.setAttribute( "tabindex" , "0" );
       element.setAttribute( "role" , "button" );
       element.setAttribute( "aria-label" , label );

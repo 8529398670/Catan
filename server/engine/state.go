@@ -155,7 +155,7 @@ type Options struct {
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
-	// fishing.go, trains.go), or empty
+	// fishing.go, trains.go, siege.go), or empty
 	// for none. A scenario has its own board: the 3-4 player one, so not with
 	// more seats, a sea map, Cities & Knights or the beginner board.
 	Scenario       string `json:"scenario,omitempty"`
@@ -241,7 +241,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
 	if result.Sea != "" || result.Cities { result.Events = false }
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
-	if result.WinPoints == 0 && result.Scenario == ScenarioTrains && seats <= ScenarioSeats { result.WinPoints = TrainsWinPoints }
+	if result.WinPoints == 0 && seats <= ScenarioSeats { result.WinPoints = ScenarioWinPoints( result.Scenario ) }
 	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
 	if result.WinPoints < WinMin { result.WinPoints = WinMin }
 	if result.WinPoints > WinMax { result.WinPoints = WinMax }
@@ -313,6 +313,8 @@ type Player struct {
 	// token at the limit.
 	Fish        []int     `json:"fish,omitempty"`
 	FishSwap    int       `json:"fish_swap,omitempty"`
+	// Barbarians taken prisoner in Barbarian Attack (siege.go).
+	Prisoners   int       `json:"prisoners,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -419,6 +421,8 @@ type State struct {
 	Fishing     *Fishing `json:"fishing,omitempty"`
 	// Merchant Trains' wagons and voting round (trains.go), nil without it.
 	Trains      *Trains  `json:"trains,omitempty"`
+	// Barbarian Attack's barbarians and knights (siege.go), nil without it.
+	Siege       *Siege   `json:"siege,omitempty"`
 	// Seed is where the next move's dice and shuffles come from when the
 	// game keeps the same dice after an undo (Options.SameDice): rewinding
 	// brings back the seed with the rest of the state. Never in a view.
@@ -449,6 +453,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		state.Board = NewFishingBoard( rng )
 	} else if mode == nil && options.Scenario == ScenarioTrains {
 		state.Board = NewTrainsBoard( rng )
+	} else if mode == nil && options.Scenario == ScenarioBarbarians {
+		state.Board = NewSiegeBoard( rng )
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -476,6 +482,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Scenario == ScenarioRivers { state.startRivers() }
 	if options.Scenario == ScenarioFishing { state.startFishing( rng ) }
 	if options.Scenario == ScenarioTrains { state.startTrains() }
+	if options.Scenario == ScenarioBarbarians { state.startSiege( rng ) }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -528,7 +535,8 @@ func ( state *State ) SpecialBuilding() ( result bool ) {
 
 // Spared is whether a friendly robber leaves seat alone.
 func ( state *State ) Spared( seat int ) ( result bool ) {
-	result = state.Rules().FriendlyRobber && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
+	// Barbarian Attack has no robber to be friendly (T-4.1).
+	result = state.Rules().FriendlyRobber && !state.siege() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
 	return
 }
 
@@ -553,8 +561,9 @@ func ( state *State ) log( seat int , kind string , args map[ string ]any ) ( en
 // Points is a seat's victory points. Hidden victory point cards count only
 // when hidden is true (the seat itself, or the end of the game).
 func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
-	for _ , vertex := range state.Board.Vertices {
-		if vertex.Owner != seat { continue }
+	for i , vertex := range state.Board.Vertices {
+		// A conquered building is worth nothing (T-10.3).
+		if vertex.Owner != seat || state.fallen( i ) { continue }
 		if vertex.City {
 			points += 2
 		} else {
@@ -569,6 +578,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	if state.Options.Ports && state.PortsHolder == seat { points += PortsWorth }
 	points += state.wealthPoints( seat )
 	points += state.trainPoints( seat )
+	points += state.prisonerPoints( seat )
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }
@@ -614,8 +624,8 @@ func ( state *State ) hexYield( terrain string , city bool ) ( made Res ) {
 func ( state *State ) Rates( seat int ) ( rates Res ) {
 	general := 4
 	for i := 0; i < state.kinds(); i++ { rates[ i ] = 4 }
-	for _ , vertex := range state.Board.Vertices {
-		if vertex.Owner != seat || vertex.Harbor < 0 { continue }
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner != seat || vertex.Harbor < 0 || state.fallen( i ) { continue }
 		resource := state.Board.Harbors[ vertex.Harbor ].Resource
 		if resource < 0 {
 			general = 3

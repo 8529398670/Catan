@@ -58,6 +58,10 @@ type PlayerView struct {
 	FishCount     int      `json:"fish_count,omitempty"`
 	Fish          []int    `json:"fish,omitempty"`
 	Boot          bool     `json:"boot,omitempty"`
+	// Barbarian Attack: prisoners taken, two a point, and knights not yet on
+	// the board.
+	Prisoners     int      `json:"prisoners,omitempty"`
+	Lances        int      `json:"lances,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -115,6 +119,8 @@ type Legal struct {
 
 	// Knights is what Cities & Knights adds, nil without it.
 	Knights        *CitiesLegal `json:"knights,omitempty"`
+	// Siege is Barbarian Attack's knight moves, nil without it.
+	Siege          *SiegeLegal  `json:"siege,omitempty"`
 }
 
 // CitiesLegal is the moves of Cities & Knights open to the seat: corners for a
@@ -223,6 +229,9 @@ type View struct {
 	// Trains is Merchant Trains' wagons, trains and voting round, all public;
 	// nil without it.
 	Trains      *Trains      `json:"trains,omitempty"`
+	// Siege is Barbarian Attack's barbarians, knights and conquests, all
+	// public; nil without it.
+	Siege       *Siege       `json:"siege,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -285,6 +294,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
+		Siege: state.siegeView() ,
 	}
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
@@ -318,6 +328,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			if i == seat || finished { row.Fish = append( []int{} , player.Fish... ) }
 		}
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
+		if state.siege() { row.Prisoners , row.Lances = player.Prisoners , state.lancesLeft( i ) }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
 		if i == seat {
@@ -350,6 +361,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		for _ , play := range legal.Knights.Cards { legal.Playable = append( legal.Playable , play.Card ) }
 	}
 	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
+	legal.Siege = state.siegeLegal( seat )
 	if seat != state.Actor { return }
 	if state.fishing() && state.fishTime() == nil {
 		for _ , kind := range FishBuys {
@@ -379,10 +391,12 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		if player.Roads > 0 { legal.Roads = state.roadSpots( seat , -1 ) }
 		if player.Ships > 0 { legal.Ships = state.shipSpots( seat , -1 ) }
 	case PhaseMain:
-		legal.CanEnd = true
+		legal.CanEnd = legal.Siege == nil || len( legal.Siege.Bound ) == 0
+		// Once a knight marches only marching and the end are left (T-10.5).
+		if state.marching() { return }
 		legal.CanBankTrade = !state.Building
 		legal.CanOffer = !state.Paired && !state.Building
-		legal.CanBuy = len( state.Deck ) > 0 && player.Hand.Has( CostCard )
+		legal.CanBuy = state.cardsLeft() > 0 && player.Hand.Has( CostCard )
 		legal.CanBuyResource = state.canBuy( seat )
 		if player.Roads > 0 {
 			legal.Roads = state.roadSpots( seat , -1 )

@@ -1025,9 +1025,10 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and Fishing on Catan (T-7), Rivers of Catan (T-8) and Merchant
-Trains (T-9) for 3-4 players. The other scenarios (T-10, T-11), Catan for
-Two (T-4.4) and the 5-6 scenario setups (T-12) do not exist yet.
+game, gold, and Fishing on Catan (T-7), Rivers of Catan (T-8), Merchant
+Trains (T-9) and Barbarian Attack (T-10) for 3-4 players. The Traders &
+Barbarians scenario (T-11), Catan for Two (T-4.4) and the 5-6 scenario setups
+(T-12) do not exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1098,6 +1099,35 @@ Two (T-4.4) and the 5-6 scenario setups (T-12) do not exist yet.
   Bots bid one card for a wagon on their road and two for one that earns a
   point, and pick that place when they win.
 
+- Barbarian Attack (T-10): option `scenario: "barbarians"` (`siege.go`), 3-4
+  seats on the standard board, with the same limits as Rivers; a new game
+  defaults to 12 points (13 with the harbor masters). The island is the
+  fixed one of T-10.1 with the terrains dealt at random to the coast and the
+  middle; the castle is terrain `castle`; there is no robber, and a 7 robs
+  anybody (`StealAny`). Gold is on. `State.Siege` (public, `view.siege`)
+  holds the coastal hexes in expel order, the barbarians on each hex
+  (`camps`) and in the supply, the knights as `{seat, edge}`, and the played
+  cards; a view adds the conquered hexes (`taken`) and buildings (`fallen`),
+  which are worked out from the camps, never stored. The second setup
+  placement is a city. A settlement or city built in the main phase queues
+  `StepLanding` (log `landing`). The deck holds the scenario's cards by our
+  ids `capture`, `muster` (Knighthood), `rider` (Swift Knight) and `bribe`
+  (Treason); `buy_card` plays one at once and asks its choice (`capture`,
+  `muster`, `rider`, `bribe_from`, `bribe_to`), answered at once when there
+  is a single spot; when the deck runs out the played cards are shuffled
+  into a new one. `move_knight` takes `from` and `edge`, both edges; the
+  first march ends the action phase (`Siege.Marching`), so building, buying
+  and trading are refused after it. `end_turn` is refused while a knight of
+  the player's stands on a castle side (`legal.siege.bound`), then frees the
+  coastal hexes in order. A prisoner roll-off rerolls ties among the tied
+  seats only. With the event deck, Robber Flees does nothing and Conflict
+  goes to the single player with the most knights standing. Bots take and
+  move barbarians away from their own buildings toward their rivals', place
+  and march knights where they free a hex or guard their buildings, and pay
+  a grain for a long march only when it gains clearly.
+
 The table shows our own names for these variants, the event cards and the
 scenarios: River Crossings, with the Richest and Poorest tiles, Fishing
-Grounds, and Caravan Trails, with its oasis and caravan wagons.
+Grounds, Caravan Trails, with its oasis and caravan wagons, and Raider
+Coast, with its keep, raiders and captives and the cards Ambush, Call to
+Arms, Outrider and Bribe.

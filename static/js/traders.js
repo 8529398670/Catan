@@ -5,13 +5,17 @@
 // Crossings scenario's bridges and wealth tiles (options.scenario "rivers");
 // the Fishing Grounds scenario's fish tokens, what they buy, and the old
 // boot (options.scenario "fishing"); and the Caravan Trails scenario's voting
-// round for a wagon (options.scenario "trains", view.trains). In a game with
-// none of them view.events is missing, ports_holder is -1 and nothing here
-// shows.
+// round for a wagon (options.scenario "trains", view.trains); and the Raider
+// Coast scenario's cards answered on the map, knights marched along the sides,
+// captives and log lines (options.scenario "barbarians", view.siege). In a
+// game with none of them view.events is missing, ports_holder is -1 and
+// nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" ],
-  onMap: [ "quake" , "wagon" ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" ],
+  // The side of the knight picked up to march, or -1.
+  marching: -1,
 
   eventName( kind ) { return I18n.get( "game.traders.events." + kind ); },
   eventHelp( kind ) { return I18n.get( "game.traders.event_help." + kind ); },
@@ -47,7 +51,32 @@ const Traders = {
     if ( choice.kind === "quake" ) return [ { kind: "edge" , act: "choose_quake" , spots: choice.spots } ];
     if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
+    if ( [ "capture" , "bribe_from" , "bribe_to" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
+    if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
     return null;
+  },
+
+  // Raider Coast: in the main phase the knights that can march are lit; one
+  // picked up shows where it can go, near sides and, for a grain, far ones.
+  marchPicks() {
+    const legal = Table.view.legal;
+    const siege = legal && legal.siege;
+    if ( !siege || !siege.marches || !siege.marches.length ) {
+      this.marching = -1;
+      return null;
+    }
+    const chosen = siege.marches.find( ( march ) => march.from === this.marching );
+    if ( !chosen ) {
+      this.marching = -1;
+      return [ { kind: "edge" , act: "march_select" , spots: siege.marches.map( ( march ) => march.from ) , title: I18n.get( "game.siege.march_pick" ) } ];
+    }
+    const others = siege.marches.map( ( march ) => march.from ).filter( ( edge ) => edge !== chosen.from );
+    return [
+      { kind: "edge" , act: "march_unselect" , spots: [ chosen.from ] , title: I18n.get( "game.siege.march_drop" ) },
+      { kind: "edge" , act: "march_select" , spots: others , title: I18n.get( "game.siege.march_pick" ) },
+      { kind: "edge" , act: "march_to" , spots: chosen.near , title: I18n.get( "game.siege.march_near" ) },
+      { kind: "edge" , act: "march_far" , spots: chosen.far , title: I18n.get( "game.siege.march_far" ) },
+    ];
   },
 
   picks( mode ) {
@@ -65,6 +94,17 @@ const Traders = {
       case "choose_quake":
       case "choose_wagon": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
       case "bid_place": this.bidDialog( index ); return true;
+      case "choose_hex": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , hex: index } ); return true;
+      case "choose_edge": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
+      case "march_select": this.marching = index; Table.render(); return true;
+      case "march_unselect": this.marching = -1; Table.render(); return true;
+      case "march_to":
+      case "march_far": {
+        const from = this.marching;
+        this.marching = -1;
+        Table.move( { type: "move_knight" , from: from , edge: index } );
+        return true;
+      }
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
@@ -77,6 +117,27 @@ const Traders = {
   // Whether the game is River Crossings, or Fishing Grounds.
   rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
   trains() { return Boolean( Table.view && Table.view.trains ); },
+  siege() { return Boolean( Table.view && Table.view.siege ); },
+
+  // What to do on a turn in Raider Coast: marching ends the action phase.
+  siegeHint() {
+    const view = Table.view;
+    const legal = view.legal;
+    if ( !view.siege || !legal || !legal.siege ) return "";
+    // The status line already says the knights are marching.
+    let text = view.siege.marching ? "" : " " + I18n.get( "game.siege.hint" );
+    if ( legal.siege.bound.length ) text += " " + I18n.get( "game.siege.bound" );
+    return text;
+  },
+
+  // The cards left in the deck, after the cost of buying one.
+  deckText() { return Table.view && Table.view.siege ? " " + Table.fill( "game.siege.deck" , { n: Table.view.deck_count } ) : ""; },
+
+  // A coastal hex by its number: "Pasture 9".
+  hexText( index ) {
+    const board = Table.view.board;
+    return board.hexes[ index ] ? Board.hexLabel( board.hexes[ index ] ) : String( index );
+  },
   fishing() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "fishing" ); },
 
   // ---- the dock ------------------------------------------------------------
@@ -377,6 +438,11 @@ const Traders = {
     if ( view.gold_on ) list.push( [ "bi-coin" , Table.fill( "game.traders.gold.count" , { n: player.gold || 0 } ) , false ] );
     if ( view.options && view.options.ports ) list.push( [ "bi-life-preserver" , Table.fill( "game.traders.port_points" , { n: player.port_points || 0 } ) , view.ports_holder === seat ] );
     if ( player.poor ) list.push( [ "bi-emoji-frown" , I18n.get( "game.traders.poorest" ) , false ] );
+    if ( this.siege() ) {
+      const captives = player.prisoners || 0;
+      list.push( [ "bi-person-x" , Table.fill( "game.siege.captives" , { n: captives , vp: Math.floor( captives / 2 ) } ) , false ] );
+      list.push( [ "bi-shield-fill" , Table.fill( "game.siege.stock" , { n: player.lances || 0 } ) , false ] );
+    }
     if ( this.fishing() ) {
       const count = player.fish_count || 0;
       let text = Table.fill( "game.traders.fish.count" + ( count === 1 ? "_one" : "" ) , { n: count } );
@@ -396,9 +462,47 @@ const Traders = {
 
   // ---- the log -------------------------------------------------------------
 
+  // The lines Raider Coast writes; null for any other kind.
+  siegeLine( entry , values ) {
+    const args = entry.args || {};
+    const say = ( key , more ) => Table.fill( "game.siege.log." + key , Object.assign( {} , values , more || {} ) );
+    switch ( entry.kind ) {
+      case "landing": {
+        const more = { sum: args.sum , hex: this.hexText( args.hex ) };
+        if ( args.hex < 0 ) return say( "landing_none" , more );
+        if ( args.count === undefined ) return say( "landing_full" , more );
+        return args.conquered ? say( "landing_conquered" , more ) : say( "landing" , Object.assign( more , { count: args.count } ) );
+      }
+      case "siege_card": return say( "siege_card" , { card: I18n.get( "game.siege.cards." + args.card ) } );
+      case "capture": return say( "capture" , { hex: this.hexText( args.hex ) } );
+      case "prisoners": return say( args.count === 1 ? "prisoners_one" : "prisoners" , { count: args.count } );
+      case "lance": return say( "lance" , { edge: args.edge } );
+      case "no_lance": return say( "no_lance" );
+      case "bribe_gold": return say( "bribe_gold" , { gold: args.gold } );
+      case "bribe_from": return say( "bribe_from" , { hex: this.hexText( args.hex ) } );
+      case "bribe_to": return say( args.conquered ? "bribe_to_conquered" : "bribe_to" , { hex: this.hexText( args.hex ) } );
+      case "bribe_supply": return say( args.count === 1 ? "bribe_supply_one" : "bribe_supply" , { count: args.count } );
+      case "march": return say( args.grain ? "march_grain" : "march" , { from: args.from , to: args.to } );
+      case "expel": return say( "expel" , { hex: this.hexText( args.hex ) , barbarians: args.barbarians , knights: args.knights } );
+      case "roll_off": {
+        const rolls = Object.keys( args.rolls || {} ).map( ( seat ) => Table.nameOf( Number( seat ) ) + " " + args.rolls[ seat ] );
+        return say( "roll_off" , { rolls: rolls.join( ", " ) } );
+      }
+      case "ransom": return say( "ransom" , { gold: args.gold } );
+      case "knight_lost": return say( "knight_lost" , { edge: args.edge , gold: args.gold } );
+      case "knight_losses": return say( args.lost === 1 ? "knight_losses_one" : "knight_losses" , { face: args.face , lost: args.lost , hex: this.hexText( args.hex ) } );
+      case "reshuffle": return say( "reshuffle" );
+      default: return null;
+    }
+  },
+
   logLine( entry , values ) {
     const args = entry.args || {};
     const say = ( key , more ) => Table.fill( "game.traders.log." + key , Object.assign( {} , values , more || {} ) );
+    if ( this.siege() ) {
+      const line = this.siegeLine( entry , values );
+      if ( line ) return line;
+    }
     switch ( entry.kind ) {
       case "roll": return args.card ? say( "draw" , { sum: args.sum , event: this.eventName( args.card ) } ) : null;
       case "bandit_retreats": return say( args.hex < 0 ? "bandit_leaves" : entry.kind );

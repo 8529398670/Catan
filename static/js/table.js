@@ -474,7 +474,7 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : null;
+        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks();
       // Fish may buy a road before the roll (Fishing Grounds).
       case "roll": return this.mode === "fish_road" ? Traders.picks( this.mode ) : null;
       default: return null;
@@ -525,6 +525,8 @@ const Table = {
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
     if ( view.phase === "main" && view.building ) key = "building";
+    // Raider Coast: once knights march the action phase is over.
+    if ( view.phase === "main" && view.siege && view.siege.marching ) key = "march";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
@@ -532,6 +534,7 @@ const Table = {
     if ( view.events && key === "roll_you" ) key = "roll_you_events";
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
+    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -758,11 +761,11 @@ const Table = {
       builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
       builds.push( ...Traders.buttons( me ) );
       if ( view.cities ) builds.push( ...Cities.buttons( me ) );
-      else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) , click: () => this.move( { type: "buy_card" } ) } ) );
+      else builds.push( this.button( I18n.get( "game.dock.buy_card" ) , Art.icon( "development" ) , { disabled: !legal.can_buy , title: this.costText( costs.card ) + Traders.deckText() , click: () => this.move( { type: "buy_card" } ) } ) );
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
       // No trading at all in a special building phase.
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { disabled: !legal.can_bank_trade && !legal.can_offer , click: () => this.tradeDialog() } ) );
-      end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , click: () => this.move( { type: "end_turn" } ) } ) );
+      end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , disabled: legal.can_end === false , title: legal.can_end === false ? I18n.get( "game.siege.bound" ) : "" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
     if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
     Dom.swap( Dom.get( "table-actions" ) , ...actions );
@@ -969,8 +972,8 @@ const Table = {
         typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [
         stat( "bi-stack" , this.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) ),
-        view.cities ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
-        view.cities || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
+        view.cities || Traders.siege() ? null : stat( "bi-postcard" , this.fill( "game.players.dev" + ( player.dev_count === 1 ? "_one" : "" ) , { n: player.dev_count } ) ),
+        view.cities || Traders.siege() || view.map && !view.map.army ? null : stat( "bi-shield" , this.fill( "game.players.knights" + ( player.knights === 1 ? "_one" : "" ) , { n: player.knights } ) , view.largest_army === seat ? " player-award" : "" ),
         view.map && !view.map.route ? null : stat( "bi-signpost-split" , this.fill( Sea.key( "game.players.road" ) , { n: player.road_length } ) , view.longest_road === seat ? " player-award" : "" ),
         ...Sea.stats( player ).concat( Cities.stats( player , seat ) , Traders.stats( player , seat ) ).map( ( [ icon , text , award ] ) => stat( icon , text , award ? " player-award" : "" ) ),
       ].filter( Boolean );
