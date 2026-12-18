@@ -2677,6 +2677,13 @@
             "description": "When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new.",
             "type": "boolean"
           },
+          "scenario": {
+            "description": "A scenario with its own board and rules; leave out for none. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. 3-4 seats, on the standard board; not with sea, cities or fixed.",
+            "enum": [
+              "rivers"
+            ],
+            "type": "string"
+          },
           "sea": {
             "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere.",
             "enum": [
@@ -3293,7 +3300,7 @@
             "type": "array"
           },
           "edge": {
-            "description": "build_road, build_ship, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
+            "description": "build_road, build_ship, build_bridge, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed.",
             "minimum": 0,
             "type": "integer"
           },
@@ -3378,7 +3385,7 @@
             "type": "string"
           },
           "type": {
-            "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource).",
+            "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold).",
             "enum": [
               "roll",
               "build_road",
@@ -3411,7 +3418,8 @@
               "chase_robber",
               "offer_harbor",
               "repair_road",
-              "buy_resource"
+              "buy_resource",
+              "build_bridge"
             ],
             "type": "string"
           },

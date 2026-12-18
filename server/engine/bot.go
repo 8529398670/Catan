@@ -131,8 +131,8 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 	for _ , hex := range state.Board.Hexes {
 		resource , produces := terrainResource[ hex.Terrain ]
 		if !produces { continue }
-		total[ resource ] += pips( hex.Number )
-		all += pips( hex.Number )
+		total[ resource ] += hex.pips()
+		all += hex.pips()
 	}
 	for r := 0; r < NumResources; r++ {
 		weight[ r ] = 10
@@ -157,7 +157,7 @@ func ( state *State ) production( seat int ) ( made Res ) {
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner != seat { continue }
-			for r , count := range state.hexYield( hex.Terrain , vertex.City ) { made[ r ] += pips( hex.Number ) * count }
+			for r , count := range state.hexYield( hex.Terrain , vertex.City ) { made[ r ] += hex.pips() * count }
 		}
 	}
 	return
@@ -167,7 +167,7 @@ func ( state *State ) production( seat int ) ( made Res ) {
 func ( state *State ) vertexYield( vertex int ) ( made Res ) {
 	for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ hex_index ]
-		for r , count := range state.hexYield( hex.Terrain , false ) { made[ r ] += pips( hex.Number ) * count }
+		for r , count := range state.hexYield( hex.Terrain , false ) { made[ r ] += hex.pips() * count }
 	}
 	return
 }
@@ -182,7 +182,7 @@ func ( state *State ) spotValue( p *BotProfile , seat int , vertex int , scarce 
 		value += yield[ r ] * p.ResourceWeight[ r ] * scarce[ r ] / 10
 		if have[ r ] == 0 { value += p.DiversityBonus * 10 }
 	}
-	value += state.seaValue( seat , vertex )
+	value += state.seaValue( seat , vertex ) + state.riverValue( vertex )
 	if harbor := state.Board.Vertices[ vertex ].Harbor; harbor >= 0 {
 		resource , worth := state.Board.Harbors[ harbor ].Resource , 0
 		if resource < 0 {
@@ -291,7 +291,7 @@ func ( state *State ) blockValue( p *BotProfile , seat int , hex int ) ( value i
 		if vertex.Owner < 0 { continue }
 		amount := 1
 		if vertex.City { amount = 2 }
-		weight := pips( h.Number ) * amount
+		weight := h.pips() * amount
 		if vertex.Owner == seat {
 			value -= weight * 100
 			continue
@@ -320,7 +320,7 @@ func ( state *State ) botKnightNow( p *BotProfile , seat int , before_roll bool 
 	if !contains( state.playable( seat ) , Knight ) { return }
 	// Where a knight does something else it is only playable when it helps.
 	if mode := state.mode(); mode != nil && mode.knight != nil { return true }
-	if robber := state.Board.Robber; robber >= 0 && pips( state.Board.Hexes[ robber ].Number ) > 0 {
+	if robber := state.Board.Robber; robber >= 0 && state.Board.Hexes[ robber ].pips() > 0 {
 		for _ , vertex_index := range state.Board.Hexes[ robber ].Vertices {
 			if state.Board.Vertices[ vertex_index ].Owner == seat {
 				result = true
@@ -394,6 +394,7 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) { goals = append( goals , way.goal() ) }
 	}
 	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
+	if edge := state.botBridge( seat ); edge >= 0 { goals = append( goals , botGoal{ kind: ActBuildBridge , cost: CostBridge , edge: edge } ) }
 	if len( state.Deck ) > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
 	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
 	return

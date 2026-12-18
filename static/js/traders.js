@@ -1,9 +1,10 @@
 // What the Traders & Barbarians variants add to the table (js/table.js asks
 // for each part): the event card drawn in place of the dice, the harbor
 // masters award, roads an earthquake damaged and their repair, the choices an
-// event puts to a player, and the log lines only they write. In a game with
-// neither variant view.events is missing, ports_holder is -1 and nothing here
-// shows.
+// event puts to a player, and the log lines only they write; and the River
+// Crossings scenario's bridges and wealth tiles (options.scenario "rivers").
+// In a game with none of them view.events is missing, ports_holder is -1 and
+// nothing here shows.
 const Traders = {
   // The choices this file answers, and the one answered on the map.
   kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" ],
@@ -44,8 +45,10 @@ const Traders = {
 
   picks( mode ) {
     const legal = Table.view.legal;
-    if ( mode !== "repair" || !legal ) return null;
-    return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
+    if ( !legal ) return null;
+    if ( mode === "repair" ) return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
+    if ( mode === "bridge" ) return [ { kind: "edge" , act: "build_bridge" , spots: legal.bridges || [] } ];
+    return null;
   },
 
   // A press on one of them; false for a spot that is not this file's.
@@ -53,11 +56,15 @@ const Traders = {
     switch ( act ) {
       case "choose_quake": Table.move( { type: "choose" , choice: Table.view.legal.choice.id , edge: index } ); return true;
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
+      case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       default: return false;
     }
   },
 
-  modeHint( mode ) { return mode === "repair" ? I18n.get( "game.traders.hint.repair" ) : ""; },
+  modeHint( mode ) { return mode === "repair" || mode === "bridge" ? I18n.get( "game.traders.hint." + mode ) : ""; },
+
+  // Whether the game is River Crossings.
+  rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
 
   // ---- the dock ------------------------------------------------------------
 
@@ -65,6 +72,10 @@ const Traders = {
     const legal = Table.view.legal;
     const list = [];
     if ( !legal ) return list;
+    if ( this.rivers() ) {
+      list.push( Table.button( I18n.get( "game.dock.bridge" ) , this.piece( ArtTraders.bridge( 26 , me.color ) ) ,
+        { disabled: !legal.can_bridge , active: Table.mode === "bridge" , title: Table.costText( Table.view.costs.bridge ) , click: () => Table.setMode( "bridge" ) } ) );
+    }
     if ( Table.view.gold_on ) {
       list.push( Table.button( I18n.get( "game.traders.gold.buy" ) , "bi-coin" ,
         { disabled: !legal.can_buy_resource , title: I18n.get( "game.traders.gold.buy_title" ) , click: () => this.buyDialog() } ) );
@@ -211,10 +222,16 @@ const Traders = {
     const list = [];
     if ( view.gold_on ) list.push( [ "bi-coin" , Table.fill( "game.traders.gold.count" , { n: player.gold || 0 } ) , false ] );
     if ( view.options && view.options.ports ) list.push( [ "bi-life-preserver" , Table.fill( "game.traders.port_points" , { n: player.port_points || 0 } ) , view.ports_holder === seat ] );
+    if ( player.poor ) list.push( [ "bi-emoji-frown" , I18n.get( "game.traders.poorest" ) , false ] );
     return list;
   },
 
-  awards( seat ) { return Table.view.ports_holder === seat ? [ I18n.get( "game.traders.award" ) ] : []; },
+  awards( seat ) {
+    const list = Table.view.ports_holder === seat ? [ I18n.get( "game.traders.award" ) ] : [];
+    const player = Table.view.players[ seat ];
+    if ( player && player.wealthiest ) list.push( I18n.get( "game.traders.richest" ) );
+    return list;
+  },
 
   // ---- the log -------------------------------------------------------------
 
@@ -223,10 +240,12 @@ const Traders = {
     const say = ( key , more ) => Table.fill( "game.traders.log." + key , Object.assign( {} , values , more || {} ) );
     switch ( entry.kind ) {
       case "roll": return args.card ? say( "draw" , { sum: args.sum , event: this.eventName( args.card ) } ) : null;
+      case "bandit_retreats": return say( args.hex < 0 ? "bandit_leaves" : entry.kind );
       case "new_year":
-      case "bandit_retreats":
       case "road_damaged":
+      case "build_bridge":
       case "repair_road": return say( entry.kind );
+      case "river_gold": return say( entry.kind , { gold: args.gold } );
       case "ports":
         if ( entry.seat < 0 ) return say( "ports_none" );
         return say( "ports" , { points: args.points } );

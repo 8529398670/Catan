@@ -48,6 +48,10 @@ type PlayerView struct {
 	PortPoints    int      `json:"port_points,omitempty"`
 	// Gold is the seat's coins (T-6), open to everyone.
 	Gold          int      `json:"gold,omitempty"`
+	// Rivers of Catan: bridges left, and the wealth tiles the seat holds.
+	Bridges       int      `json:"bridges,omitempty"`
+	Wealthiest    bool     `json:"wealthiest,omitempty"`
+	Poor          bool     `json:"poor,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -77,6 +81,10 @@ type Legal struct {
 	// CanRepair whether it can pay to mend one now.
 	Repairs        []int    `json:"repairs"`
 	CanRepair      bool     `json:"can_repair"`
+	// Bridges is where the seat may build a bridge in Rivers of Catan, and
+	// CanBridge whether it can pay for one now.
+	Bridges        []int    `json:"bridges"`
+	CanBridge      bool     `json:"can_bridge"`
 
 	// Choice is what this seat must choose next, if anything.
 	Choice         *Choice `json:"choice,omitempty"`
@@ -224,6 +232,7 @@ type Costs struct {
 	Activate   Res `json:"activate"`
 	// Repair is mending a road an earthquake damaged.
 	Repair     Res `json:"repair"`
+	Bridge     Res `json:"bridge"`
 }
 
 // Pieces is how many of each a player starts with.
@@ -233,6 +242,7 @@ type Pieces struct {
 	Cities      int `json:"cities"`
 	Ships       int `json:"ships"`
 	Walls       int `json:"walls"`
+	Bridges     int `json:"bridges"`
 }
 
 // SeatOf is the seat of user_id, or -1 for a spectator.
@@ -255,8 +265,8 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Turn: state.Turn , TurnNo: state.TurnNo , Actor: state.Actor , Paired: state.Paired , Building: state.Building , Phase: state.Phase ,
 		Dice: state.Dice , Rolled: state.Rolled , FreeRoads: state.FreeRoads , Choices: state.Choices , Trade: state.Trade ,
 		LongestRoad: state.LongestRoad , LargestArmy: state.LargestArmy , Winner: state.Winner , Version: state.Version , Options: state.Rules() ,
-		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair } ,
-		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls } ,
+		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge } ,
+		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought ,
 	}
@@ -284,7 +294,9 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
 			Levels: player.Levels , ProgressCount: len( player.Progress ) , Honors: player.Honors , Tokens: player.Tokens ,
 			Strength: state.contribution( i ) , HandLimit: state.handLimit( i ) , Gold: player.Gold ,
+			Bridges: player.Bridges ,
 		}
+		row.Wealthiest , row.Poor = state.wealth( i )
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
 		if len( state.Board.Strongholds ) > i { row.Lairs = state.stronghold( i ).Lairs }
@@ -309,7 +321,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	legal = &Legal{
 		Settlements: []int{} , Roads: []int{} , Cities: []int{} , Robber: []int{} , Steal: []int{} ,
 		Playable: state.playable( seat ) , Rates: state.Rates( seat ) , Discard: player.Discard ,
-		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Choice: state.choiceOf( seat ) , Repairs: []int{} ,
+		Ships: []int{} , ShipMoves: []ShipMove{} , Pirate: []int{} , StealCloth: []int{} , Harbors: []int{} , Works: []string{} , Choice: state.choiceOf( seat ) , Repairs: []int{} , Bridges: []int{} ,
 	}
 	if state.Phase == PhaseFinished { return }
 	if state.Cities != nil {
@@ -354,6 +366,10 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		if !state.Building { legal.ShipMoves = state.shipMoves( seat ) }
 		legal.Repairs = state.damaged( seat )
 		legal.CanRepair = len( legal.Repairs ) > 0 && player.Hand.Has( CostRepair )
+		if player.Bridges > 0 {
+			legal.Bridges = state.bridgeSpots( seat )
+			legal.CanBridge = len( legal.Bridges ) > 0 && player.Hand.Has( CostBridge )
+		}
 		legal.Harbors = state.harborSpots( seat )
 		for _ , work := range state.works() {
 			if state.claimable( seat , work ) { legal.Works = append( legal.Works , work.ID ) }

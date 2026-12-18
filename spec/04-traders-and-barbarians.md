@@ -447,8 +447,11 @@ Normal starting placement with these changes:
 
 Interpretation: the 2020 text counts 7 bridge sites on its own (different)
 river layout and defines a site as a path the river crosses; the 2025 text
-names no number and also counts edges the river only meets. Data for sites
-per tile must come from tile art.
+names no number and also counts edges the river only meets. The 2025 setup
+picture shows each river leaving every river hex by its lower-right side:
+into the next hex of its strip, or from a swamp into the sea; each mountains
+hex holds the river's spring. This spec takes those sides as the bridge sites,
+7 in all (4 on the left strip, 3 on the right), matching the 2020 count.
 
 ### T-8.4 Gold
 
@@ -1022,8 +1025,9 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game, and gold for the scenarios to come. None of the scenarios (T-7 to
-T-11), Catan for Two (T-4.4) or the 5-6 scenario setups (T-12) exist yet.
+game, gold, and Rivers of Catan (T-8) for 3-4 players. The other scenarios
+(T-7, T-9 to T-11), Catan for Two (T-4.4) and the 5-6 scenario setups (T-12)
+do not exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1038,12 +1042,24 @@ T-11), Catan for Two (T-4.4) or the 5-6 scenario setups (T-12) exist yet.
   hand-overs (Good Neighbors, Helpful Neighbor) are held aside until every
   giver has chosen. A damaged road stops its owner's road building, and any
   settlement on a corner it touches, until repaired.
-- Gold (T-6): `gold.go`, off unless `State.GoldOn` is set, which no game
-  sets until Rivers, Barbarian Attack or the T&B scenario exist; there is no
-  table option for it. `Player.Gold` is public. Move `buy_resource` (2 gold,
+- Gold (T-6): `gold.go`, off unless `State.GoldOn` is set, which Rivers of
+  Catan does; there is no table option of its own. `Player.Gold` is public. Move `buy_resource` (2 gold,
   `GoldBuys` a turn, counted in `GoldBought`); `give_gold` / `want_gold` on
   `bank_trade` (want only), `offer_trade` and counters. The bank's rate for a
   coin is the seat's `Rates` for the kind given. Bots buy toward their next
   build and leave gold out of trades with players.
 
-The table shows our own names for these variants and the event cards.
+- Rivers of Catan (T-8): option `scenario: "rivers"` (`rivers.go`), 3-4
+  seats on the standard board, not with a sea map, Cities & Knights or the
+  beginner board. River hexes are `Hex.River`; the hex with the 12 carries
+  the 2 in `Hex.Second`; the bridge sites are `Board.Bridges` (T-8.3 above).
+  A road never goes on a bridge site (`roadSide`). A road or settlement on a
+  river hex pays 1 gold, in setup and after (log `river_gold`); move
+  `build_bridge` (2 brick, 1 wood) pays 3, counts as a road for the longest
+  route and joins roads and settlements, and is not a road for the
+  earthquake. Wealth tiles are worked out from the gold totals whenever
+  points are counted (`wealth`). With the event deck, Bandit Retreats takes
+  the bandit off the island. Bots value river corners and build bridges.
+
+The table shows our own names for these variants, the event cards and the
+scenario: River Crossings, with the Richest and Poorest tiles.

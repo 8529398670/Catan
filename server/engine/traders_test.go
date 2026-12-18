@@ -234,7 +234,9 @@ func tradersSound( state *State ) ( err error ) {
 		if !player.Hand.valid() { return fmt.Errorf( "a hand of %v" , player.Hand ) }
 		total = total.Plus( player.Hand )
 	}
-	for _ , gift := range state.Events.Gifts { total = total.Plus( gift.Cards ) }
+	if state.Events != nil {
+		for _ , gift := range state.Events.Gifts { total = total.Plus( gift.Cards ) }
+	}
 	for r := 0; r < NumResources; r++ {
 		if total[ r ] != bank { return fmt.Errorf( "%v cards in all" , total ) }
 	}

@@ -779,15 +779,17 @@ const Table = {
     { key: "ship" , pieces: "ships" , can: "can_ship" , sea: true },
     { key: "settlement" , pieces: "settlements" , can: "can_settlement" },
     { key: "city" , pieces: "cities" , can: "can_city" },
+    { key: "bridge" , pieces: "bridges" , can: "can_bridge" , rivers: true },
     { key: "card" , can: "can_buy" },
   ],
   get guideItems() {
-    if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => !item.sea && item.key !== "card" ).concat( Cities.items );
-    return this.allItems.filter( ( item ) => !item.sea || ( this.view && this.view.map ) );
+    if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => !item.sea && !item.rivers && item.key !== "card" ).concat( Cities.items );
+    return this.allItems.filter( ( item ) => ( !item.sea || ( this.view && this.view.map ) ) && ( !item.rivers || Traders.rivers() ) );
   },
   itemIcon( item , color ) {
     if ( item.cities ) return Cities.itemIcon( item , color );
     if ( !item.pieces ) return Art.icon( "development" );
+    if ( item.key === "bridge" ) return Traders.piece( ArtTraders.bridge( 26 , color ) );
     return item.key === "ship" ? ArtSea.piece( "ship" , color ) : Art.piece( item.key , color );
   },
   guideCards: [ "knight" , "road_building" , "year_of_plenty" , "monopoly" , "victory_point" ],
@@ -830,7 +832,7 @@ const Table = {
     const legal = Replay.active ? null : view.legal;
     const extra = item.cities ? Cities.itemState( item ) : null;
     const cost = extra ? extra.cost : view.costs[ item.key ];
-    const left = extra ? extra.left : item.pieces ? me[ item.pieces ] : view.deck_count;
+    const left = extra ? extra.left : item.pieces ? me[ item.pieces ] || 0 : view.deck_count;
     const short = this.shortOf( cost , me.hand || [] );
     const missing = short.some( ( n ) => n > 0 );
     const ready = extra ? extra.ready : Boolean( legal && legal[ item.can ] );

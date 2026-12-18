@@ -1,0 +1,250 @@
+package engine
+
+import (
+	rand "math/rand/v2"
+)
+
+// Rivers of Catan (spec/04, T-8), a scenario on the 3-4 player base board.
+// Two rivers run across the island; a road or settlement on a river hex
+// pays gold, bridges cross the river and pay more, and the gold totals
+// decide who holds the Wealthiest tile (+1) and the Poor tiles (-2 each).
+//
+// The river leaves every river hex by its lower-right side (from the
+// rulebook's setup picture), into the next hex of its strip or, from a swamp,
+// into the sea. Those sides are the bridge sites (Board.Bridges): seven, as
+// the 2020 rulebook counts. Roads never go on them.
+
+// ScenarioRivers is Options.Scenario for Rivers of Catan.
+const ScenarioRivers = "rivers"
+
+// Scenarios is every scenario's id, in the order the page lists them.
+var Scenarios = []string{ ScenarioRivers }
+
+// ValidScenario is whether id names a scenario.
+func ValidScenario( id string ) ( result bool ) {
+	for _ , known := range Scenarios {
+		if known == id { result = true }
+	}
+	return
+}
+
+const (
+	// Swamp is a river hex that produces nothing.
+	Swamp = "swamp"
+	// KindBridge is a bridge on an edge: a road that only goes on a bridge
+	// site.
+	KindBridge = "bridge"
+
+	PiecesBridges = 3
+	// What a piece on a river hex pays, and a bridge.
+	RiverGold  = 1
+	BridgeGold = 3
+	// What the wealth tiles are worth.
+	WealthiestWorth = 1
+	PoorWorth       = 2
+	// RiversSeats is the most seats the scenario is played with.
+	RiversSeats = 4
+)
+
+var CostBridge = Res{ 1 , 2 , 0 , 0 , 0 }
+
+// riverHex is one hex of a river strip, by its board coordinates.
+type riverHex struct {
+	x , y   int
+	terrain string
+}
+
+// riverStrips are the two strips of T-8.1, each from its source down to its
+// swamp: the four-hex strip on the left, the three-hex one on the right.
+var riverStrips = [][]riverHex{
+	{ { -3 , -3 , Mountains } , { -2 , 0 , Hills } , { -1 , 3 , Pasture } , { 0 , 6 , Swamp } },
+	{ { 1 , -3 , Mountains } , { 2 , 0 , Hills } , { 3 , 3 , Swamp } },
+}
+
+// riversOpen is the hexes dealt at random round the rivers.
+var riversOpen = map[ string ]int{ Hills: 1 , Forest: 4 , Pasture: 2 , Fields: 4 , Mountains: 1 }
+
+// NewRiversBoard lays out the Rivers of Catan island: the river strips in
+// their places, the rest at random, the numbers on every hex but the swamps
+// with the 2 sharing the 12's hex, and the robber on the right-hand swamp.
+func NewRiversBoard( rng *rand.Rand ) ( board Board ) {
+	board = buildGrid( standardLayout.rows )
+	board.Robber , board.Pirate = -1 , -1
+	at := map[ [ 2 ]int ]int{}
+	for i , hex := range board.Hexes { at[ [ 2 ]int{ hex.X , hex.Y } ] = i }
+	for _ , strip := range riverStrips {
+		for _ , place := range strip {
+			index := at[ [ 2 ]int{ place.x , place.y } ]
+			hex := &board.Hexes[ index ]
+			hex.Terrain , hex.River = place.terrain , true
+			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ 2 ] , hex.Vertices[ 3 ] ) )
+			if place.terrain == Swamp { board.Robber = index }
+		}
+	}
+	terrains := []string{}
+	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
+		for i := 0; i < riversOpen[ name ]; i++ { terrains = append( terrains , name ) }
+	}
+	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
+	for i := range board.Hexes {
+		if board.Hexes[ i ].Terrain != "" { continue }
+		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
+	}
+	// The 2 is set aside, then joins the 12 (T-8.1).
+	numbers := []int{}
+	for _ , number := range standardLayout.numbers {
+		if number != 2 { numbers = append( numbers , number ) }
+	}
+	placeNumbers( &board , rng , numbers )
+	for i := range board.Hexes {
+		if board.Hexes[ i ].Number == 12 { board.Hexes[ i ].Second = 2 }
+	}
+	placeHarbors( &board , rng , standardLayout.harbors )
+	return
+}
+
+// edgeBetween is the edge joining two vertices, -1 for none.
+func ( board *Board ) edgeBetween( a int , b int ) ( index int ) {
+	index = -1
+	for _ , edge := range board.Vertices[ a ].Edges {
+		if board.Edges[ edge ].other( a ) == b { index = edge }
+	}
+	return
+}
+
+// bridgeSite is whether edge is one a bridge goes on.
+func ( board *Board ) bridgeSite( edge int ) ( result bool ) {
+	result = has( board.Bridges , edge )
+	return
+}
+
+// onRiver is whether any of these hexes is a river hex.
+func ( board *Board ) onRiver( hexes []int ) ( result bool ) {
+	for _ , hex := range hexes {
+		if board.Hexes[ hex ].River { result = true }
+	}
+	return
+}
+
+// rivers is whether the game is Rivers of Catan.
+func ( state *State ) rivers() ( result bool ) {
+	result = state.Options.Scenario == ScenarioRivers
+	return
+}
+
+// startRivers gives each player their bridges and turns gold on.
+func ( state *State ) startRivers() {
+	state.GoldOn = true
+	for i := range state.Players { state.Players[ i ].Bridges = PiecesBridges }
+}
+
+// earn pays seat gold for a piece just built and logs it.
+func ( state *State ) earn( seat int , gold int ) {
+	if gold <= 0 { return }
+	state.Players[ seat ].Gold += gold
+	state.log( seat , "river_gold" , map[ string ]any{ "gold": gold } )
+}
+
+// riverRoad pays for a road on an edge of a river hex (T-8.2, T-8.4).
+func ( state *State ) riverRoad( seat int , edge int ) {
+	if state.rivers() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { state.earn( seat , RiverGold ) }
+}
+
+// riverSettlement pays for a settlement on a corner of a river hex.
+func ( state *State ) riverSettlement( seat int , vertex int ) {
+	if state.rivers() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { state.earn( seat , RiverGold ) }
+}
+
+// bridgeSpot is whether seat may build a bridge on edge: an empty bridge
+// site joined to seat's own road, bridge or building, not through a rival's
+// building.
+func ( state *State ) bridgeSpot( seat int , edge int ) ( result bool ) {
+	board := &state.Board
+	if !state.rivers() || edge < 0 || edge >= len( board.Edges ) || board.Edges[ edge ].Owner >= 0 || !board.bridgeSite( edge ) { return }
+	result = state.joins( seat , edge , -1 , false )
+	return
+}
+
+func ( state *State ) bridgeSpots( seat int ) ( spots []int ) {
+	spots = []int{}
+	if !state.rivers() { return }
+	for _ , edge := range state.Board.Bridges {
+		if state.bridgeSpot( seat , edge ) { spots = append( spots , edge ) }
+	}
+	return
+}
+
+// buildBridge is seat building a bridge (T-8.3): it is paid for, earns
+// BridgeGold, and counts as a road for the longest route.
+func ( state *State ) buildBridge( seat int , edge int ) ( err error ) {
+	if !state.rivers() {
+		err = refuse( "this game has no bridges" )
+		return
+	}
+	if err = state.mainPhase(); err != nil { return }
+	player := &state.Players[ seat ]
+	if player.Bridges == 0 {
+		err = refuse( "you have no bridges left" )
+		return
+	}
+	if !state.bridgeSpot( seat , edge ) {
+		err = refuse( "you cannot build a bridge there" )
+		return
+	}
+	if err = state.pay( seat , CostBridge ); err != nil { return }
+	state.Board.Edges[ edge ].lay( seat , KindBridge )
+	player.Bridges--
+	state.log( seat , "build_bridge" , map[ string ]any{ "edge": edge } )
+	state.earn( seat , BridgeGold )
+	state.updateLongestRoad()
+	return
+}
+
+// wealth is whether seat holds the Wealthiest tile (strictly the most gold)
+// and a Poor tile (tied for the least, everyone at 0 included) (T-8.5).
+func ( state *State ) wealth( seat int ) ( wealthiest bool , poor bool ) {
+	if !state.rivers() { return }
+	gold := state.Players[ seat ].Gold
+	wealthiest , poor = true , true
+	for other , player := range state.Players {
+		if other == seat { continue }
+		if player.Gold >= gold { wealthiest = false }
+		if player.Gold < gold { poor = false }
+	}
+	return
+}
+
+// wealthPoints is what the wealth tiles add to seat's points.
+func ( state *State ) wealthPoints( seat int ) ( points int ) {
+	wealthiest , poor := state.wealth( seat )
+	if wealthiest { points += WealthiestWorth }
+	if poor { points -= PoorWorth }
+	return
+}
+
+// ---- bots ----------------------------------------------------------------------
+
+// What a gold coin is worth to a bot, in the tenths of a pip spotValue uses.
+const riverGoldValue = 12
+
+// riverValue is what a settlement on vertex is worth beyond its resources in
+// Rivers of Catan: the gold it pays.
+func ( state *State ) riverValue( vertex int ) ( value int ) {
+	if state.rivers() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { value = riverGoldValue * RiverGold }
+	return
+}
+
+// botBridge is the bridge seat would build: the open site that most lengthens
+// its route, or -1.
+func ( state *State ) botBridge( seat int ) ( edge int ) {
+	edge = -1
+	if state.Players[ seat ].Bridges == 0 { return }
+	best := -1
+	for _ , spot := range state.bridgeSpots( seat ) {
+		state.Board.Edges[ spot ].lay( seat , KindBridge )
+		length := state.roadLength( seat )
+		state.Board.Edges[ spot ].lift()
+		if length > best { best , edge = length , spot }
+	}
+	return
+}

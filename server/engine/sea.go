@@ -18,8 +18,9 @@ func ( state *State ) piratePlaced() ( result bool ) {
 }
 
 // roadSide is whether a road can run along edge: on a base board anywhere,
-// on a sea map beside land, and never along the fog.
+// on a sea map beside land, and never along the fog or on a bridge site.
 func ( board *Board ) roadSide( edge int ) ( result bool ) {
+	if board.bridgeSite( edge ) { return false }
 	for _ , hex := range board.Edges[ edge ].Hexes {
 		if board.Hexes[ hex ].Terrain == Fog { return false }
 		if board.Hexes[ hex ].land() { result = true }

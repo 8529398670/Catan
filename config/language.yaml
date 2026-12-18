@@ -1321,6 +1321,7 @@ games:
     corsairs: "Corsair Coast"
     works: "Great Works"
     open: "Open Sea"
+    rivers: "River Crossings"
   map_help:
     base: "Map: the base game on a single island. The other maps add ships, sea and gold, and most add a pirate."
     islets: "Map: one main island with small ones around it. Settling a small island earns 2 extra points."
@@ -1332,6 +1333,7 @@ games:
     corsairs: "Map: a fleet raids the coast while each player sails out to win back a stronghold. The longest map."
     works: "Map: each player can take on one great work. Finish its four levels to win outright."
     open: "Map: islands dealt entirely at random, each worth 1 extra point to the players who settle it."
+    rivers: "Map: two rivers cross one island. Roads and settlements on a river hex pay 1 gold and bridges over it pay 3; 2 gold buys a resource. The richest player gains 1 point and the poorest lose 2 each. For 3-4 players."
   cities_name: "Knights and Guilds"
   cities_help: "Knights and Guilds: cities also make paper, cloth and coin, which pay for improvements. Knights hold off barbarians, and progress cards replace development cards. Usually played to 13 points, on one island."
   board_label: "Board"
@@ -1639,6 +1641,7 @@ game:
     sea: "Sea"
     gold_field: "Gold river"
     fog: "Unexplored"
+    swamp: "Swamp"
   pieces:
     road: "Road"
     ship: "Ship"
@@ -1650,6 +1653,7 @@ game:
     robber: "Bandit"
     merchant: "Merchant"
     neutral: "Settlement of a color nobody plays"
+    bridge: "Bridge"
   cards:
     development: "Development card"
     knight: "Knight"
@@ -1692,6 +1696,7 @@ game:
       settlement: "1 victory point. Collects from each hex it touches."
       city: "Replaces a settlement: 2 victory points, double resources."
       card: "Draws a random development card from the deck."
+      bridge: "Crosses a river where it meets a side. Pays 3 gold and counts toward the longest road. Not with road building cards."
     left: "{count} of {total} left"
     deck_left: "{count} in the deck"
     ready: "Ready to build."
@@ -1833,6 +1838,7 @@ game:
     trade: "Trade"
     end_turn: "End turn"
     discard: "Discard"
+    bridge: "Bridge"
     cancel_build: "Cancel"
     guide: "Build guide"
     cost: "Costs {cost}"
@@ -2122,6 +2128,10 @@ game:
     dice: "Card: {event}, number {sum}."
     port_points: "{n} on harbors"
     award: "Harbor lord"
+    richest: "Richest (+1)"
+    poorest: "Poorest (−2)"
+    richest_title: "Strictly the most gold: 1 point."
+    poorest_title: "Tied for the least gold: 2 points off."
     gold:
       name: "Gold"
       count: "{n} gold"
@@ -2137,6 +2147,7 @@ game:
     give_button: "Give"
     hint:
       repair: "Pick a damaged road to repair."
+      bridge: "Pick a river crossing for your bridge."
     dock:
       repair: "Repair road"
       choose: "Choose"
@@ -2161,6 +2172,9 @@ game:
       ports_none: "Nobody is the harbor lord now."
       gift: "{name} gave {target} a card."
       gift_private: "{name} gave {target} {cards}."
+      build_bridge: "{name} built a bridge."
+      river_gold: "{name} earned {gold} gold."
+      bandit_leaves: "The bandit leaves the island."
   end:
     button: "End game"
     confirm: "End this game for everyone? Nobody wins and it can't be restarted."
@@ -2176,6 +2190,7 @@ game:
     vertex: "Corner {n}"
     edge: "Side {n}"
     hex: "{terrain} {number}"
+    and: "and"
     harbor_any: "3:1"
     harbor: "2:1"
   players:

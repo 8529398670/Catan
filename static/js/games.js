@@ -6,7 +6,10 @@ const Games = {
   source: null,
   // The maps in the order the form lists them ("": the base game), each with
   // the points it is usually played to (server/engine/sea_modes.go).
-  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 },
+  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , rivers: 10 },
+  // The entries of the map list that are scenarios on the base island rather
+  // than sea maps (server/engine/rivers.go), with the most seats each takes.
+  scenarios: { rivers: 4 },
 
   async init( me ) {
     this.me = me;
@@ -70,8 +73,19 @@ const Games = {
   },
 
   seatsChanged( suggest ) {
-    const many = Number( Dom.get( "game-players" ).value ) >= 5;
+    const seats = Number( Dom.get( "game-players" ).value );
+    const many = seats >= 5;
     Dom.get( "game-turns" ).disabled = !many;
+    // A scenario is for so many seats.
+    const sea = Dom.get( "game-sea" );
+    Object.entries( this.scenarios ).forEach( ( [ id , most ] ) => {
+      const option = sea.querySelector( `option[value="${id}"]` );
+      if ( option ) option.disabled = seats > most;
+      if ( sea.value === id && seats > most ) {
+        sea.value = "";
+        this.mapChanged( true );
+      }
+    } );
     if ( !suggest ) return;
     const board = Dom.get( "game-board" );
     if ( many && board.value === "standard" ) board.value = "large";
@@ -82,7 +96,9 @@ const Games = {
   // Cities & Knights is for the base board only.
   mapChanged( suggest ) {
     const id = Dom.get( "game-sea" ).value;
+    const scenario = id in this.scenarios;
     Dom.get( "game-board" ).disabled = id !== "";
+    if ( scenario ) Dom.get( "game-board" ).value = "standard";
     Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
     const cities = Dom.get( "game-cities" );
     cities.disabled = id !== "";
@@ -95,9 +111,9 @@ const Games = {
     const turns = Dom.get( "game-turns" );
     turns.querySelector( 'option[value="building"]' ).disabled = cities.checked;
     if ( cities.checked && turns.value === "building" ) turns.value = "paired";
-    // The event deck replaces plain dice, so it is for the base game alone.
+    // The event deck replaces plain dice, so it is for the base island alone.
     const events = Dom.get( "game-events" );
-    events.disabled = id !== "" || cities.checked;
+    events.disabled = ( id !== "" && !scenario ) || cities.checked;
     if ( events.disabled ) events.checked = false;
     // Harbor masters adds a point to whatever the game is played to.
     const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
@@ -108,7 +124,8 @@ const Games = {
   summary( game ) {
     const options = game.options || {};
     const board = options.fixed ? "fixed" : ( options.board || "standard" );
-    const parts = [ options.sea ? I18n.get( "games.maps." + options.sea ) : I18n.get( "games.summary_board_" + board ) ,
+    const map = options.sea || options.scenario;
+    const parts = [ map ? I18n.get( "games.maps." + map ) : I18n.get( "games.summary_board_" + board ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
@@ -232,9 +249,13 @@ const Games = {
     const players = Number( Dom.get( "game-players" ).value );
     const board = Dom.get( "game-board" ).value;
     const turns = Dom.get( "game-turns" ).value;
-    // The base game leaves sea out: the API knows only the maps' ids.
+    // The base game leaves sea out: the API knows only the maps' ids. A
+    // scenario is sent as one, on the standard board.
+    const map = Dom.get( "game-sea" ).value;
+    const scenario = map in this.scenarios ? map : undefined;
     const options = {
-      sea: Dom.get( "game-sea" ).value || undefined,
+      sea: scenario ? undefined : map || undefined,
+      scenario: scenario,
       board: board === "fixed" ? ( players >= 5 ? "large" : "standard" ) : board,
       fixed: board === "fixed",
       cities: Dom.get( "game-cities" ).checked,

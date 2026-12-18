@@ -235,13 +235,17 @@ func ( state *State ) drawnEvent( rng *rand.Rand ) {
 		}
 		state.robAnyone( robber )
 	case EventRetreat:
+		// With no desert (Rivers of Catan) the bandit leaves the island (T-8.6).
+		to := -1
 		for hex , tile := range state.Board.Hexes {
-			if tile.Terrain != Desert { continue }
-			if state.Board.Robber != hex {
-				state.Board.Robber = hex
-				state.log( -1 , "bandit_retreats" , map[ string ]any{ "hex": hex } )
+			if tile.Terrain == Desert {
+				to = hex
+				break
 			}
-			break
+		}
+		if state.Board.Robber != to {
+			state.Board.Robber = to
+			state.log( -1 , "bandit_retreats" , map[ string ]any{ "hex": to } )
 		}
 	case EventHelp:
 		points := make( []int , count )

@@ -43,6 +43,8 @@ const (
 	ActEndTurn         = "end_turn"
 	// Two gold for a resource of the seat's choosing (gold.go).
 	ActBuyResource     = "buy_resource"
+	// A bridge in Rivers of Catan (rivers.go).
+	ActBuildBridge     = "build_bridge"
 	// Answers one of the choices waiting for the seat (steps.go).
 	ActChoose          = "choose"
 
@@ -138,7 +140,7 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 // build and buy, but no trading, no cards played and no ships moved.
 var buildingMoves = map[ string ]bool{
 	ActBuildRoad: true , ActBuildSettlement: true , ActBuildCity: true , ActBuyCard: true ,
-	ActBuildShip: true , ActRepairRoad: true , ActPlaceHarbor: true , ActClaimWork: true , ActBuildWork: true , ActEndTurn: true ,
+	ActBuildShip: true , ActBuildBridge: true , ActRepairRoad: true , ActPlaceHarbor: true , ActClaimWork: true , ActBuildWork: true , ActEndTurn: true ,
 }
 
 // wins is whether seat has what it takes to win on its own turn.
@@ -186,6 +188,8 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.offerTrade( seat , action )
 	case ActBuyResource:
 		err = state.buyResource( seat , action.Resource )
+	case ActBuildBridge:
+		err = state.buildBridge( seat , action.Edge )
 	case ActAcceptTrade:
 		err = state.acceptTrade( seat , action.Target )
 	case ActCancelTrade:
@@ -312,7 +316,7 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 func ( state *State ) produce( sum int ) {
 	owed := make( []Res , len( state.Players ) )
 	for hex_index , hex := range state.Board.Hexes {
-		if hex.Number != sum || hex_index == state.Board.Robber { continue }
+		if !hex.rolls( sum ) || hex_index == state.Board.Robber { continue }
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner < 0 { continue }
@@ -384,6 +388,7 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 	state.Board.Edges[ edge ].lay( seat , KindRoad )
 	player.Roads--
 	state.log( seat , "build_road" , map[ string ]any{ "edge": edge } )
+	state.riverRoad( seat , edge )
 	state.piecePlaced( seat , edge )
 	return
 }
@@ -442,6 +447,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		player.Settlements--
 		state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
 	}
+	state.riverSettlement( seat , vertex )
 	if setup {
 		state.SetupVertex = vertex
 		state.Phase = PhaseSetupRoad

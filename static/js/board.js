@@ -205,8 +205,11 @@ const Board = {
       return element;
     };
     if ( !this.defs ) this.defs = Art.defs();
+    // The Traders & Barbarians terrains (a swamp) are drawn only where used.
+    if ( !this.tradersDefs && board.hexes.some( ( hex ) => ArtTraders.terrain[ hex.terrain ] ) ) this.tradersDefs = ArtTraders.defs();
     const layers = {
       defs: this.defs,
+      tradersDefs: this.tradersDefs || this.node( "g" ),
       sea: this.node( "rect" , { class: "board-waves" , x: -6000 , y: -6000 , width: 12000 , height: 12000 , fill: "url(#art-waves)" } ),
       deep: this.node( "g" , { class: "board-deep" } ),
       shallows: this.node( "g" , { class: "board-shallows" } ),
@@ -236,12 +239,16 @@ const Board = {
       // Each terrain's scenes are dealt out in turn.
       const scene = seen[ hex.terrain ] || 0;
       seen[ hex.terrain ] = scene + 1;
-      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant ) );
+      layers.land.appendChild( this.drawHex( hex , index , scene , index === board.robber , Boolean( view.cities ) && index === view.cities.merchant , board ) );
     } );
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     board.edges.forEach( ( edge , index ) => {
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
+      if ( edge.kind === "bridge" ) {
+        layers.roads.appendChild( mark( this.drawBridge( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
+        return;
+      }
       if ( edge.kind !== "ship" ) {
         layers.roads.appendChild( mark( this.drawRoad( board , edge , color ) , same && before.edges[ index ] !== now.edges[ index ] ) );
         return;
@@ -281,7 +288,7 @@ const Board = {
   hexLabel( hex ) {
     return I18n.get( "game.board.hex" )
       .replace( "{terrain}" , () => I18n.get( "game.terrain." + hex.terrain ) )
-      .replace( "{number}" , hex.number ? String( hex.number ) : "" ).trim();
+      .replace( "{number}" , hex.number ? String( hex.number ) + ( hex.second ? " " + I18n.get( "game.board.and" ) + " " + hex.second : "" ) : "" ).trim();
   },
 
   // A picture from js/art.js, moved to x, y.
@@ -296,13 +303,63 @@ const Board = {
     return element;
   },
 
-  // The tile and, in its exact middle, the number.
-  drawHex( hex , index , scene , robbed , merchant ) {
-    const name = hex.terrain + "-" + ( scene % Art.scenes( hex.terrain ) );
-    const picture = merchant ? ArtKnights.tile( hex.terrain , scene , robbed , true ) : robbed ? Art.tile( hex.terrain , scene , Boolean( hex.number ) ) : `<use href="#art-${name}"/>`;
-    const group = this.place( picture + ( hex.number ? Art.token( hex.number ) : "" ) ,
+  // The tile and, in its exact middle, the number; a second number (Rivers
+  // of Catan's 2 beside the 12) on a small disc below it.
+  drawHex( hex , index , scene , robbed , merchant , board ) {
+    const traders = Boolean( ArtTraders.terrain[ hex.terrain ] );
+    const name = hex.terrain + "-" + ( scene % ( traders ? ArtTraders.scenes( hex.terrain ) : Art.scenes( hex.terrain ) ) );
+    let picture;
+    if ( hex.river && board ) picture = ArtTraders.tile( hex.terrain , scene , robbed , this.riverSides( board , hex ) );
+    else if ( merchant ) picture = ArtKnights.tile( hex.terrain , scene , robbed , true );
+    else if ( robbed ) picture = traders ? ArtTraders.tile( hex.terrain , scene , true ) : Art.tile( hex.terrain , scene , Boolean( hex.number ) );
+    else picture = `<use href="#art-${name}"/>`;
+    const group = this.place( picture + ( hex.number ? Art.token( hex.number ) : "" ) + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
       this.px( hex.x ) , this.py( hex.y ) , { class: "hex" , "data-hex": index } );
     return this.titled( group , this.hexLabel( hex ) );
+  },
+
+  // A small disc with a second number, below the token.
+  secondToken( number ) {
+    const y = Art.tokenRadius + 3;
+    return Art.circle( 0.4 , y + 0.8 , 7.5 , Art.shadow , 'opacity="0.28"' )
+      + Art.circle( 0 , y , 7.5 , "#fff4d6" , 'stroke="#c9a873" stroke-width="0.9"' )
+      + Art.number( number , 0 , y , 8 , Art.ink );
+  },
+
+  // The sides a river enters and leaves a hex by (0 to 5, as ArtTraders
+  // numbers them), from the bridge sites on it: it flows down the island, so
+  // it leaves by the lower one and, where there are two, enters by the upper.
+  riverSides( board , hex ) {
+    const index = board.hexes.indexOf( hex );
+    const sides = [];
+    ( board.bridges || [] ).forEach( ( edge_index ) => {
+      const edge = board.edges[ edge_index ];
+      if ( !edge.hexes.includes( index ) ) return;
+      const a = hex.vertices.indexOf( edge.a );
+      const b = hex.vertices.indexOf( edge.b );
+      sides.push( ( b - a + 6 ) % 6 === 1 ? a : b );
+    } );
+    const down = ( side ) => ArtTraders.normal( side )[ 1 ];
+    sides.sort( ( a , b ) => down( a ) - down( b ) );
+    if ( sides.length === 0 ) return [ null , null ];
+    if ( sides.length === 1 ) return [ null , sides[ 0 ] ];
+    return [ sides[ 0 ] , sides[ sides.length - 1 ] ];
+  },
+
+  // A bridge, laid like a road but wider.
+  drawBridge( board , edge , color ) {
+    const [ ax , ay ] = this.vertexPoint( board , edge.a );
+    const [ bx , by ] = this.vertexPoint( board , edge.b );
+    const full = Math.hypot( bx - ax , by - ay );
+    const along = [ ( bx - ax ) / full , ( by - ay ) / full ];
+    const from = ArtTraders.bridgeStart( along , this.cornerSize( board , edge.a ) );
+    const to = full - ArtTraders.bridgeStart( along , this.cornerSize( board , edge.b ) );
+    const middle = ( from + to ) / 2;
+    let angle = Math.atan2( along[ 1 ] , along[ 0 ] ) * 180 / Math.PI;
+    if ( angle > 90 ) angle -= 180;
+    if ( angle <= -90 ) angle += 180;
+    const group = this.place( ArtTraders.bridge( to - from , color ) , ax + along[ 0 ] * middle , ay + along[ 1 ] * middle , { class: "road bridge" } , ` rotate(${angle.toFixed( 2 )})` );
+    return this.titled( group , I18n.get( "game.pieces.bridge" ) );
   },
 
   // A ship off the coast, with a pier to each of the two corners that use it.

@@ -154,6 +154,10 @@ type Options struct {
 	// and the event deck in place of the dice, on a base board only.
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
+	// Scenario is a Traders & Barbarians scenario's id (rivers.go), or empty
+	// for none. A scenario has its own board: the 3-4 player one, so not with
+	// more seats, a sea map, Cities & Knights or the beginner board.
+	Scenario       string `json:"scenario,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
 	// one) or TakebacksFree. SameDice keeps a roll or a draw made again after
@@ -210,6 +214,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
 		result.Ports = options.Ports
 		result.Events = options.Events && !result.Cities && result.Sea == ""
+		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
@@ -217,6 +222,8 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	defer func() {
 		if result.Building { result.Paired = false }
 		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
+		if result.Sea != "" || result.Cities || result.Fixed || seats > RiversSeats || !ValidScenario( result.Scenario ) { result.Scenario = "" }
+		if result.Scenario != "" { result.Board = BoardStandard }
 		if result.Fixed {
 			result.Board = BoardStandard
 			if seats >= 5 { result.Board = BoardLarge }
@@ -297,6 +304,8 @@ type Player struct {
 	Tokens      int       `json:"tokens,omitempty"`
 	// Gold coins (T-6, gold.go): a count, not a card.
 	Gold        int       `json:"gold,omitempty"`
+	// Bridges left to build in Rivers of Catan (rivers.go).
+	Bridges     int       `json:"bridges,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -423,6 +432,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	}
 	if mode == nil && options.Fixed {
 		state.Board = NewFixedBoard( len( seats ) )
+	} else if mode == nil && options.Scenario == ScenarioRivers {
+		state.Board = NewRiversBoard( rng )
 	} else if mode == nil {
 		state.Board = NewBoard( rng , options.Board )
 	} else {
@@ -447,6 +458,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	}
 	if options.Cities { state.startCities( rng , large ) }
 	if options.Events { state.Events = &Events{ Deck: eventDeck( rng ) } }
+	if options.Scenario == ScenarioRivers { state.startRivers() }
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
@@ -538,6 +550,7 @@ func ( state *State ) Points( seat int , hidden bool ) ( points int ) {
 	if state.LongestRoad == seat { points += 2 }
 	if state.LargestArmy == seat { points += 2 }
 	if state.Options.Ports && state.PortsHolder == seat { points += PortsWorth }
+	points += state.wealthPoints( seat )
 	if hidden {
 		for _ , card := range state.Players[ seat ].Dev {
 			if card.Kind == VictoryPoint { points++ }

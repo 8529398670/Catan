@@ -78,6 +78,22 @@ type Hex struct {
 	Number   int    `json:"number"`
 	Vertices [ 6 ]int `json:"vertices"`
 	Region   int    `json:"region,omitempty"`
+	// Rivers of Catan (rivers.go): a hex of a river strip, and a second
+	// number the hex also produces on.
+	River    bool   `json:"river,omitempty"`
+	Second   int    `json:"second,omitempty"`
+}
+
+// rolls is whether the hex produces on this sum.
+func ( hex Hex ) rolls( sum int ) ( result bool ) {
+	result = sum > 0 && ( hex.Number == sum || hex.Second == sum )
+	return
+}
+
+// pips is how often the hex produces, in pips.
+func ( hex Hex ) pips() ( count int ) {
+	count = pips( hex.Number ) + pips( hex.Second )
+	return
 }
 
 // land is a hex that can be walked on: anything but sea and fog.
@@ -168,6 +184,8 @@ type Board struct {
 	Loop        []int        `json:"loop,omitempty"`
 	LoopAt      int          `json:"loop_at,omitempty"`
 	Haven       int          `json:"haven,omitempty"`
+	// Bridges is the bridge sites of Rivers of Catan, as edges (rivers.go).
+	Bridges     []int        `json:"bridges,omitempty"`
 }
 
 // layout is what goes on one size of board.
@@ -277,12 +295,12 @@ func ( board *Board ) neighbors() ( result [][]int ) {
 	return
 }
 
-// placeNumbers deals the number discs onto the land, never putting two red
+// placeNumbers deals the number discs onto the land that produces, never putting two red
 // numbers (6 and 8) side by side and, when it can, no two equal numbers.
 func placeNumbers( board *Board , rng *rand.Rand , numbers []int ) {
 	land := []int{}
 	for i , hex := range board.Hexes {
-		if hex.Terrain != Desert { land = append( land , i ) }
+		if _ , produces := terrainResource[ hex.Terrain ]; produces { land = append( land , i ) }
 	}
 	near := board.neighbors()
 	discs := append( []int{} , numbers... )
