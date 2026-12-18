@@ -103,6 +103,7 @@ func SeatOptions( store *db.Store , game_id string , user_id uint64 , autoplay *
 		current , seat_err := found.Engine()
 		if seat_err != nil { return }
 		if seat_err = engine.SetAuto( current , current.SeatOf( user_id ) , *autoplay ); seat_err != nil { return }
+		startOfferClock( current )
 		found.State , seat_err = json.Marshal( current )
 		return
 	} )

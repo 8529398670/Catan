@@ -8455,6 +8455,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -8493,6 +8496,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -8518,6 +8524,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -11402,6 +11411,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -11440,6 +11452,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -11465,6 +11480,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -14269,6 +14287,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -14307,6 +14328,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -14332,6 +14356,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -17148,6 +17175,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -17186,6 +17216,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -17211,6 +17244,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -27963,6 +27999,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -28001,6 +28040,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -28026,6 +28068,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -28236,7 +28281,7 @@
     },
     "/api/games/{game_id}/bots/add": {
       "post": {
-        "description": "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+        "description": "The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.",
         "operationId": "post_api_games_game_id_bots_add",
         "parameters": [
           {
@@ -31289,6 +31334,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -31327,6 +31375,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -31352,6 +31403,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -34701,6 +34755,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -34739,6 +34796,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -34764,6 +34824,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [
@@ -37629,6 +37692,9 @@
                                 "id": {
                                   "type": "integer"
                                 },
+                                "lapsed": {
+                                  "type": "boolean"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -37667,6 +37733,9 @@
                                   },
                                   "type": "array"
                                 },
+                                "until": {
+                                  "type": "integer"
+                                },
                                 "want": {
                                   "items": {
                                     "type": "integer"
@@ -37692,6 +37761,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "trade_ms": {
+                          "type": "integer"
                         },
                         "trains": {
                           "oneOf": [

@@ -1,0 +1,89 @@
+package models
+
+import (
+	json "encoding/json"
+	testing "testing"
+	time "time"
+
+	db "settlers/server/db"
+	engine "settlers/server/engine"
+)
+
+// offerGame is a person and a bot, on the bot's turn with an offer out that
+// waits for the person.
+func offerGame( t *testing.T ) ( store *db.Store , game *Game ) {
+	t.Helper()
+	store = testStore( t )
+	game , _ = CreateGame( store , "Table" , 2 , engine.Options{} , 1 , "Alice" )
+	AddBot( store , game.ID , 1 )
+	on , off := true , false
+	if _ , err := StartGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	// Autoplay gets both through setup.
+	SeatOptions( store , game.ID , 1 , &on , nil , false )
+	for steps := 0; steps < 8; steps++ {
+		if _ , _ , err := BotStep( store , game.ID ); err != nil { t.Fatal( err ) }
+	}
+	SeatOptions( store , game.ID , 1 , &off , nil , false )
+	editState( t , store , game.ID , func( state *engine.State ) {
+		state.Turn , state.Actor , state.Phase , state.Rolled , state.Steps = 1 , 1 , engine.PhaseMain , true , nil
+		state.Players[ 0 ].Hand = engine.Res{ 0 , 0 , 0 , 0 , 2 }
+		state.Players[ 1 ].Hand = engine.Res{ 0 , 0 , 2 , 2 , 2 }
+		state.Deck = nil
+	} )
+	game , moved , err := BotStep( store , game.ID )
+	if err != nil || !moved { t.Fatalf( "no offer made: %v" , err ) }
+	return
+}
+
+func editState( t *testing.T , store *db.Store , game_id string , change func( state *engine.State ) ) {
+	t.Helper()
+	_ , err := UpdateGame( store , game_id , func( found *Game ) ( edit_err error ) {
+		state , edit_err := found.Engine()
+		if edit_err != nil { return }
+		change( state )
+		found.State , edit_err = json.Marshal( state )
+		return
+	} )
+	if err != nil { t.Fatal( err ) }
+}
+
+func TestBotOfferHasATimeLimit( t *testing.T ) {
+	store , game := offerGame( t )
+	state , _ := game.Engine()
+	if state.Trade == nil || state.Trade.From != 1 { t.Fatalf( "no offer from the bot: %+v" , state.Trade ) }
+	left , waiting := game.OfferLeft()
+	if !waiting || left <= OfferWait - 5 * time.Second || left > OfferWait { t.Fatalf( "left %v waiting %v" , left , waiting ) }
+	if view := state.ViewFor( 0 ); view.TradeMs <= 0 { t.Error( "the view does not say how long is left" ) }
+	if _ , moved , _ := BotStep( store , game.ID ); moved || game.BotDue() { t.Fatal( "the bot did not wait" ) }
+	// The time runs out: the bot goes on by itself.
+	editState( t , store , game.ID , func( state *engine.State ) { state.Trade.Until = time.Now().Add( -time.Second ).UnixMilli() } )
+	game , _ = GetGame( store , game.ID )
+	if !game.BotDue() { t.Fatal( "a lapsed offer still holds the bot" ) }
+	game , moved , err := BotStep( store , game.ID )
+	if err != nil || !moved { t.Fatalf( "moved %v: %v" , moved , err ) }
+	if state , _ = game.Engine(); state.Trade != nil { t.Errorf( "the offer is still open: %+v" , state.Trade ) }
+}
+
+func TestAnsweringABotsOfferLetsItGoOn( t *testing.T ) {
+	store , game := offerGame( t )
+	game , _ , err := PlayGame( store , game.ID , 1 , engine.Action{ Type: engine.ActRespondTrade , Answer: "accept" } )
+	if err != nil { t.Fatal( err ) }
+	if !game.BotDue() { t.Fatal( "the bot still waits" ) }
+	game , _ , _ = BotStep( store , game.ID )
+	state , _ := game.Engine()
+	if last := state.Log[ len( state.Log ) - 1 ]; last.Kind != "trade" { t.Errorf( "log %+v" , last ) }
+}
+
+// Taking back an answer brings the offer up again, with its full time once
+// the bots go on.
+func TestTakebackRestartsTheOfferClock( t *testing.T ) {
+	store , game := offerGame( t )
+	if _ , _ , err := PlayGame( store , game.ID , 1 , engine.Action{ Type: engine.ActRespondTrade , Answer: "decline" } ); err != nil { t.Fatal( err ) }
+	game , _ , err := TakeBack( store , game.ID , 1 , "Alice" , false , TakebackUndo )
+	if err != nil { t.Fatal( err ) }
+	if _ , waiting := game.OfferLeft(); waiting { t.Error( "the clock runs while the bots are held" ) }
+	editState( t , store , game.ID , func( state *engine.State ) { state.Trade.Until = 1 } )
+	game , err = ResumeBots( store , game.ID , 1 , false )
+	if err != nil { t.Fatal( err ) }
+	if left , waiting := game.OfferLeft(); !waiting || left < OfferWait - 5 * time.Second { t.Errorf( "left %v waiting %v" , left , waiting ) }
+}

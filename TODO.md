@@ -86,7 +86,6 @@ other spin-offs in RULES_INDEX.md.
 
 ## Bots (docs/STRATEGY.md)
 
-- [ ] Make trade offers to players; bots only trade with the bank now.
 - [ ] Score the two setup settlements as a pair, and guess which corners
       rivals will take before the second pick.
 - [ ] Estimate rivals' hidden victory point cards.

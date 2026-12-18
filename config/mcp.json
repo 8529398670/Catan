@@ -114,7 +114,7 @@
         "readOnlyHint": false,
         "title": "Add a bot"
       },
-      "description": "The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+      "description": "The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

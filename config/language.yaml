@@ -2677,6 +2677,7 @@ game:
     stays_open_hint: "The window stays open while your offer is out, so you can change it as the answers come in. When this is off, it closes once a trade goes through."
     trade_button: "Trade"
     offer_title: "{name} offers"
+    time_left: "Time left to answer: {n} s"
     gives: "Gives"
     wants: "Wants"
     accept: "Accept"

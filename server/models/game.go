@@ -306,6 +306,7 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 		}
 		current , step_err := found.Engine()
 		if step_err != nil { return }
+		lapseOffer( current )
 		seat , action , ok := engine.BotNext( current , current.Bots() )
 		if !ok {
 			step_err = errNoBotMove
@@ -321,6 +322,7 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 			if step_err = engine.Apply( current , rng , seat , engine.BotFallback( current , seat ) ); step_err != nil { return }
 		}
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		startOfferClock( current )
 		found.State , step_err = json.Marshal( current )
 		return
 	} )
@@ -337,6 +339,7 @@ func ( game *Game ) BotDue() ( due bool ) {
 	if game.Status != GamePlaying || game.BotsHeld() { return }
 	state , err := game.Engine()
 	if err != nil { return }
+	lapseOffer( state )
 	_ , _ , due = engine.BotNext( state , state.Bots() )
 	return
 }
@@ -437,7 +440,12 @@ func PlayGame( store *db.Store , game_id string , user_id uint64 , action engine
 		}
 		if play_err = engine.Apply( current , found.moveRNG( current ) , seat , action ); play_err != nil { return }
 		// A person moving again lets the bots go on after an undo.
-		if found.Undo != nil { found.Undo.Held = false }
+		if found.Undo != nil && found.Undo.Held {
+			found.Undo.Held = false
+			// An offer the undo brought up again gets its full time.
+			if current.Trade != nil { current.Trade.Until , current.Trade.Lapsed = 0 , false }
+		}
+		startOfferClock( current )
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
 		if found.State , play_err = json.Marshal( current ); play_err != nil { return }
 		state = current

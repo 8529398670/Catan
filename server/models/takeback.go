@@ -274,7 +274,9 @@ func ResumeBots( store *db.Store , game_id string , user_id uint64 , admin bool 
 			resume_err = ErrNotInGame
 			return
 		}
-		if found.Undo != nil { found.Undo.Held = false }
+		if found.Undo == nil || !found.Undo.Held { return }
+		found.Undo.Held = false
+		resume_err = found.restartOfferClock()
 		return
 	} )
 	return

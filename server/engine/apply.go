@@ -992,6 +992,7 @@ func ( state *State ) cancelTrade( seat int ) ( err error ) {
 		err = refuse( "you have no trade on offer" )
 		return
 	}
+	if offered := state.Players[ seat ].Offered; state.Trade.Lapsed && len( offered ) > 0 { offered[ len( offered ) - 1 ].Lapsed = true }
 	state.Trade = nil
 	state.log( seat , "cancel_trade" , nil )
 	return

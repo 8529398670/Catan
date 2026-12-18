@@ -153,8 +153,34 @@ Then, in order:
   worth more to its goals than the cards it gives (by `botNeed`), it is not
   asked for more than one card beyond what it receives, and the offering
   player is not within 2 points of winning. Otherwise decline.
-- **Making offers**: not yet. Bots trade only with the bank, so a game never
-  waits on a person to answer a bot.
+- **Making offers** (`botOffer`): when it cannot build, and before it goes to
+  the bank, a bot asks the table for a card one of its goals lacks, if that
+  goal is at most 2 cards short. It offers one card it needs least, then two
+  of a kind where the bank asks for more than two. At most 2 offers a turn,
+  and not the same one again for two rounds. It makes no offer when every
+  rival is within 2 points of winning or has no cards.
+- **Closing** (`botClose`): with whoever agreed and has the fewest points, a
+  person before a bot, never with someone within 2 points of winning. It
+  takes a counter offer that is worth more to its goals than it costs.
+- **Waiting for people**: the offer stays open until each person it would
+  trade with has answered, or one accepts, for at most 30 seconds
+  (`OfferWait` in `server/models/offer.go`). After an offer that ran out, the
+  bot makes no more that turn. A take-back starts the 30 seconds again.
+
+Arena results (default is 2 offers a turn; games each way):
+
+| Against | Table | Default alone | Other alone | Verdict |
+|---|---|---|---|---|
+| no_offers | 4 seats, 3,000 games | 46.1% | 13.4% | default clearly better |
+| no_offers | 3 seats, 1,500 games | 51.0% | 21.1% | default clearly better |
+| no_offers | 4 seats, Cities & Knights, 600 games | 37.5% | 18.2% | default clearly better |
+| no_offers | 4 seats, islets, 600 games | 44.0% | 14.0% | default clearly better |
+| one_offer | 4 seats, 3,000 games | 31.2% | 19.4% | default clearly better |
+| three_offers | 4 seats, 3,000 games | 23.1% | 28.2% | three_offers clearly better |
+| offer_last_card | 4 seats, 3,000 games | 25.3% | 25.1% | no clear difference |
+
+Three offers a turn wins a little more, but each one can keep people waiting,
+so the game's bots stay at two.
 
 ## 7. Endgame
 
@@ -390,13 +416,11 @@ keeps its own weights.
 2. **Pair scoring for setup**, as JSettlers does.
 3. **Scored move choice**: replace the fixed goal order with a value function
    like Catanatron's, then a shallow search over it.
-4. **Bots offering trades** to people, with a time limit so a game never
-   stalls.
-5. **Hidden VP estimate** and one-turn win planning.
-6. **Sea maps**: the bots sail, pick up gold and play every sea map's own
+4. **Hidden VP estimate** and one-turn win planning.
+5. **Sea maps**: the bots sail, pick up gold and play every sea map's own
    goals to a finish (`bot_routes.go` and each map's file), but none of those
    weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
-7. **Cities & Knights weights**: test `ore_grain` there on more games; the
+6. **Cities & Knights weights**: test `ore_grain` there on more games; the
    harbor weights are settled (section 11).
 
 ## Sources

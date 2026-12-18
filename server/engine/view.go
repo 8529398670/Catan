@@ -1,5 +1,9 @@
 package engine
 
+import (
+	time "time"
+)
+
 // What one seat may see of a game. Everyone sees the board, the bank, card
 // counts and the public log; a player also sees their own hand and cards and
 // what they may do now. Hidden victory point cards show only at the end.
@@ -210,6 +214,9 @@ type View struct {
 	// Choices is who has something to choose before play goes on.
 	Choices     []Choice     `json:"choices,omitempty"`
 	Trade       *Trade       `json:"trade"`
+	// TradeMs is how long is left to answer a computer player's offer, in
+	// milliseconds; 0 when there is no limit.
+	TradeMs     int64        `json:"trade_ms,omitempty"`
 	LongestRoad int          `json:"longest_road"`
 	LargestArmy int          `json:"largest_army"`
 	Winner      int          `json:"winner"`
@@ -318,6 +325,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
 		Siege: state.siegeView() , Commerce: state.commerceView() , Explorers: state.explorersView() ,
 	}
+	if trade := state.Trade; trade != nil && trade.Until > 0 && !trade.Lapsed { view.TradeMs = max( 0 , trade.Until - time.Now().UnixMilli() ) }
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
 		view.Map = &MapRules{ ID: state.Options.Sea , Bonus: mode.bonus , Bandit: !mode.no_bandit , Pirate: !mode.no_pirate , Route: !mode.no_route , Army: mode.knight == nil }

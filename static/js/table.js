@@ -160,6 +160,8 @@ const Table = {
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
     this.live = Cities.pad( view );
+    // By this device's clock, so a wrong one does not matter.
+    if ( view.trade && view.trade_ms ) view.trade.deadline = Date.now() + view.trade_ms;
     if ( Replay.active || this.playing ) return;
     const shown = this.view ? this.view.version : null;
     if ( shown !== null && view.version > shown + 1 && this.paceMs() > 0 ) {
@@ -584,6 +586,25 @@ const Table = {
     }
   },
 
+  // A computer player's offer waits only so long: the seconds left to answer.
+  tradeLeft( trade ) {
+    return this.fill( "game.trade.time_left" , { n: Math.max( 0 , Math.ceil( ( trade.deadline - Date.now() ) / 1000 ) ) } );
+  },
+
+  // Counts the seconds down while such an offer shows.
+  tradeClock( holder ) {
+    window.clearInterval( this.tradeTimer );
+    this.tradeTimer = window.setInterval( () => {
+      const left = holder.querySelector( "[data-trade-left]" );
+      const trade = this.view && this.view.trade;
+      if ( !left || !trade || !trade.deadline ) {
+        window.clearInterval( this.tradeTimer );
+        return;
+      }
+      left.textContent = this.tradeLeft( trade );
+    } , 1000 );
+  },
+
   // The open offer, for the one who made it (answers, and who to close
   // with) and for everyone else (accept, decline, counter).
   renderTrade() {
@@ -602,9 +623,11 @@ const Table = {
       Dom.clear( holder );
       return;
     }
+    this.tradeClock( holder );
     const rows = [];
     const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
     rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
+    if ( trade.deadline && !mine && !Replay.active ) rows.push( Dom.el( "div" , { class: "small text-body-secondary" , attrs: { "data-trade-left": "" } , text: this.tradeLeft( trade ) } ) );
     rows.push( Dom.el( "div" , { class: "trade-terms" , children: [
       Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give , trade.give_gold ),
       Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want , trade.want_gold ),

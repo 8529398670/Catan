@@ -1601,7 +1601,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* A picture from js/art.js beside words, sized by them. */
 .art-icon { display: inline-block; width: 1.35em; height: 1.35em; flex: none; vertical-align: -0.3em; }
 .art-label { display: inline-flex; align-items: center; gap: 0.4rem; }
-.board-stage .table-trade { width: min(22rem, calc(100vw - 2rem)); max-width: 100%; }
+.board-stage .table-trade { width: fit-content; max-width: min(22rem, 100%, calc(100vw - 2rem)); }
+.board-stage .table-trade > .card-body { align-self: stretch; }
 /* The trade window on a wide screen: the terms, and beside them the open
    offer and its answers (js/table.js tradeDialog). */
 .trade-dialog-wide { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }

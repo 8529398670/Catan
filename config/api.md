@@ -2754,14 +2754,17 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -3313,14 +3316,17 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -3843,14 +3849,17 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -4374,14 +4383,17 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -7671,14 +7683,17 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -7707,7 +7722,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 
 Add a bot
 
-The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.
+The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.
 
 |  |  |
 |---|---|
@@ -8350,14 +8365,17 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -9065,14 +9083,17 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
@@ -9618,14 +9639,17 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.trade.give` | array of integer | yes |  |  |
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
+| `view.trade.lapsed` | boolean | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
 | `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
 | `view.trade.responses[].want_gold` | integer | no |  |  |
+| `view.trade.until` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
 | `view.trade.want_gold` | integer | no |  |  |
+| `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |

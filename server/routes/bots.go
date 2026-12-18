@@ -27,6 +27,8 @@ import (
 type botRunners struct {
 	mu      sync.Mutex
 	running map[ botRunnerKey ]bool
+	// waits is the games with a timer set for when a bot's offer runs out.
+	waits   map[ botRunnerKey ]bool
 }
 
 type botRunnerKey struct {
@@ -51,6 +53,22 @@ func ( runners *botRunners ) release( scope string , game_id string ) {
 	delete( runners.running , botRunnerKey{ scope: scope , game_id: game_id } )
 }
 
+// later runs work once after left, unless the game already has a timer set.
+func ( runners *botRunners ) later( scope string , game_id string , left time.Duration , work func() ) {
+	runners.mu.Lock()
+	defer runners.mu.Unlock()
+	if runners.waits == nil { runners.waits = map[ botRunnerKey ]bool{} }
+	key := botRunnerKey{ scope: scope , game_id: game_id }
+	if runners.waits[ key ] { return }
+	runners.waits[ key ] = true
+	time.AfterFunc( left , func() {
+		runners.mu.Lock()
+		delete( runners.waits , key )
+		runners.mu.Unlock()
+		work()
+	} )
+}
+
 // kickBots starts the game's runner if a bot has a move and none is going.
 // Every move, start and look at a table calls it, so a server restart or a
 // lost runner is picked up by the next page that opens the game. The runner
@@ -61,7 +79,17 @@ func ( handlers *Handlers ) kickBots( c fiber.Ctx , game *models.Game ) {
 
 func ( handlers *Handlers ) kickBotsIn( scope string , game *models.Game ) {
 	if scope == "" || scope == instances.ControlScope { return }
-	if game == nil || !game.BotDue() || !handlers.bots.claim( scope , game.ID ) { return }
+	if game == nil { return }
+	if !game.BotDue() {
+		// A bot whose offer waits for people goes on when they have answered,
+		// or when the time is up. A timer already set may be for an earlier
+		// offer: it looks again when it fires, and sets the next one.
+		if left , waiting := game.OfferLeft(); waiting {
+			handlers.bots.later( scope , game.ID , left + offerGrace , func() { handlers.rekickBots( scope , game.ID ) } )
+		}
+		return
+	}
+	if !handlers.bots.claim( scope , game.ID ) { return }
 	go handlers.runBots( scope , game.ID )
 }
 
@@ -81,6 +109,14 @@ func ( handlers *Handlers ) runBots( scope string , game_id string ) {
 	}
 	handlers.bots.release( scope , game_id )
 	// A move that landed between the last step and the release is caught here.
+	handlers.rekickBots( scope , game_id )
+}
+
+// offerGrace keeps a timer from firing just before the offer's time is up.
+const offerGrace = 50 * time.Millisecond
+
+// rekickBots looks at the game as it is now and starts its runner if needed.
+func ( handlers *Handlers ) rekickBots( scope string , game_id string ) {
 	store , give_back , err := handlers.Instances.Acquire( scope )
 	if err != nil { return }
 	game , err := models.GetGame( store , game_id )
@@ -125,7 +161,7 @@ type botRequest struct {
 
 // @route("POST /api/games/{game_id}/bots/add", summary="Add a bot",
 //     tag="Games", errors=(403, 404, 409),
-//     description="The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.",
+//     description="The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.",
 //     mcp="add_bot",
 // )
 func ( handlers *Handlers ) addBot( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {

@@ -128,7 +128,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 
 ## add_bot
 
-The host seats a computer player in a game that has not started. It plays its own turns, answers trade offers and discards on a 7.
+The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.
 
 |  |  |
 |---|---|

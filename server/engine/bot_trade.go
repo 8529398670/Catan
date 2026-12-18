@@ -19,6 +19,8 @@ type Offered struct {
 	Turn int `json:"turn"`
 	Give Res `json:"give"`
 	Want Res `json:"want"`
+	// Lapsed is that a person let it run out, so the seat asks no more this turn.
+	Lapsed bool `json:"lapsed,omitempty"`
 }
 
 // offerMemory is how many turns an offer is remembered: two rounds, so a bot
@@ -117,7 +119,9 @@ func ( state *State ) botOffer( p *BotProfile , seat int , goals []botGoal ) ( a
 	if p.OffersPerTurn == 0 || state.Paired || state.Building { return }
 	made := 0
 	for _ , past := range state.Players[ seat ].Offered {
-		if past.Turn == state.TurnNo { made++ }
+		if past.Turn != state.TurnNo { continue }
+		made++
+		if past.Lapsed { return }
 	}
 	if made >= p.OffersPerTurn { return }
 	anyone := false
