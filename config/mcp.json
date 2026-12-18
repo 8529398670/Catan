@@ -3315,6 +3315,11 @@
             "minItems": 5,
             "type": "array"
           },
+          "give_gold": {
+            "description": "offer_trade, respond_trade counter, in a game with gold (gold_on): gold given beside the cards. For a counter, what the offering player would give.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "hex": {
             "description": "move_robber, move_pirate, choose, and play_card invention, merchant and taxation: a board.hexes index.",
             "minimum": 0,
@@ -3373,7 +3378,7 @@
             "type": "string"
           },
           "type": {
-            "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs).",
+            "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource).",
             "enum": [
               "roll",
               "build_road",
@@ -3405,7 +3410,8 @@
               "move_knight",
               "chase_robber",
               "offer_harbor",
-              "repair_road"
+              "repair_road",
+              "buy_resource"
             ],
             "type": "string"
           },
@@ -3422,6 +3428,11 @@
             "maxItems": 8,
             "minItems": 5,
             "type": "array"
+          },
+          "want_gold": {
+            "description": "bank_trade, offer_trade, respond_trade counter, in a game with gold (gold_on): gold wanted. The bank pays a coin for a set of cards at your rate, as for a card. Gold cannot go both ways in one trade.",
+            "minimum": 0,
+            "type": "integer"
           },
           "work": {
             "description": "claim_work: an id from legal.works.",

@@ -37,9 +37,36 @@ const Games = {
     if ( typeof EventSource === "undefined" ) return;
     this.source = new EventSource( "/api/games/stream" );
     this.source.addEventListener( "game" , ( event ) => {
-      if ( Nav.current() === "games" ) this.refresh();
+      if ( Nav.current() === "games" ) this.refreshSoon();
       window.dispatchEvent( new CustomEvent( "game-changed" , { detail: { id: event.data } } ) );
     } );
+    // A tab in the background loads nothing; it catches up when shown.
+    document.addEventListener( "visibilitychange" , () => {
+      if ( !document.hidden && this.stale && Nav.current() === "games" ) this.refreshSoon();
+    } );
+  },
+
+  // Bots change a game every second or so, and every change is an event: the
+  // list loads at most once every refreshGap ms, the last change included,
+  // and not at all while the tab is hidden, so it stays well inside the
+  // server's request limit beside an open table.
+  refreshGap: 3000,
+  refreshTimer: null,
+  refreshedAt: 0,
+  stale: false,
+  refreshSoon() {
+    if ( document.hidden ) {
+      this.stale = true;
+      return;
+    }
+    if ( this.refreshTimer ) return;
+    const wait = Math.max( 0 , this.refreshedAt + this.refreshGap - Date.now() );
+    this.refreshTimer = setTimeout( () => {
+      this.refreshTimer = null;
+      this.refreshedAt = Date.now();
+      this.stale = false;
+      if ( Nav.current() === "games" ) this.refresh();
+    } , wait );
   },
 
   seatsChanged( suggest ) {

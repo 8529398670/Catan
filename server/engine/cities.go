@@ -143,6 +143,7 @@ func ( state *State ) citiesPoints( seat int ) ( points int ) {
 
 // clearTurn ends what a turn's cards allowed.
 func ( state *State ) clearTurn() {
+	state.GoldBought = 0
 	if state.Cities == nil { return }
 	state.Cities.Alchemy = [ 2 ]int{}
 	state.Cities.Cranes , state.Cities.Promotions = 0 , 0

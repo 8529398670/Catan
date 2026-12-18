@@ -41,6 +41,8 @@ const (
 	ActAcceptTrade     = "accept_trade"
 	ActCancelTrade     = "cancel_trade"
 	ActEndTurn         = "end_turn"
+	// Two gold for a resource of the seat's choosing (gold.go).
+	ActBuyResource     = "buy_resource"
 	// Answers one of the choices waiting for the seat (steps.go).
 	ActChoose          = "choose"
 
@@ -89,6 +91,9 @@ type Action struct {
 	Track     string   `json:"track"`
 	Hex2      int      `json:"hex2"`
 	Dice      [ 2 ]int `json:"dice"`
+	// GiveGold and WantGold are gold in a trade (T-6).
+	GiveGold  int      `json:"give_gold"`
+	WantGold  int      `json:"want_gold"`
 }
 
 // Apply makes one move for seat. On a refusal the state is left as it was.
@@ -176,9 +181,11 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActSteal:
 		err = state.steal( rng , seat , action.Target , action.Take )
 	case ActBankTrade:
-		err = state.bankTrade( seat , action.Give , action.Want )
+		err = state.bankTrade( seat , action )
 	case ActOfferTrade:
-		err = state.offerTrade( seat , action.Give , action.Want )
+		err = state.offerTrade( seat , action )
+	case ActBuyResource:
+		err = state.buyResource( seat , action.Resource )
 	case ActAcceptTrade:
 		err = state.acceptTrade( seat , action.Target )
 	case ActCancelTrade:
@@ -721,9 +728,15 @@ func ( state *State ) steal( rng *rand.Rand , seat int , target int , take strin
 	return
 }
 
-func ( state *State ) bankTrade( seat int , give Res , want Res ) ( err error ) {
+func ( state *State ) bankTrade( seat int , action Action ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
-	if !state.dealt( give ) || !state.dealt( want ) || want.Total() == 0 {
+	give , want := action.Give , action.Want
+	if err = state.goldTerms( action.GiveGold , action.WantGold ); err != nil { return }
+	if action.GiveGold > 0 {
+		err = refuse( "the bank does not take gold in trade" )
+		return
+	}
+	if !state.dealt( give ) || !state.dealt( want ) || want.Total() + action.WantGold == 0 {
 		err = refuse( "choose what to trade" )
 		return
 	}
@@ -740,7 +753,8 @@ func ( state *State ) bankTrade( seat int , give Res , want Res ) ( err error ) 
 		}
 		credit += give[ i ] / rates[ i ]
 	}
-	if credit != want.Total() {
+	// A coin costs what a card of the kind given does (T-6).
+	if credit != want.Total() + action.WantGold {
 		err = refuse( "what you give does not match what you ask for" )
 		return
 	}
@@ -751,38 +765,57 @@ func ( state *State ) bankTrade( seat int , give Res , want Res ) ( err error ) 
 	if err = state.pay( seat , give ); err != nil { return }
 	state.Bank = state.Bank.Minus( want )
 	state.Players[ seat ].Hand = state.Players[ seat ].Hand.Plus( want )
-	state.log( seat , "bank_trade" , map[ string ]any{ "give": give , "want": want } )
+	state.Players[ seat ].Gold += action.WantGold
+	args := map[ string ]any{ "give": give , "want": want }
+	if action.WantGold > 0 { args[ "want_gold" ] = action.WantGold }
+	state.log( seat , "bank_trade" , args )
 	return
 }
 
-func ( state *State ) offerTrade( seat int , give Res , want Res ) ( err error ) {
+func ( state *State ) offerTrade( seat int , action Action ) ( err error ) {
 	if err = state.mainPhase(); err != nil { return }
 	if state.Paired {
 		err = refuse( "you cannot trade with players on a paired turn" )
 		return
 	}
-	if err = state.checkTerms( give , want ); err != nil { return }
-	if !state.Players[ seat ].Hand.Has( give ) {
+	terms := TradeResponse{ Give: action.Give , Want: action.Want , GiveGold: action.GiveGold , WantGold: action.WantGold }
+	if err = state.checkTerms( terms ); err != nil { return }
+	if !state.hasTerms( seat , terms.Give , terms.GiveGold ) {
 		err = refuse( "you do not have what you are offering" )
 		return
 	}
 	state.TradeSeq++
-	state.Trade = &Trade{ ID: state.TradeSeq , From: seat , Give: give , Want: want , Responses: make( []*TradeResponse , len( state.Players ) ) }
-	state.log( seat , "offer_trade" , map[ string ]any{ "give": give , "want": want } )
+	state.Trade = &Trade{ ID: state.TradeSeq , From: seat , Give: terms.Give , Want: terms.Want , GiveGold: terms.GiveGold , WantGold: terms.WantGold , Responses: make( []*TradeResponse , len( state.Players ) ) }
+	state.log( seat , "offer_trade" , terms.args() )
 	return
 }
 
-func ( state *State ) checkTerms( give Res , want Res ) ( err error ) {
-	if !state.dealt( give ) || !state.dealt( want ) || give.Total() == 0 || want.Total() == 0 {
+// checkTerms refuses terms that are not a trade: each side needs cards or
+// gold, and nothing may be on both sides.
+func ( state *State ) checkTerms( terms TradeResponse ) ( err error ) {
+	if err = state.goldTerms( terms.GiveGold , terms.WantGold ); err != nil { return }
+	if !state.dealt( terms.Give ) || !state.dealt( terms.Want ) || terms.Give.Total() + terms.GiveGold == 0 || terms.Want.Total() + terms.WantGold == 0 {
 		err = refuse( "a trade needs something on each side" )
 		return
 	}
-	for i := range give {
-		if give[ i ] > 0 && want[ i ] > 0 {
+	if terms.GiveGold > 0 && terms.WantGold > 0 {
+		err = refuse( "you cannot trade gold for gold" )
+		return
+	}
+	for i := range terms.Give {
+		if terms.Give[ i ] > 0 && terms.Want[ i ] > 0 {
 			err = refuse( "you cannot trade a resource for itself" )
 			return
 		}
 	}
+	return
+}
+
+// args is the terms as a log entry's arguments, gold only when there is some.
+func ( terms TradeResponse ) args() ( args map[ string ]any ) {
+	args = map[ string ]any{ "give": terms.Give , "want": terms.Want }
+	if terms.GiveGold > 0 { args[ "give_gold" ] = terms.GiveGold }
+	if terms.WantGold > 0 { args[ "want_gold" ] = terms.WantGold }
 	return
 }
 
@@ -798,26 +831,26 @@ func ( state *State ) respondTrade( seat int , action Action ) ( err error ) {
 		err = refuse( "you cannot answer your own offer" )
 		return
 	}
-	response := &TradeResponse{ Answer: action.Answer , Give: trade.Give , Want: trade.Want }
+	response := &TradeResponse{ Answer: action.Answer , Give: trade.Give , Want: trade.Want , GiveGold: trade.GiveGold , WantGold: trade.WantGold }
 	switch action.Answer {
 	case "accept":
 	case "decline":
 	case "counter":
-		if err = state.checkTerms( action.Give , action.Want ); err != nil { return }
-		response.Give , response.Want = action.Give , action.Want
+		counter := TradeResponse{ Give: action.Give , Want: action.Want , GiveGold: action.GiveGold , WantGold: action.WantGold }
+		if err = state.checkTerms( counter ); err != nil { return }
+		response.Give , response.Want , response.GiveGold , response.WantGold = counter.Give , counter.Want , counter.GiveGold , counter.WantGold
 	default:
 		err = refuse( "answer accept, decline or counter" )
 		return
 	}
-	if action.Answer != "decline" && !state.Players[ seat ].Hand.Has( response.Want ) {
+	if action.Answer != "decline" && !state.hasTerms( seat , response.Want , response.WantGold ) {
 		err = refuse( "you do not have what they want" )
 		return
 	}
 	trade.Responses[ seat ] = response
 	args := map[ string ]any{ "answer": action.Answer }
 	if action.Answer == "counter" {
-		args[ "give" ] = response.Give
-		args[ "want" ] = response.Want
+		for key , value := range response.args() { args[ key ] = value }
 	}
 	state.log( seat , "respond_trade" , args )
 	return
@@ -836,15 +869,19 @@ func ( state *State ) acceptTrade( seat int , target int ) ( err error ) {
 		return
 	}
 	terms := trade.Responses[ target ]
-	mine , theirs := &state.Players[ seat ].Hand , &state.Players[ target ].Hand
-	if !mine.Has( terms.Give ) || !theirs.Has( terms.Want ) {
+	if !state.hasTerms( seat , terms.Give , terms.GiveGold ) || !state.hasTerms( target , terms.Want , terms.WantGold ) {
 		err = refuse( "one of you no longer has the cards for this trade" )
 		return
 	}
-	*mine = mine.Minus( terms.Give ).Plus( terms.Want )
-	*theirs = theirs.Minus( terms.Want ).Plus( terms.Give )
+	me , them := &state.Players[ seat ] , &state.Players[ target ]
+	me.Hand = me.Hand.Minus( terms.Give ).Plus( terms.Want )
+	them.Hand = them.Hand.Minus( terms.Want ).Plus( terms.Give )
+	me.Gold += terms.WantGold - terms.GiveGold
+	them.Gold += terms.GiveGold - terms.WantGold
 	state.Trade = nil
-	state.log( seat , "trade" , map[ string ]any{ "target": target , "give": terms.Give , "want": terms.Want } )
+	args := terms.args()
+	args[ "target" ] = target
+	state.log( seat , "trade" , args )
 	return
 }
 

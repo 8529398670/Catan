@@ -157,10 +157,11 @@ server:
   proxy_header: CF-Connecting-IP
 
   # The largest request body accepted, and how many requests one address may
-  # make per window before getting 429s. Files the page loads (/js, /css,
+  # make per window before getting 429s (a table with bots makes a steady stream
+  # of them). Files the page loads (/js, /css,
   # /vendor, images) do not count: index.html alone pulls in over twenty.
   body_limit_bytes: 1048576        # 1 MiB [restart]
-  rate_limit_max: 120              # [live]
+  rate_limit_max: 300              # [live]
   rate_limit_window_seconds: 60    # [live]
 
   # Signing in and joining through an invite link have their own budget, out

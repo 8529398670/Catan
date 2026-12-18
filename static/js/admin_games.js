@@ -235,6 +235,6 @@ const AdminGames = {
         Dom.toast( I18n.get( "admin_games.edit_toast" ) , "ok" );
         return true;
       } },
-    ] );
+    ] , { keep: true } );
   },
 };

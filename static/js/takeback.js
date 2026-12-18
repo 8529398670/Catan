@@ -185,6 +185,6 @@ const Takeback = {
     ] , [
       { label: I18n.get( "game.takeback.refuse" ) , tone: "btn-outline-secondary" , click: () => this.answer( false ) },
       { label: I18n.get( "game.takeback.allow" ) , tone: "btn-primary" , click: () => this.answer( true ) },
-    ] );
+    ] , { keep: true } );
   },
 };

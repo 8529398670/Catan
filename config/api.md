@@ -2402,10 +2402,13 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -2522,6 +2525,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -2554,12 +2558,16 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -2747,10 +2755,13 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -2867,6 +2878,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -2899,12 +2911,16 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -3063,10 +3079,13 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -3183,6 +3202,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -3215,12 +3235,16 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -3380,10 +3404,13 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -3500,6 +3527,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -3532,12 +3560,16 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -6324,6 +6356,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `edge` | integer | no | at least 0 | build_road, build_ship, place_harbor, repair_road, choose quake: a board.edges index. move_ship: the edge the ship goes to. play_card diplomacy: the road removed. |
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. move_knight: the board.vertices index the knight leaves. |
 | `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
+| `give_gold` | integer | no | at least 0 | offer_trade, respond_trade counter, in a game with gold (gold_on): gold given beside the cards. For a counter, what the offering player would give. |
 | `hex` | integer | no | at least 0 | move_robber, move_pirate, choose, and play_card invention, merchant and taxation: a board.hexes index. |
 | `hex2` | integer | no | at least 0 | play_card invention: the second hex whose number is swapped. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `paper`, `cloth`, `coin`, `any` | play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1. |
@@ -6331,9 +6364,10 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
 | `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, and play_card guild_dues, espionage and treason: the other player. |
 | `track` | string | no | one of `science`, `trade`, `politics` | improve: the track. choose draw: the deck. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road`, `buy_resource` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. |
 | `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
+| `want_gold` | integer | no | at least 0 | bank_trade, offer_trade, respond_trade counter, in a game with gold (gold_on): gold wanted. The bank pays a coin for a set of cards at your rate, as for a card. Gold cannot go both ways in one trade. |
 | `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
 
 **Reply 200**: Success
@@ -6457,10 +6491,13 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -6577,6 +6614,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -6609,12 +6647,16 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -6922,10 +6964,13 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -7042,6 +7087,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -7074,12 +7120,16 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -7423,10 +7473,13 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -7543,6 +7596,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -7575,12 +7629,16 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |
@@ -7762,10 +7820,13 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.events.card.number` | integer | yes |  |  |
 | `view.events.left` | integer | yes |  |  |
 | `view.free_roads` | integer | yes |  |  |
+| `view.gold_bought` | integer | no |  |  |
+| `view.gold_on` | boolean | no |  |  |
 | `view.largest_army` | integer | yes |  |  |
 | `view.legal` | object or null | no |  |  |
 | `view.legal.can_bank_trade` | boolean | yes |  |  |
 | `view.legal.can_buy` | boolean | yes |  |  |
+| `view.legal.can_buy_resource` | boolean | yes |  |  |
 | `view.legal.can_city` | boolean | yes |  |  |
 | `view.legal.can_end` | boolean | yes |  |  |
 | `view.legal.can_offer` | boolean | yes |  |  |
@@ -7882,6 +7943,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.players[].dev_count` | integer | yes |  |  |
 | `view.players[].discard` | integer | yes |  |  |
 | `view.players[].finds` | integer | no |  |  |
+| `view.players[].gold` | integer | no |  |  |
 | `view.players[].hand` | array of integer or null | no |  |  |
 | `view.players[].hand_limit` | integer | yes |  |  |
 | `view.players[].harbors` | array of string | no |  |  |
@@ -7914,12 +7976,16 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.trade` | object or null | yes |  |  |
 | `view.trade.from` | integer | yes |  |  |
 | `view.trade.give` | array of integer | yes |  |  |
+| `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
+| `view.trade.responses[].give_gold` | integer | no |  |  |
 | `view.trade.responses[].want` | array of integer | yes |  |  |
+| `view.trade.responses[].want_gold` | integer | no |  |  |
 | `view.trade.want` | array of integer | yes |  |  |
+| `view.trade.want_gold` | integer | no |  |  |
 | `view.turn` | integer | yes |  |  |
 | `view.turn_no` | integer | yes |  |  |
 | `view.version` | integer | yes |  |  |

@@ -337,6 +337,6 @@ const Replay = {
         Dom.toast( I18n.get( "replay.rollback_toast" ).replace( "{n}" , String( move ) ) , "ok" );
         return true;
       } },
-    ] );
+    ] , { keep: true } );
   },
 };

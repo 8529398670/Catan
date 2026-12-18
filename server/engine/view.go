@@ -46,6 +46,8 @@ type PlayerView struct {
 	// PortPoints is what the seat's buildings on harbors count toward the
 	// harbor masters award.
 	PortPoints    int      `json:"port_points,omitempty"`
+	// Gold is the seat's coins (T-6), open to everyone.
+	Gold          int      `json:"gold,omitempty"`
 }
 
 // Legal is what the viewing seat may do right now. Spots are vertex, edge
@@ -68,6 +70,9 @@ type Legal struct {
 	CanBankTrade   bool     `json:"can_bank_trade"`
 	CanOffer       bool     `json:"can_offer"`
 	CanRespond     bool     `json:"can_respond"`
+	// CanBuyResource is whether the seat may buy a resource with gold now
+	// (T-6); the bank may still be out of the one it wants.
+	CanBuyResource bool     `json:"can_buy_resource"`
 	// Repairs is the seat's damaged roads (the event deck's earthquake), and
 	// CanRepair whether it can pay to mend one now.
 	Repairs        []int    `json:"repairs"`
@@ -190,6 +195,10 @@ type View struct {
 	// for nobody; always -1 without it) and the event deck, nil without one.
 	PortsHolder int          `json:"ports_holder"`
 	Events      *EventsView  `json:"events,omitempty"`
+	// GoldOn is whether the game has gold (T-6), and GoldBought the resources
+	// the actor has bought with it this turn.
+	GoldOn      bool         `json:"gold_on,omitempty"`
+	GoldBought  int          `json:"gold_bought,omitempty"`
 }
 
 // MapRules is what a page needs to know of a sea map's own rules.
@@ -249,7 +258,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
-		PortsHolder: state.PortsHolder , Events: state.eventsView() ,
+		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought ,
 	}
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
@@ -274,7 +283,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Ships: player.Ships , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
 			Levels: player.Levels , ProgressCount: len( player.Progress ) , Honors: player.Honors , Tokens: player.Tokens ,
-			Strength: state.contribution( i ) , HandLimit: state.handLimit( i ) ,
+			Strength: state.contribution( i ) , HandLimit: state.handLimit( i ) , Gold: player.Gold ,
 		}
 		if state.Options.Ports { row.PortPoints = state.portPoints( i ) }
 		for _ , harbor := range player.Harbors { row.Harbors = append( row.Harbors , harborName( harbor ) ) }
@@ -333,6 +342,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		legal.CanBankTrade = !state.Building
 		legal.CanOffer = !state.Paired && !state.Building
 		legal.CanBuy = len( state.Deck ) > 0 && player.Hand.Has( CostCard )
+		legal.CanBuyResource = state.canBuy( seat )
 		if player.Roads > 0 {
 			legal.Roads = state.roadSpots( seat , -1 )
 			legal.CanRoad = len( legal.Roads ) > 0 && player.Hand.Has( CostRoad )

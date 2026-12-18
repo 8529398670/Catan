@@ -90,6 +90,11 @@ const Play = {
     window.addEventListener( "game-changed" , ( event ) => {
       if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.loadSoon();
     } );
+    document.addEventListener( "visibilitychange" , () => {
+      if ( document.hidden || !this.stale ) return;
+      this.stale = false;
+      if ( Nav.current() === "play" && this.game ) this.loadSoon();
+    } );
     // The navbar holds the table's tools and wraps to more rows when they do
     // not fit, so the board's height follows its real height.
     const navbar = document.querySelector( ".app-navbar" );
@@ -168,8 +173,14 @@ const Play = {
   // stays well inside the server's request limit.
   loadGap: 1500,
   loadTimer: null,
+  stale: false,
   loadedAt: 0,
   loadSoon() {
+    // A table in a background tab waits until it is shown.
+    if ( document.hidden ) {
+      this.stale = true;
+      return;
+    }
     if ( this.loadTimer ) return;
     const wait = Math.max( 0 , this.loadedAt + this.loadGap - Date.now() );
     this.loadTimer = setTimeout( () => {
@@ -179,10 +190,19 @@ const Play = {
     } , wait );
   },
 
+  // A game being played is one request: its view comes with its row. A
+  // lobby, or a game not loaded yet, asks for the row first.
   async load() {
+    const id = this.gameId();
     let reply;
+    let view = null;
     try {
-      reply = await Api.getGame( this.gameId() );
+      if ( this.game && this.game.id === id && this.game.status === "playing" ) {
+        reply = await Api.gameState( id );
+        view = reply.view;
+      } else {
+        reply = await Api.getGame( id );
+      }
     } catch ( error ) {
       App.showError( error.status === 404 ? I18n.get( "play.not_found" ) : error.message );
       return;
@@ -192,7 +212,7 @@ const Play = {
     const title = I18n.get( "nav.page_title" );
     if ( title !== "" ) document.title = title.replace( "{screen}" , this.game.name ).replace( "{app}" , I18n.get( "app.title" ) );
     this.renderSeats();
-    Table.show( this.game );
+    Table.show( this.game , view );
     const channel = "game:" + this.game.id;
     if ( this.chat.channel !== channel ) this.chat.open( channel , this.game.name );
     const seated = this.game.seats.some( ( seat ) => seat.user_id === this.me.id );

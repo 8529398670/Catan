@@ -1976,3 +1976,6 @@ dt.shortcut-group { grid-column: 1 / -1; margin-top: 0.75rem; font-weight: 600; 
   display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem 0.35rem 0.85rem; border-radius: 999px;
   background: rgba(20, 24, 32, 0.82); color: #fff; font-size: 0.875rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); pointer-events: auto; }
 .board-caption-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The usual pace menu on the Account screen: as wide as its longest choice needs. */
+.account-pace { max-width: 20rem; }

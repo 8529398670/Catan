@@ -335,7 +335,7 @@ const App = {
     } else {
       // Control has no tables, chats or avatars: hide those screens, so the sidebar
       // drops them and an empty path lands on the account screen.
-      [ "games-panel" , "chat-screen" , "play-panel" , "table-layout-panel" , "avatar-panel" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
+      [ "games-panel" , "chat-screen" , "play-panel" , "table-layout-panel" , "avatar-panel" , "play-prefs-panel" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
       Nav.fallback = "account";
     }
 

@@ -639,17 +639,7 @@
                 </div>
                 <label class="form-label small mb-0" for="table-pace" data-i18n="game.pace.table"></label>
                 <select id="table-pace" class="form-select form-select-sm"></select>
-                <label class="form-label small mb-0" for="account-pace" data-i18n="game.pace.account"></label>
-                <select id="account-pace" class="form-select form-select-sm"></select>
                 <p class="small text-body-secondary mb-0" data-i18n="game.pace.hint"></p>
-                </div>
-                <div id="play-trade-options" class="play-options-section d-flex flex-column gap-2 border-top pt-2" hidden>
-                <h4 class="h6 mb-0" data-i18n="game.trade.window_heading"></h4>
-                <div class="form-check form-switch mb-0">
-                  <input id="account-trade-stays" class="form-check-input" type="checkbox" role="switch">
-                  <label class="form-check-label small" for="account-trade-stays" data-i18n="game.trade.stays_open"></label>
-                </div>
-                <p class="small text-body-secondary mb-0" data-i18n="game.trade.stays_open_hint"></p>
                 </div>
                 <div id="play-layout" class="play-layout-options d-flex flex-column gap-2 border-top pt-2">
                   <h4 class="h6 mb-0" data-i18n="play.layout.title"></h4>
@@ -767,6 +757,22 @@
                   <button type="button" class="btn btn-outline-danger" id="avatar-remove-button" data-i18n="avatar.remove_button"></button>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <!-- How the tables play for this account: the usual pace of computer
+               moves and the trade window (static/js/table.js). -->
+          <section class="card" id="play-prefs-panel" data-write>
+            <div class="card-body d-flex flex-column gap-2">
+              <h3 class="card-title" data-i18n="account.play_heading"></h3>
+              <label class="form-label mb-0" for="account-pace" data-i18n="game.pace.account"></label>
+              <select id="account-pace" class="form-select account-pace"></select>
+              <p class="small text-body-secondary mb-2" data-i18n="game.pace.account_hint"></p>
+              <div class="form-check form-switch mb-0">
+                <input id="account-trade-stays" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label" for="account-trade-stays" data-i18n="game.trade.stays_open"></label>
+              </div>
+              <p class="small text-body-secondary mb-0" data-i18n="game.trade.stays_open_hint"></p>
             </div>
           </section>
 

@@ -42,6 +42,7 @@ const Table = {
     } );
     Dom.get( "account-pace" ).addEventListener( "change" , ( event ) => this.setPace( Number( event.currentTarget.value ) , true ) );
     Dom.get( "account-trade-stays" ).addEventListener( "change" , ( event ) => this.setTradeStays( event.currentTarget.checked ) );
+    this.renderAccountOptions();
     // Zoom, Esc and the moves have keys in js/play_keys.js.
   },
 
@@ -107,8 +108,8 @@ const Table = {
   // ---- loading -------------------------------------------------------------
 
   // play.js has the game row: a lobby shows the start card, a dealt game
-  // fetches this seat's view.
-  async show( game ) {
+  // fetches this seat's view, unless play.js already has it (view).
+  async show( game , view ) {
     const changedGame = !this.game || this.game.id !== game.id;
     this.game = game;
     if ( changedGame ) {
@@ -129,12 +130,14 @@ const Table = {
       this.renderLobby();
       return;
     }
-    let reply;
-    try {
-      reply = await Api.gameState( game.id );
-    } catch ( error ) {
-      App.showError( error.message );
-      return;
+    let reply = view ? { view: view } : null;
+    if ( !reply ) {
+      try {
+        reply = await Api.gameState( game.id );
+      } catch ( error ) {
+        App.showError( error.message );
+        return;
+      }
     }
     if ( !this.game || this.game.id !== game.id ) return;
     this.take( reply.view );
@@ -187,7 +190,8 @@ const Table = {
     try {
       while ( still() && this.view.version < this.live.version ) {
         const next = this.view.version + 1;
-        let view = next === this.live.version ? this.live : null;
+        // Each earlier move is one request: past the budget, straight to now.
+        let view = next === this.live.version || !this.historyBudget() ? this.live : null;
         if ( !view ) {
           try {
             // An earlier move is shown, never played: no moves on it.
@@ -213,6 +217,18 @@ const Table = {
         this.caption( null );
       }
     }
+  },
+
+  // At most historyMax requests for earlier moves a minute, so a fast pace
+  // with busy bots stays well inside the server's request limit.
+  historyMax: 30,
+  historyTimes: [],
+  historyBudget() {
+    const now = Date.now();
+    this.historyTimes = this.historyTimes.filter( ( at ) => now - at < 60000 );
+    if ( this.historyTimes.length >= this.historyMax ) return false;
+    this.historyTimes.push( now );
+    return true;
   },
 
   stopPlayback() {
@@ -255,25 +271,33 @@ const Table = {
     return I18n.get( "game.pace.step_" + ms );
   },
 
-  // The Options tab's autoplay switch, the two pace menus and the trade
-  // window switch.
+  option( value , text , chosen ) {
+    return Dom.el( "option" , { text: text , attrs: Object.assign( { value: value } , chosen ? { selected: "" } : {} ) } );
+  },
+
+  // The account's own choices, on the Account screen: the usual pace and
+  // whether the trade window stays open.
+  renderAccountOptions() {
+    const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
+    Dom.swap( Dom.get( "account-pace" ) , ...this.paceSteps.map( ( ms ) => this.option( String( ms ) , this.paceName( ms ) , ms === account ) ) );
+    Dom.get( "account-trade-stays" ).checked = Boolean( this.me.trade_stays_open );
+  },
+
+  // The Options tab's autoplay switch and this table's pace.
   renderOptions() {
     const me = this.view && this.mine();
     Dom.show( Dom.get( "play-pace-options" ) , Boolean( me ) );
-    Dom.show( Dom.get( "play-trade-options" ) , Boolean( me ) );
     if ( !me ) return;
-    Dom.get( "account-trade-stays" ).checked = Boolean( this.me.trade_stays_open );
     const autoplay = Dom.get( "table-autoplay" );
     autoplay.checked = Boolean( me.auto );
     autoplay.disabled = this.view.phase === "finished" || Replay.active;
     const seat = ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
     const own = seat && seat.pace_ms != null ? String( seat.pace_ms ) : "";
     const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
-    const option = ( value , text , chosen ) => Dom.el( "option" , { text: text , attrs: Object.assign( { value: value } , chosen ? { selected: "" } : {} ) } );
+    const option = ( value , text , chosen ) => this.option( value , text , chosen );
     Dom.swap( Dom.get( "table-pace" ) ,
       option( "" , this.fill( "game.pace.use_account" , { pace: this.paceName( account ) } ) , own === "" ) ,
       ...this.paceSteps.map( ( ms ) => option( String( ms ) , this.paceName( ms ) , own === String( ms ) ) ) );
-    Dom.swap( Dom.get( "account-pace" ) , ...this.paceSteps.map( ( ms ) => option( String( ms ) , this.paceName( ms ) , ms === account ) ) );
   },
 
   async toggleAutoplay() {
@@ -299,7 +323,7 @@ const Table = {
     } catch ( error ) {
       App.showError( error.message );
     }
-    this.renderOptions();
+    this.renderAccountOptions();
   },
 
   // A wide screen: the trade window has two columns and stays open while an
@@ -318,6 +342,7 @@ const Table = {
       }
       Dom.toast( I18n.get( "ui.saved" ) , "ok" );
       this.renderOptions();
+      this.renderAccountOptions();
     } catch ( error ) {
       App.showError( error.message );
     }
@@ -424,6 +449,7 @@ const Table = {
     this.renderLog();
     this.renderOptions();
     if ( this.tradeWatch && this.tradeWatch.id === this.dialogs ) this.tradeWatch.refresh();
+    this.closeStale();
     this.prompt();
     AdminGames.renderTable();
   },
@@ -1077,10 +1103,15 @@ const Table = {
   // ---- dialogs -------------------------------------------------------------
 
   // One modal for every choice: a title, a body, and buttons whose click
-  // returns true to close it.
-  dialog( title , body , buttons ) {
+  // returns true to close it. A dialog for a move closes by itself once the
+  // game moves past what it was opened for (situation()): a robbery autoplay
+  // or a bot already made, a choice answered elsewhere, a turn that ended.
+  // options.keep leaves it open whatever the game does (a dialog that is not
+  // a move, or one that watches the game itself, like the trade window).
+  dialog( title , body , buttons , options ) {
     this.dialogs += 1;
     const mine = this.dialogs;
+    this.dialogSituation = options && options.keep ? null : this.situation();
     const element = Dom.get( "game-modal" );
     element.querySelector( ".modal-dialog" ).classList.remove( "modal-xl" );
     Dom.text( Dom.get( "game-modal-title" ) , title );
@@ -1104,6 +1135,23 @@ const Table = {
     } ) );
     modal.show();
     return modal;
+  },
+
+  // What a move dialog was opened for, from the live game: whose turn and
+  // which part of it, the choice or discard waiting, and the open offer.
+  situation() {
+    const view = this.live || this.view;
+    if ( !view ) return "";
+    const legal = view.legal || {};
+    return JSON.stringify( [ view.turn_no , view.actor , view.phase , legal.choice ? legal.choice.id : 0 , legal.discard > 0 , view.trade ? view.trade.id : 0 ] );
+  },
+
+  // Closes the open move dialog once the game has moved past it.
+  closeStale() {
+    if ( this.dialogSituation === null || this.dialogSituation === undefined ) return;
+    if ( this.situation() === this.dialogSituation ) return;
+    this.dialogSituation = null;
+    this.close();
   },
 
   close() {
@@ -1536,7 +1584,7 @@ const Table = {
         // closed the window); an offer keeps it open to watch the answers.
         return done && bank && !keep();
       } },
-    ] );
+    ] , { keep: true } );
     const element = Dom.get( "game-modal" );
     if ( wide ) element.querySelector( ".modal-dialog" ).classList.add( "modal-xl" );
     element.addEventListener( "hidden.bs.modal" , () => {

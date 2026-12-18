@@ -441,6 +441,15 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 			return
 		}
 	}
+	// Buy with gold toward the first goal short of a resource the bank has.
+	if state.canBuy( seat ) {
+		for _ , goal := range goals {
+			if name , ok := state.botBuyToward( seat , goal.cost ); ok {
+				action = Action{ Type: ActBuyResource , Resource: name }
+				return
+			}
+		}
+	}
 	// Trade with the bank toward the first goal that trading can reach.
 	if !state.Building && state.botBankTrades( seat ) < p.BankTradesPerTurn {
 		for _ , goal := range goals {
@@ -472,6 +481,20 @@ func ( state *State ) botBankTrades( seat int ) ( count int ) {
 		if entry.Kind == "turn" || entry.Kind == "paired" || entry.Kind == "building" { break }
 		if entry.Kind == "bank_trade" && entry.Seat == seat { count++ }
 	}
+	return
+}
+
+// botBuyToward picks the resource cost is most short of, among those the
+// bank still has, to buy with gold (T-6).
+func ( state *State ) botBuyToward( seat int , cost Res ) ( name string , ok bool ) {
+	hand := state.Players[ seat ].Hand
+	pick := -1
+	for r := 0; r < NumResources; r++ {
+		short := cost[ r ] - hand[ r ]
+		if short > 0 && state.Bank[ r ] > 0 && ( pick < 0 || short > cost[ pick ] - hand[ pick ] ) { pick = r }
+	}
+	if pick < 0 { return }
+	name , ok = ResourceNames[ pick ] , true
 	return
 }
 
@@ -634,8 +657,9 @@ func ( state *State ) botRespond( p *BotProfile , seat int ) ( action Action ) {
 	trade := state.Trade
 	if !p.AcceptOffers || state.Points( trade.From , false ) >= state.Rules().WinPoints - p.LeaderMargin { return }
 	hand := state.Players[ seat ].Hand
-	// We give what they want and get what they give.
-	if !hand.Has( trade.Want ) { return }
+	// We give what they want and get what they give. Bots leave gold out of
+	// trades with players.
+	if !hand.Has( trade.Want ) || trade.GiveGold > 0 || trade.WantGold > 0 { return }
 	need := state.botNeed( p , seat )
 	gain , loss := 0 , 0
 	for r := range need {

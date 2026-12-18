@@ -295,6 +295,8 @@ type Player struct {
 	Progress    []string  `json:"progress,omitempty"`
 	Honors      []string  `json:"honors,omitempty"`
 	Tokens      int       `json:"tokens,omitempty"`
+	// Gold coins (T-6, gold.go): a count, not a card.
+	Gold        int       `json:"gold,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -303,6 +305,9 @@ type TradeResponse struct {
 	Answer string `json:"answer"`
 	Give   Res    `json:"give"`
 	Want   Res    `json:"want"`
+	// Gold on each side (T-6), from the offering player's side too.
+	GiveGold int  `json:"give_gold,omitempty"`
+	WantGold int  `json:"want_gold,omitempty"`
 }
 
 // Trade is the turn player's open offer: they give Give and want Want.
@@ -312,6 +317,8 @@ type Trade struct {
 	From      int              `json:"from"`
 	Give      Res              `json:"give"`
 	Want      Res              `json:"want"`
+	GiveGold  int              `json:"give_gold,omitempty"`
+	WantGold  int              `json:"want_gold,omitempty"`
 	Responses []*TradeResponse `json:"responses"`
 }
 
@@ -378,6 +385,10 @@ type State struct {
 	// What nobody may see yet. It lives here and not on the board because
 	// every view carries the whole board.
 	FogHexes    []string `json:"fog_hexes,omitempty"`
+	// Gold (T-6, gold.go): GoldOn is set by the scenarios that pay gold;
+	// GoldBought is how many resources the actor has bought this turn.
+	GoldOn      bool     `json:"gold_on,omitempty"`
+	GoldBought  int      `json:"gold_bought,omitempty"`
 	FogNumbers  []int    `json:"fog_numbers,omitempty"`
 	GiftCards   []string `json:"gift_cards,omitempty"`
 	// ClothStock is the cloth kept beside the board (weavers.go).
