@@ -76,6 +76,7 @@ type meReply struct {
 	ThemesBuiltIns     int                   `json:"themes_builtins" jsonschema_description:"Which built-in themes that list has seen (see builtins on POST /api/account/themes)." jsonschema_extras:"x-feature=appearance"`
 	ThemeID            string                `json:"theme_id" jsonschema_description:"The theme you use. Empty: the first." jsonschema_extras:"x-feature=appearance"`
 	PaceMs             int                   `json:"pace_ms" jsonschema_description:"How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace)."`
+	TradeStaysOpen     bool                  `json:"trade_stays_open" jsonschema_description:"Whether your trade window stays open after a trade goes through (POST /api/account/trade-window). false: it closes."`
 	GameLayout         map[string]any        `json:"game_layout" jsonschema:"nullable" jsonschema_description:"Where you put the table screen's panels (see POST /api/account/layout). null: the default arrangement."`
 	LoginLink          *models.LoginLinkInfo `json:"login_link" jsonschema_description:"Your own live login link, or null."`
 }
@@ -165,6 +166,7 @@ func ( handlers *Handlers ) getMe( c fiber.Ctx , in *apidoc.None ) ( reply *meRe
 		ThemeID:            user.ThemeID,
 		GameLayout:         myGameLayout( user ),
 		PaceMs:             models.AccountPace( user ),
+		TradeStaysOpen:     user.TradeStaysOpen,
 		HasPIN:             user.HasPin(),
 		Username:           user.Username,
 		HasPassword:        user.HasPassword(),

@@ -41,6 +41,7 @@ const Table = {
       this.setPace( value === "" ? null : Number( value ) , false );
     } );
     Dom.get( "account-pace" ).addEventListener( "change" , ( event ) => this.setPace( Number( event.currentTarget.value ) , true ) );
+    Dom.get( "account-trade-stays" ).addEventListener( "change" , ( event ) => this.setTradeStays( event.currentTarget.checked ) );
     // Zoom, Esc and the moves have keys in js/play_keys.js.
   },
 
@@ -254,11 +255,14 @@ const Table = {
     return I18n.get( "game.pace.step_" + ms );
   },
 
-  // The Options tab's autoplay switch and the two pace menus.
+  // The Options tab's autoplay switch, the two pace menus and the trade
+  // window switch.
   renderOptions() {
     const me = this.view && this.mine();
     Dom.show( Dom.get( "play-pace-options" ) , Boolean( me ) );
+    Dom.show( Dom.get( "play-trade-options" ) , Boolean( me ) );
     if ( !me ) return;
+    Dom.get( "account-trade-stays" ).checked = Boolean( this.me.trade_stays_open );
     const autoplay = Dom.get( "table-autoplay" );
     autoplay.checked = Boolean( me.auto );
     autoplay.disabled = this.view.phase === "finished" || Replay.active;
@@ -285,6 +289,22 @@ const Table = {
       App.showError( error.message );
     }
   },
+
+  // Whether the trade window stays open after a trade, at every table.
+  async setTradeStays( on ) {
+    try {
+      const reply = await Api.setTradeWindow( on );
+      this.me.trade_stays_open = reply.stays_open;
+      Dom.toast( I18n.get( "ui.saved" ) , "ok" );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+    this.renderOptions();
+  },
+
+  // A wide screen: the trade window has two columns and stays open while an
+  // offer is out, so the offer is not also shown on the board.
+  wide() { return window.matchMedia( "(min-width: 992px)" ).matches; },
 
   // The pace at this table (null: the account's) or for every table.
   async setPace( ms , everywhere ) {
@@ -532,6 +552,12 @@ const Table = {
       return;
     }
     const mine = trade.from === view.you && !Replay.active;
+    // On a wide screen your own offer lives in the trade window.
+    if ( mine && this.wide() ) {
+      Dom.show( holder , false );
+      Dom.clear( holder );
+      return;
+    }
     const rows = [];
     const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
     rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
@@ -1052,6 +1078,7 @@ const Table = {
     this.dialogs += 1;
     const mine = this.dialogs;
     const element = Dom.get( "game-modal" );
+    element.querySelector( ".modal-dialog" ).classList.remove( "modal-xl" );
     Dom.text( Dom.get( "game-modal-title" ) , title );
     Dom.swap( Dom.get( "game-modal-body" ) , ...body );
     const modal = bootstrap.Modal.getOrCreateInstance( element );
@@ -1384,24 +1411,33 @@ const Table = {
   },
 
   // Trading on your turn: an offer to the players, or a swap with the bank
-  // at your harbor rates. On a wide screen an offer to the players keeps the
-  // dialog open: the answers arrive in it, and the terms can be changed and
-  // sent again (a new offer replaces the open one) or the offer withdrawn.
+  // at your harbor rates. On a wide screen the window has two columns, the
+  // terms on the left and the open offer with its answers on the right, and
+  // an offer to the players keeps it open: the terms can be changed and sent
+  // again (a new offer replaces the open one) or the offer withdrawn. Once a
+  // trade goes through it closes, unless the account keeps it open
+  // (trade_stays_open), with the terms cleared for the next one.
   tradeDialog() {
     const legal = this.view.legal;
     const rates = legal.rates;
-    const stays = window.matchMedia( "(min-width: 992px)" ).matches;
+    const wide = this.wide();
+    const keep = () => Boolean( this.me.trade_stays_open );
     let withBank = !legal.can_offer;
     let form = null;
     let built = "";
-    const body = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
-    const answers = Dom.el( "div" , { class: "trade-dialog-answers d-flex flex-column gap-2" , attrs: { "aria-live": "polite" } } );
-    let send = null;
-    let withdraw = null;
     const open = () => {
       const trade = this.view.trade;
       return Boolean( trade && trade.from === this.view.you );
     };
+    // Opened again while an offer is out: start from its terms.
+    const start = open() ? { give: this.view.trade.give.slice() , get: this.view.trade.want.slice() } : null;
+    const main = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
+    const side = Dom.el( "div" , { class: "trade-dialog-side d-flex flex-column gap-3" , attrs: { "aria-live": "polite" } } );
+    const body = wide
+      ? Dom.el( "div" , { class: "trade-dialog-wide" , children: [ main , side ] } )
+      : Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: [ main , side ] } );
+    let send = null;
+    let withdraw = null;
     const sync = () => {
       if ( !send || !form ) return false;
       const getting = TradePlan.total( form.get );
@@ -1418,29 +1454,46 @@ const Table = {
       send.textContent = I18n.get( withBank ? "game.trade.trade_button" : open() ? "game.trade.update_offer" : "game.trade.offer" );
       return ok;
     };
-    const build = () => {
+    // fresh clears the terms (after a trade went through).
+    const build = ( fresh ) => {
       built = this.mine().hand.join( "," );
-      form = this.tradeForm( { rates: withBank ? rates : null , give: form && form.give , get: form && form.get , onChange: sync } );
+      const from = fresh ? null : form || start;
+      form = this.tradeForm( { rates: withBank ? rates : null , give: from && from.give , get: from && from.get , onChange: sync } );
       const tab = ( key , bank ) => Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank === bank ? " active" : "" ) , text: I18n.get( key ) ,
         attrs: { type: "button" , "aria-pressed": String( withBank === bank ) } , on: { click: () => { withBank = bank; build(); } } } );
       const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [ tab( "game.trade.with_players" , false ) , tab( "game.trade.with_bank" , true ) ] } );
       tabs.firstChild.disabled = !this.view.legal || !this.view.legal.can_offer;
-      Dom.swap( body , tabs , ...form.nodes ,
-        withBank ? Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) : answers );
+      Dom.swap( main , tabs , ...form.nodes );
       form.sync();
-      drawAnswers();
+      drawSide();
     };
-    // The open offer's answers, and the withdraw button while there is one.
-    const drawAnswers = () => {
+    // The open offer and its answers (with the withdraw button while there
+    // is one), or on a wide screen what goes there before an offer.
+    const drawSide = () => {
       const trade = this.view.trade;
       if ( withdraw ) Dom.show( withdraw , open() );
-      if ( !open() ) {
-        Dom.clear( answers );
-        return;
+      const parts = [];
+      if ( withBank ) {
+        if ( wide ) parts.push( Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) );
+      } else if ( open() ) {
+        parts.push( Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: [
+          Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.your_offer" ) } ),
+          Dom.el( "div" , { class: "trade-terms" , children: [
+            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give ),
+            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want ),
+          ] } ),
+        ] } ) );
+        parts.push( Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: [
+          Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.answers" ) } ),
+          this.tradeAnswers( trade , true ),
+        ] } ) );
+      } else if ( wide ) {
+        parts.push( Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.answers" ) } ) );
+        parts.push( Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.answers_none" ) } ) );
       }
-      Dom.swap( answers ,
-        Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.answers" ) } ),
-        this.tradeAnswers( trade , true ) );
+      if ( !withBank || wide ) Dom.swap( side , ...parts );
+      else Dom.swap( side , Dom.el( "p" , { class: "small text-body-secondary mb-0" , text: I18n.get( "game.trade.bank_hint" ) } ) );
+      Dom.show( side , parts.length > 0 || ( withBank && !wide ) );
     };
     build();
     const id = this.dialogs + 1;
@@ -1453,24 +1506,37 @@ const Table = {
         return;
       }
       // A trade went through: the hand the form counts from has changed.
-      if ( this.mine().hand.join( "," ) !== built ) build();
-      else {
-        drawAnswers();
+      if ( this.mine().hand.join( "," ) !== built ) {
+        if ( !keep() ) {
+          this.tradeWatch = null;
+          this.close();
+          return;
+        }
+        build( true );
+      } else {
+        drawSide();
         sync();
       }
     } };
     this.dialog( I18n.get( "game.trade.heading" ) , [ body ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.trade.cancel_offer" ) , tone: "btn-outline-danger" , bind: ( button ) => { withdraw = button; Dom.show( button , open() ); } ,
-        click: async () => { await this.move( { type: "cancel_trade" } ); return false; } },
+        // The button hides itself, so focus stays in the window (Esc).
+        click: async () => { await this.move( { type: "cancel_trade" } ); if ( send ) send.focus(); return false; } },
       { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: async () => {
         const bank = withBank;
         const done = await this.move( { type: bank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } );
-        return done && ( bank || !stays );
+        // A bank trade went through (the refresh above already kept or
+        // closed the window); an offer stays out on a wide screen.
+        return done && ( bank ? !keep() : !wide );
       } },
     ] );
-    Dom.get( "game-modal" ).addEventListener( "hidden.bs.modal" , () => {
+    const element = Dom.get( "game-modal" );
+    if ( wide ) element.querySelector( ".modal-dialog" ).classList.add( "modal-xl" );
+    element.addEventListener( "hidden.bs.modal" , () => {
       if ( this.tradeWatch && this.tradeWatch.id === id ) this.tradeWatch = null;
+      // The board shows your open offer again only on a narrow screen.
+      this.renderTrade();
     } , { once: true } );
   },
 

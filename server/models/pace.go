@@ -61,6 +61,18 @@ func SetAccountPace( store *db.Store , user_id uint64 , ms int ) ( err error ) {
 	return
 }
 
+// SetTradeStaysOpen sets whether user_id's trade window stays open after a
+// trade goes through.
+func SetTradeStaysOpen( store *db.Store , user_id uint64 , on bool ) ( err error ) {
+	err = store.UpdateValue( db.BucketUsers , encryption.Uint64ToBytes( user_id ) ,
+		func() any { return &User{} } ,
+		func( item any ) ( mutate_err error ) {
+			item.( *User ).TradeStaysOpen = on
+			return
+		} )
+	return
+}
+
 // SeatOptions changes what a person chose for their own seat at one table:
 // autoplay (nil leaves it), and the table's pace (nil leaves it; clear_pace
 // goes back to the account's).

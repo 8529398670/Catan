@@ -39,6 +39,27 @@ func ( handlers *Handlers ) setMyPace( c fiber.Ctx , in *setPaceRequest ) ( repl
 	return
 }
 
+type setTradeWindowRequest struct {
+	StaysOpen bool `json:"stays_open" jsonschema_description:"true keeps the trade window open after a trade goes through, ready for the next one; false closes it (the default)." error:"stays_open must be true or false"`
+}
+
+type setTradeWindowReply struct {
+	Ok        bool `json:"ok"`
+	StaysOpen bool `json:"stays_open"`
+}
+
+// @route("POST /api/account/trade-window", summary="Keep the trade window open after a trade",
+//     tag="Account", errors=(400,),
+//     description="On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.",
+//     mcp="set_trade_window",
+// )
+func ( handlers *Handlers ) setMyTradeWindow( c fiber.Ctx , in *setTradeWindowRequest ) ( reply *setTradeWindowReply , err error ) {
+	user := security.UserFrom( c )
+	if err = models.SetTradeStaysOpen( handlers.store( c ) , user.ID , in.StaysOpen ); err != nil { return }
+	reply = &setTradeWindowReply{ Ok: true , StaysOpen: in.StaysOpen }
+	return
+}
+
 type seatOptionsRequest struct {
 	gameIDPath
 	Autoplay  *bool `json:"autoplay,omitempty" jsonschema_description:"true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played." error:"autoplay must be true or false"`

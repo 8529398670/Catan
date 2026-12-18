@@ -131,6 +131,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Feature: "appearance",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.setMyThemes , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/trade-window" , apidoc.Op{
+		Summary: "Keep the trade window open after a trade",
+		Description: "On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setMyTradeWindow , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/two-factor/confirm" , apidoc.Op{
 		Summary: "Turn two-factor on",
 		Tag: "Account",
@@ -2276,6 +2282,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_themes",
 		Title: "Replace your own themes",
 		Description: "Replace your whole list of color themes (1 to 40) and pick the one you use. themes: null goes back to following the app's defaults. A theme is the Theme schema in the API reference (config/api.json): id, name, mode light|dark, accent, second, and optional colors as #rrggbb. whoami shows the current list.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/trade-window" , handlers.setMyTradeWindow , mcp.Tool{
+		Name: "set_trade_window",
+		Title: "Keep the trade window open after a trade",
+		Description: "On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/layouts/shared" , handlers.shareLayout , mcp.Tool{
 		Name: "share_game_layout",

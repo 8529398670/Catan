@@ -4582,6 +4582,32 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Keep the trade window open after a trade"
+      },
+      "description": "On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "stays_open": {
+            "description": "true keeps the trade window open after a trade goes through, ready for the next one; false closes it (the default).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stays_open"
+        ],
+        "type": "object"
+      },
+      "name": "set_trade_window",
+      "route": "POST /api/account/trade-window",
+      "title": "Keep the trade window open after a trade"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Share a table layout"
       },
       "description": "Saves a table layout under a short random id, so it can be shared as /table-layout#share=<id>. Sharing the same name and layout again returns the same id. Each account keeps its 100 newest.",

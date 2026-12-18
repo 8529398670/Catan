@@ -66,6 +66,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/shortcuts`](#post-apiaccountshortcuts) | Change your keyboard shortcuts | browser session or API key, anyone signed in |
 | POST | [`/api/account/theme`](#post-apiaccounttheme) | Pick your theme | browser session or API key, anyone signed in |
 | POST | [`/api/account/themes`](#post-apiaccountthemes) | Replace your own themes | browser session or API key, anyone signed in |
+| POST | [`/api/account/trade-window`](#post-apiaccounttrade-window) | Keep the trade window open after a trade | browser session or API key, anyone signed in |
 | POST | [`/api/account/two-factor/confirm`](#post-apiaccounttwo-factorconfirm) | Turn two-factor on | browser session only, anyone signed in |
 | POST | [`/api/account/two-factor/disable`](#post-apiaccounttwo-factordisable) | Turn two-factor off | browser session only, anyone signed in |
 | POST | [`/api/account/two-factor/start`](#post-apiaccounttwo-factorstart) | Begin two-factor setup | browser session only, anyone signed in |
@@ -539,6 +540,32 @@ Replace your whole list of color themes (1 to 40) and pick the one you use. them
 | `themes` | array of [`Theme`](#theme) or null | yes |  | What you now see; null while the built-in themes apply. |
 | `themes_builtins` | integer | yes |  | Which built-in themes that list has seen (see builtins on POST /api/account/themes). |
 | `themes_custom` | boolean | yes |  |  |
+
+### POST /api/account/trade-window
+
+Keep the trade window open after a trade
+
+On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_trade_window`](mcp.md#set_trade_window) |
+| Errors | 400, 401, 403, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `stays_open` | boolean | yes |  | true keeps the trade window open after a trade goes through, ready for the next one; false closes it (the default). |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `ok` | boolean | yes |  |  |
+| `stays_open` | boolean | yes |  |  |
 
 ### POST /api/account/two-factor/confirm
 
@@ -8566,6 +8593,7 @@ One of these:
 | `themes` | array of [`Theme`](#theme) or null | yes |  | Your themes (see the Theme schema): your own list, else the app's defaults, else null for the built-in ones. |
 | `themes_builtins` | integer | yes |  | Which built-in themes that list has seen (see builtins on POST /api/account/themes). |
 | `themes_custom` | boolean | yes |  | Whether you have your own list rather than following the defaults. |
+| `trade_stays_open` | boolean | yes |  | Whether your trade window stays open after a trade goes through (POST /api/account/trade-window). false: it closes. |
 | `two_factor` | boolean | yes |  |  |
 | `two_factor_enabled` | boolean | yes |  |  |
 | `username` | string | yes |  |  |

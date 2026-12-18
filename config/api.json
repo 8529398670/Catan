@@ -1449,6 +1449,10 @@
             "type": "boolean",
             "x-feature": "appearance"
           },
+          "trade_stays_open": {
+            "description": "Whether your trade window stays open after a trade goes through (POST /api/account/trade-window). false: it closes.",
+            "type": "boolean"
+          },
           "two_factor": {
             "type": "boolean",
             "x-feature": "two_factor"
@@ -1539,6 +1543,7 @@
           "themes",
           "themes_builtins",
           "themes_custom",
+          "trade_stays_open",
           "two_factor",
           "two_factor_enabled",
           "username",
@@ -4388,6 +4393,87 @@
         ]
       },
       "x-feature": "appearance"
+    },
+    "/api/account/trade-window": {
+      "post": {
+        "description": "On a wide screen the trade window stays open while an offer is out. This chooses whether it also stays open once a trade goes through. Applies at every table.",
+        "operationId": "post_api_account_trade_window",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "stays_open": {
+                    "description": "true keeps the trade window open after a trade goes through, ready for the next one; false closes it (the default).",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "stays_open"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "stays_open": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "stays_open"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Keep the trade window open after a trade",
+        "tags": [
+          "Account"
+        ]
+      }
     },
     "/api/account/two-factor/confirm": {
       "post": {

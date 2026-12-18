@@ -133,6 +133,9 @@ type User struct {
 	// PaceMs is how long each computer move is shown at this person's tables,
 	// unless a table says otherwise; nil is DefaultPaceMs. See pace.go.
 	PaceMs *int `json:"pace_ms,omitempty"`
+	// TradeStaysOpen keeps the trade window open after a trade goes
+	// through; by default it closes. See pace.go.
+	TradeStaysOpen bool `json:"trade_stays_open,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.
 	Avatar *Avatar `json:"avatar,omitempty"`
