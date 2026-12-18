@@ -1603,6 +1603,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   font-size: 0.85rem;
 }
 .res-count { font-weight: 700; }
+.res-chip.res-gold > .bi { color: #c9a227; }
+.trade-gold { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; }
 /* On a phone the side columns are one bar along the bottom of the board:
    their slots are only wrappers, and the pieces flow in it. */
 @media (max-width: 767.98px) {

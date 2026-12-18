@@ -6,12 +6,11 @@ exists; this is the list of what does not.
 ## Traders & Barbarians (spec/04)
 
 Done: Friendly Robber (T-4.1), Harbor lord (T-4.2), event cards and the
-earthquake (T-4.3, T-4.3.1).
+earthquake (T-4.3, T-4.3.1), and gold (T-6), waiting for a scenario that
+pays it.
 
 - [ ] Fishing on Catan (T-7): lake, fishing grounds, fish tokens, old boot,
       spending fish.
-- [ ] Gold (T-6): needed by Rivers, Barbarian Attack and the T&B scenario.
-      Buying resources, gold in trades, maritime gold rates.
 - [ ] Rivers of Catan (T-8): river hexes and swamps, bridges, gold income,
       Wealthiest and Poor tiles.
 - [ ] Merchant Trains (T-9): watering hole, voting rounds, wagons, the

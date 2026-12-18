@@ -77,16 +77,18 @@ const Table = {
   mine() { return this.player( this.you() ); },
 
   // "2 Wood, 1 Brick" from a list of counts.
-  resText( counts ) {
+  // gold is coins beside the cards (T-6), left out when there are none.
+  resText( counts , gold ) {
     const parts = [];
     ( counts || [] ).forEach( ( n , i ) => {
       if ( n > 0 ) parts.push( n + " " + this.word( this.resourceName( i ) ) );
     } );
+    if ( gold > 0 ) parts.push( this.fill( "game.traders.gold.amount" , { n: gold } ) );
     return parts.length ? parts.join( ", " ) : I18n.get( "game.trade.nothing" );
   },
 
   // Chips with an icon per resource, for offers and costs.
-  resChips( counts ) {
+  resChips( counts , gold ) {
     const chips = [];
     ( counts || [] ).forEach( ( n , i ) => {
       if ( n <= 0 ) return;
@@ -97,6 +99,7 @@ const Table = {
         Dom.el( "span" , { class: "visually-hidden" , text: " " + this.word( name ) } ),
       ] } ) );
     } );
+    if ( gold > 0 ) chips.push( Traders.goldChip( gold ) );
     if ( !chips.length ) chips.push( Dom.el( "span" , { class: "text-body-secondary" , text: I18n.get( "game.trade.nothing" ) } ) );
     return Dom.el( "span" , { class: "res-chips" , children: chips } );
   },
@@ -589,8 +592,8 @@ const Table = {
     const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
     rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
     rows.push( Dom.el( "div" , { class: "trade-terms" , children: [
-      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give ),
-      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want ),
+      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give , trade.give_gold ),
+      Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want , trade.want_gold ),
     ] } ) );
     rows.push( this.tradeAnswers( trade , mine ) );
     // What taking the offer means for a player who can answer it: they give
@@ -601,7 +604,8 @@ const Table = {
       rows.push( Dom.el( "div" , { class: "trade-stake small" , children: [
         Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2" , children: [
           Dom.el( "span" , { class: "text-body-secondary" , text: I18n.get( "game.trade.you_have" ) } ),
-          Dom.el( "span" , { class: "res-chips" , children: touched.map( ( i ) => this.countChip( i , String( hand[ i ] ) , hand[ i ] < trade.want[ i ] ) ) } ),
+          Dom.el( "span" , { class: "res-chips" , children: touched.map( ( i ) => this.countChip( i , String( hand[ i ] ) , hand[ i ] < trade.want[ i ] ) )
+            .concat( trade.give_gold || trade.want_gold ? [ Traders.goldChip( this.mine().gold || 0 , ( this.mine().gold || 0 ) < ( trade.want_gold || 0 ) ) ] : [] ) } ),
         ] } ),
         this.effectNode( trade.want , trade.give , this.tradeGoal ),
       ] } ) );
@@ -612,7 +616,7 @@ const Table = {
         attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
     } else if ( !Replay.active && view.legal && view.legal.can_respond ) {
       const hand = this.mine().hand;
-      const can = trade.want.every( ( n , i ) => hand[ i ] >= n );
+      const can = trade.want.every( ( n , i ) => hand[ i ] >= n ) && ( this.mine().gold || 0 ) >= ( trade.want_gold || 0 );
       const accept = Dom.el( "button" , { class: "btn btn-sm btn-success" , text: I18n.get( "game.trade.accept" ) ,
         attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "respond_trade" , answer: "accept" } ) } } );
       accept.disabled = !can;
@@ -639,7 +643,7 @@ const Table = {
       if ( response ) {
         children.push( Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.answer_" + response.answer ) } ) );
         if ( response.answer === "counter" ) {
-          children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want ) ] } ) );
+          children.push( Dom.el( "span" , { class: "trade-counter small" , children: [ this.resChips( response.give , response.give_gold ) , Dom.el( "i" , { class: "bi bi-arrow-left-right" , attrs: { "aria-hidden": "true" } } ) , this.resChips( response.want , response.want_gold ) ] } ) );
           if ( mine ) children.push( this.effectNode( response.give , response.want , this.tradeGoal ) );
         }
         if ( mine && response.answer !== "decline" ) {
@@ -1005,12 +1009,13 @@ const Table = {
         break;
       case "bank_trade":
       case "offer_trade":
-        values.give = this.resText( args.give );
-        values.want = this.resText( args.want );
+        values.give = this.resText( args.give , args.give_gold );
+        values.want = this.resText( args.want , args.want_gold );
         break;
+      case "buy_resource": values.resource = this.word( args.resource ); break;
       case "trade":
-        values.give = this.resText( args.give );
-        values.want = this.resText( args.want );
+        values.give = this.resText( args.give , args.give_gold );
+        values.want = this.resText( args.want , args.want_gold );
         values.target = this.nameOf( args.target );
         break;
       case "respond_trade": values.answer = I18n.get( "game.trade.answer_" + args.answer ); break;
@@ -1485,6 +1490,8 @@ const Table = {
     };
     // Opened again while an offer is out: start from its terms.
     const start = open() ? { give: this.view.trade.give.slice() , get: this.view.trade.want.slice() } : null;
+    // Gold beside the cards (T-6), when the game has it.
+    const gold = Traders.goldRow( { give: start ? this.view.trade.give_gold : 0 , get: start ? this.view.trade.want_gold : 0 , onChange: () => sync() } );
     const main = Dom.el( "div" , { class: "d-flex flex-column gap-3" } );
     const side = Dom.el( "div" , { class: "trade-dialog-side d-flex flex-column gap-3" , attrs: { "aria-live": "polite" } } );
     const body = wide
@@ -1494,8 +1501,11 @@ const Table = {
     let withdraw = null;
     const sync = () => {
       if ( !send || !form ) return false;
-      const getting = TradePlan.total( form.get );
-      let ok = TradePlan.total( form.give ) > 0 && getting > 0 && !form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 );
+      if ( gold ) gold.bank( withBank );
+      const goldGive = gold && !withBank ? gold.give() : 0;
+      const goldGet = gold ? gold.get() : 0;
+      const getting = TradePlan.total( form.get ) + goldGet;
+      let ok = TradePlan.total( form.give ) + goldGive > 0 && getting > 0 && !form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 ) && !( goldGive > 0 && goldGet > 0 );
       if ( withBank ) {
         let credit = 0;
         form.give.forEach( ( n , i ) => {
@@ -1510,14 +1520,15 @@ const Table = {
     };
     // fresh clears the terms (after a trade went through).
     const build = ( fresh ) => {
-      built = this.mine().hand.join( "," );
+      built = this.mine().hand.join( "," ) + "/" + ( this.mine().gold || 0 );
       const from = fresh ? null : form || start;
       form = this.tradeForm( { rates: withBank ? rates : null , give: from && from.give , get: from && from.get , onChange: sync } );
       const tab = ( key , bank ) => Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" + ( withBank === bank ? " active" : "" ) , text: I18n.get( key ) ,
         attrs: { type: "button" , "aria-pressed": String( withBank === bank ) } , on: { click: () => { withBank = bank; build(); } } } );
       const tabs = Dom.el( "div" , { class: "btn-group w-100" , attrs: { role: "group" } , children: [ tab( "game.trade.with_players" , false ) , tab( "game.trade.with_bank" , true ) ] } );
       tabs.firstChild.disabled = !this.view.legal || !this.view.legal.can_offer;
-      Dom.swap( main , tabs , ...form.nodes );
+      if ( gold && fresh ) gold.reset();
+      Dom.swap( main , tabs , ...form.nodes , ...( gold ? [ gold.node ] : [] ) );
       form.sync();
       drawSide();
     };
@@ -1533,8 +1544,8 @@ const Table = {
         parts.push( Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: [
           Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "game.trade.your_offer" ) } ),
           Dom.el( "div" , { class: "trade-terms" , children: [
-            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give ),
-            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want ),
+            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.gives" ) } ), this.resChips( trade.give , trade.give_gold ),
+            Dom.el( "span" , { class: "text-body-secondary small" , text: I18n.get( "game.trade.wants" ) } ), this.resChips( trade.want , trade.want_gold ),
           ] } ),
         ] } ) );
         parts.push( Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: [
@@ -1560,7 +1571,7 @@ const Table = {
         return;
       }
       // A trade went through: the hand the form counts from has changed.
-      if ( this.mine().hand.join( "," ) !== built ) {
+      if ( this.mine().hand.join( "," ) + "/" + ( this.mine().gold || 0 ) !== built ) {
         if ( !keep() ) {
           this.tradeWatch = null;
           this.close();
@@ -1579,7 +1590,9 @@ const Table = {
         click: async () => { await this.move( { type: "cancel_trade" } ); if ( send ) send.focus(); return false; } },
       { label: I18n.get( "game.trade.offer" ) , bind: ( button ) => { send = button; sync(); } , click: async () => {
         const bank = withBank;
-        const done = await this.move( { type: bank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get } );
+        const terms = { type: bank ? "bank_trade" : "offer_trade" , give: form.give , want: form.get };
+        if ( gold ) Object.assign( terms , { give_gold: bank ? 0 : gold.give() , want_gold: gold.get() } );
+        const done = await this.move( terms );
         // A bank trade went through (the refresh above already kept or
         // closed the window); an offer keeps it open to watch the answers.
         return done && bank && !keep();
@@ -1602,16 +1615,21 @@ const Table = {
     let send = null;
     const sync = () => {
       if ( !send || !form ) return false;
-      send.disabled = TradePlan.total( form.give ) === 0 || TradePlan.total( form.get ) === 0 || form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 );
+      const goldGive = gold ? gold.give() : 0;
+      const goldGet = gold ? gold.get() : 0;
+      send.disabled = TradePlan.total( form.give ) + goldGive === 0 || TradePlan.total( form.get ) + goldGet === 0 || form.give.some( ( n , i ) => n > 0 && form.get[ i ] > 0 ) || ( goldGive > 0 && goldGet > 0 );
       return !send.disabled;
     };
     const hand = this.mine().hand;
+    // Your side of the counter: you give what the offer wants.
+    const gold = Traders.goldRow( { give: Math.min( trade.want_gold || 0 , this.mine().gold || 0 ) , get: trade.give_gold || 0 , onChange: () => sync() } );
     form = this.tradeForm( { rates: null , give: trade.want.map( ( n , i ) => Math.min( n , hand[ i ] ) ) , get: trade.give , onChange: sync } );
     form.sync();
-    this.dialog( I18n.get( "game.trade.counter_heading" ) , [ Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: form.nodes } ) ] , [
+    this.dialog( I18n.get( "game.trade.counter_heading" ) , [ Dom.el( "div" , { class: "d-flex flex-column gap-3" , children: form.nodes.concat( gold ? [ gold.node ] : [] ) } ) ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.trade.send_counter" ) , bind: ( button ) => { send = button; sync(); } , click: () =>
-        this.move( { type: "respond_trade" , answer: "counter" , give: form.get , want: form.give } ) },
+        this.move( Object.assign( { type: "respond_trade" , answer: "counter" , give: form.get , want: form.give } ,
+          gold ? { give_gold: gold.get() , want_gold: gold.give() } : {} ) ) },
     ] );
   },
 };

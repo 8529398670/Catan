@@ -63,9 +63,91 @@ const Traders = {
 
   buttons( me ) {
     const legal = Table.view.legal;
-    if ( !legal || !legal.repairs || !legal.repairs.length ) return [];
-    return [ Table.button( I18n.get( "game.traders.dock.repair" ) , this.piece( ArtTraders.damagedRoad( 28 , me.color ) ) ,
-      { disabled: !legal.can_repair , active: Table.mode === "repair" , title: Table.costText( Table.view.costs.repair ) , click: () => Table.setMode( "repair" ) } ) ];
+    const list = [];
+    if ( !legal ) return list;
+    if ( Table.view.gold_on ) {
+      list.push( Table.button( I18n.get( "game.traders.gold.buy" ) , "bi-coin" ,
+        { disabled: !legal.can_buy_resource , title: I18n.get( "game.traders.gold.buy_title" ) , click: () => this.buyDialog() } ) );
+    }
+    if ( legal.repairs && legal.repairs.length ) {
+      list.push( Table.button( I18n.get( "game.traders.dock.repair" ) , this.piece( ArtTraders.damagedRoad( 28 , me.color ) ) ,
+        { disabled: !legal.can_repair , active: Table.mode === "repair" , title: Table.costText( Table.view.costs.repair ) , click: () => Table.setMode( "repair" ) } ) );
+    }
+    return list;
+  },
+
+  // ---- gold (T-6) ------------------------------------------------------------
+
+  // A chip for an amount of gold, marked when it is more than you have.
+  goldChip( n , short ) {
+    const name = I18n.get( "game.traders.gold.name" );
+    return Dom.el( "span" , { class: "res-chip res-gold" + ( short ? " res-short" : "" ) , attrs: { title: name } , children: [
+      Dom.el( "i" , { class: "bi bi-coin" , attrs: { "aria-hidden": "true" } } ),
+      Dom.el( "span" , { class: "res-count" , text: String( n ) } ),
+      Dom.el( "span" , { class: "visually-hidden" , text: " " + name } ),
+    ] } );
+  },
+
+  // Gold to give and to get in a trade window, or null in a game without
+  // gold. bank( true ) hides the side the bank does not take.
+  goldRow( settings ) {
+    if ( !Table.view.gold_on ) return null;
+    const have = Table.mine().gold || 0;
+    const field = ( key , value , max ) => {
+      const id = "trade-gold-" + key;
+      const input = Dom.el( "input" , { class: "form-control form-control-sm" , attrs: { type: "number" , id: id , min: "0" , step: "1" , inputmode: "numeric" , value: String( value || 0 ) } ,
+        on: { input: () => settings.onChange() } } );
+      if ( max !== null ) input.max = String( max );
+      const wrap = Dom.el( "div" , { children: [ Dom.el( "label" , { class: "form-label small mb-1" , attrs: { for: id } , text: I18n.get( "game.traders.gold." + key ) } ) , input ] } );
+      return { input: input , wrap: wrap };
+    };
+    const give = field( "you_give" , Math.min( settings.give || 0 , have ) , have );
+    const get = field( "you_get" , settings.get || 0 , null );
+    const hint = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
+    const number = ( input , max ) => {
+      const n = Math.floor( Number( input.value ) );
+      return Number.isFinite( n ) && n > 0 ? Math.min( n , max === undefined ? n : max ) : 0;
+    };
+    let bank = false;
+    const node = Dom.el( "div" , { children: [
+      Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.traders.gold.name" ) } ),
+      Dom.el( "div" , { class: "trade-gold" , children: [ give.wrap , get.wrap ] } ),
+      hint,
+    ] } );
+    const drawHint = () => {
+      const text = Table.fill( "game.traders.gold.you_have" , { n: have } );
+      hint.textContent = bank ? text + " " + I18n.get( "game.traders.gold.bank_hint" ) : text;
+    };
+    drawHint();
+    return {
+      node: node,
+      give: () => ( bank ? 0 : number( give.input , have ) ),
+      get: () => number( get.input ),
+      bank: ( on ) => {
+        if ( bank === on ) return;
+        bank = on;
+        Dom.show( give.wrap , !on );
+        drawHint();
+      },
+      reset: () => { give.input.value = "0"; get.input.value = "0"; },
+    };
+  },
+
+  // Two gold for one resource from the bank.
+  buyDialog() {
+    const view = Table.view;
+    if ( !view.legal || !view.legal.can_buy_resource ) return;
+    const left = 2 - ( view.gold_bought || 0 );
+    const buttons = Table.resources().slice( 0 , 5 ).map( ( name , i ) => {
+      const button = Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } , children: [ Table.named( name ) ] ,
+        on: { click: async () => { if ( await Table.move( { type: "buy_resource" , resource: name } ) ) Table.close(); } } } );
+      button.disabled = view.bank[ i ] === 0;
+      return button;
+    } );
+    Table.dialog( I18n.get( "game.traders.gold.buy_heading" ) , [
+      Dom.el( "p" , { text: Table.fill( "game.traders.gold.buy_hint" , { n: left } ) } ),
+      Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ),
+    ] , [ { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" } ] );
   },
 
   // The button that opens a choice's dialog again; nothing for the quake,
@@ -123,11 +205,13 @@ const Traders = {
 
   // ---- the players panel ---------------------------------------------------
 
-  // The harbor points of a player, as [ icon , text , award ].
+  // A player's gold and harbor points, as [ icon , text , award ].
   stats( player , seat ) {
     const view = Table.view;
-    if ( !view.options || !view.options.ports ) return [];
-    return [ [ "bi-life-preserver" , Table.fill( "game.traders.port_points" , { n: player.port_points || 0 } ) , view.ports_holder === seat ] ];
+    const list = [];
+    if ( view.gold_on ) list.push( [ "bi-coin" , Table.fill( "game.traders.gold.count" , { n: player.gold || 0 } ) , false ] );
+    if ( view.options && view.options.ports ) list.push( [ "bi-life-preserver" , Table.fill( "game.traders.port_points" , { n: player.port_points || 0 } ) , view.ports_holder === seat ] );
+    return list;
   },
 
   awards( seat ) { return Table.view.ports_holder === seat ? [ I18n.get( "game.traders.award" ) ] : []; },

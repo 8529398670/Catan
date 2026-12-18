@@ -1022,8 +1022,8 @@ is what lets players reach the harbors beside them (2023 says so outright).
 ## T-14 Engine status
 
 The engine (`server/engine/`) has the three variants that stack on a base
-game. None of the scenarios (T-7 to T-11), gold (T-6), Catan for Two (T-4.4)
-or the 5-6 scenario setups (T-12) exist yet.
+game, and gold for the scenarios to come. None of the scenarios (T-7 to
+T-11), Catan for Two (T-4.4) or the 5-6 scenario setups (T-12) exist yet.
 
 - Friendly Robber (T-4.1): table option `friendly_robber` (`state.go`:
   `Spared`; `rules.go`: `robberSpots`, `victims`). It spares a player with 2
@@ -1038,5 +1038,12 @@ or the 5-6 scenario setups (T-12) exist yet.
   hand-overs (Good Neighbors, Helpful Neighbor) are held aside until every
   giver has chosen. A damaged road stops its owner's road building, and any
   settlement on a corner it touches, until repaired.
+- Gold (T-6): `gold.go`, off unless `State.GoldOn` is set, which no game
+  sets until Rivers, Barbarian Attack or the T&B scenario exist; there is no
+  table option for it. `Player.Gold` is public. Move `buy_resource` (2 gold,
+  `GoldBuys` a turn, counted in `GoldBought`); `give_gold` / `want_gold` on
+  `bank_trade` (want only), `offer_trade` and counters. The bank's rate for a
+  coin is the seat's `Rates` for the kind given. Bots buy toward their next
+  build and leave gold out of trades with players.
 
 The table shows our own names for these variants and the event cards.
