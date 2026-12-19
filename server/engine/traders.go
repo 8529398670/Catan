@@ -244,7 +244,7 @@ func ( state *State ) drawnEvent( rng *rand.Rand ) {
 	case EventRetreat:
 		// Barbarian Attack and Traders & Barbarians have no bandit to flee
 		// (T-4.3.1).
-		if state.siege() || state.commerce() { return }
+		if !state.bandit() { return }
 		// With no desert (Rivers of Catan) the bandit leaves the island (T-8.6).
 		to := -1
 		for hex , tile := range state.Board.Hexes {
@@ -253,8 +253,8 @@ func ( state *State ) drawnEvent( rng *rand.Rand ) {
 				break
 			}
 		}
-		if state.Board.Robber != to {
-			state.Board.Robber = to
+		if state.Board.Robber != to || state.Board.Berth > 0 {
+			state.standBandit( to )
 			state.log( -1 , "bandit_retreats" , map[ string ]any{ "hex": to } )
 		}
 	case EventHelp:

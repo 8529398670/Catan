@@ -3,7 +3,8 @@
 How the official PDFs get onto this machine and become searchable text. All of
 it lives in `local/rulebooks/`, which is gitignored: the rulebooks are
 copyrighted, and so is a word-for-word transcription. The tools are ours and
-are in `scripts/rulebooks/`. The list of PDFs and links is [index.md](index.md).
+are in `scripts/rulebooks/`. The list of PDFs and links is [index.md](index.md);
+what is converted, translated and specced is in [tracking.md](tracking.md).
 
 ## Quick start
 
@@ -12,6 +13,7 @@ scripts/rulebooks/fetch-rulebooks.sh           # download the PDFs not here yet
 scripts/rulebooks/extract-pages.sh             # one image per page
 python3 -I scripts/rulebooks/pdf-to-md.py      # automatic Markdown
 python3 -I scripts/rulebooks/fetch-faqs.py     # the publisher's FAQ pages
+python3 -I scripts/rulebooks/tracking.py       # rebuild tracking.md
 ```
 
 Each takes a word to limit it to matching paths (`seafarers`, `oil`).
@@ -19,7 +21,8 @@ Each takes a word to limit it to matching paths (`seafarers`, `oil`).
 downloading, and `--list` prints the table. To add a rulebook, add its line to
 `fetch-rulebooks.sh` and its link to [index.md](index.md), then run the first
 three. Put `de:` before the path of a file on the German site, and end its name
-in `-German` so OCR reads it as German.
+in `-German` so OCR reads it as German. A new expansion also needs its line in
+the table at the top of `tracking.py`.
 
 ## Two kinds of Markdown
 
@@ -39,9 +42,9 @@ them on every run. Still image-only: board maps, the Conquerors index and
 filled-in Chronicle examples (pages 3, 5, 31), and the Soccer Fever league
 sheet pairings.
 
-Two German ones are also read by OCR and **not proofread**: the Great Caravan
-(copying not permitted) and the anniversary Colonies scenario (a scan with no
-text layer; its tables come out garbled, so use the page images).
+Two German ones are also read by OCR, and were proofread on 2026-12-19: the
+Great Caravan (copying not permitted) and the anniversary Colonies scenario (a
+scan with no text layer).
 
 ## Where files go
 
@@ -178,6 +181,43 @@ set as conventions:
 - Figures of examples get a one- or two-sentence description of the situation,
   not a pixel inventory.
 - Credits and copyright text: keep once at the end, as a list.
+
+## Translating a German rulebook
+
+A PDF named `<Name>-German.pdf` gets `md/<Name>-German.md` (the German text,
+made by `pdf-to-md.py`) and `md/<Name>-English.md` (our translation). The
+translation is of the publisher's text, so it stays in `local/` like the rest.
+Specs are written from the English file; `check-wording.py` covers it too.
+
+1. If the German file says it was read by OCR, proofread it first: compare each
+   page with its image at `pages/<Name>-German/`, add the corrections to
+   `local/rulebooks/ocr-fixes.tsv`, and run `pdf-to-md.py` again. The German
+   file itself is overwritten on every run, so never edit it.
+2. Translate page by page with the page image open. The image decides the
+   reading order, tables, numbers and icons; the text gives the wording.
+   Everything is translated, nothing summarized or added.
+3. Follow "Markdown conventions" above, including tables for setup data and
+   `> **Figure:**` blocks that record a board's hexes, numbers and harbors.
+4. Where the German is ambiguous or seems to contradict itself, translate it as
+   it stands and say so in a `> Note (conversion):` line. Never resolve it
+   silently: a wrong guess becomes a wrong rule.
+5. Header: `method: translation` and `translated: <date>`.
+
+Use the game's English terms: Rohstoff = resource, Lehm = brick, Holz =
+lumber, Wolle = wool, Getreide = grain, Erz = ore, Hügelland = hills, Wald =
+forest, Weideland = pasture, Ackerland = fields, Gebirge = mountains, Wüste =
+desert, Landschaftsfeld = terrain hex, Zahlenchip = number token, Kreuzung =
+intersection, Weg = path, Siedlung = settlement, Stadt = city, Straße = road,
+Längste Handelsstraße = Longest Road, Größte Rittermacht = Largest Army,
+Räuber = robber, Ritter = knight, Entwicklungskarte = development card,
+Siegpunkt = victory point, Gründungsphase = set-up phase, Binnenhandel =
+domestic trade, Seehandel = maritime trade, Hafen = harbor, Seefahrer =
+Seafarers, Städte & Ritter = Cities & Knights.
+
+"Wer über 12 Siegpunkte verfügt" means "whoever **has** 12 victory points":
+"über" belongs to "verfügen über". "More than 12" would be "über mehr als 12".
+
+Worked example: `local/rulebooks/07-scenario-packs/md/We-Stay-Home-English.md`.
 
 ## Image versions
 

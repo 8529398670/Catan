@@ -85,6 +85,9 @@ type Action struct {
 	Vertex    int    `json:"vertex"`
 	Edge      int    `json:"edge"`
 	Hex       int    `json:"hex"`
+	// Ground is the fishing ground the bandit moves to, counted from 1, in
+	// place of Hex (X-11).
+	Ground    int    `json:"ground"`
 	Target    int    `json:"target"`
 	Card      string `json:"card"`
 	Resource  string `json:"resource"`
@@ -201,7 +204,11 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 			err = state.playCard( seat , action )
 		}
 	case ActMoveRobber:
-		err = state.moveRobber( rng , seat , action.Hex )
+		if action.Ground != 0 {
+			err = state.berthBandit( rng , seat , action.Ground )
+		} else {
+			err = state.moveRobber( rng , seat , action.Hex )
+		}
 	case ActSteal:
 		err = state.steal( rng , seat , action.Target , action.Take )
 	case ActBankTrade:
@@ -377,13 +384,13 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 		return
 	}
 	// Barbarian Attack has no bandit: the roller robs anybody (T-10.2).
-	if state.siege() {
+	if state.siege() && !state.bandit() {
 		state.startSteal( rng , state.Actor , StealAny )
 		return
 	}
 	// Traders & Barbarians: the roller moves a barbarian, robbing the road it
 	// lands on (T-11.4).
-	if state.commerce() {
+	if state.commerce() && !state.bandit() {
 		state.raidStart( state.Actor )
 		return
 	}
@@ -776,7 +783,7 @@ func ( state *State ) moveRobber( rng *rand.Rand , seat int , hex int ) ( err er
 		err = refuse( "the friendly bandit cannot go next to a player with 2 points or fewer" )
 		return
 	}
-	state.Board.Robber = hex
+	state.standBandit( hex )
 	if state.Cities != nil { state.Cities.Chasing = "" }
 	state.log( seat , "move_robber" , map[ string ]any{ "hex": hex } )
 	state.startSteal( rng , seat , StealBandit )
@@ -801,7 +808,7 @@ func ( state *State ) stealTargets() ( seats []int ) {
 			if seat != state.Actor && player.Hand.Total() > 0 && !state.Spared( seat ) { seats = append( seats , seat ) }
 		}
 	default:
-		seats = state.victims( state.Board.Robber )
+		seats = state.victimsAt( state.banditCorners() )
 	}
 	return
 }
@@ -1050,6 +1057,12 @@ func ( state *State ) cancelTrade( seat int ) ( err error ) {
 func ( state *State ) endTurn( rng *rand.Rand , seat int ) ( err error ) {
 	if state.Phase != PhaseMain {
 		err = refuse( "you cannot do that now" )
+		return
+	}
+	// All five scenarios: the caravan vote, then the knights, then the wagon,
+	// and the turn ends once more after those (X-11).
+	if state.voteDue() {
+		state.closeActions()
 		return
 	}
 	// Barbarian Attack: knights on the castle ride out, then the coast is

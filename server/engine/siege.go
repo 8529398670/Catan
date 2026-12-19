@@ -195,6 +195,9 @@ type Siege struct {
 	Knights  []Lance  `json:"knights"`
 	Moved    []int    `json:"moved,omitempty"`
 	Marching bool     `json:"marching,omitempty"`
+	// Spurred is whether a grain has been paid this turn that lets every
+	// knight of the actor's go further (X-11).
+	Spurred  bool     `json:"spurred,omitempty"`
 	Used     []string `json:"used"`
 	Bribe    *Bribe   `json:"bribe,omitempty"`
 	Taken    []int    `json:"taken,omitempty"`
@@ -270,8 +273,11 @@ func ( state *State ) startSiege( rng *rand.Rand ) {
 	for _ , hex := range plan.coast {
 		if state.Board.Hexes[ hex ].Number > 0 { siege.Coast = append( siege.Coast , hex ) }
 	}
+	// With all five scenarios the island is another one, and no barbarian is
+	// on it yet (X-11).
+	if state.ultimate() { siege.Coast = state.Board.siegeCoast() }
 	for _ , hex := range siege.Coast {
-		if has( siegeCamps , state.Board.Hexes[ hex ].Number ) {
+		if !state.ultimate() && has( siegeCamps , state.Board.Hexes[ hex ].Number ) {
 			siege.Camps[ hex ]++
 			siege.Supply--
 		}
@@ -370,7 +376,10 @@ func ( state *State ) incursion( rng *rand.Rand ) {
 // (X-18).
 func ( state *State ) land( dice [ 2 ]int ) {
 	siege , sum := state.Siege , dice[ 0 ] + dice[ 1 ]
-	for _ , hex := range state.coastal( sum ) {
+	hexes := state.coastal( sum )
+	// Only on the islands of X-11 may a number be missing from the coast.
+	if len( hexes ) == 0 { state.log( -1 , "landing_missed" , map[ string ]any{ "dice": dice , "sum": sum } ) }
+	for _ , hex := range hexes {
 		args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
 		fell := false
 		if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
@@ -529,7 +538,7 @@ func ( state *State ) marchSpots( from int ) ( near []int , far []int ) {
 func ( state *State ) rides( seat int , from int ) ( near []int , far []int , foes []int ) {
 	near , far = state.marchSpots( from )
 	if !state.lances() {
-		if !state.Players[ seat ].Hand.Has( MarchCost ) { far = []int{} }
+		if !state.Siege.Spurred && !state.Players[ seat ].Hand.Has( MarchCost ) { far = []int{} }
 		return
 	}
 	piece := state.knightOn( from )
@@ -554,7 +563,7 @@ func ( state *State ) marching() ( result bool ) {
 // marches is the knight moves open to seat now, each with where it may go.
 func ( state *State ) marches( seat int ) ( moves []LanceMove ) {
 	moves = []LanceMove{}
-	if !state.siege() || seat != state.Actor || state.Phase != PhaseMain || state.Building { return }
+	if !state.siege() || seat != state.Actor || state.Phase != PhaseMain || state.Building || state.knightsHeld() != nil { return }
 	for _ , lance := range state.Siege.Knights {
 		if !state.commands( seat , lance ) || has( state.Siege.Moved , lance.Edge ) { continue }
 		near , far , foes := state.rides( seat , lance.Edge )
@@ -607,6 +616,7 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 		err = refuse( "you cannot move knights now" )
 		return
 	}
+	if err = state.knightsHeld(); err != nil { return }
 	if from < 0 || from >= len( state.Board.Edges ) || to < 0 || to >= len( state.Board.Edges ) {
 		err = refuse( "choose one of your knights and where it goes" )
 		return
@@ -643,12 +653,16 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 	case state.lances():
 		err = refuse( "a knight goes up to 3 sides, or 5 if it was awake when your turn began, to a free side that is not the castle's" )
 		return
+	case has( far , to ) && state.Siege.Spurred:
 	case has( far , to ):
 		if err = state.pay( seat , MarchCost ); err != nil {
 			err = refuse( "marching that far takes a grain" )
 			return
 		}
 		paid = true
+		// One grain is enough for all of a seat's knights with all five
+		// scenarios (X-11).
+		state.Siege.Spurred = state.ultimate()
 	default:
 		err = refuse( "a knight goes up to 3 sides, or 5 for a grain, to a side with no knight and not the castle's" )
 		return
@@ -689,7 +703,7 @@ func ( state *State ) siegeEnding( rng *rand.Rand , seat int ) ( err error ) {
 		guards , strength := state.fighters( hex )
 		if camp := state.Siege.Camps[ hex ]; camp > 0 && strength > camp { state.liberate( rng , hex , guards ) }
 	}
-	state.Siege.Moved , state.Siege.Marching = nil , false
+	state.Siege.Moved , state.Siege.Marching , state.Siege.Spurred = nil , false , false
 	return
 }
 
@@ -1074,7 +1088,7 @@ func ( state *State ) siegeView() ( view *Siege ) {
 func ( state *State ) siegeLegal( seat int ) ( legal *SiegeLegal ) {
 	if !state.siege() { return }
 	legal = &SiegeLegal{ Marches: state.marches( seat ) , Bound: []int{} }
-	if seat == state.Actor { legal.Bound = state.bound( seat ) }
+	if seat == state.Actor && !state.voteDue() { legal.Bound = state.bound( seat ) }
 	return
 }
 

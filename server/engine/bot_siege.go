@@ -113,6 +113,8 @@ func ( state *State ) botMarch( seat int ) ( action Action , ok bool ) {
 	// A long ride puts a Cities & Knights knight to sleep before it fights.
 	toll := 4
 	if state.lances() { toll = -1 }
+	// The grain already paid serves every knight (X-11).
+	if state.Siege != nil && state.Siege.Spurred { toll = 0 }
 	ride , gain := state.botRide( seat , state.marches( seat ) , toll )
 	if gain > 1 { action , ok = ride , true }
 	return

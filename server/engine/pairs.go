@@ -215,7 +215,8 @@ const (
 	ChoicePush = "push" // hex: where a barbarian the wagon drove off goes
 )
 
-// posted is whether the game is Barbarian Attack with Traders & Barbarians.
+// posted is whether the game has Barbarian Attack with Traders & Barbarians:
+// the pair, or all five scenarios (X-11).
 func ( state *State ) posted() ( result bool ) {
 	result = state.siege() && state.commerce()
 	return
@@ -223,10 +224,10 @@ func ( state *State ) posted() ( result bool ) {
 
 // field is the hexes barbarians fight over: the coast, and with Traders &
 // Barbarians every hex with a number, since Treason and the wagons can send
-// them inland.
+// them inland. With all five scenarios it is the coast alone (X-11).
 func ( state *State ) field() ( hexes []int ) {
 	hexes = append( hexes , state.Siege.Coast... )
-	if !state.posted() { return }
+	if !state.posted() || state.ultimate() { return }
 	for i , hex := range state.Board.Hexes {
 		if hex.Number > 0 && !has( hexes , i ) { hexes = append( hexes , i ) }
 	}

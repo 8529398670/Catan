@@ -185,13 +185,19 @@ func ( state *State ) updateLargestArmy( seat int ) {
 	state.log( seat , "largest_army" , map[ string ]any{ "knights": knights , "from": from } )
 }
 
-// victims is who the actor may rob on hex: a rival with a building there and
-// a card in hand.
+// victims is who the actor may rob on hex.
 func ( state *State ) victims( hex int ) ( seats []int ) {
 	seats = []int{}
-	if hex < 0 { return }
+	if hex >= 0 { seats = state.victimsAt( state.Board.Hexes[ hex ].Vertices[ : ] ) }
+	return
+}
+
+// victimsAt is who the actor may rob on these corners: a rival with a building
+// there and a card in hand.
+func ( state *State ) victimsAt( corners []int ) ( seats []int ) {
+	seats = []int{}
 	seen := map[ int ]bool{}
-	for _ , vertex_index := range state.Board.Hexes[ hex ].Vertices {
+	for _ , vertex_index := range corners {
 		owner := state.Board.Vertices[ vertex_index ].Owner
 		if owner < 0 || owner == state.Actor || seen[ owner ] || state.Spared( owner ) || state.fallen( vertex_index ) { continue }
 		seen[ owner ] = true

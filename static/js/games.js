@@ -14,14 +14,16 @@ const Games = {
     cities: "game-cities" , ports: "game-ports" , events: "game-events" , duel: "game-duel" , friendly: "game-friendly",
   },
   // The form's lists, each the ids it offers: scenario and scenario2 are the
-  // scenarios on the home island, voyage the Explorers & Pirates ones.
+  // scenarios on the home island, voyage the Explorers & Pirates ones. The
+  // first list ends with "all", every scenario on the home island in one game.
   lists() {
     const ids = ( voyage ) => this.setup.scenarios.filter( ( one ) => one.voyage === voyage ).map( ( one ) => one.id );
-    return { sea: this.setup.sea.map( ( one ) => one.id ) , scenario: ids( false ) , scenario2: ids( false ) , voyage: ids( true ) };
+    return { sea: this.setup.sea.map( ( one ) => one.id ) , scenario: ids( false ).concat( "all" ) , scenario2: ids( false ) , voyage: ids( true ) };
   },
   scenarioOf( id ) { return this.setup.scenarios.find( ( one ) => one.id === id ); },
   // The scenarios of a pick, in the server's order.
   scenariosOf( pick ) {
+    if ( pick.scenario === "all" ) return this.setup.scenarios.filter( ( one ) => !one.voyage ).map( ( one ) => one.id );
     return this.setup.scenarios.map( ( one ) => one.id ).filter( ( id ) => [ pick.scenario , pick.scenario2 , pick.voyage ].includes( id ) );
   },
   // The set these scenarios make, if they can be played together.
@@ -33,7 +35,7 @@ const Games = {
     const set = ( ...keys ) => keys.filter( ( key ) => pick[ key ] );
     switch ( part ) {
       case "scenario": return set( "scenario" , "voyage" );
-      case "together": return set( "scenario2" );
+      case "together": return pick.scenario === "all" ? [ "scenario" ] : set( "scenario2" );
       case "fixed": return pick.board === "fixed" ? [ "board" ] : [];
       case "building": return pick.turns === "building" ? [ "turns" ] : [];
       default: return set( part );
@@ -45,7 +47,9 @@ const Games = {
     const found = [];
     const all = ( ones , others ) => ones.forEach( ( one ) => others.forEach( ( other ) => found.push( [ one , other ] ) ) );
     this.setup.clashes.forEach( ( clash ) => clash.others.forEach( ( other ) => all( this.controlsOf( pick , clash.part ) , this.controlsOf( pick , other ) ) ) );
-    const chosen = [ "scenario" , "scenario2" , "voyage" ].filter( ( key ) => pick[ key ] );
+    const everything = pick.scenario === "all";
+    const chosen = [ "scenario" , "scenario2" , "voyage" ].filter( ( key ) => pick[ key ] && pick[ key ] !== "all" );
+    if ( everything && pick.voyage ) found.push( [ "scenario" , "voyage" ] );
     chosen.forEach( ( key , i ) => {
       const scenario = this.scenarioOf( pick[ key ] );
       if ( pick.cities && !scenario.cities_points ) found.push( [ key , "cities" ] );
@@ -54,7 +58,8 @@ const Games = {
         if ( pick[ key ] === pick[ other ] || !this.setOf( this.scenariosOf( { [ key ]: pick[ key ] , [ other ]: pick[ other ] } ) ) ) found.push( [ key , other ] );
       } );
     } );
-    if ( pick.scenario2 && pick.players > this.setup.set_players ) found.push( [ "players" , "scenario2" ] );
+    const set = this.setOf( this.scenariosOf( pick ) );
+    if ( set && pick.players > set.max_players ) found.push( [ "players" , everything ? "scenario" : "scenario2" ] );
     if ( pick.duel && pick.players !== this.setup.duel_players ) found.push( [ "players" , "duel" ] );
     return found;
   },
@@ -165,6 +170,10 @@ const Games = {
     this.formChanged( false );
   },
 
+  // Whether harbor lord was on before all five scenarios were picked; null
+  // while they are not.
+  portsBefore: null,
+
   // After any change: what clashes with it is greyed out, with the reason, so
   // nothing already chosen is ever undone. suggest sets the usual points.
   formChanged( suggest ) {
@@ -174,6 +183,18 @@ const Games = {
     if ( !first.value && second.value ) {
       first.value = second.value;
       second.value = "";
+    }
+    // Harbor lord is part of all five: on while they are picked, then as it was.
+    const ports = Dom.get( "game-ports" );
+    const always = first.value === "all";
+    // The second is one of the five.
+    if ( always ) second.value = "";
+    if ( always && this.portsBefore === null ) {
+      this.portsBefore = ports.checked;
+      ports.checked = true;
+    } else if ( !always && this.portsBefore !== null ) {
+      ports.checked = this.portsBefore;
+      this.portsBefore = null;
     }
     const own = this.picked();
     // A scenario or a voyage has its own board: this is the size it will be.
@@ -214,6 +235,12 @@ const Games = {
       board.disabled = true;
       this.why( "board" , say( "own_board" , map ) );
     }
+    if ( always ) {
+      ports.disabled = true;
+      this.why( "ports" , I18n.get( "games.clash.always" ) );
+      second.disabled = true;
+      this.why( "scenario2" , I18n.get( "games.clash.all" ) );
+    }
     if ( !pick.scenario ) {
       second.disabled = true;
       this.why( "scenario2" , I18n.get( "games.clash.first_scenario" ) );
@@ -232,13 +259,13 @@ const Games = {
     const id = pick.sea || pick.scenario || pick.voyage || "base";
     const lines = [ I18n.get( "games.map_help." + id ) ];
     const set = this.setOf( this.scenariosOf( pick ) );
-    if ( set ) lines.push( I18n.get( "games.map_help." + pick.scenario2 ) , I18n.get( "games.pair_help." + set.scenarios.join( "_" ) ) );
+    if ( set && pick.scenario2 ) lines.push( I18n.get( "games.map_help." + pick.scenario2 ) , I18n.get( "games.pair_help." + set.scenarios.join( "_" ) ) );
     if ( pick.cities && pick.scenario ) lines.push( I18n.get( "games.combo_help." + pick.scenario ) );
     Dom.swap( Dom.get( "game-sea-help" ) , ...lines.map( ( text ) => Dom.el( "div" , { class: "mb-1" , text: text } ) ) );
   },
 
   // What these choices are usually played to (UsualPoints in combinations.go);
-  // harbor lord adds one.
+  // harbor lord adds one, unless the set's points count it already.
   usualPoints( pick ) {
     const setup = this.setup;
     const ids = this.scenariosOf( pick );
@@ -247,14 +274,15 @@ const Games = {
     if ( pick.sea ) points = setup.sea.find( ( one ) => one.id === pick.sea ).points + ( pick.cities ? setup.cities_sea_points : 0 );
     else if ( set ) points = set.points;
     else if ( ids.length ) points = this.scenarioOf( ids[ 0 ] )[ pick.cities ? "cities_points" : "points" ];
-    return Math.min( setup.max_points , points + ( pick.ports ? setup.ports_points : 0 ) );
+    return Math.min( setup.max_points , points + ( pick.ports && !( set && set.ports ) ? setup.ports_points : 0 ) );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
   summary( game ) {
     const options = game.options || {};
     const board = options.fixed ? "fixed" : ( options.board || "standard" );
-    const names = ( options.sea ? [ options.sea ] : options.scenarios || [] ).map( ( id ) => I18n.get( "games.maps." + id ) );
+    const scenarios = options.scenarios || [];
+    const names = ( options.sea ? [ options.sea ] : scenarios.length > 2 ? [ "all" ] : scenarios ).map( ( id ) => I18n.get( "games.maps." + id ) );
     const parts = [ names.length ? names.join( " + " ) : I18n.get( "games.summary_board_" + board ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );

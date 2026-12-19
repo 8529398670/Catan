@@ -2,6 +2,7 @@ package engine
 
 import (
 	rand "math/rand/v2"
+	strings "strings"
 )
 
 // Merchant Trains (docs/spec/04, T-9), a scenario on the base island. A
@@ -228,17 +229,21 @@ func ( state *State ) startVote() ( started bool ) {
 	if len( state.wagonSpots() ) == 0 { return }
 	state.Trains.Bids = []Bid{}
 	state.log( state.Actor , "vote" , nil )
-	state.queue( StepVote , StepEndTurn )
+	// With all five scenarios the knights and the wagon still move (X-11).
+	after := StepEndTurn
+	if state.ultimate() { after = PhaseMain }
+	state.queue( StepVote , after )
 	state.resume()
 	started = true
 	return
 }
 
 // ballot is the resources that are votes: wool and grain, or with Cities &
-// Knights brick and wood (X-19).
+// Knights brick and wood (X-19), and with all five scenarios wool alone (X-11).
 func ( state *State ) ballot() ( kinds []int ) {
 	kinds = []int{ Wool , Grain }
 	if state.Cities != nil { kinds = []int{ Brick , Wood } }
+	if state.ultimate() { kinds = []int{ Wool } }
 	return
 }
 
@@ -287,7 +292,7 @@ func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
 	for i := range give {
 		if !has( state.ballot() , i ) && give[ i ] != 0 {
 			names := state.trainsView().Cards
-			err = refuse( "only " + names[ 0 ] + " and " + names[ 1 ] + " are votes" )
+			err = refuse( "only " + strings.Join( names , " and " ) + " counts as votes" )
 			return
 		}
 	}

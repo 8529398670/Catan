@@ -8,11 +8,17 @@ exists; this is the list of what does not.
 - [ ] Combinations (docs/spec/06, status in X-26). Cities & Knights is done
       with the five Traders & Barbarians scenarios (X-17 to X-21), and with
       Seafarers (C-15) on every sea map. So are the ten pairs of Traders &
-      Barbarians scenarios (X-1 to X-10). Next, in this order:
-  - [ ] All five Traders & Barbarians scenarios together (X-11)
+      Barbarians scenarios (X-1 to X-10) and all five together (X-11). Next, in
+      this order:
   - [ ] Traders & Barbarians scenarios at sea (X-12 to X-16)
   - [ ] Catan for Two with Cities & Knights (X-22)
   - [ ] Explorers & Pirates with the others (X-24, X-25)
+
+## Specced, not built
+
+- [ ] Oil Springs (docs/spec/07): oil fields, disasters, sequestering oil for
+      points; 5-6 parts included. Decide first whether 5-6 players use the
+      special building phase or paired turns (OS-13).
 
 ## Check the built rules against the official FAQs
 
@@ -33,8 +39,6 @@ the source is to get; links are in docs/rulebooks/index.md.
 English rulebook downloaded by fetch-rulebooks.sh and converted to Markdown by
 scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
 
-- [ ] Oil Springs: oil fields, disasters, sequestering oil for points; 5-6
-      parts included.
 - [ ] Frenemies of Catan: favor tokens for helping other players.
 - [ ] The Helpers (2nd edition) and Helpers of Catan (1st edition): helper
       cards with one-off abilities.
@@ -50,12 +54,13 @@ scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
 - [ ] 25th Anniversary Edition rules and almanac (check for rule changes from
       the base game).
 
-Official source only in German:
+Official source only in German, translated into English by us
+(`*-English.md` in local/rulebooks/07-scenario-packs/md/):
 
 - [ ] Atlantis: Scenarios & Variants (2005): event cards, the Atlantis flood
-      scenario, The Specialists, Blockade, pirate variants. The
-      German rules are downloaded. English: a fan translation by Whaleyland
-      on BoardGameGeek and Scribd; both have to be fetched by hand.
+      scenario, In the Jungle, Volcanoes, The Specialists, City Walls,
+      Castles, The Great River, Harbor Master, The Magic 7. The event cards
+      and Harbor Master are already built from Traders & Barbarians.
 - [ ] #WeStayHome (2020, one page): two home hexes; moving the robber shares
       out resources instead of stealing. Works with Seafarers and Cities &
       Knights.
@@ -70,7 +75,8 @@ Official source only in German:
 - [ ] The plush robbers (2011, one page): robbers that protect the players who
       were stolen from.
 - [ ] Big Game event kit (2016): one huge shared board for events. Probably out
-      of scope; decide before speccing.
+      of scope; decide before speccing. The numbers on boards B and C are
+      unreadable in the PDF.
 
 No official English rulebook (out of print, mostly German-only). Leads found
 2026-12-18:

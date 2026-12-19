@@ -90,7 +90,7 @@ var CostBridge = Res{ 1 , 2 , 0 , 0 , 0 }
 type riverHex struct {
 	x , y   int
 	terrain string
-	out     int
+	out     int // -1 when it ends there, inland (X-11)
 }
 
 // riversPlan is the scenario's island for a number of seats: its size, the
@@ -171,7 +171,7 @@ func ( board *Board ) layRivers( strips [][]riverHex ) ( swamp int ) {
 			index := at[ [ 2 ]int{ place.x , place.y } ]
 			hex := &board.Hexes[ index ]
 			hex.Terrain , hex.River = place.terrain , true
-			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ place.out ] , hex.Vertices[ ( place.out + 1 ) % 6 ] ) )
+			if place.out >= 0 { board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ place.out ] , hex.Vertices[ ( place.out + 1 ) % 6 ] ) ) }
 			if place.terrain == Swamp { swamp = index }
 		}
 	}
@@ -220,20 +220,27 @@ func ( state *State ) earn( seat int , gold int ) {
 	state.log( seat , "river_gold" , map[ string ]any{ "gold": gold } )
 }
 
+// riverPays is whether roads and settlements on the river pay: not with all
+// five scenarios (X-11).
+func ( state *State ) riverPays() ( result bool ) {
+	result = state.rivers() && !state.ultimate()
+	return
+}
+
 // riverRoad pays for a road on an edge of a river hex (T-8.2, T-8.4).
 func ( state *State ) riverRoad( seat int , edge int ) {
-	if state.rivers() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { state.earn( seat , RiverGold ) }
+	if state.riverPays() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { state.earn( seat , RiverGold ) }
 }
 
 // riverToll is what taking up a road on edge costs in Rivers of Catan (X-21).
 func ( state *State ) riverToll( edge int ) ( gold int ) {
-	if state.rivers() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { gold = RiverGold }
+	if state.riverPays() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { gold = RiverGold }
 	return
 }
 
 // riverSettlement pays for a settlement on a corner of a river hex.
 func ( state *State ) riverSettlement( seat int , vertex int ) {
-	if state.rivers() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { state.earn( seat , RiverGold ) }
+	if state.riverPays() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { state.earn( seat , RiverGold ) }
 }
 
 // bridgeSpot is whether seat may build a bridge on edge: an empty bridge
@@ -284,7 +291,7 @@ func ( state *State ) layBridge( seat int , edge int ) {
 	state.Board.Edges[ edge ].lay( seat , KindBridge )
 	state.Players[ seat ].Bridges--
 	gold := BridgeGold
-	if state.commerce() { gold = BridgeGoldTrade }
+	if state.commerce() && !state.ultimate() { gold = BridgeGoldTrade }
 	state.earn( seat , gold )
 	state.updateLongestRoad()
 }
@@ -292,7 +299,7 @@ func ( state *State ) layBridge( seat int , edge int ) {
 // wealth is whether seat holds the Wealthiest tile (strictly the most gold)
 // and a Poor tile (tied for the least, everyone at 0 included) (T-8.5). There
 // are no Poor tiles with a scenario that spends or pays gold of its own (X-8,
-// X-10).
+// X-10), but for all five together (X-11).
 func ( state *State ) wealth( seat int ) ( wealthiest bool , poor bool ) {
 	if !state.rivers() { return }
 	gold := state.Players[ seat ].Gold
@@ -302,7 +309,7 @@ func ( state *State ) wealth( seat int ) ( wealthiest bool , poor bool ) {
 		if player.Gold >= gold { wealthiest = false }
 		if player.Gold < gold { poor = false }
 	}
-	if state.siege() || state.commerce() { poor = false }
+	if ( state.siege() || state.commerce() ) && !state.ultimate() { poor = false }
 	return
 }
 
@@ -322,7 +329,7 @@ const riverGoldValue = 12
 // riverValue is what a settlement on vertex is worth beyond its resources in
 // Rivers of Catan: the gold it pays.
 func ( state *State ) riverValue( vertex int ) ( value int ) {
-	if state.rivers() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { value = riverGoldValue * RiverGold }
+	if state.riverPays() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { value = riverGoldValue * RiverGold }
 	return
 }
 

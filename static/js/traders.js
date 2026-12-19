@@ -10,12 +10,12 @@
 // captives and log lines (options.scenarios "barbarians", view.siege); and the
 // Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenarios
 // "commerce", view.commerce). Two scenarios can be played together
-// (two in options.scenarios), and then both show. The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
+// (two in options.scenarios), or all five, and then all of them show. The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
-  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , ...Duel.onMap ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , ...Duel.onMap ],
   // Raider Coast's own cards, each with its picture.
   siegeIcons: { capture: "capture" , muster: "knighthood" , rider: "swift_knight" , bribe: "treason_attack" },
   // The side of the knight picked up to march, or -1.
@@ -57,7 +57,7 @@ const Traders = {
     if ( choice.kind === "bid" && Duel.on() ) return null;
     if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
-    if ( [ "capture" , "bribe_from" , "bribe_to" , "push" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
+    if ( [ "capture" , "bribe_from" , "bribe_to" , "push" , "drive_bandit" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
     if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
     if ( [ "raid_from" , "raid_to" , "drive" , "post" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
     return Duel.choicePicks( choice );
@@ -105,7 +105,7 @@ const Traders = {
       { kind: "edge" , act: "march_unselect" , spots: [ chosen.from ] , title: I18n.get( "game.siege.march_drop" ) },
       { kind: "edge" , act: "march_select" , spots: others , title: I18n.get( "game.siege.march_pick" ) },
       { kind: "edge" , act: "march_to" , spots: chosen.near , title: I18n.get( "game.siege.march_near" ) },
-      { kind: "edge" , act: "march_far" , spots: chosen.far , title: I18n.get( Cities.on() ? "game.siege.march_far_asleep" : "game.siege.march_far" ) },
+      { kind: "edge" , act: "march_far" , spots: chosen.far , title: I18n.get( Cities.on() ? "game.siege.march_far_asleep" : Table.view.siege.spurred && this.allFive() ? "game.siege.march_near" : "game.siege.march_far" ) },
       { kind: "edge" , act: "march_foe" , spots: chosen.foes || [] , title: I18n.get( "game.siege.march_foe" ) },
     ];
   },
@@ -187,6 +187,16 @@ const Traders = {
   siege() { return Boolean( Table.view && Table.view.siege ); },
   commerce() { return Boolean( Table.view && Table.view.commerce ); },
 
+  // All five scenarios together.
+  allFive() { return Boolean( Table.view && Table.view.options ) && ( Table.view.options.scenarios || [] ).length > 2; },
+  // All five: a caravan wagon was earned and has somewhere to go, so the vote
+  // comes before the knights and the trade wagon, and ending the action phase
+  // starts it.
+  voteDue() {
+    const view = Table.view;
+    return this.allFive() && Boolean( view.trains && view.trains.earned ) && view.trains.supply > 0;
+  },
+  voteHint() { return this.voteDue() ? " " + I18n.get( "game.traders.trains.vote_due" ) : ""; },
   // Trade Wagons: what a commodity hex takes and gives, "" for any other hex.
   // With a second scenario it can also make what another terrain does.
   hexTrade( hex ) {
@@ -218,7 +228,12 @@ const Traders = {
     const view = Table.view;
     const legal = view.legal;
     if ( !view.commerce || !legal || !legal.commerce ) return "";
-    return view.commerce.moving ? this.cartHint() : " " + I18n.get( "game.commerce.hint" );
+    if ( view.commerce.moving ) return this.cartHint();
+    // The status line already says what is left of the turn.
+    if ( this.allFive() && view.siege.marching ) return "";
+    let text = " " + I18n.get( "game.commerce.hint" );
+    if ( this.allFive() && legal.siege && legal.siege.marches.length ) text += " " + I18n.get( "game.commerce.hint_order" );
+    return text;
   },
 
   // What to do on a turn in Raider Coast: marching ends the action phase.
@@ -228,6 +243,8 @@ const Traders = {
     if ( !view.siege || !legal || !legal.siege ) return "";
     // The status line already says the knights are marching.
     let text = view.siege.marching ? "" : " " + I18n.get( "game.siege.hint" );
+    // All five have plenty to say already: nothing about knights without any.
+    if ( this.allFive() && !legal.siege.marches.length ) text = "";
     // With Trade Wagons the wagon may have set out first.
     if ( view.commerce && view.commerce.moving ) text = legal.siege.marches.length ? " " + I18n.get( "game.siege.hint_wagon" ) : "";
     if ( legal.siege.bound.length ) text += " " + I18n.get( "game.siege.bound" );
@@ -270,7 +287,12 @@ const Traders = {
       const cost = wagon.upgrade_cost;
       list.push( Table.button( I18n.get( "game.commerce.upgrade" ) , this.piece( ArtTraders.tradeWagon( me.color , Math.min( 5 , ( cart ? cart.level : 1 ) + 1 ) ) ) ,
         { disabled: !wagon.can_upgrade , title: cost ? Table.costText( cost ) : I18n.get( "game.commerce.top" ) , click: () => Table.move( { type: "upgrade_wagon" } ) } ) );
-      list.push( Table.button( I18n.get( "game.commerce.boost" ) , "bi-lightning-charge" ,
+      if ( wagon.drive_bandit ) {
+        list.push( Table.button( I18n.get( "game.commerce.drive_bandit" ) , this.piece( Art.robber() ) ,
+          { title: I18n.get( "game.commerce.drive_bandit_title" ) , click: () => Table.move( { type: "drive_off" , edge: -1 } ) } ) );
+      }
+      // All five have no grain for the wagon.
+      if ( !this.allFive() ) list.push( Table.button( I18n.get( "game.commerce.boost" ) , "bi-lightning-charge" ,
         { disabled: !wagon.can_boost , title: I18n.get( "game.commerce.boost_title" ) , click: () => Table.move( { type: "boost_wagon" } ) } ) );
     }
     return list;
@@ -496,10 +518,12 @@ const Traders = {
 
   // ---- the caravan vote (T-9) -----------------------------------------------
 
-  // The two resources that are votes, as the texts name them ({a} and {b}).
+  // The two resources that are votes, as the texts name them
+  // ({cards}): two, or one with all five scenarios.
   ballot() {
     const cards = ( this.trains() && Table.view.trains.cards ) || [ "wool" , "grain" ];
-    return { a: Table.word( cards[ 0 ] ).toLowerCase() , b: Table.word( cards[ 1 ] ).toLowerCase() };
+    const words = cards.map( ( card ) => Table.word( card ).toLowerCase() );
+    return { cards: words.join( " " + I18n.get( "game.traders.trains.or" ) + " " ) };
   },
 
   // The round so far and what to do: pick a place on the map, or pass.
@@ -624,6 +648,10 @@ const Traders = {
         if ( args.count === undefined ) return say( "landing_full" , more );
         return args.conquered ? say( "landing_conquered" , more ) : say( "landing" , Object.assign( more , { count: args.count } ) );
       }
+      // All five: a number that is nowhere on the coast, and a raider driven
+      // off with no free side left.
+      case "landing_missed": return say( "landing_none" , { sum: args.sum } );
+      case "raider_inland": return say( "raider_inland" , { hex: this.hexText( args.hex ) } );
       case "siege_card": return say( "siege_card" , { card: I18n.get( "game.siege.cards." + args.card ) } );
       case "capture": return say( "capture" , { hex: this.hexText( args.hex ) } );
       case "prisoners": return say( args.count === 1 ? "prisoners_one" : "prisoners" , { count: args.count } );
@@ -663,6 +691,7 @@ const Traders = {
       case "pick_up": return say( "pick_up" , { good: good() , hex: this.placeName( args.hex ) } );
       case "wagon_boost": return say( "wagon_boost" , { mp: args.mp } );
       case "drive_off": return say( args.driven ? "drive_won" : "drive_lost" , { edge: args.edge , face: args.face } );
+      case "drive_bandit": return say( args.driven ? "bandit_won" : "bandit_lost" , { face: args.face } );
       case "wagon_upgrade": return say( "wagon_upgrade" , { level: args.level } );
       case "journey": return say( "journey" );
       default: return null;
@@ -685,6 +714,7 @@ const Traders = {
     switch ( entry.kind ) {
       case "roll": return args.card ? say( "draw" , { sum: args.sum , event: this.eventName( args.card ) } ) : null;
       case "bandit_retreats": return say( args.hex < 0 ? "bandit_leaves" : entry.kind );
+      case "berth_robber": return say( entry.kind , { n: Table.view.board.grounds[ args.ground - 1 ].number } );
       case "new_year":
       case "road_damaged":
       case "build_bridge":

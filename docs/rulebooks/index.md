@@ -113,7 +113,9 @@ only. Downloading, the Markdown copies and their tools are covered in
 
 ### German only
 
-From the German site; no official English rulebook found.
+From the German site; no official English rulebook found. Our own English
+translations of these and of Atlantis are in `local/`, so they are not in the
+repository.
 
 - [#Wirbleibenzuhause (#WeStayHome, print & play, 2020)](https://www.catan.de/sites/default/files/2021-07/20200415_catan_wirbleibenzuhause_final.pdf)
 - [Catanimals (2010)](https://www.catan.de/sites/default/files/2021-07/CATAN_catanimals_Spielregel.pdf)

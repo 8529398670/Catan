@@ -300,7 +300,8 @@ func ( state *State ) fishStart( seat int , vertex int ) {
 
 // produceFish pays out the grounds and the lakes on sum (T-7.3): a token for
 // each settlement beside them and two for each city, drawn one at a time
-// round the table from the player on turn. The bandit on a lake stops that one.
+// round the table from the player on turn. The bandit on a lake, or on a ground
+// (X-11), stops that one.
 func ( state *State ) produceFish( rng *rand.Rand , sum int ) {
 	if !state.fishing() { return }
 	owed := make( []int , len( state.Players ) )
@@ -312,8 +313,8 @@ func ( state *State ) produceFish( rng *rand.Rand , sum int ) {
 		owed[ corner.Owner ]++
 		if corner.City { owed[ corner.Owner ]++ }
 	}
-	for _ , ground := range state.Board.Grounds {
-		if ground.Number != sum { continue }
+	for i , ground := range state.Board.Grounds {
+		if ground.Number != sum || state.Board.Berth == i + 1 { continue }
 		for _ , vertex := range ground.Vertices { pay( vertex ) }
 	}
 	for index , hex := range state.Board.Hexes {
@@ -386,18 +387,19 @@ func payFish( tokens []int , price int ) ( picked []int , ok bool ) {
 
 // fishKinds is what fish buy in this game: with a pair of scenarios that has
 // no bandit something of the other's in its place (X-4, X-7), and with rivers
-// a bridge (X-6).
+// a bridge (X-6). All five together have the bandit, and none of the rest
+// (X-11).
 func ( state *State ) fishKinds() ( kinds []string ) {
 	for _ , kind := range FishBuys {
 		switch kind {
 		case FishRobber:
-			if state.siege() || state.commerce() { continue }
+			if !state.bandit() { continue }
 		case FishMarch:
-			if !state.siege() { continue }
+			if !state.siege() || state.ultimate() { continue }
 		case FishBoost:
-			if !state.commerce() { continue }
+			if !state.commerce() || state.ultimate() { continue }
 		case FishBridge:
-			if !state.rivers() { continue }
+			if !state.rivers() || state.ultimate() { continue }
 		}
 		kinds = append( kinds , kind )
 	}
@@ -428,7 +430,7 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 	player := state.Players[ seat ]
 	switch kind {
 	case FishRobber:
-		result = state.Board.Robber >= 0
+		result = state.onBoard()
 	case FishSteal:
 		result = len( state.fishVictims( seat ) ) > 0
 	case FishResource:
@@ -511,7 +513,7 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 	resource := Resource( action.Resource )
 	switch kind {
 	case FishRobber:
-		if state.Board.Robber < 0 {
+		if !state.onBoard() {
 			err = refuse( "the bandit is not on the island" )
 			return
 		}
@@ -587,7 +589,7 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 	switch kind {
 	case FishRobber:
 		args[ "hex" ] = state.Board.Robber
-		state.Board.Robber = -1
+		state.standBandit( -1 )
 		state.log( seat , "spend_fish" , args )
 	case FishSteal:
 		args[ "target" ] = action.Target

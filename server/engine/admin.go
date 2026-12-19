@@ -164,7 +164,7 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 	state.Bank = bank
 	state.Deck = deck
 	if state.Cities != nil { state.Cities.Decks = decks }
-	if edit.Robber != nil { state.Board.Robber = *edit.Robber }
+	if edit.Robber != nil { state.standBandit( *edit.Robber ) }
 	if edit.Pirate != nil { state.Board.Pirate = *edit.Pirate }
 	state.log( edit.Seat , "admin_edit" , args )
 	state.Version++

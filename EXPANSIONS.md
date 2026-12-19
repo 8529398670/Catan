@@ -32,7 +32,9 @@ and which ones this app has. Counted on 2026-12-19.
 
 "In this app" says whether the app has that expansion. "On the to-do list"
 means it is in [TODO.md](TODO.md); a blank means it is not planned. The
-details of what is built are in [docs/spec/](docs/spec/README.md).
+details of what is built are in [docs/spec/](docs/spec/README.md). Which
+rulebooks, translations and specs exist is in
+[docs/rulebooks/tracking.md](docs/rulebooks/tracking.md).
 
 ## The four big expansions
 
@@ -60,21 +62,21 @@ A question mark means BoardGameGeek gives no year.
 | Year | Name | In this app |
 |---|---|---|
 | ? | [Die Siedler von Catan: Cheops](https://boardgamegeek.com/boardgameexpansion/436417) |  |
-| ? | [Settlers of Catan Scenario: The Jungle](https://boardgamegeek.com/boardgameexpansion/293222) |  |
-| ? | [Settlers of Catan Scenario: The Volcano](https://boardgamegeek.com/boardgameexpansion/293224) |  |
+| ? | [Settlers of Catan Scenario: The Jungle](https://boardgamegeek.com/boardgameexpansion/293222) | On the to-do list, as in Atlantis |
+| ? | [Settlers of Catan Scenario: The Volcano](https://boardgamegeek.com/boardgameexpansion/293224) | On the to-do list, as in Atlantis |
 | 1998 | [Die Siedler von Catan: Historische Szenarien](https://boardgamegeek.com/boardgameexpansion/306) | On the to-do list |
 | 2000 | [Die Siedler von Catan: Das Buch zum Spielen](https://boardgamegeek.com/boardgameexpansion/1137) | On the to-do list |
 | 2001 | [Die Siedler von Catan: Historische Szenarien II](https://boardgamegeek.com/boardgameexpansion/1361) | On the to-do list |
 | 2005 | [The Settlers of Catan: The Fishermen of Catan](https://boardgamegeek.com/boardgameexpansion/19343) | Playable, as in Traders & Barbarians; the original is on the to-do list |
 | 2005 | [Catan: Event Cards](https://boardgamegeek.com/boardgameexpansion/20038) | Playable, as in Traders & Barbarians |
-| 2005 | [The Settlers of Catan: The Great River](https://boardgamegeek.com/boardgameexpansion/20247) |  |
+| 2005 | [The Settlers of Catan: The Great River](https://boardgamegeek.com/boardgameexpansion/20247) | On the to-do list, as in Atlantis |
 | 2005 | [Die Siedler von Catan: Atlantis – Szenarien & Varianten](https://boardgamegeek.com/boardgameexpansion/21046) | On the to-do list |
 | 2005 | [De Kolonisten van Catan: De Koloniën](https://boardgamegeek.com/boardgameexpansion/21097) |  |
 | 2005 | [De Kolonisten van Catan: De Woestijnruiters](https://boardgamegeek.com/boardgameexpansion/21098) |  |
 | 2005 | [De Kolonisten van Catan: Het Grote Kanaal](https://boardgamegeek.com/boardgameexpansion/21099) |  |
 | 2005 | [De Kolonisten van Catan: De Wereldwonderen](https://boardgamegeek.com/boardgameexpansion/21100) |  |
 | 2005 | [De Kolonisten van Catan: De Diamanten](https://boardgamegeek.com/boardgameexpansion/21101) |  |
-| 2005 | [De Kolonisten van Catan: De Specialisten](https://boardgamegeek.com/boardgameexpansion/21443) |  |
+| 2005 | [De Kolonisten van Catan: De Specialisten](https://boardgamegeek.com/boardgameexpansion/21443) | On the to-do list, as in Atlantis |
 | 2005 | [Catan: Der Hafenmeister](https://boardgamegeek.com/boardgameexpansion/42147) | Playable, as in Traders & Barbarians |
 | 2005 | [Catan: Catakatoa](https://boardgamegeek.com/boardgameexpansion/104774) |  |
 | 2006 | [Die Siedler von Catan: Die große Karawane](https://boardgamegeek.com/boardgameexpansion/26079) | On the to-do list |

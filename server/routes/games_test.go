@@ -2,6 +2,7 @@ package routes
 
 import (
 	reflect "reflect"
+	slices "slices"
 	strings "strings"
 	testing "testing"
 
@@ -230,21 +231,26 @@ func TestCreateCombinations( t *testing.T ) {
 	}
 }
 
-// Two scenarios together, whichever is named first, to the pair's own points;
-// and a game of every pair starts.
+// Two scenarios together, or all five, whichever is named first, to the pair's own points;
+// and a game of every set starts.
 func TestCreateScenarioPairs( t *testing.T ) {
 	fixture := newAuthFixture( t )
 	alice := fixture.signIn( t , fixture.alice.ID )
 	for _ , set := range engine.ScenarioSets {
-		pair , points := set.Scenarios , set.Points
-		for _ , body := range []fiber.Map{ { "scenarios": []string{ pair[ 0 ] , pair[ 1 ] } } , { "scenarios": []string{ pair[ 1 ] , pair[ 0 ] } , "ports": true , "board": "huge" } } {
+		points := set.Points
+		backwards := slices.Clone( set.Scenarios )
+		slices.Reverse( backwards )
+		names := []any{}
+		for _ , id := range set.Scenarios { names = append( names , id ) }
+		for _ , body := range []fiber.Map{ { "scenarios": set.Scenarios } , { "scenarios": backwards , "ports": true , "board": "huge" } } {
 			body[ "name" ] = "Pair"
 			status , reply := send( t , alice , "/api/games" , body )
 			if status != 201 { t.Fatalf( "%v: %d %v" , body , status , reply ) }
 			options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
 			want := points
-			if body[ "ports" ] == true { want++ }
-			if !reflect.DeepEqual( options[ "scenarios" ] , []any{ pair[ 0 ] , pair[ 1 ] } ) || options[ "board" ] != "standard" || options[ "win_points" ] != float64( want ) { t.Errorf( "%v: %v" , body , options ) }
+			if body[ "ports" ] == true && !set.Ports { want++ }
+			if options[ "ports" ] != ( body[ "ports" ] == true || set.Ports ) { t.Errorf( "%v ports: %v" , body , options ) }
+			if !reflect.DeepEqual( options[ "scenarios" ] , names ) || options[ "board" ] != "standard" || options[ "win_points" ] != float64( want ) { t.Errorf( "%v: %v" , body , options ) }
 			base := "/api/games/" + gameIDOf( reply )
 			for i := 0; i < 3; i++ {
 				if status , reply = send( t , alice , base + "/bots/add" , fiber.Map{} ); status != 200 && status != 201 { t.Fatalf( "bot: %d %v" , status , reply ) }
@@ -256,7 +262,8 @@ func TestCreateScenarioPairs( t *testing.T ) {
 		{ "scenarios": []string{ "rivers" , "rivers" } } , { "scenarios": []string{ "rivers" , "islands" } } , { "scenarios": []string{ "rivers" , "land_ho" } } ,
 		{ "scenarios": []string{ "rivers" , "trains" } , "max_players": 5 } , { "scenarios": []string{ "rivers" , "trains" } , "cities": true } ,
 		{ "scenarios": []string{ "rivers" , "trains" } , "duel": true , "max_players": 2 } , { "scenarios": []string{ "rivers" , "trains" } , "sea": "islets" } ,
-		{ "scenarios": []string{ "rivers" , "trains" } , "fixed": true } ,
+		{ "scenarios": []string{ "rivers" , "trains" } , "fixed": true } , { "scenarios": []string{ "fishing" , "rivers" , "trains" } } ,
+		{ "scenarios": []string{ "fishing" , "rivers" , "trains" , "barbarians" , "commerce" } , "cities": true } ,
 	} {
 		body[ "name" ] = "T"
 		if status , reply := send( t , alice , "/api/games" , body ); status != 400 { t.Errorf( "%v: %d %v" , body , status , reply ) }

@@ -18,12 +18,14 @@ func ( state *State ) botUpgradeGoal( seat int ) ( goal botGoal , ok bool ) {
 
 // wagonCosts is what reaching each corner costs seat's wagon from its corner,
 // in movement points with a point more for each toll, and the corner each is
-// reached from. A plaza ends a move, so the way goes through none.
+// reached from. A plaza ends a move, so the way goes through none. Of two ways
+// that cost the same the one with fewer sides is taken, so that sides that cost
+// nothing (X-11) never send the wagon back and forth.
 func ( state *State ) wagonCosts( seat int ) ( cost []int , came []int ) {
 	board := &state.Board
 	count := len( board.Vertices )
 	cost , came = make( []int , count ) , make( []int , count )
-	done := make( []bool , count )
+	done , sides := make( []bool , count ) , make( []int , count )
 	for i := range cost { cost[ i ] , came[ i ] = -1 , -1 }
 	start := state.Commerce.Carts[ seat ].Vertex
 	if start < 0 { return }
@@ -31,7 +33,7 @@ func ( state *State ) wagonCosts( seat int ) ( cost []int , came []int ) {
 	for {
 		at := -1
 		for i := range cost {
-			if !done[ i ] && cost[ i ] >= 0 && ( at < 0 || cost[ i ] < cost[ at ] ) { at = i }
+			if !done[ i ] && cost[ i ] >= 0 && ( at < 0 || cost[ i ] < cost[ at ] || ( cost[ i ] == cost[ at ] && sides[ i ] < sides[ at ] ) ) { at = i }
 		}
 		if at < 0 { return }
 		done[ at ] = true
@@ -40,8 +42,8 @@ func ( state *State ) wagonCosts( seat int ) ( cost []int , came []int ) {
 			if board.closedSide( edge ) { continue }
 			mp , gold , _ := state.sideCost( seat , edge )
 			next := board.Edges[ edge ].other( at )
-			if total := cost[ at ] + mp + gold; !done[ next ] && ( cost[ next ] < 0 || total < cost[ next ] ) {
-				cost[ next ] , came[ next ] = total , at
+			if total := cost[ at ] + mp + gold; !done[ next ] && ( cost[ next ] < 0 || total < cost[ next ] || ( total == cost[ next ] && sides[ at ] + 1 < sides[ next ] ) ) {
+				cost[ next ] , came[ next ] , sides[ next ] = total , at , sides[ at ] + 1
 			}
 		}
 	}
@@ -69,6 +71,10 @@ func ( state *State ) botWagon( seat int ) ( action Action , ok bool ) {
 	if !state.cartTime( seat ) { return }
 	if drives := state.drives( seat ); len( drives ) > 0 {
 		action , ok = Action{ Type: ActDriveOff , Edge: drives[ 0 ] } , true
+		return
+	}
+	if state.botDrivesBandit( seat ) {
+		action , ok = Action{ Type: ActDriveOff , Edge: BanditEdge } , true
 		return
 	}
 	costs , came := state.wagonCosts( seat )

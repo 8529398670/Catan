@@ -109,7 +109,7 @@ func BotFallback( state *State , seat int ) ( action Action ) {
 		action = state.robbing( first( state.stealTargets() ) )
 	case state.Trade != nil:
 		action = Action{ Type: ActCancelTrade }
-	case len( state.bound( seat ) ) > 0:
+	case len( state.bound( seat ) ) > 0 && state.knightsHeld() == nil:
 		from := state.bound( seat )[ 0 ]
 		near , _ := state.marchSpots( from )
 		action = Action{ Type: ActMoveKnight , From: from , Edge: first( near ) }
@@ -453,6 +453,13 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 	// Once its knights march, or its wagon moves, the turn holds nothing
 	// else (T-10.5, T-11.6).
 	if state.marching() {
+		// The knights go before the wagon with all five scenarios (X-11).
+		if state.ultimate() {
+			if move , ok := state.botMarch( seat ); ok {
+				action = move
+				return
+			}
+		}
 		if move , ok := state.botFleet( p , seat ); ok {
 			action = move
 			return

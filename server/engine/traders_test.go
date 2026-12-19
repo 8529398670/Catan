@@ -228,7 +228,7 @@ func TestEventsOnlyOnBaseBoards( t *testing.T ) {
 // and gifts in flight are counted.
 func tradersSound( state *State ) ( err error ) {
 	bank := 19
-	if len( state.Board.Hexes ) > 19 || len( state.Players ) >= 5 { bank = 24 }
+	if ( len( state.Board.Hexes ) > 19 && !state.ultimate() ) || len( state.Players ) >= 5 { bank = 24 }
 	total := state.Bank
 	for _ , player := range state.Players {
 		if !player.Hand.valid() { return fmt.Errorf( "a hand of %v" , player.Hand ) }

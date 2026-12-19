@@ -4,6 +4,7 @@
 |---|---|
 | [spec/](spec/README.md) | The game rules in our own words, one file per expansion, and the status of each |
 | [strategy/](strategy/README.md) | How to play well, what the bots do, and their test results |
+| [rulebooks/tracking.md](rulebooks/tracking.md) | For every expansion: do we have the rulebook, its Markdown, an English version and a spec |
 | [rulebooks/index.md](rulebooks/index.md) | Links to every official rulebook |
 | [rulebooks/converting.md](rulebooks/converting.md) | Downloading the rulebooks and turning them into Markdown |
 | [../TODO.md](../TODO.md) | What is still to build |

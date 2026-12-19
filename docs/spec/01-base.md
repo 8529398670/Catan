@@ -517,3 +517,4 @@ Where the rulebooks are silent or can be read two ways, the spec picks one:
   defers to the base setup, which assumes one desert. The spec allows either.
 - **5-6 token values.** The letter-to-value table for the 28 5-6p tokens is
   printed only on the token backs and is missing from our transcriptions.
+  X-11 needs it, and the engine has an unverified order there (X-26).

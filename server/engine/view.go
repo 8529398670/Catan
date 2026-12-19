@@ -82,6 +82,9 @@ type Legal struct {
 	Roads          []int    `json:"roads"`
 	Cities         []int    `json:"cities"`
 	Robber         []int    `json:"robber"`
+	// Berths is the fishing grounds the bandit may go to, counted from 1
+	// (X-11).
+	Berths      []int        `json:"berths,omitempty"`
 	Steal          []int    `json:"steal"`
 	Playable       []string `json:"playable"`
 	Rates          Res      `json:"rates"`
@@ -449,6 +452,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		legal.CanRoll = true
 	case PhaseRobber:
 		legal.Robber = state.robberSpots()
+		legal.Berths = state.berths()
 		legal.Pirate = state.pirateSpots()
 	case PhaseSteal:
 		for _ , rival := range state.stealTargets() {

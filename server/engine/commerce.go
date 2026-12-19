@@ -275,6 +275,8 @@ type CommerceLegal struct {
 	Steps       []WagonStep `json:"steps"`
 	CanBoost    bool        `json:"can_boost"`
 	Drives      []int       `json:"drives"`
+	// DriveBandit is whether it may try to drive the bandit off (X-11).
+	DriveBandit bool        `json:"drive_bandit,omitempty"`
 	CanUpgrade  bool        `json:"can_upgrade"`
 	UpgradeCost *Res        `json:"upgrade_cost,omitempty"`
 }
@@ -417,7 +419,7 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 	}
 	for i := range commerce.Carts { commerce.Carts[ i ] = Cart{ Vertex: -1 , Level: 1 } }
 	gold := CommerceGold
-	if state.rivers() { gold = CommerceGoldRivers }
+	if state.rivers() && !state.ultimate() { gold = CommerceGoldRivers }
 	for i := range state.Players { state.Players[ i ].Gold = gold }
 	state.GoldOn = true
 	state.Commerce = commerce
@@ -612,7 +614,8 @@ func ( state *State ) startCart() {
 
 // sideCost is what taking edge costs seat's wagon: movement points, and the
 // gold owed to payee (-1 for nobody) for another player's road or bridge. A
-// damaged road counts as none (T-4.3.1).
+// damaged road counts as none (T-4.3.1). All five scenarios have their own
+// prices for the river, and the bandit and the caravans count (X-11).
 func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , payee int ) {
 	side := state.Board.Edges[ edge ]
 	mp , payee = OpenMP , -1
@@ -629,6 +632,13 @@ func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , paye
 		if state.Duel != nil && state.Commerce.Tolls % 2 == 1 { payee = state.rival( seat ) }
 	}
 	if state.raiderAt( edge ) >= 0 { mp += RaiderMP }
+	if !state.ultimate() { return }
+	if state.Board.bridgeSite( edge ) {
+		if side.Owner >= 0 && !side.Damaged { mp += UltimateBridgeMP - RoadMP } else { mp += UltimateRiverMP - RiverMP }
+		if gold > 0 { gold = TollGold }
+	}
+	if has( side.Hexes , state.Board.Robber ) { mp += BanditMP }
+	if state.wagons()[ edge ] { mp -= CaravanMP }
 	return
 }
 
@@ -641,7 +651,7 @@ func ( state *State ) cartMP( seat int ) ( mp int ) {
 // wagonSteps is every side seat's wagon may take now.
 func ( state *State ) wagonSteps( seat int ) ( steps []WagonStep ) {
 	steps = []WagonStep{}
-	if !state.cartTime( seat ) { return }
+	if !state.cartTime( seat ) || state.wagonHeld( seat ) != nil { return }
 	commerce := state.Commerce
 	at := commerce.Carts[ seat ].Vertex
 	if at < 0 { return }
@@ -680,6 +690,7 @@ func ( state *State ) moveWagon( seat int , to int ) ( err error ) {
 		err = refuse( "you cannot move your wagon now" )
 		return
 	}
+	if err = state.wagonHeld( seat ); err != nil { return }
 	var step *WagonStep
 	for _ , option := range state.wagonSteps( seat ) {
 		if option.To == to { step = &option }
@@ -733,10 +744,11 @@ func ( state *State ) arrive( seat int , plaza int ) {
 }
 
 // boostable is whether seat's wagon may have BoostMP now: once a turn, with a
-// move under way or one still to begin.
+// move under way or one still to begin. All five scenarios have no boost
+// (X-11).
 func ( state *State ) boostable( seat int ) ( result bool ) {
 	commerce := state.Commerce
-	result = state.cartTime( seat ) && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 )
+	result = state.cartTime( seat ) && !state.ultimate() && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 )
 	return
 }
 
@@ -772,7 +784,7 @@ func ( state *State ) boost( seat int ) {
 // side of its corner, not tried this turn, with the wagon past level 1.
 func ( state *State ) drives( seat int ) ( edges []int ) {
 	edges = []int{}
-	if !state.cartTime( seat ) { return }
+	if !state.cartTime( seat ) || state.wagonHeld( seat ) != nil { return }
 	commerce := state.Commerce
 	cart := commerce.Carts[ seat ]
 	if cart.Vertex < 0 || cartDrive[ cart.Level - 1 ] == 0 { return }
@@ -788,6 +800,10 @@ func ( state *State ) drives( seat int ) ( edges []int ) {
 // the wagon level's range lets seat move it to any free side, without
 // robbing anyone. Each barbarian is tried once a turn.
 func ( state *State ) driveOff( rng *rand.Rand , seat int , edge int ) ( err error ) {
+	if edge == BanditEdge && state.ultimate() {
+		err = state.driveBandit( rng , seat )
+		return
+	}
 	if !has( state.drives( seat ) , edge ) {
 		err = refuse( "your wagon cannot drive off a barbarian there" )
 		return
@@ -800,6 +816,10 @@ func ( state *State ) driveOff( rng *rand.Rand , seat int , edge int ) ( err err
 	won := face >= cartDrive[ commerce.Carts[ seat ].Level - 1 ]
 	state.log( seat , "drive_off" , map[ string ]any{ "edge": edge , "face": face , "driven": won } )
 	if !won { return }
+	if state.ultimate() {
+		state.shoveRaider( seat , edge )
+		return
+	}
 	if state.posted() {
 		state.pushRaider( seat , edge )
 		return
@@ -860,7 +880,7 @@ func ( state *State ) commerceView() ( view *Commerce ) {
 // commerceLegal is the wagon moves open to seat, nil outside the scenario.
 func ( state *State ) commerceLegal( seat int ) ( legal *CommerceLegal ) {
 	if !state.commerce() { return }
-	legal = &CommerceLegal{ Steps: state.wagonSteps( seat ) , CanBoost: state.canBoost( seat ) , Drives: state.drives( seat ) }
+	legal = &CommerceLegal{ Steps: state.wagonSteps( seat ) , CanBoost: state.canBoost( seat ) , Drives: state.drives( seat ) , DriveBandit: state.banditBeside( seat ) }
 	if cost , ok := state.upgradeCost( seat ); ok {
 		legal.UpgradeCost = &cost
 		legal.CanUpgrade = state.cartTime( seat ) && !state.Commerce.Moving && state.Players[ seat ].Hand.Has( cost )

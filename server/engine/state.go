@@ -542,7 +542,7 @@ func ( state *State ) SpecialBuilding() ( result bool ) {
 func ( state *State ) Spared( seat int ) ( result bool ) {
 	// Barbarian Attack and Traders & Barbarians have no robber to be friendly
 	// (T-4.1).
-	result = state.Rules().FriendlyRobber && !state.siege() && !state.commerce() && !state.explorers() && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
+	result = state.bandit() && state.Rules().FriendlyRobber && seat != state.Actor && state.Points( seat , false ) <= FriendlyPoints
 	return
 }
 

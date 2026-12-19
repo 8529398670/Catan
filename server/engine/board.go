@@ -199,6 +199,9 @@ type Board struct {
 	Edges    []Edge   `json:"edges"`
 	Harbors  []Harbor `json:"harbors"`
 	Robber   int      `json:"robber"`
+	// Berth is the fishing ground the bandit stands on, counted from 1, and
+	// Robber then -1; 0 for none (ultimate.go).
+	Berth    int      `json:"berth,omitempty"`
 	// Pirate is the sea hex the pirate is on, -1 for none. A base game saved
 	// before sea maps reads 0 here, so nothing looks at it unless the game
 	// has a sea map (State.piratePlaced).

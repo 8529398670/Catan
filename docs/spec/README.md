@@ -14,7 +14,8 @@ publisher's and stay in `local/`, which is never pushed.
 | [03-cities-and-knights.md](03-cities-and-knights.md) | Cities & Knights | `C-` | built (C-18) | [yes](../strategy/03-cities-and-knights.md) |
 | [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` | built (T-14) | |
 | [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` | all five scenarios (E-25) | |
-| [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | Cities & Knights with the others, pairs of scenarios (X-26) | |
+| [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | Cities & Knights with the others, pairs of scenarios and all five (X-26) | |
+| [07-oil-springs.md](07-oil-springs.md) | Oil Springs scenario | `OS-` | not built (OS-14) | |
 
 Each file's "Engine status" section, cited above, has the details and limits.
 
@@ -23,7 +24,6 @@ Not specced yet. "Ready" means the rulebook is in
 
 | Expansion or pack | Source |
 |---|---|
-| Oil Springs | ready |
 | Frenemies of Catan | ready |
 | The Helpers (2nd edition) and Helpers of Catan (1st edition) | ready |
 | Treasures, Dragons & Adventurers | ready |
@@ -34,8 +34,8 @@ Not specced yet. "Ready" means the rulebook is in
 | Soccer Fever | ready |
 | Easter Bunny | ready |
 | 25th Anniversary Edition | ready |
-| Atlantis: Scenarios & Variants | ready, German only |
-| #WeStayHome, Catanimals, The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), the plush robbers, Big Game | ready, German only |
+| Atlantis: Scenarios & Variants (ten of them, including The Great River, In the Jungle, Volcanoes and The Specialists) | ready, our translation from German |
+| #WeStayHome, Catanimals, The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), the plush robbers, Big Game | ready, our translation from German |
 | Historical Scenarios I and II, The Game Book, Discworld, regional sets | no official English rulebook |
 
 What each one adds, and the leads for the last row, are in
@@ -43,16 +43,18 @@ What each one adds, and the leads for the last row, are in
 
 ## Adding an expansion
 
-1. Name the file with the next free number: `07-oil-springs.md`. One file per
+1. Name the file with the next free number, such as `07-oil-springs.md`. One file per
    expansion or pack; a campaign's scenarios are sections of it. Numbers are
    given out when a spec is started, so they do not match the folder numbers
    in `local/rulebooks/`.
-2. Give it a two-letter id prefix (`OS-`); the single letters are used up by
+2. Give it a two-letter id prefix (such as `OS-`); the single letters are used up by
    the files above.
 3. Read the game's FAQ in `local/rulebooks/08-faq/md/`, if it has one.
 4. For a source marked `method: automatic`, check tables, numbers and maps
    against the page images while writing.
 5. End it with an "Engine status" section, and move its row to the first table.
+   Name the spec file in `scripts/rulebooks/tracking.py` and run it, which
+   updates [tracking.md](../rulebooks/tracking.md).
 6. When the bots learn it, add a strategy file with the same name
    ([../strategy/](../strategy/README.md)).
 

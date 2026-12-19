@@ -29,20 +29,27 @@ var CitiesScenarios = map[ string ]int{
 type ScenarioSet struct {
 	Scenarios []string `json:"scenarios"`
 	Points    int      `json:"points" jsonschema_description:"What the set is usually played to."`
+	// The pairs' sheets have no board for five or six (X-26).
+	MaxPlayers int     `json:"max_players"`
+	// Ports is the harbor masters award being part of the set, its points
+	// counted in Points.
+	Ports     bool     `json:"ports" jsonschema_description:"Whether ports is always on with the set, and counted in its points."`
 }
 
-// ScenarioSets is the sets there are. Each has its island in pairPlans.
+// ScenarioSets is the sets there are. Each pair has its island in pairPlans,
+// and the five together theirs in ultimate.go.
 var ScenarioSets = []ScenarioSet{
-	{ []string{ ScenarioFishing , ScenarioRivers } , WinningPoints } ,       // X-6
-	{ []string{ ScenarioFishing , ScenarioTrains } , 12 } ,                  // X-5
-	{ []string{ ScenarioFishing , ScenarioBarbarians } , SiegeWinPoints } ,  // X-4
-	{ []string{ ScenarioFishing , ScenarioCommerce } , CommerceWinPoints } , // X-7
-	{ []string{ ScenarioRivers , ScenarioTrains } , TrainsWinPoints } ,      // X-9
-	{ []string{ ScenarioRivers , ScenarioBarbarians } , SiegeWinPoints } ,   // X-8
-	{ []string{ ScenarioRivers , ScenarioCommerce } , CommerceWinPoints } ,  // X-10
-	{ []string{ ScenarioTrains , ScenarioBarbarians } , SiegeWinPoints } ,   // X-2
-	{ []string{ ScenarioTrains , ScenarioCommerce } , 15 } ,                 // X-3
-	{ []string{ ScenarioBarbarians , ScenarioCommerce } , 14 } ,             // X-1
+	{ []string{ ScenarioFishing , ScenarioRivers } , WinningPoints , ScenarioSeats , false } ,       // X-6
+	{ []string{ ScenarioFishing , ScenarioTrains } , 12 , ScenarioSeats , false } ,                  // X-5
+	{ []string{ ScenarioFishing , ScenarioBarbarians } , SiegeWinPoints , ScenarioSeats , false } ,  // X-4
+	{ []string{ ScenarioFishing , ScenarioCommerce } , CommerceWinPoints , ScenarioSeats , false } , // X-7
+	{ []string{ ScenarioRivers , ScenarioTrains } , TrainsWinPoints , ScenarioSeats , false } ,      // X-9
+	{ []string{ ScenarioRivers , ScenarioBarbarians } , SiegeWinPoints , ScenarioSeats , false } ,   // X-8
+	{ []string{ ScenarioRivers , ScenarioCommerce } , CommerceWinPoints , ScenarioSeats , false } ,  // X-10
+	{ []string{ ScenarioTrains , ScenarioBarbarians } , SiegeWinPoints , ScenarioSeats , false } ,   // X-2
+	{ []string{ ScenarioTrains , ScenarioCommerce } , 15 , ScenarioSeats , false } ,                 // X-3
+	{ []string{ ScenarioBarbarians , ScenarioCommerce } , 14 , ScenarioSeats , false } ,             // X-1
+	{ ultimateScenarios , UltimateWinPoints , 6 , true } ,                   // X-11
 }
 
 // setKey names a set of scenarios given in the order of Scenarios.
@@ -51,11 +58,11 @@ func setKey( ids ...string ) ( key string ) {
 	return
 }
 
-// setPoints is what the scenarios in these options are played to together, 0
-// when they are not a set.
-func ( options Options ) setPoints() ( points int ) {
+// set is the set the scenarios in these options are, an empty one when they
+// are none.
+func ( options Options ) set() ( found ScenarioSet ) {
 	for _ , set := range ScenarioSets {
-		if slices.Equal( set.Scenarios , options.Scenarios ) { points = set.Points }
+		if slices.Equal( set.Scenarios , options.Scenarios ) { found = set }
 	}
 	return
 }
@@ -119,6 +126,8 @@ func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) 
 		board = seaModes[ options.Sea ].board( rng , seats )
 	case options.Fixed:
 		board = NewFixedBoard( seats )
+	case options.ultimate():
+		board = NewUltimateBoard( rng , seats )
 	case len( options.Scenarios ) > 1:
 		board = NewPairBoard( rng , setKey( options.Scenarios... ) )
 	case len( options.Scenarios ) == 1:
@@ -220,11 +229,10 @@ var clashes = []clash{
 			return slices.ContainsFunc( options.Scenarios , func( id string ) bool { return seats > ScenarioMaxSeats( id ) } )
 		} } ,
 	{ reason: "those scenarios cannot be played together" , drop: dropRest ,
-		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && options.setPoints() == 0 } } ,
+		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && options.set().Points == 0 } } ,
 	{ part: PartTogether , others: []string{ PartCities } , reason: "scenarios together cannot be combined with cities" , drop: dropRest } ,
-	// The sheets have no board for more (X-26).
 	{ reason: "scenarios together are for fewer players" , drop: dropRest ,
-		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && seats > ScenarioSeats } } ,
+		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && seats > options.set().MaxPlayers } } ,
 	{ part: PartEvents , others: []string{ PartSea , PartCities } , reason: "the event deck is for the base game only" , drop: dropEvents } ,
 	{ part: PartBuilding , others: []string{ PartSea , PartCities } , reason: "the special building phase cannot be combined with cities or a sea map" , drop: dropBuilding } ,
 	// The scenarios pair their turns with five or six players (T-12.1, E-22.3).
@@ -263,6 +271,7 @@ func ( options *Options ) settle( seats int ) {
 		if one.found( *options , seats ) { one.drop( options ) }
 	}
 	if len( options.Scenarios ) == 0 { options.Scenarios = nil }
+	if options.set().Ports { options.Ports = true }
 }
 
 // UsualPoints is what a game with these options is played to when the host
@@ -282,8 +291,15 @@ func UsualPoints( options Options ) ( points int ) {
 		if own := ScenarioWinPoints( options.Scenarios[ 0 ] ); own > 0 { points = own }
 		if options.Cities { points = CitiesScenarios[ options.Scenarios[ 0 ] ] }
 	default:
-		if together := options.setPoints(); together > 0 { points = together }
+		if together := options.set().Points; together > 0 { points = together }
 	}
+	return
+}
+
+// PortsCounted is whether UsualPoints already counts the harbor masters award.
+func PortsCounted( options Options ) ( result bool ) {
+	options.orderScenarios()
+	result = options.set().Ports
 	return
 }
 
@@ -301,7 +317,6 @@ type SetupRules struct {
 	Sea             []SetupMap      `json:"sea" jsonschema_description:"The sea maps."`
 	Scenarios       []SetupScenario `json:"scenarios"`
 	Sets            []ScenarioSet   `json:"sets" jsonschema_description:"The scenarios that can be played together. No others can."`
-	SetPlayers      int             `json:"set_players" jsonschema_description:"The most seats for scenarios together."`
 	DuelPlayers     int             `json:"duel_players" jsonschema_description:"The seats duel is for."`
 	Clashes         []SetupClash    `json:"clashes" jsonschema_description:"Options that do not go together. The parts are sea, cities, scenario (any), voyage (an Explorers & Pirates scenario), together (two scenarios or more), fixed, ports, events, friendly (friendly_robber), building and duel."`
 }
@@ -331,7 +346,7 @@ type SetupClash struct {
 func SetupRulesNow() ( rules SetupRules ) {
 	rules = SetupRules{
 		Points: WinningPoints , CitiesPoints: CitiesWinPoints , CitiesSeaPoints: CitiesSeaPoints , PortsPoints: PortsPoints , MinPoints: WinMin , MaxPoints: WinMax ,
-		Sets: ScenarioSets , SetPlayers: ScenarioSeats , DuelPlayers: DuelSeats ,
+		Sets: ScenarioSets , DuelPlayers: DuelSeats ,
 	}
 	for _ , id := range SeaMaps { rules.Sea = append( rules.Sea , SetupMap{ ID: id , Points: UsualPoints( Options{ Sea: id } ) } ) }
 	for _ , id := range Scenarios {

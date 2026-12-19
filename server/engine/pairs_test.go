@@ -7,9 +7,11 @@ import (
 	testing "testing"
 )
 
-// pairKeys is the two scenarios of every set.
+// pairKeys is the two scenarios of every pair.
 func pairKeys() ( keys [][ 2 ]string ) {
-	for _ , set := range ScenarioSets { keys = append( keys , [ 2 ]string{ set.Scenarios[ 0 ] , set.Scenarios[ 1 ] } ) }
+	for _ , set := range ScenarioSets {
+		if len( set.Scenarios ) == 2 { keys = append( keys , [ 2 ]string{ set.Scenarios[ 0 ] , set.Scenarios[ 1 ] } ) }
+	}
 	return
 }
 
@@ -38,8 +40,9 @@ func landOf( t *testing.T , state *State , terrain string ) ( index int ) {
 // X-0.1: ten pairs, each with a board and its own points, whichever scenario
 // is named first.
 func TestPairOptions( t *testing.T ) {
-	if len( ScenarioSets ) != 10 { t.Fatalf( "%d sets" , len( ScenarioSets ) ) }
+	if len( pairKeys() ) != 10 { t.Fatalf( "%d pairs" , len( pairKeys() ) ) }
 	for _ , set := range ScenarioSets {
+		if len( set.Scenarios ) != 2 { continue }
 		if _ , found := pairPlans[ setKey( set.Scenarios... ) ]; !found { t.Errorf( "%v has no board" , set.Scenarios ) }
 		turned := []string{ set.Scenarios[ 1 ] , set.Scenarios[ 0 ] }
 		for _ , options := range []Options{ { Scenarios: set.Scenarios } , { Scenarios: turned , Board: BoardStandard } } {

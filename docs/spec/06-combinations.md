@@ -1190,8 +1190,8 @@ board data is not recoverable from text.
 ## X-26 Engine status
 
 The engine (`server/engine/`) plays the pairs of Traders & Barbarians scenarios
-(`pairs.go`), for up to 4 players. The option is `scenarios`, with the two in
-either order:
+(`pairs.go`), for up to 4 players, and all five together (`ultimate.go`), for
+up to 6. The option is `scenarios`, with the ids in any order:
 
 | Pair | Points |
 |---|---|
@@ -1205,6 +1205,7 @@ either order:
 | X-8 Rivers + Barbarian Attack | 12 |
 | X-9 Rivers + Caravans | 12 |
 | X-10 Rivers + Traders & Barbarians | 13 |
+| X-11 all five, 3-6 players | 15 |
 
 And these with Cities & Knights, for 3-6 players:
 
@@ -1217,7 +1218,7 @@ And these with Cities & Knights, for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
-It plays none of the others yet, X-11 included. `combinations.go` has the one
+It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
 together (`ScenarioSets`) and the choice of board (`newBoard`). `Clash` gives the
 reason when a game is created, and `Normalize` drops what clashes. The form on
@@ -1256,6 +1257,43 @@ Readings (interpretation where the sheets are silent):
   lies a hex over from its usual place, clear of the quarry's closed coast.
 - X-8: the swamp on the old 2 is not attacked. The hex with the 12 starts with
   one barbarian and gets one on a 2 or a 12.
+- X-11: the harbor masters award (option `ports`) is always on and its points
+  count toward the 15, which takes no extra point for it. Not with Cities &
+  Knights, Catan for Two, a sea map or the beginner board. With two seats it
+  is played as with three.
+- X-11, boards: one of the sheet's 18 for the number of seats, picked at
+  random. The river strips are found among its river letters. A red number
+  next to another is avoided by the choice of start corner and direction; on
+  two of the 5-6 boards one such pair cannot be avoided. The fixed 5-6 board is
+  not offered, since the sheet has it only as a picture, so only the R and K
+  swap is used.
+- X-11, 5-6 numbers: the values of the lettered tokens are the ones B-12 says
+  are missing, so their order in `ultimateLarge` is **unverified**. The set of
+  28 numbers is right; only the order along the ring may differ from the
+  printed one. Check it against the token backs.
+- X-11: barbarians land only on coastal hexes with a number. A landing roll
+  that matches none lands nothing (log `landing_missed`), and is not rolled
+  again. A landed barbarian's path is picked as in X-1.
+- X-11: the Robber starts on the desert, or off the island on the 5-6 boards,
+  which have none. After a 7 it may go to a fishing ground (`Board.Berth`, move
+  field `ground`): the ground then pays no fish, and a player with a building
+  there may be robbed. A wagon beside its hex may try to drive it off like a
+  barbarian (`drive_off` with edge -1) to a hex that makes neither cards nor
+  fish. That robs nobody.
+- X-11: fish buy what they do in T-7, the 2 fish for the Robber included. There
+  is no knight move (X-4) and no wagon boost (X-7) for them.
+- X-11: both the Wealthiest Settler and the Poor Settlers count (T-8). X-10
+  drops the second, but this sheet does not say so.
+- X-11: a camel takes 1 off what its path costs a wagon, which can make a side
+  with a player's own road free.
+- X-11: a barbarian the wagon pushes goes to another free side of its hex, or
+  to the middle when there is none (log `raider_inland`).
+- X-11: one grain lets every knight of the player go up to 5 sides for the rest
+  of that turn (`Siege.Spurred`).
+- X-11: when a camel was earned, the first `end_turn` ends the action phase and
+  holds the vote; then knights, then the wagon, and a second `end_turn` ends the
+  turn. Once the wagon has set out no knight moves, and it cannot set out while
+  a knight is still on the castle.
 - X-10: a barbarian may stand on a bridge site. The 3 points to cross a river
   replace the 2 of a side with no road.
 - C-15: the rulebooks have no rules for single Seafarers scenarios. The points
@@ -1355,4 +1393,5 @@ Design notes for that future layer (interpretation, not from the sheets):
 - Board layouts that the sheets give only as pictures (the fixed 5-6
   board of X-11, the old-map edits of X-0.5) need to be authored as data from
   the physical sheets and maps. The 36 dice-selected boards of X-11 are
-  tabulated above but were read from small art; check them before use.
+  tabulated above but were read from small art. On all 36 the rivers connect;
+  the rest of the reading is unchecked.

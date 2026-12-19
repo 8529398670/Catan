@@ -197,7 +197,7 @@ const Board = {
     this.flash = false;
     const now = { edges: board.edges.map( ( edge ) => edge.owner + ":" + edge.kind + ":" + Boolean( edge.neutral ) ) ,
       vertices: board.vertices.map( ( vertex ) => vertex.owner + ":" + Boolean( vertex.city ) + Boolean( vertex.neutral ) + ":" + ( vertex.knight ? vertex.knight.seat + "/" + vertex.knight.level + "/" + vertex.knight.active : "" ) ) ,
-      robber: board.robber , pirate: board.pirate };
+      robber: board.berth ? "ground " + board.berth : board.robber , pirate: board.pirate };
     this.drawn = now;
     const same = before && before.edges.length === now.edges.length && before.vertices.length === now.vertices.length;
     const mark = ( element , changed ) => {
@@ -314,6 +314,12 @@ const Board = {
     }
     if ( view.map ) this.drawSea( view , layers );
     if ( board.robber >= 0 ) layers.robber.appendChild( mark( this.drawRobber( board.hexes[ board.robber ] ) , same && before.robber !== now.robber ) );
+    // With all five Traders & Barbarians scenarios it may stand on a ground.
+    if ( board.berth ) {
+      const spot = this.groundSpot( board , board.grounds[ board.berth - 1 ] );
+      const figure = this.titled( this.place( Art.robber() , spot.x , spot.y - 22 , { class: "robber" } ) , I18n.get( "game.pieces.robber" ) );
+      layers.robber.appendChild( mark( figure , same && before.robber !== now.robber ) );
+    }
     if ( view.cities && view.cities.merchant >= 0 ) layers.robber.appendChild( this.drawMerchant( board.hexes[ view.cities.merchant ] ) );
     if ( board.pirate >= 0 ) layers.robber.appendChild( mark( this.drawPirate( board , !view.map || view.map.pirate ) , same && before.pirate !== now.pirate ) );
     if ( picks ) picks.forEach( ( group ) => this.drawPicks( board , group , layers.picks ) );
@@ -670,27 +676,37 @@ const Board = {
     return this.titled( group , I18n.get( "game.pieces.wagon" ) );
   },
 
-  // A fishing ground (Fishing Grounds) off the coast, its posts toward the
-  // three corners it touches; the number is drawn upright on its plaque.
-  drawGround( board , ground ) {
-    const [ ax , ay ] = this.vertexPoint( board , ground.vertices[ 0 ] );
-    const [ mx , my ] = this.vertexPoint( board , ground.vertices[ 1 ] );
-    const [ bx , by ] = this.vertexPoint( board , ground.vertices[ 2 ] );
-    // From the middle of the frame hex toward the coast, and along it.
+  // Where a fishing ground is drawn: its middle, its turn toward the coast and
+  // how far it is stretched, so that its end posts stand on the first and last
+  // corner it touches.
+  groundSpot( board , ground ) {
+    const corners = ground.vertices.map( ( index ) => this.vertexPoint( board , index ) );
+    const [ ax , ay ] = corners[ 0 ];
+    const [ bx , by ] = corners[ corners.length - 1 ];
+    const posts = ArtTraders.fishingPosts;
+    const width = posts[ posts.length - 1 ][ 0 ] - posts[ 0 ][ 0 ];
+    // Three corners: from the middle of the frame hex toward the middle one.
+    // Two: toward the side between them.
+    const [ mx , my ] = corners.length === 3 ? corners[ 1 ] : [ ( ax + bx ) / 2 , ( ay + by ) / 2 ];
     const cx = this.px( ground.x );
     const cy = this.py( ground.y );
     const toward = Math.hypot( mx - cx , my - cy );
     const [ ux , uy ] = [ ( mx - cx ) / toward , ( my - cy ) / toward ];
-    const angle = Math.atan2( uy , ux ) * 180 / Math.PI - 90;
+    // One side of a hex is too short for the drawing: there it keeps a size
+    // that can be read, and lies clear of the land.
+    const short = corners.length === 2;
+    const stretch = short ? 0.62 : Math.hypot( bx - ax , by - ay ) / width;
     // The posts sit fishingPosts[ 0 ][ 1 ] below the middle of the drawing:
     // put them where the ends of the coast are, on average.
     const reach = ( ( ax + bx ) / 2 - cx ) * ux + ( ( ay + by ) / 2 - cy ) * uy;
-    const back = reach - ArtTraders.fishingPosts[ 0 ][ 1 ] * Math.hypot( bx - ax , by - ay ) / ( ArtTraders.fishingPosts[ 2 ][ 0 ] - ArtTraders.fishingPosts[ 0 ][ 0 ] );
-    const x = cx + ux * back;
-    const y = cy + uy * back;
-    // Stretched so the end posts stand on the end corners.
-    const posts = ArtTraders.fishingPosts;
-    const stretch = Math.hypot( bx - ax , by - ay ) / ( posts[ posts.length - 1 ][ 0 ] - posts[ 0 ][ 0 ] );
+    const back = reach - ( short ? 25 : posts[ 0 ][ 1 ] * stretch );
+    return { x: cx + ux * back , y: cy + uy * back , angle: Math.atan2( uy , ux ) * 180 / Math.PI - 90 , stretch: stretch };
+  },
+
+  // A fishing ground (Fishing Grounds) off the coast, its posts toward the
+  // corners it touches; the number is drawn upright on its plaque.
+  drawGround( board , ground ) {
+    const { x , y , angle , stretch } = this.groundSpot( board , ground );
     const group = this.node( "g" , { class: "fishing-ground" } );
     group.appendChild( this.place( ArtTraders.fishingGround( null ) , x , y , {} , ` rotate(${angle.toFixed( 2 )}) scale(${stretch.toFixed( 3 )})` ) );
     const hot = ground.number === 6 || ground.number === 8;
@@ -880,6 +896,11 @@ const Board = {
       } else if ( picks.kind === "edge" ) {
         element = this.node( "line" , Object.assign( { class: "pick pick-edge pick-" + picks.act } , this.roadEnds( board , board.edges[ index ] ) ) );
         label = I18n.get( "game.board.edge" ).replace( "{n}" , String( index ) );
+      } else if ( picks.kind === "ground" ) {
+        const ground = board.grounds[ index - 1 ];
+        const spot = this.groundSpot( board , ground );
+        element = this.node( "ellipse" , { class: "pick pick-hex pick-" + picks.act , rx: 48 * spot.stretch , ry: 19 * spot.stretch , transform: `translate(${spot.x.toFixed( 1 )} ${spot.y.toFixed( 1 )}) rotate(${spot.angle.toFixed( 2 )})` } );
+        label = Table.fill( "game.board.fishing_ground" , { n: ground.number } );
       } else if ( picks.kind === "raider" ) {
         const [ x , y ] = this.raiderPoint( board , Table.view , index );
         element = this.node( "circle" , { class: "pick pick-vertex pick-" + picks.act , cx: x , cy: y , r: this.size * 0.2 } );

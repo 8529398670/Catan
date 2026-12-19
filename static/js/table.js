@@ -478,7 +478,7 @@ const Table = {
       case "setup_settlement": return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
       case "setup_road":
       case "road_building": return Sea.routePicks( legal );
-      case "robber": return [ { kind: "hex" , act: "move_robber" , spots: legal.robber } , { kind: "hex" , act: "move_pirate" , spots: legal.pirate } ];
+      case "robber": return [ { kind: "hex" , act: "move_robber" , spots: legal.robber } , { kind: "hex" , act: "move_pirate" , spots: legal.pirate } , { kind: "ground" , act: "berth_robber" , spots: legal.berths || [] } ];
       case "main":
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
@@ -496,6 +496,7 @@ const Table = {
     if ( Replay.active ) return;
     switch ( act ) {
       case "move_robber": this.move( { type: act , hex: index } ); break;
+      case "berth_robber": this.move( { type: "move_robber" , ground: index } ); break;
       case "build_road": this.move( { type: act , edge: index } ); break;
       case "build_settlement":
       case "build_city": this.move( { type: act , vertex: index } ); break;
@@ -541,9 +542,13 @@ const Table = {
     if ( view.phase === "main" && view.siege && view.siege.marching ) key = "march";
     // Trade Wagons: once the wagon moves the action phase is over.
     if ( view.phase === "main" && view.commerce && view.commerce.moving ) key = "cart";
+    // All five scenarios: knights and then the wagon, after any vote.
+    if ( key === "march" && Traders.allFive() ) key = "closing";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
     if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
+    // All five scenarios: the bandit may also go to a fishing ground.
+    if ( key === "robber_you" && ( view.legal.berths || [] ).length ) key += "_grounds";
     key = Cities.statusKey( key );
     // Landfall: no cards to play, and once a ship moves the building is over.
     key = Explorers.statusKey( key );
@@ -551,7 +556,7 @@ const Table = {
     key = Duel.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
-    else if ( youAct && view.phase === "main" ) text += Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
+    else if ( youAct && view.phase === "main" ) text += Traders.voteHint() || Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;
   },
@@ -806,7 +811,7 @@ const Table = {
       if ( view.map ) builds.push( ...Sea.buttons( legal , me ) );
       // No trading at all in a special building phase.
       offer.push( this.button( I18n.get( "game.dock.trade" ) , "bi-arrow-left-right" , { disabled: !legal.can_bank_trade && !legal.can_offer , click: () => this.tradeDialog() } ) );
-      end.push( this.button( I18n.get( "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , disabled: legal.can_end === false , title: legal.can_end === false ? I18n.get( "game.siege.bound" ) : "" , click: () => this.move( { type: "end_turn" } ) } ) );
+      end.push( this.button( I18n.get( Traders.voteDue() ? "game.dock.hold_vote" : "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , disabled: legal.can_end === false , title: legal.can_end === false ? I18n.get( "game.siege.bound" ) : "" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
     if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
     Dom.swap( Dom.get( "table-actions" ) , ...actions );
