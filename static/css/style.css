@@ -1389,6 +1389,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .pick-march_unselect { stroke: #ffd36a; stroke-opacity: 0.9; animation: none; }
 .pick-march_to { stroke: #b6f0b0; stroke-opacity: 0.75; }
 .pick-march_far { stroke: #ffb27a; stroke-opacity: 0.8; stroke-dasharray: 2 12; }
+.pick-march_foe { stroke: #ff8d7a; stroke-opacity: 0.9; }
+.pick-edge.pick-choose_spot, .pick-edge.pick-recruit_knight { stroke: #b6f0b0; stroke-opacity: 0.9; }
+.pick-edge.pick-activate_knight, .pick-edge.pick-promote_knight { stroke: #ffd36a; stroke-opacity: 0.9; }
 .pick-choose_hex { fill: #ffe9a8; fill-opacity: 0.2; stroke: #ffe9a8; animation: pick-pulse 1.4s ease-in-out infinite; }
 .pick-wagon_step { fill: #fff4d6; fill-opacity: 0.6; stroke: #7e5a1a; }
 .pick-drive_off { stroke: #ff8d7a; stroke-opacity: 0.8; }

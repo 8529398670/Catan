@@ -36,6 +36,12 @@ func ( state *State ) resolveEvent() {
 		}
 		return
 	}
+	// Barbarian Attack has no fleet: the ship lands a barbarian on the coastal
+	// hex with the number rolled (X-18).
+	if state.siege() {
+		state.land( state.Dice )
+		return
+	}
 	state.Cities.Ship++
 	state.log( -1 , "barbarians" , map[ string ]any{ "left": ShipTrack - state.Cities.Ship } )
 	if state.Cities.Ship >= ShipTrack { state.attack() }

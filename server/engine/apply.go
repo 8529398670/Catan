@@ -238,9 +238,9 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActImprove:
 		err = state.improve( seat , action.Track )
 	case ActRecruitKnight:
-		err = state.recruitKnight( seat , action.Vertex )
+		err = state.recruitKnight( seat , state.knightSpot( action ) )
 	case ActPromoteKnight:
-		err = state.promoteKnight( seat , action.Vertex )
+		err = state.promoteKnight( seat , state.knightSpot( action ) )
 	case ActUpgradeWagon:
 		err = state.upgradeWagon( seat )
 	case ActMoveWagon:
@@ -250,7 +250,7 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActDriveOff:
 		err = state.driveOff( rng , seat , action.Edge )
 	case ActActivateKnight:
-		err = state.activateKnight( seat , action.Vertex )
+		err = state.activateKnight( seat , state.knightSpot( action ) )
 	case ActMoveKnight:
 		if state.siege() {
 			err = state.march( seat , action.From , action.Edge )

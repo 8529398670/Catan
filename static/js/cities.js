@@ -23,8 +23,13 @@ const Cities = {
   // A text under game.cities that says something else where there are ships:
   // its own key with _sea on the end.
   atSea: [ "effect.city" , "effect.knight" , "effect.activate" , "hint.knight" , "hint.diplomacy" , "card_help.diplomacy" , "card_help.intrigue" , "card_help.merchant" , "no_robber" ],
+  // The same on Raider Coast, where knights stand on sides and no fleet sails:
+  // _coast.
+  onCoast: [ "need_city" , "effect.knight" , "effect.activate" , "hint.knight" , "hint.intrigue" , "hint.taxation" , "card_help.invention" ,
+    "card_help.intrigue" , "card_help.taxation" , "card_help.treason" , "log.knight_retreat" ],
   text( key ) {
     const scenario = Table.view.options.scenario;
+    if ( Traders.siege() && this.onCoast.includes( key ) ) return I18n.get( "game.cities." + key + "_coast" );
     let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
     if ( key === "card_help.diplomacy" && scenario === "rivers" ) more = "_river";
     if ( [ "card_help.taxation" , "no_robber" ].includes( key ) && scenario === "commerce" ) more = "_wagons";
@@ -93,7 +98,14 @@ const Cities = {
     return item.track === undefined ? I18n.get( "game.cities.items." + item.key ) : this.trackName( item.key );
   },
 
-  myKnights( ok ) { return Table.view.board.vertices.filter( ( vertex ) => vertex.knight && vertex.knight.seat === Table.you() && ok( vertex.knight ) ); },
+  // Raider Coast's knights stand on sides (view.siege), the rest on corners.
+  myKnights( ok ) {
+    const view = Table.view;
+    const all = Traders.siege() ? view.siege.knights : view.board.vertices.map( ( vertex ) => vertex.knight ).filter( Boolean );
+    return all.filter( ( knight ) => knight.seat === Table.you() && ok( knight ) );
+  },
+  // What a knight stands on, as the map and the moves name it.
+  ground() { return Traders.siege() ? "edge" : "vertex"; },
 
   // What a row of the guide says: the cost, how many are left of how many, and
   // whether the server allows it now.
@@ -134,12 +146,13 @@ const Cities = {
 
   // The choices answered on the map, and the field each answers with.
   onMap: { metropolis: "vertex" , pillage: "vertex" , retreat: "vertex" , desertion: "vertex" , turncoat: "vertex" , desert: "hex" },
+  fieldOf( kind ) { return [ "retreat" , "desertion" ].includes( kind ) ? this.ground() : this.onMap[ kind ]; },
 
   // The spots of a choice that waits on this seat, whoever's turn it is.
   choicePicks() {
     const choice = this.on() && Table.view.legal ? Table.view.legal.choice : null;
     if ( !choice || !this.onMap[ choice.kind ] ) return null;
-    return [ { kind: this.onMap[ choice.kind ] , act: "choose_spot" , spots: choice.spots } ];
+    return [ { kind: this.fieldOf( choice.kind ) , act: "choose_spot" , spots: choice.spots } ];
   },
 
   // The spots of this file's own modes, or null for a mode it does not know.
@@ -148,9 +161,9 @@ const Cities = {
     if ( !legal ) return null;
     switch ( mode ) {
       case "wall": return [ { kind: "vertex" , act: "build_wall" , spots: legal.walls } ];
-      case "knight": return [ { kind: "vertex" , act: "recruit_knight" , spots: legal.recruit } ];
-      case "activate": return [ { kind: "vertex" , act: "activate_knight" , spots: legal.activate } ];
-      case "promote": return [ { kind: "vertex" , act: "promote_knight" , spots: legal.promote } ];
+      case "knight": return [ { kind: this.ground() , act: "recruit_knight" , spots: legal.recruit } ];
+      case "activate": return [ { kind: this.ground() , act: "activate_knight" , spots: legal.activate } ];
+      case "promote": return [ { kind: this.ground() , act: "promote_knight" , spots: legal.promote } ];
       case "chase": return [ { kind: "vertex" , act: "chase_robber" , spots: legal.chase } ];
       case "chase_pirate": return [ { kind: "vertex" , act: "chase_pirate" , spots: legal.chase_pirate } ];
       // The raider first; its knight too where more than one stands beside it.
@@ -180,13 +193,13 @@ const Cities = {
     switch ( act ) {
       case "choose_spot": {
         const choice = Table.view.legal.choice;
-        Table.move( { type: "choose" , choice: choice.id , [ this.onMap[ choice.kind ] ]: index } );
+        Table.move( { type: "choose" , choice: choice.id , [ this.fieldOf( choice.kind ) ]: index } );
         return true;
       }
-      case "build_wall":
       case "recruit_knight":
       case "activate_knight":
-      case "promote_knight":
+      case "promote_knight": Table.move( { type: act , [ this.ground() ]: index } ); return true;
+      case "build_wall":
       case "chase_robber":
       case "chase_pirate": Table.move( { type: act , vertex: index } ); return true;
       case "pick_raider": {
@@ -369,7 +382,7 @@ const Cities = {
       const next = level < 5
         ? Table.fill( "game.cities.next_level" , { level: level + 1 , name: this.levelName( track , level + 1 ) } ) + " " + I18n.get( "game.cities.gains." + track + "." + ( level + 1 ) )
         : I18n.get( "game.cities.track_done" );
-      const note = level < 5 && !state.open ? I18n.get( "game.cities.need_city" ) : "";
+      const note = level < 5 && !state.open ? this.text( "need_city" ) : "";
       return Dom.el( "li" , { class: "list-group-item track-row" , children: [
         Dom.el( "div" , { class: "d-flex align-items-center gap-2" , children: [
           ArtKnights.icon( track ), Dom.el( "strong" , { text: this.trackName( track ) } ),
@@ -530,6 +543,11 @@ const Cities = {
     return list;
   },
 
+  panelRow( icon , text ) { return Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [ icon , Dom.el( "span" , { text: text } ) ] } ); },
+  deckRows() {
+    return this.tracks.map( ( track , i ) => this.panelRow( ArtKnights.icon( track + "Back" ) , Table.fill( "game.cities.deck_left" , { track: this.trackName( track ) , n: Table.view.cities.decks[ i ] } ) ) );
+  },
+
   // The barbarians, how the defense stands, and what is left to win.
   renderPanel() {
     const holder = Dom.get( "play-cities" );
@@ -539,13 +557,20 @@ const Cities = {
       return;
     }
     const cities = Table.view.cities;
+    if ( Traders.siege() ) {
+      // No fleet and no defender points: what brings raiders ashore instead.
+      Dom.swap( holder ,
+        Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "games.cities_name" ) } ),
+        Dom.el( "div" , { class: "small" , text: I18n.get( "game.cities.coast_raids" ) } ),
+        Dom.el( "ul" , { class: "list-unstyled small mb-0 d-flex flex-column gap-1" , children: this.deckRows() } ) );
+      return;
+    }
     const left = cities.ship_track - cities.ship;
     const safe = cities.defense >= cities.strength;
     const steps = [];
     for ( let n = 1; n <= cities.ship_track; n++ ) steps.push( Dom.el( "span" , { class: "raid-step" + ( n <= cities.ship ? " raid-done" : "" ) } ) );
-    const row = ( icon , text ) => Dom.el( "li" , { class: "d-flex align-items-center gap-2" , children: [ icon , Dom.el( "span" , { text: text } ) ] } );
-    const lines = this.tracks.map( ( track , i ) => row( ArtKnights.icon( track + "Back" ) , Table.fill( "game.cities.deck_left" , { track: this.trackName( track ) , n: cities.decks[ i ] } ) ) );
-    lines.push( row( Dom.el( "i" , { class: "bi bi-shield-check" , attrs: { "aria-hidden": "true" } } ) , Table.fill( "game.cities.tokens_left" , { n: cities.tokens } ) ) );
+    const lines = this.deckRows();
+    lines.push( this.panelRow( Dom.el( "i" , { class: "bi bi-shield-check" , attrs: { "aria-hidden": "true" } } ) , Table.fill( "game.cities.tokens_left" , { n: cities.tokens } ) ) );
     Dom.swap( holder ,
       Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "games.cities_name" ) } ),
       Dom.el( "div" , { class: "raid" , children: [
@@ -577,7 +602,6 @@ const Cities = {
       case "recruit_knight":
       case "activate_knight":
       case "move_knight":
-      case "knight_retreat":
       case "chase_robber":
       case "chase_pirate":
       case "chase_raider":
@@ -586,6 +610,9 @@ const Cities = {
       case "pillage":
       case "defender":
       case "swap_numbers": return say( entry.kind , { numbers: ( args.numbers || [] ).join( " / " ) } );
+      case "knight_retreat": return Object.entries( values ).reduce( ( text , [ key , value ] ) => text.replace( "{" + key + "}" , () => value ) , this.text( "log.knight_retreat" ) );
+      case "knight_demoted": return say( entry.kind , { level: level , gold: args.gold } );
+      case "merchant_lost": return say( entry.kind );
       case "promote_knight":
       case "knight_lost":
       case "knight_deserts":

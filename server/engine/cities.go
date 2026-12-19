@@ -218,6 +218,17 @@ func ( state *State ) cityCorners( seat int , plain bool ) ( list []int ) {
 	return
 }
 
+// openCities is cityCorners without those the barbarians of Barbarian Attack
+// have cut off, which neither let their owner improve nor take a metropolis
+// (X-18).
+func ( state *State ) openCities( seat int , plain bool ) ( list []int ) {
+	list = []int{}
+	for _ , vertex := range state.cityCorners( seat , plain ) {
+		if !state.cutOff( vertex ) { list = append( list , vertex ) }
+	}
+	return
+}
+
 // ruined is a pillaged city of seat's that kept its piece for want of a
 // settlement, -1 for none. It is rebuilt before any other (C-9.4).
 func ( state *State ) ruined( seat int ) ( vertex int ) {
@@ -261,7 +272,7 @@ func ( state *State ) wallSpots( seat int ) ( spots []int ) {
 	spots = []int{}
 	if state.Cities == nil || state.walls( seat ) >= PiecesWalls { return }
 	for _ , vertex := range state.cityCorners( seat , false ) {
-		if !state.Board.Vertices[ vertex ].Wall { spots = append( spots , vertex ) }
+		if !state.Board.Vertices[ vertex ].Wall && !state.overrun( vertex ) { spots = append( spots , vertex ) }
 	}
 	return
 }
@@ -330,8 +341,8 @@ func ( state *State ) improveCost( seat int , track int ) ( cost Res ) {
 // improvable is whether seat may buy the next level at all (C-7.2, C-7.3).
 func ( state *State ) improvable( seat int , track int ) ( result bool ) {
 	level := state.level( seat , track )
-	if level >= ImproveMax || len( state.cityCorners( seat , false ) ) == 0 { return }
-	result = level + 1 < ImproveClaim || state.holder( track ) == seat || len( state.cityCorners( seat , true ) ) > 0
+	if level >= ImproveMax || len( state.openCities( seat , false ) ) == 0 { return }
+	result = level + 1 < ImproveClaim || state.holder( track ) == seat || len( state.openCities( seat , true ) ) > 0
 	return
 }
 
@@ -355,10 +366,11 @@ func ( state *State ) improve( seat int , name string ) ( err error ) {
 	state.Players[ seat ].Levels[ track ]++
 	level := state.Players[ seat ].Levels[ track ]
 	state.log( seat , "improve" , map[ string ]any{ "track": name , "level": level } )
+	state.provoke()
 	holder := state.holder( track )
 	if holder == seat || level < ImproveClaim { return }
 	if holder >= 0 && ( level < ImproveMax || state.level( holder , track ) >= ImproveMax ) { return }
-	spots := state.cityCorners( seat , true )
+	spots := state.openCities( seat , true )
 	if len( spots ) == 1 {
 		state.claimMetropolis( seat , track , spots[ 0 ] )
 		return

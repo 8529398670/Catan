@@ -110,6 +110,8 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 			state.nextBid()
 		case StepLanding:
 			state.landing( rng )
+		case StepIncursion:
+			state.incursion( rng )
 		default:
 			state.Phase = step
 		}

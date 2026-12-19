@@ -64,7 +64,7 @@ type PlayerView struct {
 	FishCount     int      `json:"fish_count,omitempty"`
 	Fish          []int    `json:"fish,omitempty"`
 	Boot          bool     `json:"boot,omitempty"`
-	// Barbarian Attack: prisoners taken, two a point, and knights not yet on
+	// Barbarian Attack: prisoners taken, two a point (three with cities), and knights not yet on
 	// the board.
 	Prisoners     int      `json:"prisoners,omitempty"`
 	Lances        int      `json:"lances,omitempty"`
@@ -147,7 +147,9 @@ type Legal struct {
 
 // CitiesLegal is the moves of Cities & Knights open to the seat: corners for a
 // wall and for each thing a knight can do, the progress cards it may play, and
-// the seats it still has a harbor offer for. As in Legal, spots ignore the
+// the seats it still has a harbor offer for. In Barbarian Attack the knights
+// stand on edges, so Recruit, Promote and Activate are edges, and their moves
+// are in Legal.Siege (X-18). As in Legal, spots ignore the
 // cost and the Can flags and Improve do not.
 type CitiesLegal struct {
 	Walls       []int        `json:"walls"`

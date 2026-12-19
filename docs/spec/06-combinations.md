@@ -1193,6 +1193,7 @@ for 3-6 players:
 |---|---|---|
 | Seafarers (C-15) | `cities`, `sea` `islets` or `divide` | the map's and 2 more |
 | Traders & Barbarians (X-17) | `cities`, `scenario` `commerce` | 15 |
+| Barbarian Attack (X-18) | `cities`, `scenario` `barbarians` | 13 |
 | Caravans (X-19) | `cities`, `scenario` `trains` | 15 |
 | Fishermen (X-20) | `cities`, `scenario` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenario` `rivers` | 13 |
@@ -1223,6 +1224,35 @@ Readings (interpretation where the sheets are silent):
   not stop in it.
 - X-17: Alchemy cannot choose a 2 or a 12 where those are rolled again
   (T-11.4).
+- X-18: the knights are in `Siege.Knights` with a level and a state, and the
+  moves that name one take an `edge`. They march and the coast is checked at
+  the end of the turn, as in T-10.5.
+- X-18: the ship's barbarian lands before the roll pays out, so a hex that
+  falls to it makes nothing on that roll. Where two coastal hexes have the
+  number (five and six players) each gets one.
+- X-18: a 7 on the roll that follows an improvement is rolled again, as it is
+  nobody's number.
+- X-18: a knight woken this turn fights at the end of it. Only one awake when
+  the turn began may go further than 3 sides or displace. Going further puts it
+  to sleep, so it does not fight that turn, and no longer costs a grain.
+- X-18: the sheet's "deactivating it" is the knight that displaces, as in C-8.2.
+  The displaced knight keeps its state and goes to a free side within 3
+  that is not the castle's, of its owner's choosing. With none it leaves the
+  board, without the 3 gold.
+- X-18: the active knights round a hex fight for it whenever their strength is
+  enough, in the fixed order of the hexes, and then sleep, so each fights for
+  one hex a turn. Only those that fought can be hit. The weakest are dealt with
+  first, so a basic knight that leaves makes room for a strong one.
+- X-18: prisoners are kept as a count and the pieces go back to the supply,
+  which therefore never runs out.
+- X-18: a metropolis is not placed on a conquered city. A player whose every
+  city has only conquered hexes cannot improve. No wall is built on a corner of
+  a conquered hex. The harbor of a metropolis stays open.
+- X-18: Taxation and Intrigue need no fleet's attack first. Irrigation, Mining
+  and the merchant do not count conquered hexes.
+- X-18: the knight gained with Treason stands where the other stood at once,
+  with no choice to decline it. Where its player has no piece of that level or
+  a lower one, none does.
 - X-20: a progress card bought with fish that is worth a point is laid open at
   once, like a drawn one.
 - X-21: the 5 gold is offered for each city the fleet would take, also when
@@ -1230,7 +1260,8 @@ Readings (interpretation where the sheets are silent):
   river for a player without the 1 gold.
 - X-19: the wagon vote at the end of a turn comes after the player has dropped
   progress cards over the hand limit.
-- A city built with Medicine counts as a building: it earns a wagon.
+- A city built with Medicine counts as a building: it earns a wagon (X-19) and
+  sets off a barbarian attack (X-18).
 
 Of the components the engine has Seafarers (S-13), Cities & Knights (C-18), the
 Traders & Barbarians variants and scenarios (T-14) and the Explorers &

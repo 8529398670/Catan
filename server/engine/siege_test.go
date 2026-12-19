@@ -286,7 +286,7 @@ func TestSiegeKnightCards( t *testing.T ) {
 	if spots := state.choiceOf( 0 ).Spots; len( spots ) != len( state.Board.Edges ) - 2 { t.Errorf( "%d free sides" , len( spots ) ) }
 	answer( t , state , rng , 0 , Action{ Edge: 0 } )
 	for len( state.Siege.Knights ) < SiegeKnights {
-		state.Siege.Knights = append( state.Siege.Knights , Lance{ Seat: 0 , Edge: 10 + len( state.Siege.Knights ) } )
+		state.Siege.Knights = append( state.Siege.Knights , Lance{ Edge: 10 + len( state.Siege.Knights ) } )
 	}
 	buy( t , state , rng , CardRider )
 	if state.choiceOf( 0 ) != nil || lastLog( state , "no_lance" ) == nil { t.Error( "a seventh knight was offered" ) }

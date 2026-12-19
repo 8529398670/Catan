@@ -565,7 +565,7 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 			err = refuse( "choose one of the sides shown" )
 			return
 		}
-		state.Siege.Knights = append( state.Siege.Knights , Lance{ Seat: neutralSeat , Edge: action.Edge } )
+		state.Siege.Knights = append( state.Siege.Knights , Lance{ KnightPiece: KnightPiece{ Seat: neutralSeat } , Edge: action.Edge } )
 		state.log( seat , "neutral_knight" , map[ string ]any{ "edge": action.Edge } )
 	case ChoiceHandOver:
 		hand := &state.Players[ seat ].Hand

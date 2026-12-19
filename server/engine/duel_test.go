@@ -393,7 +393,7 @@ func TestDuelSiege( t *testing.T ) {
 		state.Siege.Supply -= 2
 		sides := sidesOf( state , nine )
 		for _ , edge := range sides[ :3 ] { state.placeLance( 0 , edge ) }
-		state.Siege.Knights = append( state.Siege.Knights , Lance{ Seat: neutralSeat , Edge: sides[ 3 ] } )
+		state.Siege.Knights = append( state.Siege.Knights , Lance{ KnightPiece: KnightPiece{ Seat: neutralSeat } , Edge: sides[ 3 ] } )
 		gold := state.Players[ 0 ].Gold
 		apply( t , state , rng , 0 , Action{ Type: ActEndTurn } )
 		left := len( state.Siege.Knights )

@@ -16,7 +16,7 @@ const Games = {
   // What Cities & Knights goes with: sea maps, for 2 points more, and scenarios,
   // with what the two are played to (CitiesScenarios in combinations.go).
   citiesMaps: [ "islets" , "divide" ],
-  citiesScenarios: { fishing: 13 , rivers: 13 , trains: 15 , commerce: 15 },
+  citiesScenarios: { fishing: 13 , rivers: 13 , trains: 15 , commerce: 15 , barbarians: 13 },
   // The voyages for at most four players.
   smallVoyages: [ "land_ho" ],
 

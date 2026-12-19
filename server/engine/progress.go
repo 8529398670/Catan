@@ -151,6 +151,11 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 	case Espionage:
 		aim( NeedSeat , state.rivals( seat , func( rival int ) bool { return len( state.Players[ rival ].Progress ) > 0 } ) )
 	case Intrigue:
+		// In Barbarian Attack it takes a barbarian prisoner (X-18).
+		if state.siege() {
+			aim( NeedHex , state.captives() )
+			break
+		}
 		list := []int{}
 		for i := range state.Board.Vertices {
 			if state.rivalKnight( i , seat ) && state.onRoute( seat , i ) { list = append( list , i ) }
@@ -162,6 +167,16 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 		// In Traders & Barbarians it moves a barbarian (X-17).
 		if state.commerce() {
 			fine = true
+			break
+		}
+		// In Barbarian Attack it draws cards round any hex, with no bandit to
+		// move there (X-18).
+		if state.siege() {
+			list := []int{}
+			for i := range state.Board.Hexes {
+				if len( state.victims( i ) ) > 0 { list = append( list , i ) }
+			}
+			aim( NeedHex , list )
 			break
 		}
 		if state.Cities.Attacks > 0 { aim( NeedHex , state.robberSpots() ) }
@@ -199,6 +214,8 @@ func ( state *State ) guests( seat int ) ( seats []int ) {
 func ( state *State ) swappable() ( hexes []int ) {
 	hexes = []int{}
 	for i , hex := range state.Board.Hexes {
+		// In Barbarian Attack only the middle of the island (X-18).
+		if state.siege() && has( state.Siege.Coast , i ) { continue }
 		switch hex.Number {
 		case 0 , 2 , 6 , 8 , 12:
 		default: hexes = append( hexes , i )
@@ -207,10 +224,12 @@ func ( state *State ) swappable() ( hexes []int ) {
 	return
 }
 
-// beside is the hexes that touch a building of seat's.
+// beside is the hexes that touch a building of seat's, those the barbarians
+// have conquered aside: they make nothing and take no merchant (X-18).
 func ( state *State ) beside( seat int ) ( hexes []int ) {
 	hexes = []int{}
 	for i , hex := range state.Board.Hexes {
+		if state.conquered( i ) { continue }
 		for _ , vertex := range hex.Vertices {
 			if state.Board.Vertices[ vertex ].Owner == seat {
 				hexes = append( hexes , i )
@@ -397,12 +416,15 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			cities.Rebuild = ""
 		}
 	case Encouragement:
-		for _ , vertex := range state.knightSpots( seat , anyKnight ) { state.Board.Vertices[ vertex ].Knight.Active = true }
+		for _ , vertex := range state.knightSpots( seat , anyKnight ) { state.knightOn( vertex ).Active = true }
 	case Espionage:
 		state.ask( Choice{ Kind: ChoiceSpy , Seat: seat , Count: 1 , Other: action.Target } )
 	case Intrigue:
-		piece := *state.Board.Vertices[ action.Vertex ].Knight
-		state.Board.Vertices[ action.Vertex ].Knight = nil
+		if state.siege() {
+			state.capture( seat , action.Hex )
+			break
+		}
+		piece := state.liftKnight( action.Vertex )
 		state.log( seat , "displace_knight" , map[ string ]any{ "target": piece.Seat , "vertex": action.Vertex } )
 		state.rehome( action.Vertex , piece )
 		state.updateLongestRoad()
@@ -414,8 +436,10 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			state.raidStart( seat )
 			break
 		}
-		state.Board.Robber = action.Hex
-		state.log( seat , "move_robber" , map[ string ]any{ "hex": action.Hex } )
+		if !state.siege() {
+			state.Board.Robber = action.Hex
+			state.log( seat , "move_robber" , map[ string ]any{ "hex": action.Hex } )
+		}
 		for _ , rival := range state.victims( action.Hex ) { state.takeRandom( rng , seat , rival ) }
 	case Treason:
 		spots := state.knightSpots( action.Target , anyKnight )
@@ -492,13 +516,23 @@ func ( state *State ) takeRandom( rng *rand.Rand , seat int , rival int ) {
 
 // desert takes seat's knight off the board and lets by place one no stronger
 // in the same state (Treason).
-func ( state *State ) desert( seat int , by int , vertex int ) {
-	gone := *state.Board.Vertices[ vertex ].Knight
-	state.Board.Vertices[ vertex ].Knight = nil
-	state.log( seat , "knight_deserts" , map[ string ]any{ "vertex": vertex , "level": gone.Level } )
+func ( state *State ) desert( seat int , by int , spot int ) {
+	gone := state.liftKnight( spot )
+	args := state.spotArgs( spot )
+	args[ "level" ] = gone.Level
+	state.log( seat , "knight_deserts" , args )
 	state.updateLongestRoad()
 	level := gone.Level
 	for level > 0 && state.knightsLeft( by , level ) <= 0 { level-- }
+	// In Barbarian Attack it stands where the other stood (X-18).
+	if state.lances() {
+		if level == 0 { return }
+		joins := state.spotArgs( spot )
+		joins[ "level" ] = level
+		state.log( by , "knight_joins" , joins )
+		state.placeKnight( spot , KnightPiece{ Seat: by , Level: level , Active: gone.Active } )
+		return
+	}
 	spots := state.recruitSpots( by )
 	if level == 0 || len( spots ) == 0 { return }
 	state.ask( Choice{ Kind: ChoiceTurncoat , Seat: by , Count: 1 , Other: seat , Spots: spots , Knight: &KnightPiece{ Seat: by , Level: level , Active: gone.Active } } )
@@ -608,7 +642,7 @@ func ( state *State ) chooseCities( choice Choice , action Action ) ( err error 
 		state.log( seat , "drop_progress" , map[ string ]any{ "track": TrackNames[ progressTrack( action.Card ) ] } )
 		if choice.Count > 1 { state.ask( Choice{ Kind: ChoiceProgress , Seat: seat , Count: choice.Count - 1 } ) }
 	case ChoiceRetreat:
-		if spot( action.Vertex ) { state.retreat( action.Vertex , *choice.Knight ) }
+		if at := state.knightSpot( action ); spot( at ) { state.retreat( at , *choice.Knight ) }
 	case ChoiceDues:
 		if !action.Want.valid() || action.Want.Total() != choice.Count || !state.Players[ choice.Other ].Hand.Has( action.Want ) {
 			err = refuse( "choose exactly the number of cards asked" )
@@ -645,7 +679,7 @@ func ( state *State ) chooseCities( choice Choice , action Action ) ( err error 
 		entry.Private = map[ string ]any{ "card": action.Card }
 		entry.Only = []int{ seat , choice.Other }
 	case ChoiceDesertion:
-		if spot( action.Vertex ) { state.desert( seat , choice.Other , action.Vertex ) }
+		if at := state.knightSpot( action ); spot( at ) { state.desert( seat , choice.Other , at ) }
 	case ChoiceTurncoat:
 		if action.Answer == "decline" { return }
 		if !spot( action.Vertex ) { return }

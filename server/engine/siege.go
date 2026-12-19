@@ -24,6 +24,12 @@ import (
 //
 // Everything here is public and lives in State.Siege; the scenario deck is
 // State.Deck.
+//
+// With Cities & Knights (X-18, State.lances) the knights are that expansion's:
+// bought, promoted and woken by its rules (knights.go), they fight with their
+// levels while awake. There is no scenario deck, barbarians also land with
+// the ship on the event die and with every improvement, and prisoners are
+// kept as a count, the barbarians themselves going back to the supply.
 
 // ScenarioBarbarians is Options.Scenario for Barbarian Attack.
 const ScenarioBarbarians = "barbarians"
@@ -52,8 +58,10 @@ const (
 	// what the Treason card pays.
 	SiegeGold = 3
 	BribeGold = 2
-	// PrisonersPoint is how many prisoners make a point.
-	PrisonersPoint = 2
+	// PrisonersPoint is how many prisoners make a point, and
+	// CitiesPrisonersPoint how many with Cities & Knights (X-18).
+	PrisonersPoint       = 2
+	CitiesPrisonersPoint = 3
 )
 
 // MarchCost is what a knight marching further than MarchNear takes.
@@ -84,8 +92,12 @@ const (
 	ChoiceBribeTo   = "bribe_to"   // hex: a coastal hex a barbarian is moved to
 )
 
-// StepLanding is a barbarian attack, after a building goes up (T-10.3).
-const StepLanding = "landing"
+// StepLanding is a barbarian attack, after a building goes up (T-10.3), and
+// StepIncursion the one roll that follows a city improvement (X-18).
+const (
+	StepLanding   = "landing"
+	StepIncursion = "incursion"
+)
 
 // siegePlan is the fixed island for a number of seats, as hex indexes in
 // buildGrid order (row by row, left to right): each hex's number, the coastal
@@ -146,10 +158,18 @@ func siegeFor( seats int ) ( plan siegePlan ) {
 	return
 }
 
-// Lance is a knight on the board: its owner and the edge it stands on.
+// Lance is a knight on the board and the edge it stands on. The scenario's own
+// knights have an owner only, level 0 and always inactive: level and state are
+// Cities & Knights' (X-18).
 type Lance struct {
-	Seat int `json:"seat"`
+	KnightPiece
 	Edge int `json:"edge"`
+}
+
+// strength is what a knight counts for against barbarians.
+func ( lance Lance ) strength() ( count int ) {
+	count = max( 1 , lance.Level )
+	return
 }
 
 // Bribe is a Treason card being played: the barbarians still to take off
@@ -182,11 +202,14 @@ type Siege struct {
 }
 
 // LanceMove is where one of the seat's knights may march: Near for free,
-// Far for MarchCost.
+// Far for MarchCost. With Cities & Knights Far costs nothing but is for ready
+// knights, which it puts to sleep, as does driving a weaker rival off one of
+// Foes (X-18).
 type LanceMove struct {
 	From int   `json:"from"`
 	Near []int `json:"near"`
 	Far  []int `json:"far"`
+	Foes []int `json:"foes,omitempty"`
 }
 
 // SiegeLegal is the knight moves open to the seat, and the knights on castle
@@ -236,7 +259,8 @@ func ( state *State ) siege() ( result bool ) {
 }
 
 // startSiege puts the first barbarians on the 2 and the 12, deals the
-// scenario's deck in place of the base one, and turns gold on.
+// scenario's deck in place of the base one, and turns gold on. With Cities &
+// Knights there is neither deck nor a defender's point to win (X-18).
 func ( state *State ) startSiege( rng *rand.Rand ) {
 	plan := siegeFor( len( state.Players ) )
 	siege := &Siege{ Coast: append( []int{} , plan.coast... ) , Camps: make( []int , len( state.Board.Hexes ) ) ,
@@ -249,13 +273,17 @@ func ( state *State ) startSiege( rng *rand.Rand ) {
 			}
 		}
 	}
+	state.GoldOn = true
+	state.Siege = siege
+	if state.Cities != nil {
+		state.Cities.Tokens = 0
+		return
+	}
 	state.Deck = []string{}
 	for _ , card := range siegeCards {
 		for i := 0; i < card.count; i++ { state.Deck = append( state.Deck , card.kind ) }
 	}
 	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
-	state.GoldOn = true
-	state.Siege = siege
 }
 
 // ---- conquest ----------------------------------------------------------------
@@ -285,9 +313,15 @@ func ( state *State ) overrunEdge( edge int ) ( result bool ) {
 	return
 }
 
-// fallen is whether the building on vertex is conquered: every hex it
-// touches is. It is worth nothing and its harbor is closed.
+// fallen is whether the building on vertex is conquered: it is worth nothing
+// and its harbor is closed. A metropolis never is (X-18).
 func ( state *State ) fallen( vertex int ) ( result bool ) {
+	result = state.cutOff( vertex ) && state.Board.Vertices[ vertex ].Metropolis == ""
+	return
+}
+
+// cutOff is whether every hex the building on vertex touches is conquered.
+func ( state *State ) cutOff( vertex int ) ( result bool ) {
 	if !state.siege() || state.Board.Vertices[ vertex ].Owner < 0 { return }
 	for _ , hex := range state.Board.Vertices[ vertex ].Hexes {
 		if !state.conquered( hex ) { return }
@@ -313,6 +347,43 @@ func ( state *State ) besiege() {
 	state.queue( StepLanding )
 }
 
+// provoke is what follows a city improvement: one roll, and a barbarian on
+// the coastal hex with that number (X-18).
+func ( state *State ) provoke() {
+	if !state.siege() || state.Siege.Supply == 0 { return }
+	state.interrupt( PhaseSteps )
+	state.queue( StepIncursion )
+}
+
+// incursion is StepIncursion. A 7 is no hex's number and is rolled again.
+func ( state *State ) incursion( rng *rand.Rand ) {
+	dice := [ 2 ]int{}
+	for sum := 0; sum == 0 || sum == 7; sum = dice[ 0 ] + dice[ 1 ] { dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 } }
+	state.land( dice )
+}
+
+// land puts a barbarian on every coastal hex with the dice's number that is
+// not full, while there are any left. A hex that falls loses the merchant
+// (X-18).
+func ( state *State ) land( dice [ 2 ]int ) {
+	siege , sum := state.Siege , dice[ 0 ] + dice[ 1 ]
+	for _ , hex := range state.coastal( sum ) {
+		args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
+		fell := false
+		if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
+			siege.Camps[ hex ]++
+			siege.Supply--
+			args[ "count" ] = siege.Camps[ hex ]
+			if fell = siege.Camps[ hex ] == SiegeFull; fell { args[ "conquered" ] = true }
+		}
+		state.log( -1 , "landing" , args )
+		if fell && state.Cities != nil && state.Cities.Merchant == hex {
+			state.log( state.Cities.Trader , "merchant_lost" , map[ string ]any{ "hex": hex } )
+			state.Cities.Merchant , state.Cities.Trader = -1 , -1
+		}
+	}
+}
+
 // landing is StepLanding: up to three rolls, each a total that is not 7 and
 // not one already rolled, each landing a barbarian on every coastal hex with
 // that number that is not full, while there are any left.
@@ -326,16 +397,7 @@ func ( state *State ) landing( rng *rand.Rand ) {
 			sum = dice[ 0 ] + dice[ 1 ]
 		}
 		rolled = append( rolled , sum )
-		for _ , hex := range state.coastal( sum ) {
-			args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
-			if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
-				siege.Camps[ hex ]++
-				siege.Supply--
-				args[ "count" ] = siege.Camps[ hex ]
-				if siege.Camps[ hex ] == SiegeFull { args[ "conquered" ] = true }
-			}
-			state.log( -1 , "landing" , args )
-		}
+		state.land( dice )
 	}
 }
 
@@ -412,7 +474,7 @@ func faceSlant( face int ) ( class int ) {
 
 // placeLance puts a knight of seat's on edge.
 func ( state *State ) placeLance( seat int , edge int ) {
-	state.Siege.Knights = append( state.Siege.Knights , Lance{ Seat: seat , Edge: edge } )
+	state.Siege.Knights = append( state.Siege.Knights , Lance{ KnightPiece: KnightPiece{ Seat: seat } , Edge: edge } )
 	state.log( seat , "lance" , map[ string ]any{ "edge": edge } )
 }
 
@@ -456,6 +518,28 @@ func ( state *State ) marchSpots( from int ) ( near []int , far []int ) {
 	return
 }
 
+// rides is where seat's knight on from may go now: near and far as marchSpots
+// has them, far only for a grain, or with Cities & Knights for a ready knight,
+// and the sides no further than near with a weaker rival it may drive off
+// (X-18).
+func ( state *State ) rides( seat int , from int ) ( near []int , far []int , foes []int ) {
+	near , far = state.marchSpots( from )
+	if !state.lances() {
+		if !state.Players[ seat ].Hand.Has( MarchCost ) { far = []int{} }
+		return
+	}
+	piece := state.knightOn( from )
+	if !piece.Ready || !piece.Active {
+		far = []int{}
+		return
+	}
+	for edge , steps := range state.marchDistances( from ) {
+		if steps <= 0 || steps > MarchNear || state.castleSide( edge ) { continue }
+		if other := state.knightOn( edge ); other != nil && other.Seat != seat && other.Level < piece.Level { foes = append( foes , edge ) }
+	}
+	return
+}
+
 // marching is whether the actor has begun moving knights, or in Traders &
 // Barbarians their wagon, which ends the action phase.
 func ( state *State ) marching() ( result bool ) {
@@ -469,9 +553,8 @@ func ( state *State ) marches( seat int ) ( moves []LanceMove ) {
 	if !state.siege() || seat != state.Actor || state.Phase != PhaseMain || state.Building { return }
 	for _ , lance := range state.Siege.Knights {
 		if !state.commands( seat , lance ) || has( state.Siege.Moved , lance.Edge ) { continue }
-		near , far := state.marchSpots( lance.Edge )
-		if !state.Players[ seat ].Hand.Has( MarchCost ) { far = []int{} }
-		if len( near ) + len( far ) > 0 { moves = append( moves , LanceMove{ From: lance.Edge , Near: near , Far: far } ) }
+		near , far , foes := state.rides( seat , lance.Edge )
+		if len( near ) + len( far ) + len( foes ) > 0 { moves = append( moves , LanceMove{ From: lance.Edge , Near: near , Far: far , Foes: foes } ) }
 	}
 	return
 }
@@ -539,8 +622,23 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 	}
 	near , far := state.marchSpots( from )
 	paid := false
+	var driven *KnightPiece
+	if state.lances() {
+		var foes []int
+		near , far , foes = state.rides( seat , from )
+		if has( foes , to ) {
+			piece := state.liftKnight( to )
+			driven = &piece
+			index = state.lanceAt( from )
+		}
+	}
 	switch {
+	case driven != nil:
 	case has( near , to ):
+	case state.lances() && has( far , to ):
+	case state.lances():
+		err = refuse( "a knight goes up to 3 sides, or 5 if it was awake when your turn began, to a free side that is not the castle's" )
+		return
 	case has( far , to ):
 		if err = state.pay( seat , MarchCost ); err != nil {
 			err = refuse( "marching that far takes a grain" )
@@ -551,12 +649,21 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 		err = refuse( "a knight goes up to 3 sides, or 5 for a grain, to a side with no knight and not the castle's" )
 		return
 	}
-	state.Siege.Knights[ index ].Edge = to
+	lance := &state.Siege.Knights[ index ]
+	lance.Edge = to
+	slept := state.lances() && !has( near , to )
+	if slept { lance.Active , lance.Ready = false , false }
 	state.Siege.Moved = append( state.Siege.Moved , to )
 	state.Siege.Marching = true
 	state.Trade = nil
+	if driven != nil {
+		state.log( seat , "displace_knight" , map[ string ]any{ "target": driven.Seat , "from": from , "edge": to } )
+		state.rehome( to , *driven )
+		return
+	}
 	args := map[ string ]any{ "from": from , "to": to }
 	if paid { args[ "grain" ] = true }
+	if slept { args[ "slept" ] = true }
 	state.log( seat , "march" , args )
 	return
 }
@@ -566,7 +673,8 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 // siegeEnding is endTurn's part (T-10.5): it refuses while a knight of
 // seat's waits on a castle side; otherwise the coastal hexes are checked in
 // order and every one with more knights round it than barbarians on it is
-// freed.
+// freed. With Cities & Knights those awake count, by their strength, and
+// fighting puts them to sleep, so each fights for one hex (X-18).
 func ( state *State ) siegeEnding( rng *rand.Rand , seat int ) ( err error ) {
 	if !state.siege() { return }
 	if len( state.bound( seat ) ) > 0 {
@@ -574,16 +682,35 @@ func ( state *State ) siegeEnding( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	for _ , hex := range state.Siege.Coast {
-		guards := state.guards( hex )
-		if camp := state.Siege.Camps[ hex ]; camp > 0 && len( guards ) > camp { state.liberate( rng , hex , guards ) }
+		guards , strength := state.fighters( hex )
+		if camp := state.Siege.Camps[ hex ]; camp > 0 && strength > camp { state.liberate( rng , hex , guards ) }
 	}
 	state.Siege.Moved , state.Siege.Marching = nil , false
 	return
 }
 
+// fighters is the guards of hex that fight for it, and their strength.
+func ( state *State ) fighters( hex int ) ( lances []Lance , strength int ) {
+	for _ , lance := range state.guards( hex ) {
+		if state.lances() && !lance.Active { continue }
+		lances = append( lances , lance )
+		strength += lance.strength()
+	}
+	return
+}
+
+// demoted is the level a knight steps down to when the die picks it, the next
+// one below with a piece to spare, 0 to leave the board (X-18).
+func ( state *State ) demoted( piece KnightPiece ) ( level int ) {
+	if !state.lances() { return }
+	for level = piece.Level - 1; level > 0 && state.knightsLeft( piece.Seat , level ) <= 0; { level-- }
+	return
+}
+
 // liberate frees hex: its barbarians are shared out as prisoners among the
 // players with a knight there, and a die takes the knights on the sides of
-// one direction off the board, each paying its owner SiegeGold.
+// one direction off the board, each paying its owner SiegeGold. With Cities &
+// Knights one with a level to lose steps down instead (X-18).
 func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	siege := state.Siege
 	camp := siege.Camps[ hex ]
@@ -593,7 +720,7 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	for i := range state.Players {
 		seat := ( state.Actor + i ) % len( state.Players )
 		for _ , lance := range guards {
-			if lance.Seat == seat { counts[ seat ]++ }
+			if lance.Seat == seat { counts[ seat ] += lance.strength() }
 		}
 		if counts[ seat ] > 0 { involved = append( involved , seat ) }
 	}
@@ -633,19 +760,31 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	}
 	face := rng.IntN( 6 ) + 1
 	class := faceSlant( face )
-	kept , lost := []Lance{} , []int{}
-	for _ , lance := range siege.Knights {
-		if lance.Seat != neutralSeat && has( state.Board.Edges[ lance.Edge ].Hexes , hex ) && state.Board.slant( lance.Edge ) == class {
-			lost = append( lost , lance.Edge )
-			args := state.solace( lance.Seat )
-			args[ "edge" ] = lance.Edge
-			state.log( lance.Seat , "knight_lost" , args )
+	hit := []Lance{}
+	for _ , lance := range guards {
+		if lance.Seat != neutralSeat && state.Board.slant( lance.Edge ) == class { hit = append( hit , lance ) }
+		if piece := &siege.Knights[ state.lanceAt( lance.Edge ) ]; state.lances() { piece.Active , piece.Ready = false , false }
+	}
+	// The weakest first: the pieces they free are there for the others.
+	sort.SliceStable( hit , func( i int , j int ) bool { return hit[ i ].Level < hit[ j ].Level } )
+	lost := 0
+	for _ , lance := range hit {
+		index := state.lanceAt( lance.Edge )
+		args := state.solace( lance.Seat )
+		args[ "edge" ] = lance.Edge
+		if level := state.demoted( lance.KnightPiece ); level > 0 {
+			siege.Knights[ index ].Level = level
+			args[ "level" ] = level
+			state.log( lance.Seat , "knight_demoted" , args )
 			continue
 		}
-		kept = append( kept , lance )
+		siege.Knights = append( append( []Lance{} , siege.Knights[ :index ]... ) , siege.Knights[ index + 1: ]... )
+		lost++
+		state.log( lance.Seat , "knight_lost" , args )
 	}
-	siege.Knights = kept
-	state.log( involved[ 0 ] , "knight_losses" , map[ string ]any{ "hex": hex , "face": face , "lost": len( lost ) } )
+	losses := map[ string ]any{ "hex": hex , "face": face , "lost": lost }
+	if len( hit ) > lost { losses[ "demoted" ] = len( hit ) - lost }
+	state.log( involved[ 0 ] , "knight_losses" , losses )
 }
 
 // imprison gives seat count prisoners.
@@ -655,6 +794,9 @@ func ( state *State ) imprison( seat int , count int ) {
 		return
 	}
 	state.Players[ seat ].Prisoners += count
+	// With Cities & Knights the pieces never run out (X-18): the prisoners
+	// are a count, and the barbarians go back to the supply.
+	if state.Cities != nil { state.Siege.Supply += count }
 	state.log( seat , "prisoners" , map[ string ]any{ "count": count } )
 }
 
@@ -698,7 +840,9 @@ func ( state *State ) rollOff( rng *rand.Rand , seats []int ) ( order []int ) {
 // prisonerPoints is what seat's prisoners are worth.
 func ( state *State ) prisonerPoints( seat int ) ( points int ) {
 	if !state.siege() { return }
-	points = state.Players[ seat ].Prisoners / PrisonersPoint
+	each := PrisonersPoint
+	if state.Cities != nil { each = CitiesPrisonersPoint }
+	points = state.Players[ seat ].Prisoners / each
 	return
 }
 
@@ -753,6 +897,13 @@ func ( state *State ) captives() ( hexes []int ) {
 		if state.Siege.Camps[ hex ] > 0 { hexes = append( hexes , hex ) }
 	}
 	return
+}
+
+// capture is seat taking a barbarian off hex as a prisoner.
+func ( state *State ) capture( seat int , hex int ) {
+	state.Siege.Camps[ hex ]--
+	state.imprison( seat , 1 )
+	state.log( seat , "capture" , map[ string ]any{ "hex": hex } )
 }
 
 // playSiege is what a card bought by seat does.
@@ -830,9 +981,7 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 	seat := choice.Seat
 	switch choice.Kind {
 	case ChoiceCapture:
-		siege.Camps[ spot ]--
-		state.imprison( seat , 1 )
-		state.log( seat , "capture" , map[ string ]any{ "hex": spot } )
+		state.capture( seat , spot )
 	case ChoiceMuster , ChoiceRider:
 		state.placeLance( seat , spot )
 		state.neutralLance( seat )

@@ -68,7 +68,7 @@ each way against `simple`.
 
 No weights have been tuned for the combination.
 
-## With Fishing, Rivers, Merchant Trains and Traders & Barbarians, 2026-12-19
+## With the Traders & Barbarians scenarios, 2026-12-19
 
 The bots play the scenario's part as they do without Cities & Knights, and add
 four things: 7 fish take the progress card they value most, 5 gold saves a city
@@ -76,8 +76,17 @@ from the fleet unless paying would cost them more than a point of wealth, wagon
 votes are bid in brick and wood, and a wagon earned with Medicine is bid for
 like any other. In Traders & Barbarians they also drive a barbarian off their
 own road or out of their wagon's way with a ready knight, and play Taxation
-where they would have moved one on a 7. `scripts/arena.sh -cities -scenario <scenario>`, 4 seats, 150
-games each way against `simple`.
+where they would have moved one on a 7.
+
+In Barbarian Attack there is no fleet to prepare for. They keep enough strength
+awake to free the worst coastal hex beside their buildings, 3 at least, and put
+knights first once such a hex has two barbarians. They march where that
+strength frees a hex, take Intrigue's barbarian from a hex of their own, and
+play Taxation where most players pay. They never go further than 3 sides, which
+would put the knight to sleep, and never displace a rival.
+
+`scripts/arena.sh -cities -scenario <scenario>`, 4 seats, 150 games each way
+against `simple`.
 
 | Scenario | Points | default alone | simple alone | Turns a game | Verdict |
 |---|---|---|---|---|---|
@@ -85,5 +94,6 @@ games each way against `simple`.
 | rivers | 13 | 46.0% | 9.3% | 72 | default clearly better |
 | trains | 15 | 48.0% | 11.3% | 86 | default clearly better |
 | commerce | 15 | 47.3% | 11.3% | 74 | default clearly better |
+| barbarians | 13 | 36.7% | 15.3% | 73 | default clearly better |
 
 No weights have been tuned for these either.

@@ -28,9 +28,14 @@ func ( state *State ) rivalStake( seat int , hex int ) ( stake int ) {
 // lanceValue is what a knight of seat's on edge is worth to it, the knight
 // now on moving (-1 for a new one) left out of the count: for each coastal
 // hex the side belongs to, a share of the guard round seat's buildings there,
-// and much more when it would free the hex.
+// and much more when it would free the hex. With Cities & Knights what counts
+// is the strength of the knights awake (X-18).
 func ( state *State ) lanceValue( seat int , edge int , moving int ) ( value int ) {
-	siege := state.Siege
+	siege , own := state.Siege , 1
+	if state.lances() {
+		own = 0
+		if piece := state.knightOn( moving ); piece != nil && piece.Active { own = piece.Level }
+	}
 	for _ , hex := range state.Board.Edges[ edge ].Hexes {
 		if !has( siege.Coast , hex ) { continue }
 		camp , stake := siege.Camps[ hex ] , state.siegeStake( seat , hex )
@@ -39,11 +44,33 @@ func ( state *State ) lanceValue( seat int , edge int , moving int ) ( value int
 			continue
 		}
 		guards := 0
-		for _ , lance := range state.guards( hex ) {
-			if lance.Edge != moving { guards++ }
+		fighters , _ := state.fighters( hex )
+		for _ , lance := range fighters {
+			if lance.Edge != moving { guards += lance.strength() }
 		}
 		value += 2 + 3 * stake + camp
-		if guards + 1 > camp { value += 8 + 3 * camp }
+		if own > 0 && guards + own > camp { value += 8 + 3 * camp }
+	}
+	return
+}
+
+// worstCamp is the most barbarians on a coastal hex beside a building of
+// seat's.
+func ( state *State ) worstCamp( seat int ) ( camp int ) {
+	for _ , hex := range state.Siege.Coast {
+		if state.siegeStake( seat , hex ) > 0 { camp = max( camp , state.Siege.Camps[ hex ] ) }
+	}
+	return
+}
+
+// botCapture is the hex of spots seat would take a barbarian off.
+func ( state *State ) botCapture( seat int , spots []int ) ( hex int ) {
+	best := -1
+	for _ , spot := range spots {
+		camp := state.Siege.Camps[ spot ]
+		worth := 3 * state.siegeStake( seat , spot ) + camp
+		if camp >= SiegeFull { worth += 5 * state.siegeStake( seat , spot ) }
+		if worth > best { best , hex = worth , spot }
 	}
 	return
 }
@@ -95,7 +122,8 @@ func ( state *State ) botMarch( seat int ) ( action Action , ok bool ) {
 			}
 		}
 		consider( move.Near , 0 )
-		consider( move.Far , 4 )
+		// A long ride puts a Cities & Knights knight to sleep before it fights.
+		if !state.lances() { consider( move.Far , 4 ) }
 	}
 	return
 }

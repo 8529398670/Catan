@@ -62,6 +62,8 @@ const Traders = {
 
   // Raider Coast: in the main phase the knights that can march are lit; one
   // picked up shows where it can go, near sides and, for a grain, far ones.
+  // With Cities & Knights the far ones put it to sleep, and it may drive a
+  // weaker rival off.
   marchPicks() {
     const legal = Table.view.legal;
     const siege = legal && legal.siege;
@@ -79,7 +81,8 @@ const Traders = {
       { kind: "edge" , act: "march_unselect" , spots: [ chosen.from ] , title: I18n.get( "game.siege.march_drop" ) },
       { kind: "edge" , act: "march_select" , spots: others , title: I18n.get( "game.siege.march_pick" ) },
       { kind: "edge" , act: "march_to" , spots: chosen.near , title: I18n.get( "game.siege.march_near" ) },
-      { kind: "edge" , act: "march_far" , spots: chosen.far , title: I18n.get( "game.siege.march_far" ) },
+      { kind: "edge" , act: "march_far" , spots: chosen.far , title: I18n.get( Cities.on() ? "game.siege.march_far_asleep" : "game.siege.march_far" ) },
+      { kind: "edge" , act: "march_foe" , spots: chosen.foes || [] , title: I18n.get( "game.siege.march_foe" ) },
     ];
   },
 
@@ -124,6 +127,7 @@ const Traders = {
       case "march_select": this.marching = index; Table.render(); return true;
       case "march_unselect": this.marching = -1; Table.render(); return true;
       case "march_to":
+      case "march_foe":
       case "march_far": {
         const from = this.marching;
         this.marching = -1;
@@ -530,8 +534,8 @@ const Traders = {
     if ( player.poor ) list.push( [ "bi-emoji-frown" , I18n.get( "game.traders.poorest" ) , false ] );
     if ( this.siege() ) {
       const captives = player.prisoners || 0;
-      list.push( [ "bi-person-x" , Table.fill( "game.siege.captives" , { n: captives , vp: Math.floor( captives / 2 ) } ) , false ] );
-      list.push( [ "bi-shield-fill" , Table.fill( "game.siege.stock" , { n: player.lances || 0 } ) , false ] );
+      list.push( [ "bi-person-x" , Table.fill( "game.siege.captives" , { n: captives , vp: Math.floor( captives / ( Cities.on() ? 3 : 2 ) ) } ) , false ] );
+      if ( !Cities.on() ) list.push( [ "bi-shield-fill" , Table.fill( "game.siege.stock" , { n: player.lances || 0 } ) , false ] );
     }
     if ( this.commerce() ) {
       const cart = view.commerce.carts[ seat ];
@@ -585,8 +589,9 @@ const Traders = {
         return say( "roll_off" , { rolls: rolls.join( ", " ) } );
       }
       case "ransom": return say( "ransom" , { gold: args.gold } );
-      case "knight_lost": return say( "knight_lost" , { edge: args.edge , gold: args.gold } );
-      case "knight_losses": return say( args.lost === 1 ? "knight_losses_one" : "knight_losses" , { face: args.face , lost: args.lost , hex: this.hexText( args.hex ) } );
+      // Driven off with nowhere to go it pays nothing, and Cities has the line.
+      case "knight_lost": return args.gold === undefined ? null : say( "knight_lost" , { edge: args.edge , gold: args.gold } );
+      case "knight_losses": return args.demoted ? say( "knight_losses_demoted" , { face: args.face , lost: args.lost , demoted: args.demoted , hex: this.hexText( args.hex ) } ) : say( args.lost === 1 ? "knight_losses_one" : "knight_losses" , { face: args.face , lost: args.lost , hex: this.hexText( args.hex ) } );
       case "reshuffle": return say( "reshuffle" );
       default: return null;
     }

@@ -34,6 +34,7 @@ func TestClashes( t *testing.T ) {
 		{ 6 , Options{ Cities: true , Scenario: ScenarioRivers } , true } ,
 		{ 5 , Options{ Cities: true , Scenario: ScenarioTrains , Ports: true } , true } ,
 		{ 6 , Options{ Cities: true , Scenario: ScenarioCommerce } , true } ,
+		{ 6 , Options{ Cities: true , Scenario: ScenarioBarbarians } , true } ,
 		{ 4 , Options{ Cities: true , Scenario: ScenarioLandHo } , false } ,
 		{ 4 , Options{ Cities: true , Scenario: ScenarioVoyage } , false } ,
 		{ 4 , Options{ Cities: true , Sea: "islets" } , true } ,
@@ -61,7 +62,7 @@ func TestClashes( t *testing.T ) {
 
 // X-17 to X-21: what each is played to, with no development deck.
 func TestPairedSetup( t *testing.T ) {
-	for scenario , points := range map[ string ]int{ ScenarioFishing: 13 , ScenarioRivers: 13 , ScenarioTrains: 15 , ScenarioCommerce: 15 } {
+	for scenario , points := range map[ string ]int{ ScenarioFishing: 13 , ScenarioRivers: 13 , ScenarioTrains: 15 , ScenarioCommerce: 15 , ScenarioBarbarians: 13 } {
 		for seats := 3; seats <= 6; seats++ {
 			state := New( newRng() , seatList( seats ) , Options{ Board: BoardStandard , Cities: true , Scenario: scenario } )
 			if state.Cities == nil || state.Options.Scenario != scenario || state.Rules().WinPoints != points { t.Fatalf( "%s: %+v" , scenario , state.Options ) }
@@ -330,6 +331,242 @@ func TestKnightsPassAPlaza( t *testing.T ) {
 	state.placeKnight( from , KnightPiece{ Seat: 0 , Level: 1 , Active: true , Ready: true } )
 	refused( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Vertex: plaza.Vertex } )
 	apply( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Vertex: to } )
+}
+
+// coastGame is Cities & Knights with Barbarian Attack, the island empty and no
+// barbarian on it.
+func coastGame( n int ) ( state *State , rng *rand.Rand ) {
+	state , rng = pairedGame( ScenarioBarbarians , n )
+	for hex := range state.Siege.Camps {
+		state.Siege.Supply += state.Siege.Camps[ hex ]
+		state.Siege.Camps[ hex ] = 0
+	}
+	return
+}
+
+// camp puts barbarians on hex.
+func camp( state *State , hex int , count int ) {
+	state.Siege.Supply += state.Siege.Camps[ hex ] - count
+	state.Siege.Camps[ hex ] = count
+}
+
+// lance puts a knight on edge, awake since before this turn or asleep.
+func lance( state *State , seat int , edge int , level int , awake bool ) {
+	state.placeKnight( edge , KnightPiece{ Seat: seat , Level: level , Active: awake , Ready: awake && seat == state.Actor } )
+}
+
+// outerSides is the sides of a coastal hex that belong to it alone.
+func outerSides( state *State , hex int ) ( sides []int ) {
+	for _ , edge := range sidesOf( state , hex ) {
+		if len( state.Board.Edges[ edge ].Hexes ) == 1 { sides = append( sides , edge ) }
+	}
+	return
+}
+
+// X-18: knights are bought at Cities & Knights prices onto the castle, go up
+// and wake there, and must ride out.
+func TestCoastKnights( t *testing.T ) {
+	state , rng := coastGame( 3 )
+	if state.Cities.Tokens != 0 || len( state.Siege.Used ) != 0 || !state.GoldOn { t.Errorf( "%+v" , state.Cities ) }
+	deal( state , 0 , Res{ 0 , 0 , 4 , 4 , 4 } )
+	legal := state.ViewFor( 0 ).Legal
+	castle := legal.Knights.Recruit
+	if len( castle ) != len( state.freeSides( true ) ) || !legal.Knights.CanRecruit { t.Fatalf( "may recruit on %v" , castle ) }
+	refused( t , state , rng , 0 , Action{ Type: ActRecruitKnight , Edge: outerSides( state , state.Siege.Coast[ 4 ] )[ 0 ] } )
+	refused( t , state , rng , 0 , Action{ Type: ActBuyCard } )
+	apply( t , state , rng , 0 , Action{ Type: ActRecruitKnight , Edge: castle[ 0 ] } )
+	apply( t , state , rng , 0 , Action{ Type: ActPromoteKnight , Edge: castle[ 0 ] } )
+	refused( t , state , rng , 0 , Action{ Type: ActPromoteKnight , Edge: castle[ 0 ] } )
+	apply( t , state , rng , 0 , Action{ Type: ActActivateKnight , Edge: castle[ 0 ] } )
+	knight := state.knightOn( castle[ 0 ] )
+	if knight == nil || knight.Level != 2 || !knight.Active || knight.Ready || state.contribution( 0 ) != 2 { t.Fatalf( "knight %+v" , knight ) }
+	if state.Players[ 0 ].Hand != ( Res{ 0 , 0 , 2 , 3 , 2 } ) { t.Errorf( "left with %v" , state.Players[ 0 ].Hand ) }
+	refused( t , state , rng , 0 , Action{ Type: ActEndTurn } )
+	// Woken this turn it may not go further than 3 sides.
+	_ , far := state.marchSpots( castle[ 0 ] )
+	refused( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: castle[ 0 ] , Edge: far[ 0 ] } )
+	move := state.ViewFor( 0 ).Legal.Siege.Marches[ 0 ]
+	if len( move.Far ) != 0 { t.Errorf( "offered %+v" , move ) }
+	apply( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: castle[ 0 ] , Edge: move.Near[ 0 ] } )
+	if knight = state.knightOn( move.Near[ 0 ] ); knight == nil || !knight.Active { t.Errorf( "after the march %+v" , knight ) }
+	refused( t , state , rng , 0 , Action{ Type: ActRecruitKnight , Edge: castle[ 1 ] } )
+	apply( t , state , rng , 0 , Action{ Type: ActEndTurn } )
+}
+
+// X-18: a ready knight may go 5 sides without a grain and falls asleep, or
+// drive a weaker one off within 3, which goes where its owner says; never both.
+func TestCoastMarch( t *testing.T ) {
+	state , rng := coastGame( 3 )
+	from := outerSides( state , state.Siege.Coast[ 4 ] )[ 0 ]
+	lance( state , 0 , from , 2 , true )
+	near , far := state.marchSpots( from )
+	lance( state , 1 , near[ 0 ] , 1 , true )
+	lance( state , 1 , near[ 1 ] , 2 , true )
+	lance( state , 1 , far[ 0 ] , 1 , true )
+	move := state.ViewFor( 0 ).Legal.Siege.Marches[ 0 ]
+	if !slices.Equal( move.Foes , []int{ near[ 0 ] } ) || has( move.Far , far[ 0 ] ) || !has( move.Far , far[ 1 ] ) { t.Fatalf( "offered %+v" , move ) }
+	refused( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Edge: near[ 1 ] } )
+	refused( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Edge: far[ 0 ] } )
+	ride := copyState( t , state )
+	apply( t , ride , rng , 0 , Action{ Type: ActMoveKnight , From: from , Edge: far[ 1 ] } )
+	if knight := ride.knightOn( far[ 1 ] ); knight == nil || knight.Active || ride.Players[ 0 ].Hand.Total() != 0 { t.Errorf( "after a long ride %+v" , knight ) }
+	apply( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Edge: near[ 0 ] } )
+	if knight := state.knightOn( near[ 0 ] ); knight == nil || knight.Seat != 0 || knight.Active { t.Errorf( "the winner is %+v" , knight ) }
+	choice := state.choiceOf( 1 )
+	if choice == nil || choice.Kind != ChoiceRetreat { t.Fatalf( "choices %+v" , state.Choices ) }
+	to := choice.Spots[ 0 ]
+	refused( t , state , rng , 1 , Action{ Type: ActChoose , Edge: near[ 0 ] } )
+	apply( t , state , rng , 1 , Action{ Type: ActChoose , Edge: to } )
+	if knight := state.knightOn( to ); knight == nil || knight.Seat != 1 || !knight.Active || state.Phase != PhaseMain { t.Errorf( "driven to %+v in %s" , knight , state.Phase ) }
+}
+
+// X-18: strength, not number, frees a hex; only knights awake count, they fall
+// asleep, and the odd prisoner goes to the strongest. Three make a point.
+func TestCoastBattle( t *testing.T ) {
+	for _ , c := range []struct{ levels [ 2 ]int; awake [ 2 ]bool; camp int; won [ 2 ]int }{
+		{ [ 2 ]int{ 2 , 1 } , [ 2 ]bool{ true , true } , 3 , [ 2 ]int{ 0 , 0 } } ,
+		{ [ 2 ]int{ 3 , 1 } , [ 2 ]bool{ true , true } , 3 , [ 2 ]int{ 2 , 1 } } ,
+		{ [ 2 ]int{ 1 , 3 } , [ 2 ]bool{ true , true } , 3 , [ 2 ]int{ 1 , 2 } } ,
+		{ [ 2 ]int{ 3 , 3 } , [ 2 ]bool{ false , true } , 3 , [ 2 ]int{ 0 , 0 } } ,
+		{ [ 2 ]int{ 3 , 3 } , [ 2 ]bool{ false , true } , 2 , [ 2 ]int{ 0 , 2 } } ,
+	} {
+		state , rng := coastGame( 3 )
+		hex := state.Siege.Coast[ 4 ]
+		sides := outerSides( state , hex )
+		camp( state , hex , c.camp )
+		lance( state , 0 , sides[ 0 ] , c.levels[ 0 ] , c.awake[ 0 ] )
+		lance( state , 1 , sides[ 1 ] , c.levels[ 1 ] , c.awake[ 1 ] )
+		apply( t , state , rng , 0 , Action{ Type: ActEndTurn } )
+		got := [ 2 ]int{ state.Players[ 0 ].Prisoners , state.Players[ 1 ].Prisoners }
+		if got != c.won { t.Errorf( "%+v: prisoners %v" , c , got ) }
+		if won := c.won[ 0 ] + c.won[ 1 ] > 0; ( state.Siege.Camps[ hex ] == 0 ) != won || ( won && state.contribution( 1 ) != 0 ) { t.Errorf( "%+v: %d left, knights %+v" , c , state.Siege.Camps[ hex ] , state.Siege.Knights ) }
+		if state.Siege.Supply + state.Siege.Camps[ hex ] != SiegeBarbarians { t.Errorf( "%+v: supply %d" , c , state.Siege.Supply ) }
+	}
+	state , _ := coastGame( 3 )
+	for prisoners , points := range map[ int ]int{ 2: 0 , 3: 1 , 5: 1 , 6: 2 } {
+		state.Players[ 0 ].Prisoners = prisoners
+		if got := state.Points( 0 , true ); got != points { t.Errorf( "%d prisoners: %d points" , prisoners , got ) }
+	}
+}
+
+// X-18: the knights the die picks step down to the next level with a piece to
+// spare, or leave, and each pays 3 gold.
+func TestCoastLosses( t *testing.T ) {
+	stepped , left := 0 , 0
+	for seed := uint64( 1 ); seed <= 30; seed++ {
+		for _ , spare := range []bool{ true , false } {
+			state , _ := coastGame( 3 )
+			rng := rand.New( rand.NewPCG( seed , 5 ) )
+			hex := state.Siege.Coast[ 4 ]
+			side := outerSides( state , hex )[ 0 ]
+			camp( state , hex , 1 )
+			lance( state , 0 , side , 3 , true )
+			if !spare {
+				away := outerSides( state , state.Siege.Coast[ 8 ] )
+				other := outerSides( state , state.Siege.Coast[ 0 ] )
+				for i , edge := range []int{ away[ 0 ] , away[ 1 ] , other[ 0 ] , other[ 1 ] } { lance( state , 0 , edge , 1 + i / 2 , false ) }
+			}
+			apply( t , state , rng , 0 , Action{ Type: ActEndTurn } )
+			knight , gold := state.knightOn( side ) , state.Players[ 0 ].Gold
+			switch {
+			case knight != nil && knight.Level == 3:
+				if gold != 0 || knight.Active { t.Errorf( "unhurt with %d gold: %+v" , gold , knight ) }
+			case spare:
+				stepped++
+				if knight == nil || knight.Level != 2 || gold != SiegeGold { t.Errorf( "hurt with %d gold: %+v" , gold , knight ) }
+			default:
+				left++
+				if knight != nil || gold != SiegeGold { t.Errorf( "no piece to spare, %d gold: %+v" , gold , knight ) }
+			}
+		}
+	}
+	if stepped == 0 || left == 0 { t.Errorf( "%d stepped down, %d left" , stepped , left ) }
+}
+
+// X-18: the ship lands one barbarian on the hex rolled, no more than three,
+// and no fleet sails; an improvement lands one too; a building up to three.
+func TestCoastLandings( t *testing.T ) {
+	state , rng := coastGame( 3 )
+	hex := hexNumbered( t , state , 8 )
+	state.Cities.Event , state.Dice = EventShip , [ 2 ]int{ 2 , 6 }
+	for n := 1; n <= 4; n++ {
+		state.resolveEvent()
+		if state.Siege.Camps[ hex ] != min( n , SiegeFull ) { t.Fatalf( "after %d ships %d barbarians" , n , state.Siege.Camps[ hex ] ) }
+	}
+	state.Dice = [ 2 ]int{ 3 , 4 }
+	state.resolveEvent()
+	if state.Siege.Supply != SiegeBarbarians - 3 || state.Cities.Ship != 0 { t.Errorf( "supply %d, ship %d" , state.Siege.Supply , state.Cities.Ship ) }
+	inner := -1
+	for vertex , corner := range state.Board.Vertices {
+		if len( corner.Hexes ) == 3 && !state.overrun( vertex ) { inner = vertex }
+	}
+	settle( state , 0 , inner , true )
+	for round := 0; round < 5; round++ {
+		before := state.Siege.Supply
+		deal( state , 0 , Res{ 0 , 0 , 0 , 0 , 0 , 5 } )
+		full := 0
+		for _ , there := range state.Siege.Camps { if there == SiegeFull { full++ } }
+		apply( t , state , rng , 0 , Action{ Type: ActImprove , Track: "science" } )
+		if landed := before - state.Siege.Supply; landed > 1 || ( landed == 0 && full == 0 ) { t.Errorf( "an improvement landed %d" , landed ) }
+		if state.Phase != PhaseMain { t.Fatalf( "left in %s" , state.Phase ) }
+		state.Players[ 0 ].Hand = Res{}
+	}
+}
+
+// X-18: a metropolis is never conquered, but a seat with nothing else left
+// cannot improve; a metropolis is not put on a conquered city.
+func TestCoastMetropolis( t *testing.T ) {
+	state , rng := coastGame( 3 )
+	hex := state.Siege.Coast[ 4 ]
+	corner := -1
+	for _ , vertex := range state.Board.Hexes[ hex ].Vertices {
+		if len( state.Board.Vertices[ vertex ].Hexes ) == 1 { corner = vertex }
+	}
+	settle( state , 0 , corner , true )
+	deal( state , 0 , Res{ 2 , 2 , 2 , 2 , 2 , 5 , 5 , 5 } )
+	camp( state , hex , SiegeFull )
+	if state.Points( 0 , true ) != 0 || len( state.wallSpots( 0 ) ) != 0 { t.Errorf( "a conquered city is worth %d" , state.Points( 0 , true ) ) }
+	refused( t , state , rng , 0 , Action{ Type: ActImprove , Track: "trade" } )
+	state.Board.Vertices[ corner ].Metropolis = "trade"
+	state.Players[ 0 ].Levels[ Trading ] = 4
+	if state.Points( 0 , true ) != 4 || len( state.ViewFor( 0 ).Siege.Fallen ) != 0 { t.Errorf( "a metropolis there is worth %d" , state.Points( 0 , true ) ) }
+	refused( t , state , rng , 0 , Action{ Type: ActImprove , Track: "trade" } )
+	camp( state , hex , 2 )
+	apply( t , state , rng , 0 , Action{ Type: ActImprove , Track: "trade" } )
+}
+
+// X-18: what the progress cards do here.
+func TestCoastCards( t *testing.T ) {
+	state , rng := coastGame( 3 )
+	holds( t , state , 0 , Invention , Intrigue , Taxation , Treason )
+	if play := state.cardPlay( 0 , Invention ); play == nil || len( play.Spots ) != 5 { t.Errorf( "Invention %+v" , play ) }
+	for _ , hex := range state.swappable() {
+		if has( state.Siege.Coast , hex ) { t.Errorf( "Invention reaches the coast" ) }
+	}
+	if state.cardPlay( 0 , Intrigue ) != nil || state.cardPlay( 0 , Taxation ) != nil || state.cardPlay( 0 , Treason ) != nil { t.Error( "cards that do nothing" ) }
+	hex := state.Siege.Coast[ 4 ]
+	camp( state , hex , SiegeFull )
+	corner := -1
+	for _ , vertex := range state.Board.Hexes[ hex ].Vertices {
+		if len( state.Board.Vertices[ vertex ].Hexes ) == 1 { corner = vertex }
+	}
+	settle( state , 1 , corner , false )
+	deal( state , 1 , Res{ 1 } )
+	if state.cardPlay( 0 , Taxation ) != nil { t.Error( "Taxation on a conquered settlement" ) }
+	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Intrigue , Hex: hex } )
+	if state.Siege.Camps[ hex ] != 2 || state.Players[ 0 ].Prisoners != 1 { t.Errorf( "Intrigue: %d left, %d taken" , state.Siege.Camps[ hex ] , state.Players[ 0 ].Prisoners ) }
+	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Taxation , Hex: hex } )
+	if state.Board.Robber != -1 || state.Players[ 0 ].Hand.Total() != 1 || state.Players[ 1 ].Hand.Total() != 0 { t.Errorf( "Taxation: bandit %d, hands %v %v" , state.Board.Robber , state.Players[ 0 ].Hand , state.Players[ 1 ].Hand ) }
+	side := outerSides( state , hex )[ 0 ]
+	lance( state , 1 , side , 2 , true )
+	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Treason , Target: 1 } )
+	if knight := state.knightOn( side ); knight == nil || knight.Seat != 0 || knight.Level != 2 || !knight.Active || len( state.Siege.Knights ) != 1 { t.Errorf( "Treason: %+v" , state.Siege.Knights ) }
+	// The merchant goes when its hex falls, and cannot go to one that has.
+	state.Cities.Merchant , state.Cities.Trader = hex , 1
+	for _ , other := range state.coastal( state.Board.Hexes[ hex ].Number ) { camp( state , other , 2 ) }
+	number := state.Board.Hexes[ hex ].Number
+	state.land( [ 2 ]int{ max( 1 , number - 6 ) , number - max( 1 , number - 6 ) } )
+	if state.Cities.Merchant != -1 || state.Cities.Trader != -1 || has( state.merchantSpots( 1 ) , hex ) { t.Errorf( "merchant on %d" , state.Cities.Merchant ) }
 }
 
 // pairedScenarios is the scenarios Cities & Knights goes with, in order.

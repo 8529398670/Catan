@@ -59,6 +59,26 @@ func citiesSound( state *State ) ( err error ) {
 		if count != want { return fmt.Errorf( "there are %v cards in all" , total ) }
 	}
 	if cards != 54 { return fmt.Errorf( "%d progress cards in all" , cards ) }
+	// Barbarian Attack has no defender points, and its barbarians go back to
+	// the supply when they are taken (X-18).
+	if state.siege() {
+		tokens = 0
+		here , sides := state.Siege.Supply , map[ int ]bool{}
+		for hex , camp := range state.Siege.Camps {
+			here += camp
+			if camp < 0 || camp > SiegeFull { return fmt.Errorf( "%d barbarians on hex %d" , camp , hex ) }
+		}
+		if want := siegeFor( len( state.Players ) ).barbarians; here != want { return fmt.Errorf( "%d barbarians in all" , here ) }
+		for _ , lance := range state.Siege.Knights {
+			if sides[ lance.Edge ] || lance.Level < 1 || lance.Level > KnightMax { return fmt.Errorf( "knights %+v" , state.Siege.Knights ) }
+			sides[ lance.Edge ] = true
+		}
+		for i , vertex := range state.Board.Vertices {
+			if vertex.Knight != nil { return fmt.Errorf( "a knight on corner %d" , i ) }
+		}
+		if hex := state.Cities.Merchant; hex >= 0 && state.conquered( hex ) { return fmt.Errorf( "the merchant is on conquered hex %d" , hex ) }
+		if state.Cities.Ship != 0 || state.Cities.Attacks != 0 { return fmt.Errorf( "a fleet at %d after %d attacks" , state.Cities.Ship , state.Cities.Attacks ) }
+	}
 	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
 	// Fishing on Catan and Merchant Trains have no desert for the bandit to land
 	// on, and fish send it off again (X-19, X-20).
@@ -187,6 +207,17 @@ func citiesAgrees( t *testing.T , state *State , seat int , label string , tried
 			if has( spots , vertex ) || vertex % 9 == state.Version % 9 { try( what , true , has( spots , vertex ) , Action{ Type: act , Vertex: vertex } ) }
 		}
 	}
+	// The knights of Barbarian Attack stand on sides (X-18).
+	posts := func( what string , spots []int , act string ) {
+		t.Helper()
+		if !state.lances() {
+			corners( what , spots , act )
+			return
+		}
+		for edge := range state.Board.Edges {
+			if has( spots , edge ) || edge % 9 == state.Version % 9 { try( what , true , has( spots , edge ) , Action{ Type: act , Edge: edge } ) }
+		}
+	}
 	knights := legal.Knights
 	for _ , play := range knights.Cards {
 		action := Action{ Type: ActPlayCard , Card: play.Card , Resource: "wood" , Dice: [ 2 ]int{ 3 , 4 } }
@@ -201,9 +232,9 @@ func citiesAgrees( t *testing.T , state *State , seat int , label string , tried
 	}
 	if seat != state.Actor || state.Phase != PhaseMain { return }
 	corners( "wall" , knights.Walls , ActBuildWall )
-	corners( "recruit" , knights.Recruit , ActRecruitKnight )
-	corners( "promote" , knights.Promote , ActPromoteKnight )
-	corners( "activate" , knights.Activate , ActActivateKnight )
+	posts( "recruit" , knights.Recruit , ActRecruitKnight )
+	posts( "promote" , knights.Promote , ActPromoteKnight )
+	posts( "activate" , knights.Activate , ActActivateKnight )
 	corners( "chase" , knights.Chase , ActChaseRobber )
 	corners( "chase pirate" , knights.ChasePirate , ActChasePirate )
 	corners( "settlement" , legal.Settlements , ActBuildSettlement )
@@ -215,6 +246,15 @@ func citiesAgrees( t *testing.T , state *State , seat int , label string , tried
 					if chase.From == vertex && has( chase.Edges , edge ) { offered = true }
 				}
 				if offered || vertex % 9 == state.Version % 9 { try( "chase raider" , false , offered , Action{ Type: ActChaseRaider , Vertex: vertex , Edge: edge } ) }
+			}
+		}
+	}
+	if state.lances() {
+		for _ , move := range legal.Siege.Marches {
+			for edge := range state.Board.Edges {
+				offered := has( move.Near , edge ) || has( move.Far , edge ) || has( move.Foes , edge )
+				if offered || edge % 9 == state.Version % 9 { try( "march" , false , offered , Action{ Type: ActMoveKnight , From: move.From , Edge: edge } ) }
+				if has( move.Foes , edge ) { tried[ "drive off" ]++ }
 			}
 		}
 	}

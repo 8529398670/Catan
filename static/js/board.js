@@ -401,7 +401,8 @@ const Board = {
   },
 
   // Raider Coast: the raiders on each hex, in a row below the number; the
-  // knights on their sides, asleep once they have marched this turn.
+  // knights on their sides, asleep once they have marched this turn. With
+  // Cities & Knights they have a level, and sleep until they are activated.
   drawSiege( board , view , siege , layer ) {
     ( siege.camps || [] ).forEach( ( count , index ) => {
       if ( !count ) return;
@@ -419,9 +420,13 @@ const Board = {
       const [ ax , ay ] = this.vertexPoint( board , edge.a );
       const [ bx , by ] = this.vertexPoint( board , edge.b );
       const rested = moved.has( lance.edge );
-      const group = this.place( ArtKnights.knight( lance.seat < 0 ? "neutral" : view.players[ lance.seat ].color , 1 , !rested ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
+      const name = lance.seat < 0 ? I18n.get( "game.duel.knight_owner" ) : Table.nameOf( lance.seat );
+      const awake = view.cities ? lance.active : !rested;
+      let text = Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: name } );
+      if ( view.cities ) text = Table.fill( awake ? "game.cities.knight_awake" : "game.cities.knight_asleep" , { level: I18n.get( "game.cities.knights." + lance.level ) , name: name } ) + ( rested ? ". " + I18n.get( "game.siege.marched" ) : "" );
+      const group = this.place( ArtKnights.knight( lance.seat < 0 ? "neutral" : view.players[ lance.seat ].color , lance.level || 1 , awake ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
         { class: "lance" + ( rested ? " lance-moved" : "" ) } , " scale(0.85)" );
-      layer.appendChild( this.titled( group , Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: lance.seat < 0 ? I18n.get( "game.duel.knight_owner" ) : Table.nameOf( lance.seat ) } ) ) );
+      layer.appendChild( this.titled( group , text ) );
     } );
   },
 

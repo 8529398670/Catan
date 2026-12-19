@@ -6,9 +6,8 @@ exists; this is the list of what does not.
 ## Other expansions
 
 - [ ] Combinations (docs/spec/06, status in X-26). Cities & Knights is done
-      with Fishing, Rivers, Merchant Trains and Traders & Barbarians, and with
+      with the five Traders & Barbarians scenarios (X-17 to X-21), and with
       Seafarers (C-15) on two maps. Next, in this order:
-  - [ ] Cities & Knights with Barbarian Attack (X-18)
   - [ ] Cities & Knights on the other sea maps
   - [ ] Pairs of Traders & Barbarians scenarios (X-1 to X-10), and all five
         together (X-11)

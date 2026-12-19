@@ -18,10 +18,24 @@ func ( state *State ) shipsLeft() ( left int ) { left = ShipTrack - state.Cities
 // knightAim is the strength seat wants on the board: its share of what the
 // barbarians bring and one more, so it is neither the weakest when they win
 // nor out of the running for the point when they lose.
+// In Barbarian Attack there is no fleet: it wants enough to free the worst hex
+// beside its buildings (X-18).
 func ( state *State ) knightAim( seat int ) ( strength int ) {
+	if state.lances() {
+		strength = max( 3 , state.worstCamp( seat ) + 1 )
+		return
+	}
 	total , _ := state.defense()
 	strength = ( total + len( state.Players ) - 1 ) / len( state.Players )
 	if len( state.cityCorners( seat , true ) ) > 0 { strength++ }
+	return
+}
+
+// botAlarm is whether seat's knights are needed soon: the fleet is close, or in
+// Barbarian Attack a hex of its own is one barbarian from falling.
+func ( state *State ) botAlarm( seat int ) ( result bool ) {
+	result = state.shipsLeft() <= botWatch
+	if state.lances() { result = state.worstCamp( seat ) >= SiegeFull - 1 }
 	return
 }
 
@@ -31,21 +45,21 @@ func ( state *State ) knightAim( seat int ) ( strength int ) {
 func ( state *State ) citiesGoals( p *BotProfile , seat int , base []botGoal ) ( goals []botGoal ) {
 	asleep := state.knightSpots( seat , func( piece KnightPiece ) bool { return !piece.Active } )
 	levels , awake := 0 , state.contribution( seat )
-	for _ , vertex := range state.knightSpots( seat , anyKnight ) { levels += state.Board.Vertices[ vertex ].Knight.Level }
-	aim , near := state.knightAim( seat ) , state.shipsLeft() <= botWatch
+	for _ , vertex := range state.knightSpots( seat , anyKnight ) { levels += state.knightOn( vertex ).Level }
+	aim , near := state.knightAim( seat ) , state.botAlarm( seat )
 	var wake , grow []botGoal
 	if len( asleep ) > 0 && awake < aim {
 		best := asleep[ 0 ]
 		for _ , vertex := range asleep {
-			if state.Board.Vertices[ vertex ].Knight.Level > state.Board.Vertices[ best ].Knight.Level { best = vertex }
+			if state.knightOn( vertex ).Level > state.knightOn( best ).Level { best = vertex }
 		}
-		wake = []botGoal{ { kind: ActActivateKnight , cost: CostActivate , vertex: best } }
+		wake = []botGoal{ { kind: ActActivateKnight , cost: CostActivate , vertex: best , edge: best } }
 	}
 	if levels < aim {
 		if state.knightsLeft( seat , 1 ) > 0 {
-			if vertex := state.botPost( seat ); vertex >= 0 { grow = []botGoal{ { kind: ActRecruitKnight , cost: CostKnight , vertex: vertex } } }
+			if vertex := state.botPost( seat ); vertex >= 0 { grow = []botGoal{ { kind: ActRecruitKnight , cost: CostKnight , vertex: vertex , edge: vertex } } }
 		}
-		if up := state.promotable( seat ); len( grow ) == 0 && len( up ) > 0 { grow = []botGoal{ { kind: ActPromoteKnight , cost: CostKnight , vertex: up[ 0 ] } } }
+		if up := state.promotable( seat ); len( grow ) == 0 && len( up ) > 0 { grow = []botGoal{ { kind: ActPromoteKnight , cost: CostKnight , vertex: up[ 0 ] , edge: up[ 0 ] } } }
 	}
 	improve , ready := state.botImprove( seat )
 	if near { goals = append( append( goals , wake... ) , grow... ) }
@@ -81,6 +95,10 @@ func ( state *State ) botImprove( seat int ) ( goal botGoal , ready bool ) {
 // one it could, -1 for nowhere worth it.
 func ( state *State ) botPost( seat int ) ( vertex int ) {
 	vertex = -1
+	if state.lances() {
+		if spots := state.recruitSpots( seat ); len( spots ) > 0 { vertex = spots[ 0 ] }
+		return
+	}
 	for _ , spot := range state.recruitSpots( seat ) {
 		if !state.Board.clearSpot( spot ) {
 			vertex = spot
@@ -96,7 +114,7 @@ func ( state *State ) botPost( seat int ) ( vertex int ) {
 func ( state *State ) botCities( p *BotProfile , seat int ) ( action Action , ok bool ) {
 	if state.Cities.Promotions > 0 {
 		if spots := state.promotable( seat ); len( spots ) > 0 {
-			action , ok = Action{ Type: ActPromoteKnight , Vertex: spots[ 0 ] } , true
+			action , ok = Action{ Type: ActPromoteKnight , Vertex: spots[ 0 ] , Edge: spots[ 0 ] } , true
 			return
 		}
 	}
@@ -167,7 +185,7 @@ func ( state *State ) botAlchemy( p *BotProfile , seat int ) ( action Action , o
 	if state.cardPlay( seat , Alchemy ) == nil || !contains( state.Players[ seat ].Progress , Alchemy ) { return }
 	pays := map[ int ]int{}
 	for i , hex := range state.Board.Hexes {
-		if i == state.Board.Robber { continue }
+		if i == state.Board.Robber || state.conquered( i ) { continue }
 		for _ , index := range hex.Vertices {
 			vertex := state.Board.Vertices[ index ]
 			if vertex.Owner < 0 { continue }
@@ -245,18 +263,27 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 			if owner != seat && owner == state.LongestRoad { action.Edge , ok = edge , true }
 		}
 	case Encouragement:
-		ok = state.shipsLeft() <= botWatch
+		ok = state.botAlarm( seat )
 	case GuildDues , Espionage , Treason:
 		action.Target , ok = leader() , true
 	case Intrigue:
-		action.Vertex , ok = play.Spots[ 0 ] , true
+		ok = true
+		if state.siege() { action.Hex = state.botCapture( seat , play.Spots ) } else { action.Vertex = play.Spots[ 0 ] }
 	case Taxation:
 		if state.commerce() {
 			ok = state.botCommerceKnight( seat )
 			break
 		}
-		action.Hex , _ = state.botRobberHex( p , seat )
 		ok = true
+		if state.siege() {
+			// Where the most players pay.
+			most := 0
+			for _ , hex := range play.Spots {
+				if count := len( state.victims( hex ) ); count > most { most , action.Hex = count , hex }
+			}
+			break
+		}
+		action.Hex , _ = state.botRobberHex( p , seat )
 	default:
 		// Irrigation, Mining, Smithing, Commercial Harbor, Sabotage, Wedding.
 		ok = true
@@ -318,6 +345,8 @@ func ( state *State ) anyCities( choice Choice , action *Action ) {
 		action.Answer = "decline"
 	default:
 		action.Vertex = first( choice.Spots )
+		// A knight's spot may be a side (X-18).
+		if state.lances() { action.Edge = action.Vertex }
 	}
 }
 
@@ -383,9 +412,9 @@ func ( state *State ) botCitiesChoice( p *BotProfile , choice Choice , action *A
 	case ChoiceDesertion:
 		weakest := 1 << 30
 		for _ , spot := range choice.Spots {
-			value := state.Board.Vertices[ spot ].Knight.Level * 2
-			if state.Board.Vertices[ spot ].Knight.Active { value++ }
-			if value < weakest { weakest , action.Vertex = value , spot }
+			value := state.knightOn( spot ).Level * 2
+			if state.knightOn( spot ).Active { value++ }
+			if value < weakest { weakest , action.Vertex , action.Edge = value , spot , spot }
 		}
 	case ChoiceTurncoat:
 		action.Answer , action.Vertex = "" , choice.Spots[ 0 ]

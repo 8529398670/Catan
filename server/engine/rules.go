@@ -193,7 +193,7 @@ func ( state *State ) victims( hex int ) ( seats []int ) {
 	seen := map[ int ]bool{}
 	for _ , vertex_index := range state.Board.Hexes[ hex ].Vertices {
 		owner := state.Board.Vertices[ vertex_index ].Owner
-		if owner < 0 || owner == state.Actor || seen[ owner ] || state.Spared( owner ) { continue }
+		if owner < 0 || owner == state.Actor || seen[ owner ] || state.Spared( owner ) || state.fallen( vertex_index ) { continue }
 		seen[ owner ] = true
 		if state.Players[ owner ].Hand.Total() > 0 { seats = append( seats , owner ) }
 	}
