@@ -11,18 +11,21 @@ are in `scripts/rulebooks/`. The list of PDFs and links is [index.md](index.md).
 scripts/rulebooks/fetch-rulebooks.sh           # download the PDFs not here yet
 scripts/rulebooks/extract-pages.sh             # one image per page
 python3 -I scripts/rulebooks/pdf-to-md.py      # automatic Markdown
+python3 -I scripts/rulebooks/fetch-faqs.py     # the publisher's FAQ pages
 ```
 
 Each takes a word to limit it to matching paths (`seafarers`, `oil`).
 `fetch-rulebooks.sh --check` compares sizes with the publisher's server without
 downloading, and `--list` prints the table. To add a rulebook, add its line to
-`fetch-rulebooks.sh` and its link to [index.md](index.md), then run all three.
+`fetch-rulebooks.sh` and its link to [index.md](index.md), then run the first
+three. Put `de:` before the path of a file on the German site, and end its name
+in `-German` so OCR reads it as German.
 
 ## Two kinds of Markdown
 
 | | Hand-checked | Automatic |
 |---|---|---|
-| Which | 46 core and combination PDFs | 16 PDFs added 2026-12-18: `07-scenario-packs` and `Seafarers+CK-3D-*` |
+| Which | 46 core and combination PDFs | 23 PDFs: `07-scenario-packs` and `Seafarers+CK-3D-*` |
 | Made by | page-by-page conversion, below | `pdf-to-md.py`; the file says `method: automatic` |
 | Can be rebuilt | **no: nothing can regenerate them, and they have no backup** | yes |
 | Trust | positions marked "approximate" and `Note (conversion)` lines need checking against the PDF | check the page image for tables and text on artwork |
@@ -35,6 +38,10 @@ corrections are in `local/rulebooks/ocr-fixes.tsv` and `pdf-to-md.py` applies
 them on every run. Still image-only: board maps, the Conquerors index and
 filled-in Chronicle examples (pages 3, 5, 31), and the Soccer Fever league
 sheet pairings.
+
+Two German ones are also read by OCR and **not proofread**: the Great Caravan
+(copying not permitted) and the anniversary Colonies scenario (a scan with no
+text layer; its tables come out garbled, so use the page images).
 
 ## Where files go
 

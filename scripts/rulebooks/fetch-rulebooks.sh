@@ -24,6 +24,7 @@ set -u
 ROOT="$( cd "$( dirname "$0" )/../.." && pwd )"
 DEST="${ROOT}/local/rulebooks"
 BASE="https://www.catan.com/sites/default/files"
+BASE_DE="https://www.catan.de/sites/default/files"
 
 MODE="missing"
 FILTERS=()
@@ -41,6 +42,7 @@ done
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
 
 # local path (under local/rulebooks/) | URL path (under $BASE, already percent-encoded)
+# A URL path starting with "de:" is on the German site ($BASE_DE) instead.
 SOURCES='
 01-base/CATAN-2025-Rulebook.pdf|2025-03/CN3081%20CATAN%E2%80%93The%20Game%20Rulebook%20secure%20%281%29.pdf
 01-base/CATAN-2025-5-6-Rulebook.pdf|2025-03/CN3082%20CATAN%20%E2%80%93%205-6%20Rulebook%202025%20reduced.pdf
@@ -104,6 +106,13 @@ SOURCES='
 07-scenario-packs/Easter-Bunny.pdf|2021-08/200409_catan-scenario_easter_bunny.pdf
 07-scenario-packs/25th-Anniversary-Rules-and-Almanac.pdf|2021-07/catan-25th-rules_eng-200313.pdf
 07-scenario-packs/Atlantis-German.pdf|2021-07/rzregel_atlantis_hg.pdf
+07-scenario-packs/We-Stay-Home-German.pdf|de:2021-07/20200415_catan_wirbleibenzuhause_final.pdf
+07-scenario-packs/Catanimals-German.pdf|de:2021-07/CATAN_catanimals_Spielregel.pdf
+07-scenario-packs/Seafarers-Anniversary-Colonies-German.pdf|de:2021-07/CATAN_seefahrerjubilaeum_Spielregel.pdf
+07-scenario-packs/Great-Caravan-German.pdf|de:2021-07/CATAN_Karawane_Spielregel.pdf
+07-scenario-packs/Chocolate-Market-German.pdf|de:2021-07/CATAN_schokoladenmarkt_spielregel.pdf
+07-scenario-packs/Plush-Robbers-German.pdf|de:2021-07/spielregel_stoffraeuber.pdf
+07-scenario-packs/Big-Game-Event-Kit-German.pdf|de:2021-06/440015_catan_biggame_kit_manual_160829_de.pdf
 '
 
 wanted() {
@@ -125,7 +134,10 @@ while IFS='|' read -r path urlpath; do
 	[ -z "$path" ] && continue
 	wanted "$path" || continue
 	total=$(( total + 1 ))
-	url="${BASE}/${urlpath}"
+	case "$urlpath" in
+		de:*) url="${BASE_DE}/${urlpath#de:}" ;;
+		*)    url="${BASE}/${urlpath}" ;;
+	esac
 	file="${DEST}/${path}"
 
 	case "$MODE" in

@@ -1,7 +1,9 @@
 # CATAN Rules Index
 
-All links point to official PDFs on catan.com, collected from
-https://www.catan.com/understand-catan/game-rules (checked 2026-12-04).
+All links point to official files on catan.com, collected from
+https://www.catan.com/understand-catan/game-rules, and on the German site
+https://www.catan.de/spielregeln, which has scenarios the English site lacks
+(both checked 2026-12-19).
 
 The **2025 edition** files (CN30xx) are the current printings. The archive
 sections hold the 2020-2024 rulebooks, which include the long almanacs and
@@ -9,8 +11,8 @@ scenario write-ups that some newer booklets shortened.
 
 ## Local copies
 
-62 of these PDFs (about 367 MB: the core rulebooks, all combination sheets and
-the scenario packs) are downloaded into `local/rulebooks/`, which is never
+69 of these PDFs (about 377 MB: the core rulebooks, all combination sheets and
+the scenario packs) and the nine FAQ pages are downloaded into `local/rulebooks/`, which is never
 pushed. Spin-offs, the other games and the fan translations below are links
 only. Downloading, the Markdown copies and their tools are covered in
 [converting.md](converting.md).
@@ -23,7 +25,8 @@ only. Downloading, the Markdown copies and their tools are covered in
 | `04-traders-and-barbarians` | Traders & Barbarians 2025 rulebook and 5-6 rules; `archive/` holds the 2020 editions |
 | `05-explorers-and-pirates` | Explorers & Pirates 2025 rulebook, missions and 5-6 rules; `archive/` holds the 2020 and 2022 editions |
 | `06-combinations` | Official sheets for combining expansions. Prefixes: `TB-` (T&B scenarios with each other), `TB+Seafarers`, `TB+CK`, `EP+`, `Seafarers+CK` (3D edition rules and appendix) |
-| `07-scenario-packs` | Scenario packs and variants for the base board; `archive/` holds the first edition of Helpers |
+| `07-scenario-packs` | Scenario packs and variants for the base board; `archive/` holds the first edition of Helpers. Names ending in `-German` are in German |
+| `08-faq` | The publisher's FAQ pages as Markdown, one file per game |
 
 ## Core game and the four big expansions (current, 2025 edition)
 
@@ -108,6 +111,18 @@ only. Downloading, the Markdown copies and their tools are covered in
 - [Easter Bunny scenario (print & play)](https://www.catan.com/sites/default/files/2021-08/200409_catan-scenario_easter_bunny.pdf)
 - [25th Anniversary Edition rules & almanac](https://www.catan.com/sites/default/files/2021-07/catan-25th-rules_eng-200313.pdf)
 
+### German only
+
+From the German site; no official English rulebook found.
+
+- [#Wirbleibenzuhause (#WeStayHome, print & play, 2020)](https://www.catan.de/sites/default/files/2021-07/20200415_catan_wirbleibenzuhause_final.pdf)
+- [Catanimals (2010)](https://www.catan.de/sites/default/files/2021-07/CATAN_catanimals_Spielregel.pdf)
+- [Die Kolonien (The Colonies), ten-year Seafarers anniversary scenario (2007)](https://www.catan.de/sites/default/files/2021-07/CATAN_seefahrerjubilaeum_Spielregel.pdf), revised from The Game Book
+- [Die große Karawane (The Great Caravan, 2006)](https://www.catan.de/sites/default/files/2021-07/CATAN_Karawane_Spielregel.pdf)
+- [Der Schokoladenmarkt (The Chocolate Market, 2010)](https://www.catan.de/sites/default/files/2021-07/CATAN_schokoladenmarkt_spielregel.pdf)
+- [Die Stoffräuber (the plush robbers, 2011)](https://www.catan.de/sites/default/files/2021-07/spielregel_stoffraeuber.pdf)
+- [Big Game event kit (2016)](https://www.catan.de/sites/default/files/2021-06/440015_catan_biggame_kit_manual_160829_de.pdf)
+
 ### Unofficial translations and leads
 
 For packs with no official English rulebook. These are fan work on other
@@ -120,6 +135,24 @@ results only, not opened.
 - Troy & the Great Wall (Historical Scenarios II), English files: [BoardGameGeek game page](https://boardgamegeek.com/boardgame/1361/die-siedler-von-catan-historische-szenarien-ii)
 - Alexander & Cheops (Historical Scenarios I): [BoardGameGeek game page](https://boardgamegeek.com/boardgame/306/die-siedler-von-catan-historische-szenarien) (English files), [Italian PDF](https://www.goblins.net/files/downloads/Coloni%20di%20Catan%20Cheops%20%26%20Alexandros%20-%20ITArules.pdf)
 - The Game Book / The Play Book: [BoardGameGeek game page](https://boardgamegeek.com/boardgame/1137/die-siedler-von-catan-das-buch-zum-spielen) (no English file confirmed)
+
+## Official FAQ pages
+
+Rulings by the publisher, listed at https://www.catan.com/faq. Downloaded by
+`fetch-faqs.py`. 5-6 player questions are on the base game's page. The index
+has no page for Crop Trust, Soccer Fever or the two Legend campaigns.
+
+| Game | Questions |
+|---|---|
+| [CATAN](https://www.catan.com/faq/catan) | 77 |
+| [Seafarers](https://www.catan.com/faq/seafarers) | 18 |
+| [Cities & Knights](https://www.catan.com/faq/cities-knights) | 122 |
+| [Traders & Barbarians](https://www.catan.com/faq/traders-barbarians) | 70 |
+| [Explorers & Pirates](https://www.catan.com/faq/explorer-pirates) | 12 |
+| [The Helpers](https://www.catan.com/faq/catan-helpers) | 9 |
+| [Treasures, Dragons & Adventurers](https://www.catan.com/faq/treasures-dragons-adventurers) | 1 |
+| [Frenemies](https://www.catan.com/faq/frenemies) | 5 |
+| [Oil Springs](https://www.catan.com/faq/oil-springs) | 2 |
 
 ## Related standalone CATAN games
 

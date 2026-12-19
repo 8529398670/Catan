@@ -14,6 +14,14 @@ exists; this is the list of what does not.
   - [ ] Catan for Two with Cities & Knights (X-22)
   - [ ] Explorers & Pirates with the others (X-24, X-25)
 
+## Check the built rules against the official FAQs
+
+- [ ] Compare each spec and the engine with the publisher's FAQ
+      (local/rulebooks/08-faq/md/, downloaded 2026-12-19): base game 77
+      questions, Cities & Knights 122, Traders & Barbarians 70, Seafarers 18,
+      Explorers & Pirates 12. The last one corrects a rulebook error about
+      "Fast Gold".
+
 ## Expansions and scenario packs not specced yet
 
 Played on the base game board. Taken from Wikipedia's "List of Catan
@@ -48,6 +56,21 @@ Official source only in German:
       scenario, The Specialists, Blockade, pirate variants. The
       German rules are downloaded. English: a fan translation by Whaleyland
       on BoardGameGeek and Scribd; both have to be fetched by hand.
+- [ ] #WeStayHome (2020, one page): two home hexes; moving the robber shares
+      out resources instead of stealing. Works with Seafarers and Cities &
+      Knights.
+- [ ] Catanimals (2010, one page): five animals worth a point each, held by
+      whoever has the most points in a resource.
+- [ ] The Great Caravan (2006, two pages): players vote on where three caravan
+      routes grow from an oasis.
+- [ ] The Chocolate Market (2010): ingredients, production sites and a market
+      whose rewards move.
+- [ ] The Colonies (2007, needs Seafarers): the ten-year anniversary scenario,
+      revised from The Game Book. Ships that move, discovery, outposts.
+- [ ] The plush robbers (2011, one page): robbers that protect the players who
+      were stolen from.
+- [ ] Big Game event kit (2016): one huge shared board for events. Probably out
+      of scope; decide before speccing.
 
 No official English rulebook (out of print, mostly German-only). Leads found
 2026-12-18:
@@ -62,7 +85,8 @@ No official English rulebook (out of print, mostly German-only). Leads found
       English PDFs by user tphon on BoardGameGeek, game 1361.
 - [ ] The Game Book / The Play Book (2000): 15 scenarios plus variants.
       Some US copies came with an English insert; BoardGameGeek game 1137 is
-      the place to look.
+      the place to look. One scenario, The Colonies, has official German
+      rules in a revised form (above).
 - [ ] Discworld set: The Guilds of Ankh-Morpork & Rincewind and the Tourist
       (2008, Österreichisches Spiele Museum, by Stefan and Heike Risthaus).
       Only German found.

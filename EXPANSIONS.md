@@ -77,13 +77,13 @@ A question mark means BoardGameGeek gives no year.
 | 2005 | [De Kolonisten van Catan: De Specialisten](https://boardgamegeek.com/boardgameexpansion/21443) |  |
 | 2005 | [Catan: Der Hafenmeister](https://boardgamegeek.com/boardgameexpansion/42147) | Playable, as in Traders & Barbarians |
 | 2005 | [Catan: Catakatoa](https://boardgamegeek.com/boardgameexpansion/104774) |  |
-| 2006 | [Die Siedler von Catan: Die große Karawane](https://boardgamegeek.com/boardgameexpansion/26079) |  |
+| 2006 | [Die Siedler von Catan: Die große Karawane](https://boardgamegeek.com/boardgameexpansion/26079) | On the to-do list |
 | 2008 | [Die Siedler von Catan: Rincewind und der Tourist / Die Gilden von Ankh-Morpork](https://boardgamegeek.com/boardgameexpansion/37690) | On the to-do list |
 | 2008 | [Katani pankur](https://boardgamegeek.com/boardgameexpansion/95940) |  |
 | 2009 | [Catan: Treasures, Dragons & Adventurers](https://boardgamegeek.com/boardgameexpansion/56157) | On the to-do list |
-| 2010 | [Die Siedler von Catan: Der Schokoladenmarkt](https://boardgamegeek.com/boardgameexpansion/84977) |  |
+| 2010 | [Die Siedler von Catan: Der Schokoladenmarkt](https://boardgamegeek.com/boardgameexpansion/84977) | On the to-do list |
 | 2010 | [Catan Scenarios: Helpers of Catan](https://boardgamegeek.com/boardgameexpansion/86669) | On the to-do list |
-| 2010 | [Catan Scenarios: Catanimals](https://boardgamegeek.com/boardgameexpansion/196928) |  |
+| 2010 | [Catan Scenarios: Catanimals](https://boardgamegeek.com/boardgameexpansion/196928) | On the to-do list |
 | 2011 | [Catan Scenarios: Oil Springs](https://boardgamegeek.com/boardgameexpansion/110794) | On the to-do list |
 | 2012 | [Catan Scenarios: Frenemies](https://boardgamegeek.com/boardgameexpansion/131958) | On the to-do list |
 | 2014 | [Mayfair Games' Limited Edition Promo Expansion Set #17](https://boardgamegeek.com/boardgameexpansion/167573) |  |
@@ -97,7 +97,7 @@ A question mark means BoardGameGeek gives no year.
 | 2018 | [Catan: High Priests of the Inkas](https://boardgamegeek.com/boardgameexpansion/263939) |  |
 | 2019 | [Catan: Cities & Knights – Legend of the Conquerors](https://boardgamegeek.com/boardgameexpansion/265141) | On the to-do list |
 | 2020 | [Catan Scenarios: Global Warming](https://boardgamegeek.com/boardgameexpansion/305516) |  |
-| 2020 | [Catan Scenarios: #WeStayHome](https://boardgamegeek.com/boardgameexpansion/307518) |  |
+| 2020 | [Catan Scenarios: #WeStayHome](https://boardgamegeek.com/boardgameexpansion/307518) | On the to-do list |
 | 2022 | [Catan: The Helpers](https://boardgamegeek.com/boardgameexpansion/367791) | On the to-do list |
 | 2023 | [Catan: Soccer Fever Scenario](https://boardgamegeek.com/boardgameexpansion/381626) | On the to-do list |
 | 2024 | [Catan: The Helpers – Leader of the Flock](https://boardgamegeek.com/boardgameexpansion/416257) |  |
@@ -143,7 +143,7 @@ A question mark means BoardGameGeek gives no year.
 
 | Year | Name | What it is |
 |---|---|---|
-| 2011 | [Catan: Die Stoffräuber](https://boardgamegeek.com/boardgameexpansion/352073) | Three plush robbers |
+| 2011 | [Catan: Die Stoffräuber](https://boardgamegeek.com/boardgameexpansion/352073) | Three plush robbers; their rules sheet is on the to-do list |
 | 2016 | [Catan: Playmat Gold](https://boardgamegeek.com/boardgameexpansion/222393) | Playmat |
 | 2016 | [Catan: Playmat Desert](https://boardgamegeek.com/boardgameexpansion/222394) | Playmat |
 | 2016 | [Catan: Playmat Island](https://boardgamegeek.com/boardgameexpansion/222395) | Playmat |

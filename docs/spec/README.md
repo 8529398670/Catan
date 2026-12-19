@@ -35,6 +35,7 @@ Not specced yet. "Ready" means the rulebook is in
 | Easter Bunny | ready |
 | 25th Anniversary Edition | ready |
 | Atlantis: Scenarios & Variants | ready, German only |
+| #WeStayHome, Catanimals, The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), the plush robbers, Big Game | ready, German only |
 | Historical Scenarios I and II, The Game Book, Discworld, regional sets | no official English rulebook |
 
 What each one adds, and the leads for the last row, are in
@@ -48,10 +49,11 @@ What each one adds, and the leads for the last row, are in
    in `local/rulebooks/`.
 2. Give it a two-letter id prefix (`OS-`); the single letters are used up by
    the files above.
-3. For a source marked `method: automatic`, check tables, numbers and maps
+3. Read the game's FAQ in `local/rulebooks/08-faq/md/`, if it has one.
+4. For a source marked `method: automatic`, check tables, numbers and maps
    against the page images while writing.
-4. End it with an "Engine status" section, and move its row to the first table.
-5. When the bots learn it, add a strategy file with the same name
+5. End it with an "Engine status" section, and move its row to the first table.
+6. When the bots learn it, add a strategy file with the same name
    ([../strategy/](../strategy/README.md)).
 
 Rule ids (`B-5.2`) can be cited in code comments and tests. Renumber freely
