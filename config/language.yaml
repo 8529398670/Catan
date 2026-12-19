@@ -1356,25 +1356,25 @@ games:
   # its first sentence always, the rest when opened. game.sea.rules is the
   # longer one beside the board.
   maps:
-    islets: "Outlying Isles"
-    archipelago: "Archipelago"
-    mist: "Into the Mist"
-    divide: "The Great Waste"
-    castaways: "Castaway Shores"
-    weavers: "Weaver Isles"
-    corsairs: "Corsair Coast"
-    works: "Great Works"
-    open: "Open Sea"
-    fishing: "Fishing Grounds"
-    rivers: "River Crossings"
-    trains: "Caravan Trails"
-    barbarians: "Raider Coast"
-    commerce: "Trade Wagons"
-    land_ho: "Landfall"
-    pirate_lairs: "Pirate Coves"
-    fish_for_catan: "Shoal Runs"
-    spices_for_catan: "Spice Trails"
-    explorers_and_pirates: "Grand Voyage"
+    islets: "Heading for New Shores"
+    archipelago: "The Four Islands"
+    mist: "The Fog Islands"
+    divide: "Through the Desert"
+    castaways: "The Forgotten Tribe"
+    weavers: "Cloth for Catan"
+    corsairs: "The Pirate Islands"
+    works: "The Wonders of Catan"
+    open: "New World"
+    fishing: "The Fishermen of Catan"
+    rivers: "The Rivers of Catan"
+    trains: "The Caravans"
+    barbarians: "Barbarian Attack"
+    commerce: "Traders & Barbarians"
+    land_ho: "Land Ho!"
+    pirate_lairs: "Pirate Lairs"
+    fish_for_catan: "Fish for Catan"
+    spices_for_catan: "Spices for Catan"
+    explorers_and_pirates: "Explorers & Pirates"
     all: "All Five Together"
   map_help:
     base: "The base game on a single island."
@@ -1393,11 +1393,11 @@ games:
     barbarians: "Raiders land on the numbered coastal hexes each time anyone builds a settlement or city. Three raiders conquer a hex: it stops producing and nothing can be built beside it, and a building that touches only conquered hexes counts for nothing. There is no bandit; a 7 lets you rob any player. Development cards are this map's own and are played as soon as they are bought. Knights stand on hex sides and march at the end of your turn, 3 sides or 5 for a grain, and free a hex when they outnumber its raiders. Every two captives are worth a point, and gold buys resources. Played to 12, for 3-6 players; 5 or 6 play on a bigger island with two keeps and more raiders, where a 5 or a 9 lands a raider on two hexes."
     commerce: "A quarry, a glassworks and a palace sit in the corners of the island, each with a plaza in the middle reached by paths. Your wagon drives at the end of your turn, which ends building and trading: 2 moves for each open side, 1 on your own road, 1 plus a gold on a rival's, and 2 more past a raider. A grain adds 2 moves, once each time it drives. Deliver what a hex takes to earn a point and gold by wagon level, then pick up its next commodity. Upgrades give more moves, more gold and a chance to drive raiders off, and the top level is worth a point. A 7 or a knight moves a raider, robbing the road it lands on. There is no bandit and no longest road, and 2 and 12 are rolled again. Gold buys resources. Played to 13, for 3-6 players; 5 or 6 play on a huge island with three quarries, three glassworks and the palace in the middle, where 2 and 12 count as usual."
     land_ho: "Your home island lies in the west, and the sea to the east is face down. Harbor settlements launch ships and settlers. Once you have built, sail one ship at a time: 4 moves a turn, or 6 for a wool, at most 2 ships to a side. Sailing beside a face-down hex turns it over and ends the move: land pays its resource, sea pays 2 gold. A ship carrying a settler founds a settlement on a corner it touches. No bandit and no development cards; a 7 only makes players discard. A roll that pays you nothing pays a gold, and 2 gold buys a resource. Played to 8, for 2-4 players."
-    pirate_lairs: "The home island lies in the west, and the sea to the east is face down. Start with a harbor settlement on a marked east-coast corner, a settlement anywhere on the island, a road and a ship carrying a settler. Everything from Landfall, plus pirates: gold fields found are held by pirate lairs, and three crews (a wool and an ore each, carried by ship) take one. At the end of that turn everyone with a crew there takes 2 gold and moves up the pirate hunt, and the leader of the raid moves again; the field then pays 2 gold to each building beside it. A 7 puts your pirate ship to sea to rob a ship beside it; ships pay a gold to sail past another player's pirate, and an unmoved ship beside one may chase it away on a 6. The hunt pays up to 3 points and its leader holds the Bane of Pirates for 1 more. Played to 12, for 2-6 players; 5 or 6 play on a bigger map with a shuffled island and eight gold fields."
-    fish_for_catan: "Pirate Coves with the home island shuffled and five fish shoals among the face-down hexes, each marked with a die face, and the Guildhall in the sea east of the island. Once a turn, before or between your ships' moves, cast nets: a die that matches a shoal found puts a fish haul on it. An empty ship beside a shoal takes the haul, which fills both of its spaces, and delivers it at the dock on the Guildhall's top or bottom corner to move up the catch tally. A pirate ship scares off a haul on its hex. The pirate hunt and the catch tally each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with six shoals and eight gold fields."
-    spices_for_catan: "Shoal Runs on a wider sea, with six shoals, and six spice farms in place of the gold fields and their pirate lairs. Put a crew on a farm, once each, and its ship takes a sack of spice aboard; the crew stays, and from then on you may build beside the farm and have its perk. Fair Winds gives every ship of yours a move more, Boarding Drill chases pirates away on a second number, and Quick Sale sells a card for a gold once a turn. There are two farms of each kind, and both add up. Deliver sacks at the Guildhall's docks, up to two a ship, to move up the spice trade. The catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with more land to find."
-    explorers_and_pirates: "Everything from Pirate Coves, Shoal Runs and Spice Trails at once, on the widest sea. The face-down hexes hide six gold fields with their pirate lairs, six fish shoals and six spice farms. Crews go to either: three of anyone's take a lair, and one of yours on a farm brings a sack of spice and the farm's perk. Hauls and sacks both go to the Guildhall's docks, and a ship's two spaces hold one haul, or two crews or sacks. The pirate hunt, the catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. The longest of the voyages. Played to 17, for 2-6 players; 5 or 6 play on a bigger map with eight gold fields."
-    all: "Fishing Grounds, River Crossings, Caravan Trails, Raider Coast and Trade Wagons in one long game, on an island of 27 hexes with a lake, an oasis, two rivers, the keep, the quarry, the glassworks and the palace. Start with a settlement, a city and 5 gold. Harbor lord is always on; there is no longest road and no largest army, and the cards are Raider Coast's. Raiders land whenever anyone builds a settlement or city, each beside a path, and slow wagons there. The bandit is back: a 7, 2 fish or a trade wagon moves it, it may stand on a fishing ground, and it slows wagons too. Roads and settlements by a river pay no gold, but bridges still pay 3, and the richest and poorest tiles count. A wagon crosses a river for 4 moves, or 1 over a bridge, and a caravan on a path takes 1 off. At the end of a turn the caravan vote comes first, with wool only, then your knights, all of them up to 5 sides for one grain, then your wagon. Played to 15, for 3-6 players; 5 or 6 play on 37 hexes with a second lake and a third river."
+    pirate_lairs: "The home island lies in the west, and the sea to the east is face down. Start with a harbor settlement on a marked east-coast corner, a settlement anywhere on the island, a road and a ship carrying a settler. Everything from Land Ho!, plus pirates: gold fields found are held by pirate lairs, and three crews (a wool and an ore each, carried by ship) take one. At the end of that turn everyone with a crew there takes 2 gold and moves up the pirate hunt, and the leader of the raid moves again; the field then pays 2 gold to each building beside it. A 7 puts your pirate ship to sea to rob a ship beside it; ships pay a gold to sail past another player's pirate, and an unmoved ship beside one may chase it away on a 6. The hunt pays up to 3 points and its leader holds the Bane of Pirates for 1 more. Played to 12, for 2-6 players; 5 or 6 play on a bigger map with a shuffled island and eight gold fields."
+    fish_for_catan: "Pirate Lairs with the home island shuffled and five fish shoals among the face-down hexes, each marked with a die face, and the Guildhall in the sea east of the island. Once a turn, before or between your ships' moves, cast nets: a die that matches a shoal found puts a fish haul on it. An empty ship beside a shoal takes the haul, which fills both of its spaces, and delivers it at the dock on the Guildhall's top or bottom corner to move up the catch tally. A pirate ship scares off a haul on its hex. The pirate hunt and the catch tally each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with six shoals and eight gold fields."
+    spices_for_catan: "Fish for Catan on a wider sea, with six shoals, and six spice farms in place of the gold fields and their pirate lairs. Put a crew on a farm, once each, and its ship takes a sack of spice aboard; the crew stays, and from then on you may build beside the farm and have its perk. Fair Winds gives every ship of yours a move more, Boarding Drill chases pirates away on a second number, and Quick Sale sells a card for a gold once a turn. There are two farms of each kind, and both add up. Deliver sacks at the Guildhall's docks, up to two a ship, to move up the spice trade. The catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with more land to find."
+    explorers_and_pirates: "Everything from Pirate Lairs, Fish for Catan and Spices for Catan at once, on the widest sea. The face-down hexes hide six gold fields with their pirate lairs, six fish shoals and six spice farms. Crews go to either: three of anyone's take a lair, and one of yours on a farm brings a sack of spice and the farm's perk. Hauls and sacks both go to the Guildhall's docks, and a ship's two spaces hold one haul, or two crews or sacks. The pirate hunt, the catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. The longest of the voyages. Played to 17, for 2-6 players; 5 or 6 play on a bigger map with eight gold fields."
+    all: "The Fishermen of Catan, The Rivers of Catan, The Caravans, Barbarian Attack and Traders & Barbarians in one long game, on an island of 27 hexes with a lake, an oasis, two rivers, the keep, the quarry, the glassworks and the palace. Start with a settlement, a city and 5 gold. Harbor lord is always on; there is no longest road and no largest army, and the cards are Barbarian Attack's. Raiders land whenever anyone builds a settlement or city, each beside a path, and slow wagons there. The bandit is back: a 7, 2 fish or a trade wagon moves it, it may stand on a fishing ground, and it slows wagons too. Roads and settlements by a river pay no gold, but bridges still pay 3, and the richest and poorest tiles count. A wagon crosses a river for 4 moves, or 1 over a bridge, and a caravan on a path takes 1 off. At the end of a turn the caravan vote comes first, with wool only, then your knights, all of them up to 5 sides for one grain, then your wagon. Played to 15, for 3-6 players; 5 or 6 play on 37 hexes with a second lake and a third river."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."
@@ -1409,7 +1409,7 @@ games:
     rivers_commerce: "Together: start with 3 gold; a bridge pays 2. A wagon crosses a river for 3 moves, or for 1 over a bridge, and a rival's bridge costs 2 gold. Raiders can stand on crossings and bridges. The quarry, glassworks and palace also make brick, wood and wool. Nobody loses points for being poorest, and 2 and 12 count as usual. Played to 13, for 3-4 players."
     trains_barbarians: "Together: the oasis lies on the coast opposite the keep, with two places to start a trail. Otherwise both sets of rules apply as they are. Played to 12, for 3-4 players."
     trains_commerce: "Together: the oasis fills the middle, between the quarry, the glassworks and the palace, which also make brick, wood and wool. Your own road costs the trade wagon 1 move as usual, with or without a caravan on it. 2 and 12 count as usual, and there is no longest road. Played to 15, for 3-4 players."
-    barbarians_commerce: "Together, and a hard one: raiders land when anyone builds, three conquer a hex, and the builder picks which path each one stands beside, where it slows wagons down. A wagon that drives one off sends it to any hex with a number, inland too. At the end of your turn knights and wagon both move, in any order. A 7 robs any player and moves no raider. The cards are Raider Coast's. The glassworks makes wood and the palace wool, and deliveries go on even when they are conquered. Played to 14, for 3-4 players."
+    barbarians_commerce: "Together, and a hard one: raiders land when anyone builds, three conquer a hex, and the builder picks which path each one stands beside, where it slows wagons down. A wagon that drives one off sends it to any hex with a number, inland too. At the end of your turn knights and wagon both move, in any order. A 7 robs any player and moves no raider. The cards are Barbarian Attack's. The glassworks makes wood and the palace wool, and deliveries go on even when they are conquered. Played to 14, for 3-4 players."
   # What a scenario changes with Cities & Knights, under its map_help.
   combo_help:
     fishing: "With Cities & Knights: 7 fish take any progress card you like instead of a development card, and the 3-fish steal can win a commodity. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
@@ -1432,7 +1432,7 @@ games:
   ports_label: "Harbor lord"
   ports_help: "2 points for whoever has the most points on harbor corners (3 or more). Adds a point to the target."
   duel_label: "Duel with neutral colors"
-  duel_help: "For 2 players. Two neutral colors start on the island, and whenever you build a road, bridge or settlement you build one for a neutral too. Every turn has two rolls. Trade tokens force a trade or send the bandit home. Works with the base game and the Fishing Grounds, River Crossings, Caravan Trails, Raider Coast and Trade Wagons maps."
+  duel_help: "For 2 players. Two neutral colors start on the island, and whenever you build a road, bridge or settlement you build one for a neutral too. Every turn has two rolls. Trade tokens force a trade or send the bandit home. Works with the base game and the The Fishermen of Catan, The Rivers of Catan, The Caravans, Barbarian Attack and Traders & Barbarians maps."
   events_label: "Event cards instead of dice"
   events_help: "A card is drawn instead of rolling. It names the number that produces, and many carry an event first. Base game only."
   turns_label: "Turns with 5-6 players"
@@ -1900,11 +1900,11 @@ game:
     rob: "Waiting for {names} to choose whom to rob."
     bounty_you: "Take {count} card from the bank."
     bounty: "Waiting for {names} to choose from the bank."
-    # Caravan Trails: the voting round for a wagon.
+    # The Caravans: the voting round for a wagon.
     bid_you: "A caravan wagon is up for a vote: pick a place on the map and bid {cards}, or pass."
     bid_duel_you: "Two caravan wagons are up for a vote: bid wool or grain, or pass."
     bid: "Waiting for {names} to bid on the caravan wagon."
-    # Raider Coast: cards answered on the map.
+    # Barbarian Attack: cards answered on the map.
     capture_you: "Ambush: pick a hex to take a raider from."
     capture: "Waiting for {names} to pick a hex for the ambush."
     bribe_from_you: "Bribe: pick a hex to move a raider from ({count} to go)."
@@ -1926,14 +1926,14 @@ game:
     neutral_knight: "{names} is placing the neutral knight."
     hand_over_you: "Choose {count} cards to give in return."
     hand_over: "Waiting for {names} to hand over cards."
-    # Trade Wagons: raiders answered on the map.
+    # Traders & Barbarians: raiders answered on the map.
     raid_from_you: "Pick a raider to move."
     raid_from: "Waiting for {names} to pick a raider to move."
     raid_to_you: "Pick where the raider goes: landing on a rival's road robs them."
     raid_to: "Waiting for {names} to pick where the raider goes."
     drive_you: "Pick where the driven-off raider goes."
     drive: "Waiting for {names} to pick where the driven-off raider goes."
-    # Raider Coast with Trade Wagons: where raiders stand.
+    # Barbarian Attack with Traders & Barbarians: where raiders stand.
     push_you: "Pick a hex for the raider you drove off."
     push: "Waiting for {names} to pick a hex for the driven-off raider."
     post_you: "Pick the path the raider stands beside."
@@ -2545,7 +2545,7 @@ game:
       votes_picker_one: "{name} chooses where the wagon goes (1 vote cast)."
       pick_wagon: "{name} chose side {edge}."
       wagon: "A caravan wagon goes on side {edge}; {left} left."
-  # Trade Wagons (static/js/traders.js, board.js).
+  # Traders & Barbarians (static/js/traders.js, board.js).
   commerce:
     plaza: "Plaza"
     closed: "Closed side: no roads or wagons"
@@ -2599,7 +2599,7 @@ game:
       bandit_lost: "{name} rolled a {face}: the bandit stays."
       wagon_upgrade: "{name} upgraded their wagon to level {level}."
       journey: "{name} played Second Wind: their wagon may move once more."
-  # Landfall, Pirate Coves, Shoal Runs, Spice Trails and Grand Voyage (static/js/explorers.js, board.js).
+  # Land Ho!, Pirate Lairs, Fish for Catan, Spices for Catan and Explorers & Pirates (static/js/explorers.js, board.js).
   explorers:
     harbor_settlement: "Harbor settlement: a point more than a settlement, and ships and settlers start here"
     hidden_north: "Unexplored (northern waters)"
@@ -2763,7 +2763,7 @@ game:
       explore_land_none: "{name} found {terrain} ({number}); the bank is out of it."
       explore_plain: "{name} found {terrain} and takes {resource}."
       explore_none: "{name} found {terrain}."
-  # Raider Coast (static/js/traders.js, board.js).
+  # Barbarian Attack (static/js/traders.js, board.js).
   siege:
     conquered: "Conquered by raiders"
     fallen: "Conquered: worth nothing, and its harbor is closed"

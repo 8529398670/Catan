@@ -1265,9 +1265,9 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
   barbarian in reach, upgrade the wagon as a build goal, and put barbarians
   on the roads of the player they most want to hold back.
 
-The table shows our own names for these variants, the event cards and the
-scenarios: River Crossings, with the Richest and Poorest tiles, Fishing
-Grounds, Caravan Trails, with its oasis and caravan wagons, and Raider
-Coast, with its keep, raiders and captives and the cards Ambush, Call to
-Arms, Outrider and Bribe, and Trade Wagons, with its Palace in place of the
-castle and the card Second Wind.
+The scenarios keep their own names at the table. It shows our own names for
+these variants, the event cards and parts of the scenarios: in The Rivers of
+Catan the Richest and Poorest tiles, in The Caravans its oasis and caravan
+wagons, in Barbarian Attack its keep, raiders and captives and the cards
+Ambush, Call to Arms, Outrider and Bribe, and in Traders & Barbarians its
+Palace in place of the castle and the card Second Wind.

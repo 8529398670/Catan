@@ -1034,7 +1034,7 @@ described in E-22.2.
 ## E-25 Engine status
 
 The engine (`server/engine/`) has scenario 1, Land Ho! (E-17), as the
-scenario `land_ho` (shown as Landfall), in `server/engine/explorers.go`, with
+scenario `land_ho` (shown as Land Ho!), in `server/engine/explorers.go`, with
 its bots in `server/engine/bot_explorers.go` and its table in
 `static/js/explorers.js`. That covers the map and the starting pieces for 2-4
 players (E-17), harbor settlements, ships and settlers (E-7.3 to E-7.5),
@@ -1044,7 +1044,7 @@ that pays nothing, buying with gold, the 3:1 cap, a 7 without the robber,
 and 8 points to win.
 
 Scenario 2, Pirate Lairs (E-18), is the scenario `pirate_lairs` (shown as
-Pirate Coves), in `server/engine/pirates.go` beside the Land Ho! code, for
+Pirate Lairs), in `server/engine/pirates.go` beside the Land Ho! code, for
 2-4 players: the map with its 14 marked starting corners, the three setup
 rounds and the two-player neutral pieces (E-16.3, E-16.5), crews and their
 carrying space (E-7.5, E-8.1), pirate ships on a 7 with robbing, tribute
@@ -1055,7 +1055,7 @@ gold fields paying 2 gold a building, and 12 points to win. The lair
 tokens follow E-24 item 12.
 
 Scenario 3, Fish for Catan (E-19), is the scenario `fish_for_catan` (shown
-as Shoal Runs), in `server/engine/fish.go` on top of the Pirate Lairs code,
+as Fish for Catan), in `server/engine/fish.go` on top of the Pirate Lairs code,
 for 2-4 players: the Pirate Lairs map with the council hex east of the
 island (E-16.4), the island's land shuffled with its discs in place, the
 hidden hexes of E-19 with two of the three parrot shoal faces picked at
@@ -1070,7 +1070,7 @@ points to win. The docks are the council hex's top and bottom corners
 left at and loaded from harbor settlements.
 
 Scenario 4, Spices for Catan (E-20), is the scenario `spices_for_catan`
-(shown as Spice Trails), in `server/engine/spice.go` on top of the Pirate
+(shown as Spices for Catan), in `server/engine/spice.go` on top of the Pirate
 Lairs and Fish for Catan code, for 2-4 players: the map of E-20 with its two
 hidden stacks of 13, the council hex and the shoals with all three parrot
 faces, spice farms in place of gold fields and lairs, befriending a farm with
@@ -1082,7 +1082,7 @@ and its bonus tile beside the fish track, and 15 points to win. The pirate
 farms' numbers follow E-24 item 20.
 
 Scenario 5, Explorers & Pirates (E-21), is the scenario
-`explorers_and_pirates` (shown as Grand Voyage), in
+`explorers_and_pirates` (shown as Explorers & Pirates), in
 `server/engine/voyage.go`, for 2-4 players: its own map and two hidden
 stacks of 16, with the lairs, fish and spice missions of the scenarios
 before it all in play, their three tracks and bonus tiles, and 17 points to
