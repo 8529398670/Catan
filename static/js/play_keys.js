@@ -83,15 +83,14 @@ const PlayKeys = {
   accept() {
     const table = this.answerable();
     if ( !table ) return false;
-    const hand = table.mine().hand;
-    if ( !table.view.trade.want.every( ( n , i ) => hand[ i ] >= n ) ) return false;
+    if ( !table.canMeet( table.view.trade ) ) return false;
     table.move( { type: "respond_trade" , answer: "accept" } );
   },
 
   decline() {
     const table = this.answerable();
     if ( !table ) return false;
-    table.move( { type: "respond_trade" , answer: "decline" } );
+    table.decline();
   },
 
   counter() {

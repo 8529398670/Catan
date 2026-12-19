@@ -6,7 +6,9 @@ import (
 
 // Bots trading with the other players: answering an offer, making one, and
 // closing it. A bot judges an offer by its own needs and by what everyone can
-// see (points and hand sizes), never by what another seat holds.
+// see (points and hand sizes). The one thing it learns of other hands is
+// whether anyone could take an offer at all: it makes none that nobody can,
+// and waits only for the people who hold what it asks for.
 //
 // A bot's offer stays open until every person it waits for has answered. The
 // engine has no clock: whoever runs the game puts a time limit in
@@ -53,14 +55,16 @@ func ( state *State ) tradesWith( p *BotProfile , seat int , other int ) ( resul
 }
 
 // offerWaits is whether a bot's open offer still waits for a person: one the
-// bot would trade with has not answered, none has accepted, and its time is
-// not up.
+// bot would trade with, who holds what it asks for, has not answered, none
+// has accepted, and its time is not up.
 func ( state *State ) offerWaits( profiles []*BotProfile ) ( waits bool ) {
 	trade := state.Trade
 	if trade == nil || trade.Lapsed || state.Phase != PhaseMain || trade.From != state.Actor { return }
 	p := profiles[ trade.From ]
 	for seat , response := range trade.Responses {
 		if ( seat < len( profiles ) && profiles[ seat ] != nil ) || !state.tradesWith( p , trade.From , seat ) { continue }
+		// A person who could not take the offer is not waited for.
+		if response == nil && !state.hasTerms( seat , trade.Want , trade.WantGold ) { continue }
 		if response == nil {
 			waits = true
 		} else if response.Answer == "accept" {
@@ -149,12 +153,21 @@ func ( state *State ) botOffer( p *BotProfile , seat int , goals []botGoal ) ( a
 				for _ , give := range spare {
 					if -short[ give ] < count || ( count > 1 && rates[ give ] <= count ) { continue }
 					offer := Action{ Type: ActOfferTrade , Give: one( give , count ) , Want: one( want , 1 ) }
-					if state.offeredLately( seat , offer.Give , offer.Want ) { continue }
+					if state.offeredLately( seat , offer.Give , offer.Want ) || !state.anyoneMeets( p , seat , offer.Want ) { continue }
 					action , ok = offer , true
 					return
 				}
 			}
 		}
+	}
+	return
+}
+
+// anyoneMeets is whether some player seat would trade with holds want, so an
+// offer for it could be taken.
+func ( state *State ) anyoneMeets( p *BotProfile , seat int , want Res ) ( result bool ) {
+	for other := range state.Players {
+		if state.tradesWith( p , seat , other ) && state.hasTerms( other , want , 0 ) { result = true }
 	}
 	return
 }

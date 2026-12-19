@@ -892,5 +892,6 @@ Readings and limits:
   once what the roll of the first player drew them.
 - On boards with two deserts the player whose turn it is picks the desert
   where the robber arrives after the first attack.
-- The table shows our own names for the mode, its levels and knights; the
-  progress cards keep the names used here.
+- The table calls the mode Cities & Knights, the name players know, and shows
+  our own names for its levels and knights; the progress cards keep the names
+  used here.

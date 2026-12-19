@@ -1347,7 +1347,7 @@ games:
     scenario2: "a second scenario"
     board: "the beginner board"
     turns: "the special building phase"
-    cities: "Knights and Guilds"
+    cities: "Cities & Knights"
     ports: "harbor lord"
     events: "event cards"
     duel: "the duel"
@@ -1410,14 +1410,14 @@ games:
     trains_barbarians: "Together: the oasis lies on the coast opposite the keep, with two places to start a trail. Otherwise both sets of rules apply as they are. Played to 12, for 3-4 players."
     trains_commerce: "Together: the oasis fills the middle, between the quarry, the glassworks and the palace, which also make brick, wood and wool. Your own road costs the trade wagon 1 move as usual, with or without a caravan on it. 2 and 12 count as usual, and there is no longest road. Played to 15, for 3-4 players."
     barbarians_commerce: "Together, and a hard one: raiders land when anyone builds, three conquer a hex, and the builder picks which path each one stands beside, where it slows wagons down. A wagon that drives one off sends it to any hex with a number, inland too. At the end of your turn knights and wagon both move, in any order. A 7 robs any player and moves no raider. The cards are Raider Coast's. The glassworks makes wood and the palace wool, and deliveries go on even when they are conquered. Played to 14, for 3-4 players."
-  # What a scenario changes with Knights and Guilds, under its map_help.
+  # What a scenario changes with Cities & Knights, under its map_help.
   combo_help:
-    fishing: "With Knights and Guilds: 7 fish take any progress card you like instead of a development card, and the 3-fish steal can win a commodity. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
-    rivers: "With Knights and Guilds: when the barbarians would take a city of yours, 5 gold saves it. Knights cross bridges, Diplomacy can't remove one, and removing a road at the river costs 1 gold. Gold buys resources, never commodities. The bandit comes ashore on a swamp."
-    commerce: "With Knights and Guilds: commodities in hand are cards as usual, and the goods on wagons stay apart from them. A ready knight beside a raider can drive it off, and Taxation moves one too. Knights act before your wagon sets out, and can pass through a plaza but not stop there. Gold buys resources, never commodities. Played to 15."
-    barbarians: "A hard one. With Knights and Guilds: your own knights, with their levels, fight the raiders, and stand on sides. There is no card deck, no barbarian fleet and no bandit. Raiders also land when the event die shows the ship and whenever anyone improves a city. Walls don't stop them, but a metropolis is never conquered. Three captives are worth 1 point. Gold buys resources, never commodities. Played to 13."
-    trains: "With Knights and Guilds: votes are brick and wood instead of wool and grain, and the game is played to 15. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
-  cities_name: "Knights and Guilds"
+    fishing: "With Cities & Knights: 7 fish take any progress card you like instead of a development card, and the 3-fish steal can win a commodity. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
+    rivers: "With Cities & Knights: when the barbarians would take a city of yours, 5 gold saves it. Knights cross bridges, Diplomacy can't remove one, and removing a road at the river costs 1 gold. Gold buys resources, never commodities. The bandit comes ashore on a swamp."
+    commerce: "With Cities & Knights: commodities in hand are cards as usual, and the goods on wagons stay apart from them. A ready knight beside a raider can drive it off, and Taxation moves one too. Knights act before your wagon sets out, and can pass through a plaza but not stop there. Gold buys resources, never commodities. Played to 15."
+    barbarians: "A hard one. With Cities & Knights: your own knights, with their levels, fight the raiders, and stand on sides. There is no card deck, no barbarian fleet and no bandit. Raiders also land when the event die shows the ship and whenever anyone improves a city. Walls don't stop them, but a metropolis is never conquered. Three captives are worth 1 point. Gold buys resources, never commodities. Played to 13."
+    trains: "With Cities & Knights: votes are brick and wood instead of wool and grain, and the game is played to 15. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
+  cities_name: "Cities & Knights"
   cities_help: "Cities also make paper, cloth and coin, which pay for improvements. Knights hold off barbarians, and progress cards replace development cards. Usually played to 13 points."
   board_label: "Board"
   board_standard: "Standard (19 hexes)"
@@ -1439,7 +1439,7 @@ games:
   turns_paired: "Paired turns"
   turns_building: "Special building phase"
   turns_single: "One player at a time"
-  turns_help: "With 5-6 players, paired turns give another player a build phase after each turn. The special building phase (older rules) lets everyone else build and buy in turn after each turn, with no trading or cards played. Not with a sea map or Knights and Guilds. Scenarios and voyages use paired turns, where the second player also moves their ships, wagon or knights."
+  turns_help: "With 5-6 players, paired turns give another player a build phase after each turn. The special building phase (older rules) lets everyone else build and buy in turn after each turn, with no trading or cards played. Not with a sea map or Cities & Knights. Scenarios and voyages use paired turns, where the second player also moves their ships, wagon or knights."
   fixed_help: "A set island with everyone's first two settlements and roads already placed, so play starts on the first roll. Base game only."
   # Take-backs: undo and redo of moves (static/js/takeback.js).
   takebacks_label: "Take-backs for other players"
@@ -2043,7 +2043,7 @@ game:
       castaways: "The first ship to reach a find takes it: a point, a development card, or a harbor to place beside one of your buildings. Only land with numbers can be settled."
       weavers: "Link your buildings to a village with ships and it trades with you: a bolt of cloth now and one each time its number is rolled. 2 bolts make a point. You can move the pirate once you trade with a village. The game also ends when too few villages have cloth left."
       corsairs: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each knight arms a ship in it. At the end of your turn your warships fight there against a die roll, and three wins take it. Every roll the fleet sails on and raids the buildings beside it."
-      # With Knights and Guilds.
+      # With Cities & Knights.
       castaways_cities: "The first ship to reach a find takes it: a point, a progress card of the track you choose, or a harbor to place beside one of your buildings. Only land with numbers can be settled."
       corsairs_cities: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each level of your active knights arms a ship in it, wherever they stand. At the end of your turn your warships fight there against a die roll, and three wins take it. Once the barbarians have landed, a fleet sails on every roll and raids the buildings beside it."
       works: "Take on one great work, then build its four levels. You win by finishing it, or with {points} points and more levels than anyone else."
@@ -2896,7 +2896,6 @@ game:
     refuse: "Refuse"
   # Autoplay: the strongest bot plays your seat until you stop it.
   autoplay:
-    button: "Autoplay"
     on: "Autoplay on"
     switch: "Autoplay: a bot plays my seat"
     badge: "autoplay"
@@ -2944,6 +2943,7 @@ game:
     answer_accept: "accepts"
     answer_decline: "declines"
     answer_counter: "counters"
+    cannot_meet: "You don't have the cards for this, so it goes to the others."
     take: "Trade with {name}"
     counter_heading: "Counter offer"
     send_counter: "Send counter"

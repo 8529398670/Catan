@@ -192,46 +192,59 @@ const Table = {
     return this.playing;
   },
 
+  // How many moves behind the board must be before the caption and its
+  // Skip button show: a move or two behind is only the page's own load gap
+  // (play.js loadGap) while the bots play, and is caught up quietly.
+  captionBacklog: 4,
+
   async playBack() {
     const seq = ++this.playSeq;
     this.playing = true;
     const gameId = this.game.id;
     const still = () => this.playSeq === seq && !Replay.active && this.game && this.game.id === gameId && this.live;
+    let captioned = false;
     try {
       while ( still() && this.view.version < this.live.version ) {
+        const behind = this.live.version - this.view.version;
+        // The last move is the live view itself; past the budget, straight to it.
+        if ( behind <= 1 || !this.historyBudget() ) break;
         const next = this.view.version + 1;
-        // Each earlier move is one request: past the budget, straight to now.
-        let view = next === this.live.version || !this.historyBudget() ? this.live : null;
-        if ( !view ) {
-          try {
-            // An earlier move is shown, never played: no moves on it.
-            view = Object.assign( Cities.pad( ( await Api.gameVersion( gameId , next ) ).view ) , { legal: null } );
-          } catch ( error ) {
-            view = this.live;
-          }
+        let view = null;
+        try {
+          // An earlier move is shown, never played: no moves on it.
+          view = Object.assign( Cities.pad( ( await Api.gameVersion( gameId , next ) ).view ) , { legal: null } );
+        } catch ( error ) {
+          // A move not in the history: nothing to show, so on to the live game.
+          break;
         }
         if ( !still() ) break;
         Board.flash = true;
         this.view = view;
         this.render();
-        this.caption( view );
-        if ( this.view.version < this.live.version ) await new Promise( ( done ) => window.setTimeout( done , this.paceMs() ) );
+        if ( captioned || behind >= this.captionBacklog ) {
+          captioned = true;
+          this.caption( view );
+        }
+        // Far behind, the moves go by faster, so the board catches up.
+        const wait = behind > 2 ? this.paceMs() / 2 : this.paceMs();
+        await new Promise( ( done ) => window.setTimeout( done , wait ) );
       }
     } finally {
       if ( this.playSeq === seq ) {
         this.playing = false;
+        this.caption( null );
         if ( still() && this.view !== this.live ) {
+          Board.flash = true;
           this.view = this.live;
           this.render();
         }
-        this.caption( null );
       }
     }
   },
 
   // At most historyMax requests for earlier moves a minute, so a fast pace
   // with busy bots stays well inside the server's request limit.
-  historyMax: 30,
+  historyMax: 60,
   historyTimes: [],
   historyBudget() {
     const now = Date.now();
@@ -386,7 +399,8 @@ const Table = {
     }
   },
 
-  async move( move ) {
+  // options.quiet keeps a refusal to itself and shows the game as it now is.
+  async move( move , options ) {
     if ( this.busy || Replay.active ) return false;
     this.busy = true;
     try {
@@ -396,7 +410,11 @@ const Table = {
       this.take( reply.view );
       return true;
     } catch ( error ) {
-      App.showError( error.message );
+      if ( options && options.quiet ) {
+        Api.gameState( this.game.id ).then( ( reply ) => this.take( reply.view ) ).catch( () => {} );
+      } else {
+        App.showError( error.message );
+      }
       return false;
     } finally {
       this.busy = false;
@@ -663,20 +681,36 @@ const Table = {
     if ( mine ) {
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.cancel_offer" ) ,
         attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "cancel_trade" } ) } } ) );
+    } else if ( !Replay.active && view.legal && view.legal.can_respond && !this.canMeet( trade ) && this.player( trade.from ).bot ) {
+      // A bot's offer you can't take: it doesn't wait for you, so there is
+      // nothing to answer.
+      rows.push( Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.trade.cannot_meet" ) } ) );
     } else if ( !Replay.active && view.legal && view.legal.can_respond ) {
-      const hand = this.mine().hand;
-      const can = trade.want.every( ( n , i ) => hand[ i ] >= n ) && ( this.mine().gold || 0 ) >= ( trade.want_gold || 0 );
+      const can = this.canMeet( trade );
       const accept = Dom.el( "button" , { class: "btn btn-sm btn-success" , text: I18n.get( "game.trade.accept" ) ,
         attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "respond_trade" , answer: "accept" } ) } } );
       accept.disabled = !can;
       buttons.push( accept );
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.decline" ) ,
-        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.move( { type: "respond_trade" , answer: "decline" } ) } } ) );
+        attrs: { type: "button" , "data-write": "" } , on: { click: () => this.decline() } } ) );
       buttons.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-primary" , text: I18n.get( "game.trade.counter" ) ,
         attrs: { type: "button" , "data-write": "" } , on: { click: () => this.counterDialog() } } ) );
     }
     if ( buttons.length ) rows.push( Dom.el( "div" , { class: "d-flex flex-wrap gap-2" , children: buttons } ) );
     Dom.swap( holder , Dom.el( "div" , { class: "card-body p-2 d-flex flex-column gap-2" , children: rows } ) );
+  },
+
+  // Whether you hold what an open offer asks for.
+  canMeet( trade ) {
+    const me = this.mine();
+    return trade.want.every( ( n , i ) => me.hand[ i ] >= n ) && ( me.gold || 0 ) >= ( trade.want_gold || 0 );
+  },
+
+  // Declining can only be refused once the offer has closed (it ran out, or
+  // was taken back or taken): it is gone either way, so nothing is said.
+  decline() {
+    if ( !this.view || !this.view.trade ) return;
+    this.move( { type: "respond_trade" , answer: "decline" } , { quiet: true } );
   },
 
   // Each other player's answer to an open offer, with a button to close
@@ -772,10 +806,11 @@ const Table = {
     } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
     }
-    // Autoplay is there whenever the game is on, and plain to see when it is on.
-    if ( !Replay.active && view.phase !== "finished" ) {
-      actions.push( this.button( I18n.get( me.auto ? "game.autoplay.on" : "game.autoplay.button" ) , "bi-robot" ,
-        { tone: me.auto ? "btn-info" : "btn-outline-secondary" , active: me.auto , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
+    // Autoplay is switched on in the Options tab (or by its key); once on, a
+    // button here shows it and switches it off again.
+    if ( !Replay.active && view.phase !== "finished" && me.auto ) {
+      actions.push( this.button( I18n.get( "game.autoplay.on" ) , "bi-robot" ,
+        { tone: "btn-info" , active: true , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
           click: () => this.toggleAutoplay() } ) );
     }
     const acting = legal && view.actor === view.you;

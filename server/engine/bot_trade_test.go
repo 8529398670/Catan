@@ -46,6 +46,25 @@ func TestBotOfferWaitsForAPerson( t *testing.T ) {
 	if _ , action , _ = BotNext( state , bots ); action.Type != ActBuildCity { t.Errorf( "want the city built, got %+v" , action ) }
 }
 
+func TestBotOffersOnlyWhatSomeoneHolds( t *testing.T ) {
+	state , bots := tradeTable( t )
+	// Nobody else has ore: no offer for it.
+	state.Players[ 0 ].Hand = Res{ 1 , 0 , 0 , 0 , 0 }
+	if _ , action , _ := BotNext( state , bots ); action.Type == ActOfferTrade && action.Want == one( 4 , 1 ) { t.Fatalf( "offered for ore nobody holds: %+v" , action ) }
+}
+
+func TestBotOfferSkipsAPersonWhoCannotTakeIt( t *testing.T ) {
+	state , bots := tradeTable( t )
+	// The other bot holds the ore; the person does not.
+	state.Players[ 0 ].Hand = Res{ 1 , 0 , 0 , 0 , 0 }
+	state.Players[ 2 ].Hand = Res{ 0 , 0 , 0 , 0 , 1 }
+	rng := newRng()
+	seat , action , ok := BotNext( state , bots )
+	if !ok || seat != 1 || action.Type != ActOfferTrade { t.Fatalf( "want an offer, got %v %+v" , ok , action ) }
+	apply( t , state , rng , seat , action )
+	if OfferWaits( state , bots ) { t.Error( "waits for a person who cannot take the offer" ) }
+}
+
 func TestBotOfferLapses( t *testing.T ) {
 	state , bots := openOffer( t )
 	state.Trade.Lapsed = true
