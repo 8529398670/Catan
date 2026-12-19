@@ -1338,7 +1338,7 @@ Readings (interpretation where the sheets are silent):
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).
-- The bandit waits for the fleet's first attack (C-14.1). With Rivers it then
+- The robber waits for the fleet's first attack (C-14.1). With Rivers it then
   lands on a swamp. Fishermen and Caravans have no desert, so it stays off the
   island until the next 7 or a Taxation card.
 - X-17: with three or four players the island has 3 forests and 4 fields, as
@@ -1347,8 +1347,8 @@ Readings (interpretation where the sheets are silent):
 - X-17: `chase_raider` names the knight and the barbarian beside it. The player
   then picks where it goes, and robs the owner of a road there of a card at
   random, as after a 7 (T-11.4).
-- X-17: Taxation moves a barbarian the same way in place of the bandit, and may
-  be played before the fleet's first attack. No bandit lands with that attack.
+- X-17: Taxation moves a barbarian the same way in place of the robber, and may
+  be played before the fleet's first attack. No robber lands with that attack.
 - X-17: knights, cards and improvements come before the wagon sets out, like
   the rest of the action phase (T-11.6). A knight may pass through a plaza but
   not stop in it.

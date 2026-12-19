@@ -874,11 +874,11 @@ Readings and limits:
   sides.
 - At sea a knight changes between roads and ships where its owner has a
   building, as the route itself does (S-6.1), or where it sets out.
-- The bandit waits with the pirate for the first attack. It then lands where
+- The robber waits with the pirate for the first attack. It then lands where
   the map starts it, or on a desert as in C-14.1 when that is where it starts.
   On a map that starts without one (`open`) both stay off until a 7 or a card
   brings them in.
-- A knight beside both the bandit and the pirate chases the one its player
+- A knight beside both the robber and the pirate chases the one its player
   names, and only that one moves.
 - A seat that a roll pays gold has received something: the level 3 science
   ability gives it nothing more.

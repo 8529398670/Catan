@@ -345,7 +345,7 @@ func ( state *State ) retreat( spot int , piece KnightPiece ) {
 func ( state *State ) chaseRobber( seat int , vertex int ) ( err error ) {
 	if err = state.citiesPhase(); err != nil { return }
 	if !has( state.chasers( seat , state.Board.Robber ) , vertex ) {
-		err = refuse( "only a ready knight beside the bandit can chase it off" )
+		err = refuse( "only a ready knight beside the robber can chase it off" )
 		return
 	}
 	state.log( seat , "chase_robber" , map[ string ]any{ "vertex": vertex } )

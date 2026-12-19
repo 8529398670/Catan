@@ -781,11 +781,11 @@ func ( state *State ) discard( seat int , give Res ) ( err error ) {
 
 func ( state *State ) moveRobber( rng *rand.Rand , seat int , hex int ) ( err error ) {
 	if state.Phase != PhaseRobber {
-		err = refuse( "you cannot move the bandit now" )
+		err = refuse( "you cannot move the robber now" )
 		return
 	}
 	if hex < 0 || hex >= len( state.Board.Hexes ) || hex == state.Board.Robber {
-		err = refuse( "move the bandit to a different hex" )
+		err = refuse( "move the robber to a different hex" )
 		return
 	}
 	if state.chased( StealPirate ) {
@@ -793,7 +793,7 @@ func ( state *State ) moveRobber( rng *rand.Rand , seat int , hex int ) ( err er
 		return
 	}
 	if !state.robberSpot( hex ) {
-		err = refuse( "the friendly bandit cannot go next to a player with 2 points or fewer" )
+		err = refuse( "the Friendly Robber cannot go next to a player with 2 points or fewer" )
 		return
 	}
 	state.standBandit( hex )

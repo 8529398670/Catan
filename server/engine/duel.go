@@ -477,7 +477,7 @@ func ( state *State ) sendRobber( seat int , hex int ) ( err error ) {
 		homes := state.robberHomes()
 		if len( homes ) == 1 { hex = homes[ 0 ] }
 		if !has( homes , hex ) {
-			err = refuse( "choose one of the hexes the bandit may be sent to" )
+			err = refuse( "choose one of the hexes the robber may be sent to" )
 			return
 		}
 		state.spendTokens( seat , "send_robber" , map[ string ]any{ "hex": hex } )

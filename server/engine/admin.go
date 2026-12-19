@@ -123,15 +123,15 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 			return
 		}
 		if state.Cities != nil && state.Cities.Attacks == 0 {
-			err = refuse( "the bandit is off the island until the barbarians first land" )
+			err = refuse( "the robber is off the island until the barbarians first land" )
 			return
 		}
 		if hex == state.Board.Robber {
-			err = refuse( "the bandit is already there" )
+			err = refuse( "the robber is already there" )
 			return
 		}
 		if !state.banditHex( hex ) {
-			err = refuse( "the bandit cannot stand there on this map" )
+			err = refuse( "the robber cannot stand there on this map" )
 			return
 		}
 		args[ "hex" ] = hex

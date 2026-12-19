@@ -400,11 +400,11 @@ func ( state *State ) berths() ( grounds []int ) {
 // berthBandit moves the bandit to a fishing ground, after a 7.
 func ( state *State ) berthBandit( rng *rand.Rand , seat int , ground int ) ( err error ) {
 	if state.Phase != PhaseRobber {
-		err = refuse( "you cannot move the bandit now" )
+		err = refuse( "you cannot move the robber now" )
 		return
 	}
 	if !has( state.berths() , ground ) {
-		err = refuse( "the bandit cannot go to that fishing ground" )
+		err = refuse( "the robber cannot go to that fishing ground" )
 		return
 	}
 	state.Board.Robber , state.Board.Berth = -1 , ground
@@ -447,7 +447,7 @@ func ( state *State ) exileSpots() ( hexes []int ) {
 func ( state *State ) driveBandit( rng *rand.Rand , seat int ) ( err error ) {
 	if err = state.wagonHeld( seat ); err != nil { return }
 	if !state.banditBeside( seat ) {
-		err = refuse( "your wagon cannot drive the bandit off now" )
+		err = refuse( "your wagon cannot drive the robber off now" )
 		return
 	}
 	commerce := state.Commerce

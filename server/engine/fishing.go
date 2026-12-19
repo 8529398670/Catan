@@ -514,7 +514,7 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 	switch kind {
 	case FishRobber:
 		if !state.onBoard() {
-			err = refuse( "the bandit is not on the island" )
+			err = refuse( "the robber is not on the island" )
 			return
 		}
 	case FishSteal:

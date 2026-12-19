@@ -1171,8 +1171,8 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
   `build_bridge` (2 brick, 1 wood) pays 3, counts as a road for the longest
   route and joins roads and settlements, and is not a road for the
   earthquake. Wealth tiles are worked out from the gold totals whenever
-  points are counted (`wealth`). With the event deck, Bandit Retreats takes
-  the bandit off the island. Bots value river corners and build bridges.
+  points are counted (`wealth`). With the event deck, Robber Flees takes
+  the robber off the island. Bots value river corners and build bridges.
 
 - Fishing on Catan (T-7): option `scenarios: ["fishing"]` (`fishing.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers. The lake is
@@ -1187,13 +1187,13 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
   after the roll and pays with the tokens that waste the fewest fish (fewest
   tokens on a tie); move `pass_boot` takes `target`. The boot adds 1 to the
   holder's win target (`wins`). Bots value fishing corners, pass the boot to
-  the leader, take the bandit off their own hexes, and spend fish on cards,
+  the leader, take the robber off their own hexes, and spend fish on cards,
   a missing resource, or a road or a theft when at the limit.
 
 - Merchant Trains (T-9): option `scenarios: ["trains"]` (`trains.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
   defaults to 12 points (13 with the harbor masters). The watering hole is
-  terrain `watering_hole` on the middle hex; the bandit starts off the island
+  terrain `watering_hole` on the middle hex; the robber starts off the island
   and never stands on the hole. `State.Trains` (public, `view.trains`) holds
   the start edges (the edges leading away from the hole's upper
   left, upper right and bottom corners), the supply, each train as its edges
@@ -1265,9 +1265,10 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
   barbarian in reach, upgrade the wagon as a build goal, and put barbarians
   on the roads of the player they most want to hold back.
 
-The scenarios keep their own names at the table. It shows our own names for
-these variants, the event cards and parts of the scenarios: in The Rivers of
-Catan the Richest and Poorest tiles, in The Caravans its oasis and caravan
-wagons, in Barbarian Attack its keep, raiders and captives and the cards
-Ambush, Call to Arms, Outrider and Bribe, and in Traders & Barbarians its
-Palace in place of the castle and the card Second Wind.
+The table uses the published names for the scenarios, the Harbormaster and the
+event cards (as listed in T-4.3), and our own names for parts of the
+scenarios: in The Rivers of Catan the Richest and Poorest tiles, in The
+Caravans its oasis and caravan wagons, in Barbarian Attack its keep, raiders
+and captives and the cards Ambush, Call to Arms, Outrider and Bribe, and in
+Traders & Barbarians its Palace in place of the castle and the card Second
+Wind.

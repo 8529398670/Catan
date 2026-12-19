@@ -1424,7 +1424,7 @@ Choices the engine makes where this spec is open or leaves it to the table:
 - Gold is chosen by everyone owed at the same time. What is owed is capped by
   what the bank holds, the player whose turn it is first.
 - New World harbors are laid by the generator rather than by the players. Its
-  bandit and pirate start off the board.
+  robber and pirate start off the board.
 - In The Forgotten Tribe a harbor found is kept until its owner places it, at any
   time in an action phase of theirs.
 - In Cloth for Catan the game ends once five of every eight villages are empty
