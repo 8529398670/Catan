@@ -10,7 +10,7 @@ import (
 func fishGame( t *testing.T , n int ) ( state *State , rng *rand.Rand ) {
 	t.Helper()
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioFish } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFish } } )
 	bots := make( []bool , n )
 	for i := range bots { bots[ i ] = true }
 	for state.Phase != PhaseRoll {
@@ -43,7 +43,7 @@ func shoalWith( state *State , seat int , hex int , face int ) {
 // the faces in play, the shuffled island and 15 points to win.
 func TestFishBoard( t *testing.T ) {
 	rng := newRng()
-	state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioFish } )
+	state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFish } } )
 	terrains := map[ string ]int{}
 	for _ , hex := range state.Board.Hexes { terrains[ hex.Terrain ]++ }
 	if len( state.Board.Hexes ) != 57 || terrains[ Sea ] != 20 || terrains[ Fog ] != 22 {
@@ -90,7 +90,7 @@ func TestFishBoard( t *testing.T ) {
 	// The island's land is laid out at random; the frame pasture stays.
 	moved := false
 	for seed := uint64( 1 ); seed <= 6 && !moved; seed++ {
-		other := New( rand.New( rand.NewPCG( seed , 9 ) ) , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioFish } )
+		other := New( rand.New( rand.NewPCG( seed , 9 ) ) , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFish } } )
 		for i , hex := range other.Board.Hexes {
 			if hex.Region == 0 && hex.land() && hex.Terrain != NewFishBoard().Hexes[ i ].Terrain { moved = true }
 			if hex.Number != NewFishBoard().Hexes[ i ].Number { t.Fatalf( "hex %d's number moved" , i ) }
@@ -218,7 +218,7 @@ func TestFishBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 12; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 515 ) )
 		seats := 2 + int( seed % 3 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioFish } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFish } } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

@@ -15,7 +15,7 @@ import (
 // sea. Those sides are the bridge sites (Board.Bridges): seven, as the 2020
 // rulebook counts, or ten on the bigger island. Roads never go on them.
 
-// ScenarioRivers is Options.Scenario for Rivers of Catan.
+// ScenarioRivers is the Options.Scenarios id for Rivers of Catan.
 const ScenarioRivers = "rivers"
 
 // Scenarios is every scenario's id, in the order the page lists them.

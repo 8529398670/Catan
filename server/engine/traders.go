@@ -16,9 +16,11 @@ import (
 
 const (
 	// PortsMin is the fewest harbor points that take the award, and
-	// PortsWorth what it is worth.
-	PortsMin   = 3
-	PortsWorth = 2
+	// PortsWorth what it is worth. PortsPoints is how much further a game
+	// with it is usually played.
+	PortsMin    = 3
+	PortsWorth  = 2
+	PortsPoints = 1
 )
 
 // Kinds of event card, with the number each produces on in eventCards.

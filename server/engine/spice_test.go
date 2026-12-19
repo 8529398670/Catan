@@ -10,7 +10,7 @@ import (
 func spiceGame( t *testing.T , n int ) ( state *State , rng *rand.Rand ) {
 	t.Helper()
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioSpices } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioSpices } } )
 	bots := make( []bool , n )
 	for i := range bots { bots[ i ] = true }
 	for state.Phase != PhaseRoll {
@@ -51,7 +51,7 @@ func crewBeside( state *State , seat int , hex int ) ( ship *Vessel ) {
 // E-20: the map, the face-down hexes, the faces and farms in play, the two
 // tracks and 15 points to win.
 func TestSpiceBoard( t *testing.T ) {
-	state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioSpices } )
+	state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioSpices } } )
 	terrains := map[ string ]int{}
 	for _ , hex := range state.Board.Hexes { terrains[ hex.Terrain ]++ }
 	// 22 sea hexes and the council, 15 land, 26 face down.
@@ -204,7 +204,7 @@ func TestSpiceBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 24; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 616 ) )
 		seats := 2 + int( seed % 3 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioSpices } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioSpices } } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

@@ -59,7 +59,7 @@ func NewFishBoard() ( board Board ) {
 // fishMission is whether the scenario has shoals, the council and the fish
 // track: Fish for Catan and the two after it.
 func ( state *State ) fishMission() ( result bool ) {
-	result = state.spiceMission() || ( state.explorers() && state.Options.Scenario == ScenarioFish )
+	result = state.spiceMission() || ( state.explorers() && state.Options.Plays( ScenarioFish ) )
 	return
 }
 
@@ -73,7 +73,7 @@ func ( state *State ) startFish( rng *rand.Rand ) {
 		rng.Shuffle( len( faces ) , func( i int , j int ) { faces[ i ] , faces[ j ] = faces[ j ] , faces[ i ] } )
 		// Fish for Catan's parrot region has two shoals: the third face stays
 		// in the box, except with five or six players (E-22.2).
-		if deck == 0 && state.Options.Scenario == ScenarioFish && !state.largeVoyage() { faces = faces[ :2 ] }
+		if deck == 0 && state.Options.Plays( ScenarioFish ) && !state.largeVoyage() { faces = faces[ :2 ] }
 		explorers.Faces = append( explorers.Faces , faces )
 	}
 	state.shuffleIsland( rng )

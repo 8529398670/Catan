@@ -7,13 +7,9 @@ import (
 	testing "testing"
 )
 
-// pairKeys is every pair, in a steady order.
+// pairKeys is the two scenarios of every set.
 func pairKeys() ( keys [][ 2 ]string ) {
-	for i , one := range Scenarios {
-		for _ , two := range Scenarios[ i + 1: ] {
-			if ScenarioPairs[ [ 2 ]string{ one , two } ] > 0 { keys = append( keys , [ 2 ]string{ one , two } ) }
-		}
-	}
+	for _ , set := range ScenarioSets { keys = append( keys , [ 2 ]string{ set.Scenarios[ 0 ] , set.Scenarios[ 1 ] } ) }
 	return
 }
 
@@ -21,7 +17,7 @@ func pairKeys() ( keys [][ 2 ]string ) {
 // 0 in its main phase.
 func pairMain( one string , two string ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( 4 ) , Options{ Scenario: one , Scenario2: two , Board: BoardStandard } )
+	state = New( rng , seatList( 4 ) , Options{ Scenarios: []string{ one , two } , Board: BoardStandard } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -42,35 +38,37 @@ func landOf( t *testing.T , state *State , terrain string ) ( index int ) {
 // X-0.1: ten pairs, each with a board and its own points, whichever scenario
 // is named first.
 func TestPairOptions( t *testing.T ) {
-	if len( ScenarioPairs ) != 10 || len( pairKeys() ) != 10 { t.Fatalf( "%d pairs, %d in order" , len( ScenarioPairs ) , len( pairKeys() ) ) }
-	for _ , pair := range pairKeys() {
-		if _ , found := pairPlans[ pair ]; !found { t.Errorf( "%v has no board" , pair ) }
-		for _ , options := range []Options{ { Scenario: pair[ 0 ] , Scenario2: pair[ 1 ] } , { Scenario: pair[ 1 ] , Scenario2: pair[ 0 ] , Board: BoardStandard } } {
-			if reason := Clash( options , 4 ); reason != "" { t.Errorf( "%v: %s" , pair , reason ) }
-			if points := UsualPoints( options ); points != ScenarioPairs[ pair ] { t.Errorf( "%v usually to %d" , pair , points ) }
+	if len( ScenarioSets ) != 10 { t.Fatalf( "%d sets" , len( ScenarioSets ) ) }
+	for _ , set := range ScenarioSets {
+		if _ , found := pairPlans[ setKey( set.Scenarios... ) ]; !found { t.Errorf( "%v has no board" , set.Scenarios ) }
+		turned := []string{ set.Scenarios[ 1 ] , set.Scenarios[ 0 ] }
+		for _ , options := range []Options{ { Scenarios: set.Scenarios } , { Scenarios: turned , Board: BoardStandard } } {
+			if reason := Clash( options , 4 ); reason != "" { t.Errorf( "%v: %s" , set.Scenarios , reason ) }
+			if points := UsualPoints( options ); points != set.Points { t.Errorf( "%v usually to %d" , set.Scenarios , points ) }
 			got := options.Normalize( 4 )
-			if got.pair() != pair || got.WinPoints != ScenarioPairs[ pair ] { t.Errorf( "%v became %v to %d" , pair , got.pair() , got.WinPoints ) }
+			if !slices.Equal( got.Scenarios , set.Scenarios ) || got.WinPoints != set.Points { t.Errorf( "%v became %v to %d" , set.Scenarios , got.Scenarios , got.WinPoints ) }
 		}
+		// Normalize leaves the list it was given as it was.
+		if turned[ 0 ] != set.Scenarios[ 1 ] { t.Errorf( "%v put in order in place" , turned ) }
 	}
 	for name , test := range map[ string ]struct {
 		options Options
 		seats   int
-		pair    [ 2 ]string
+		left    []string
 	}{
-		"twice the same": { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioRivers } , 4 , [ 2 ]string{ ScenarioRivers , "" } },
-		"a voyage":       { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioLandHo } , 4 , [ 2 ]string{ ScenarioRivers , "" } },
-		"five players":   { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioFishing } , 5 , [ 2 ]string{ ScenarioFishing , "" } },
-		"cities":         { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioFishing , Cities: true } , 4 , [ 2 ]string{ ScenarioFishing , "" } },
-		"a sea map":      { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioFishing , Sea: "islets" } , 4 , [ 2 ]string{} },
-		"a duel":         { Options{ Scenario: ScenarioRivers , Scenario2: ScenarioFishing , Duel: true } , 2 , [ 2 ]string{ ScenarioFishing , ScenarioRivers } },
+		"twice the same": { Options{ Scenarios: []string{ ScenarioRivers , ScenarioRivers } } , 4 , []string{ ScenarioRivers } },
+		"a voyage":       { Options{ Scenarios: []string{ ScenarioRivers , ScenarioLandHo } } , 4 , []string{ ScenarioRivers } },
+		"five players":   { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } } , 5 , []string{ ScenarioFishing } },
+		"cities":         { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Cities: true } , 4 , []string{ ScenarioFishing } },
+		"a sea map":      { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Sea: "islets" } , 4 , nil },
+		"a duel":         { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Duel: true } , 2 , []string{ ScenarioFishing , ScenarioRivers } },
+		"three":          { Options{ Scenarios: []string{ ScenarioTrains , ScenarioRivers , ScenarioFishing } } , 4 , []string{ ScenarioFishing } },
 	} {
 		test.options.Board = BoardStandard
 		if Clash( test.options , test.seats ) == "" { t.Errorf( "%s: allowed" , name ) }
 		got := test.options.Normalize( test.seats )
-		if got.pair() != test.pair || got.Duel { t.Errorf( "%s: %+v" , name , got ) }
+		if !slices.Equal( got.Scenarios , test.left ) || got.Duel { t.Errorf( "%s: %+v" , name , got ) }
 	}
-	// The second alone is an ordinary game of it.
-	if got := ( Options{ Scenario2: ScenarioTrains , Board: BoardStandard } ).Normalize( 4 ); got.pair() != [ 2 ]string{ ScenarioTrains , "" } || got.WinPoints != TrainsWinPoints { t.Errorf( "%+v" , got ) }
 }
 
 // X-1 to X-10: what every island is made of, its numbers, and its harbors.
@@ -98,7 +96,7 @@ func TestPairBoards( t *testing.T ) {
 	}
 	for _ , pair := range pairKeys() {
 		for seed := uint64( 1 ); seed <= 30; seed++ {
-			board := NewPairBoard( rand.New( rand.NewPCG( seed , 21 ) ) , pair )
+			board := NewPairBoard( rand.New( rand.NewPCG( seed , 21 ) ) , setKey( pair[ : ]... ) )
 			name := fmt.Sprintf( "%v seed %d" , pair , seed )
 			counted( t , &board , want[ pair ] )
 			numbers , near := []int{} , board.neighbors()
@@ -117,7 +115,7 @@ func TestPairBoards( t *testing.T ) {
 			slices.Sort( numbers )
 			expect := append( []int{} , standardLayout.numbers... )
 			if pair == [ 2 ]string{ ScenarioFishing , ScenarioCommerce } { expect = append( []int{} , commerceSmall.discs... ) }
-			if plan := pairPlans[ pair ]; plan.set != nil {
+			if plan := pairPlans[ setKey( pair[ : ]... ) ]; plan.set != nil {
 				expect = []int{}
 				for _ , number := range plan.set { if number > 0 { expect = append( expect , number ) } }
 			}
@@ -146,7 +144,7 @@ func TestPairBoards( t *testing.T ) {
 				}
 			}
 			// Both rivers run hex to hex into the sea, apart from each other.
-			if options := ( Options{ Scenario: pair[ 0 ] , Scenario2: pair[ 1 ] } ); options.Plays( ScenarioRivers ) {
+			if options := ( Options{ Scenarios: []string{ pair[ 0 ] , pair[ 1 ] } } ); options.Plays( ScenarioRivers ) {
 				mouths := 0
 				for _ , edge := range board.Bridges {
 					if edge < 0 { t.Fatalf( "%s: bridge sites %v" , name , board.Bridges ) }
@@ -168,7 +166,7 @@ func TestPairBoards( t *testing.T ) {
 // X-5: the lake lies beside the oasis. X-2: two places to start a train.
 func TestPairOasis( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
-		board := NewPairBoard( rand.New( rand.NewPCG( seed , 22 ) ) , [ 2 ]string{ ScenarioFishing , ScenarioTrains } )
+		board := NewPairBoard( rand.New( rand.NewPCG( seed , 22 ) ) , setKey( ScenarioFishing , ScenarioTrains ) )
 		lake := -1
 		for i , hex := range board.Hexes { if hex.Terrain == Lake { lake = i } }
 		if !has( board.neighbors()[ middleHex ] , lake ) { t.Errorf( "seed %d: lake on %d" , seed , lake ) }
@@ -479,7 +477,7 @@ func TestPairBotGames( t *testing.T ) {
 			for seed := uint64( 1 ); seed <= 12; seed++ {
 				rng := rand.New( rand.NewPCG( seed , 913 ) )
 				seats := 2 + int( seed % 3 )
-				state := New( rng , seatList( seats ) , Options{ Scenario: pair[ 0 ] , Scenario2: pair[ 1 ] , Board: BoardStandard , Events: seed % 4 == 0 , FriendlyRobber: seed % 5 == 0 , Ports: seed % 6 == 0 } )
+				state := New( rng , seatList( seats ) , Options{ Scenarios: []string{ pair[ 0 ] , pair[ 1 ] } , Board: BoardStandard , Events: seed % 4 == 0 , FriendlyRobber: seed % 5 == 0 , Ports: seed % 6 == 0 } )
 				fish := 0
 				if state.fishing() { fish = len( fishTokensHeld( state ) ) }
 				bots := make( []bool , seats )

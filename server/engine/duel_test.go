@@ -45,7 +45,7 @@ func TestDuelBotGames( t *testing.T ) {
 	if testing.Short() { games = 3 }
 	for _ , scenario := range duelScenarios {
 		for _ , events := range []bool{ false , true } {
-			options := Options{ Duel: true , Scenario: scenario , Events: events , Ports: events , FriendlyRobber: events }
+			options := Options{ Duel: true , Scenarios: []string{ scenario } , Events: events , Ports: events , FriendlyRobber: events }
 			seen := map[ string ]int{}
 			turns := 0
 			for seed := uint64( 1 ); seed <= uint64( games ); seed++ {
@@ -75,7 +75,7 @@ func TestDuelBotGames( t *testing.T ) {
 // seat 0 in its main phase.
 func duelMain( scenario string ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( 2 ) , Options{ Duel: true , Scenario: scenario } )
+	state = New( rng , seatList( 2 ) , Options{ Duel: true , Scenarios: []string{ scenario } } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.Duel.Rolls = DuelRolls
@@ -93,12 +93,12 @@ func TestDuelOptions( t *testing.T ) {
 	for _ , c := range []struct{ seats int; options Options; want bool }{
 		{ 2 , Options{ Duel: true } , true },
 		{ 2 , Options{ Duel: true , Board: BoardHuge , Events: true , Ports: true , FriendlyRobber: true } , true },
-		{ 2 , Options{ Duel: true , Scenario: ScenarioCommerce } , true },
+		{ 2 , Options{ Duel: true , Scenarios: []string{ ScenarioCommerce } } , true },
 		{ 3 , Options{ Duel: true } , false },
 		{ 2 , Options{ Duel: true , Cities: true } , false },
 		{ 2 , Options{ Duel: true , Fixed: true , Board: BoardStandard } , false },
 		{ 2 , Options{ Duel: true , Sea: "islets" } , false },
-		{ 2 , Options{ Duel: true , Scenario: ScenarioVoyage } , false },
+		{ 2 , Options{ Duel: true , Scenarios: []string{ ScenarioVoyage } } , false },
 	} {
 		got := c.options.Normalize( c.seats )
 		if got.Duel != c.want { t.Errorf( "%d seats %+v: duel %v" , c.seats , c.options , got.Duel ) }
@@ -111,7 +111,7 @@ func TestDuelOptions( t *testing.T ) {
 // earn tokens in setup too.
 func TestDuelSetup( t *testing.T ) {
 	for _ , scenario := range duelScenarios {
-		state := New( newRng() , []SeatInfo{ { UserID: 1 , Color: 1 } , { UserID: 2 , Color: 0 } } , Options{ Duel: true , Scenario: scenario } )
+		state := New( newRng() , []SeatInfo{ { UserID: 1 , Color: 1 } , { UserID: 2 , Color: 0 } } , Options{ Duel: true , Scenarios: []string{ scenario } } )
 		standing := 0
 		for v , vertex := range state.Board.Vertices {
 			if !vertex.Neutral { continue }

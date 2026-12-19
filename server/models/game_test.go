@@ -3,6 +3,7 @@ package models
 import (
 	json "encoding/json"
 	errors "errors"
+	reflect "reflect"
 	testing "testing"
 	time "time"
 
@@ -26,7 +27,7 @@ func TestCreateGameStoresNormalizedOptions( t *testing.T ) {
 	game , err := CreateGame( store , "Table" , 3 , engine.Options{} , 1 , "Alice" )
 	if err != nil { t.Fatal( err ) }
 	want := engine.DefaultOptions( 3 )
-	if game.Options != want { t.Errorf( "options %+v want %+v" , game.Options , want ) }
+	if !reflect.DeepEqual( game.Options , want ) { t.Errorf( "options %+v want %+v" , game.Options , want ) }
 	big , _ := CreateGame( store , "Big" , 6 , engine.Options{} , 1 , "Alice" )
 	if big.Options.Board != engine.BoardLarge { t.Errorf( "6 seats board %q" , big.Options.Board ) }
 	odd , _ := CreateGame( store , "Odd" , 4 , engine.Options{ Board: engine.BoardHuge , WinPoints: 99 , DiscardLimit: 1 , FriendlyRobber: true } , 1 , "Alice" )
@@ -34,7 +35,7 @@ func TestCreateGameStoresNormalizedOptions( t *testing.T ) {
 		t.Errorf( "clamped options %+v" , odd.Options )
 	}
 	stored , _ := GetGame( store , odd.ID )
-	if stored.Options != odd.Options || stored.Rules() != odd.Options { t.Errorf( "stored %+v" , stored.Options ) }
+	if !reflect.DeepEqual( stored.Options , odd.Options ) || !reflect.DeepEqual( stored.Rules() , odd.Options ) { t.Errorf( "stored %+v" , stored.Options ) }
 	if _ , err = StartGame( store , startedGame( t , store ).ID , 1 ); !errors.Is( err , ErrGameStarted ) { t.Errorf( "starting twice: %v" , err ) }
 }
 

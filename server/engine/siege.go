@@ -31,7 +31,7 @@ import (
 // the ship on the event die and with every improvement, and prisoners are
 // kept as a count, the barbarians themselves going back to the supply.
 
-// ScenarioBarbarians is Options.Scenario for Barbarian Attack.
+// ScenarioBarbarians is the Options.Scenarios id for Barbarian Attack.
 const ScenarioBarbarians = "barbarians"
 
 const (

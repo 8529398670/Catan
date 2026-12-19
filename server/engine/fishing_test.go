@@ -9,7 +9,7 @@ import (
 // fishingGame is a new Fishing on Catan game in its setup.
 func fishingGame( n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioFishing } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFishing } } )
 	return
 }
 
@@ -103,8 +103,8 @@ func TestFishingStart( t *testing.T ) {
 	count := map[ int ]int{}
 	for _ , token := range state.Fishing.Pile { count[ token ]++ }
 	if count[ 0 ] != 1 || count[ 1 ] != 11 || count[ 2 ] != 10 || count[ 3 ] != 8 { t.Errorf( "pile %v" , count ) }
-	if got := ( Options{ Board: BoardStandard , Scenario: ScenarioFishing } ).Normalize( 5 ); got.Scenario != ScenarioFishing || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
-	if got := ( Options{ Board: BoardLarge , Scenario: ScenarioFishing } ).Normalize( 3 ); got.Scenario != ScenarioFishing || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "3 seats: %+v" , got ) }
+	if got := ( Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFishing } } ).Normalize( 5 ); !got.Plays( ScenarioFishing ) || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
+	if got := ( Options{ Board: BoardLarge , Scenarios: []string{ ScenarioFishing } } ).Normalize( 3 ); !got.Plays( ScenarioFishing ) || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "3 seats: %+v" , got ) }
 	plain , _ := newGame( 3 )
 	if plain.Fishing != nil || len( plain.Board.Grounds ) != 0 { t.Error( "fish in a base game" ) }
 	view := state.ViewFor( 0 )
@@ -339,7 +339,7 @@ func TestFishingBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 77 ) )
 		seats := 3 + int( seed % 2 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioFishing , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioFishing } , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

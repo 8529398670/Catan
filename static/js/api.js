@@ -182,6 +182,7 @@ const Api = {
   listTeam( offset )           { return this.request( "/api/team" + this.query( { offset: offset } ) ); },
   // Game tables (games.js, play.js).
   listGames( offset )          { return this.request( "/api/games" + this.query( { offset: offset } ) ); },
+  gameSetup()                  { return this.request( "/api/games/setup" ); },
   getGame( id )                { return this.request( "/api/games/" + encodeURIComponent( id ) ); },
   startGame( id )              { return this.post( "/api/games/" + encodeURIComponent( id ) + "/start" ); },
   gameState( id )              { return this.request( "/api/games/" + encodeURIComponent( id ) + "/state" ); },

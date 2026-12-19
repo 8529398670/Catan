@@ -9,7 +9,7 @@ import (
 // in its main phase.
 func siegeMain( n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioBarbarians } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioBarbarians } } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -40,7 +40,7 @@ func barbariansCounted( state *State ) ( count int ) {
 func TestSiegeBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 10 ) )
-		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioBarbarians } )
+		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioBarbarians } } )
 		board := state.Board
 		outer , inner := map[ string ]int{} , map[ string ]int{}
 		for i , hex := range board.Hexes {
@@ -110,7 +110,7 @@ func TestSiegeSlants( t *testing.T ) {
 // sets off no attack.
 func TestSiegeSetup( t *testing.T ) {
 	rng := newRng()
-	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenario: ScenarioBarbarians } )
+	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioBarbarians } } )
 	bots := []bool{ true , true , true }
 	for state.Phase == PhaseSetupSettlement || state.Phase == PhaseSetupRoad {
 		seat , action , ok := BotNext( state , bots )
@@ -471,7 +471,7 @@ func TestSiegeBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 12; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 101 ) )
 		seats := 3 + int( seed % 2 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioBarbarians , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioBarbarians } , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

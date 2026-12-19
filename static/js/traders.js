@@ -2,15 +2,15 @@
 // for each part): the event card drawn in place of the dice, the harbor
 // masters award, roads an earthquake damaged and their repair, the choices an
 // event puts to a player, and the log lines only they write; the River
-// Crossings scenario's bridges and wealth tiles (options.scenario "rivers");
+// Crossings scenario's bridges and wealth tiles (options.scenarios "rivers");
 // the Fishing Grounds scenario's fish tokens, what they buy, and the old
-// boot (options.scenario "fishing"); and the Caravan Trails scenario's voting
-// round for a wagon (options.scenario "trains", view.trains); and the Raider
+// boot (options.scenarios "fishing"); and the Caravan Trails scenario's voting
+// round for a wagon (options.scenarios "trains", view.trains); and the Raider
 // Coast scenario's cards answered on the map, knights marched along the sides,
-// captives and log lines (options.scenario "barbarians", view.siege); and the
-// Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenario
+// captives and log lines (options.scenarios "barbarians", view.siege); and the
+// Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenarios
 // "commerce", view.commerce). Two scenarios can be played together
-// (options.scenario2), and then both show. The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
+// (two in options.scenarios), and then both show. The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
@@ -181,7 +181,7 @@ const Traders = {
   },
 
   // Whether the game is, or is a pair with, this scenario.
-  plays( id ) { return Boolean( Table.view && Table.view.options ) && [ Table.view.options.scenario , Table.view.options.scenario2 ].includes( id ); },
+  plays( id ) { return Boolean( Table.view && Table.view.options ) && ( Table.view.options.scenarios || [] ).includes( id ); },
   rivers() { return this.plays( "rivers" ); },
   trains() { return Boolean( Table.view && Table.view.trains ); },
   siege() { return Boolean( Table.view && Table.view.siege ); },

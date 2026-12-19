@@ -3,6 +3,7 @@ package engine
 import (
 	json "encoding/json"
 	rand "math/rand/v2"
+	reflect "reflect"
 	sort "sort"
 	testing "testing"
 )
@@ -1175,7 +1176,7 @@ func TestOldStateWithoutOptions( t *testing.T ) {
 		old := &State{}
 		if err = json.Unmarshal( raw , old ); err != nil { t.Fatal( err ) }
 		old.Options = Options{}
-		if got , want := old.Rules() , DefaultOptions( n ); got != want { t.Errorf( "%d players: rules %+v want %+v" , n , got , want ) }
+		if got , want := old.Rules() , DefaultOptions( n ); !reflect.DeepEqual( got , want ) { t.Errorf( "%d players: rules %+v want %+v" , n , got , want ) }
 		if old.Large() != ( n >= 5 ) { t.Errorf( "%d players: Large() %v" , n , old.Large() ) }
 	}
 }

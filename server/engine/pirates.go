@@ -130,7 +130,7 @@ func ( state *State ) startPirates( rng *rand.Rand ) {
 // lairMission is whether the scenario has pirate lairs and their track
 // (E-12): every one with pirates but Spices for Catan.
 func ( state *State ) lairMission() ( result bool ) {
-	result = state.pirates() && state.Options.Scenario != ScenarioSpices
+	result = state.pirates() && !state.Options.Plays( ScenarioSpices )
 	return
 }
 
@@ -140,10 +140,10 @@ func ( state *State ) lairMission() ( result bool ) {
 func ( state *State ) pirateRows() ( rows [][]mapCell ) {
 	rows = pirateLairsRows
 	if state.largeVoyage() {
-		rows = largeRows( state.Options.Scenario )
+		rows = largeRows( state.Options.voyage() )
 		return
 	}
-	switch state.Options.Scenario {
+	switch state.Options.voyage() {
 	case ScenarioSpices:
 		rows = spiceRows
 	case ScenarioVoyage:

@@ -25,9 +25,9 @@ var largeScenarios = []struct {
 func TestLargeExplorersBoards( t *testing.T ) {
 	for _ , plan := range largeScenarios {
 		for seats := 5; seats <= 6; seats++ {
-			state := New( newRng() , seatList( seats ) , Options{ Scenario: plan.id , Board: BoardLarge } )
+			state := New( newRng() , seatList( seats ) , Options{ Scenarios: []string{ plan.id } , Board: BoardLarge } )
 			explorers := state.Explorers
-			if state.Options.Scenario != plan.id || state.Options.Board != BoardLarge { t.Fatalf( "%s, %d seats: options %+v" , plan.id , seats , state.Options ) }
+			if !state.Options.Plays( plan.id ) || state.Options.Board != BoardLarge { t.Fatalf( "%s, %d seats: options %+v" , plan.id , seats , state.Options ) }
 			land , discs := map[ string ]int{} , map[ int ]int{}
 			sea , council := 0 , 0
 			hidden := map[ int ]map[ string ]int{ DeckNorth: {} , DeckSouth: {} }
@@ -94,7 +94,7 @@ func TestLargeIslandShuffled( t *testing.T ) {
 		fixed := NewLargeExplorersBoard( plan.id )
 		moved := false
 		for i := 0; i < 5; i++ {
-			state := New( newRng() , seatList( 5 ) , Options{ Scenario: plan.id , Board: BoardLarge } )
+			state := New( newRng() , seatList( 5 ) , Options{ Scenarios: []string{ plan.id } , Board: BoardLarge } )
 			for h , hex := range state.Board.Hexes {
 				if hex.Number != fixed.Hexes[ h ].Number { t.Fatalf( "%s: hex %d's number moved" , plan.id , h ) }
 				if hex.land() && hex.Terrain != fixed.Hexes[ h ].Terrain { moved = true }
@@ -107,14 +107,14 @@ func TestLargeIslandShuffled( t *testing.T ) {
 // E-22: which tables get a scenario, and that turns are paired.
 func TestLargeExplorersOptions( t *testing.T ) {
 	for _ , plan := range largeScenarios {
-		got := ( Options{ Scenario: plan.id , Board: BoardStandard , Building: true } ).Normalize( 6 )
-		if got.Scenario != plan.id || got.Board != BoardLarge || got.Building || !got.Paired { t.Errorf( "%s: %+v" , plan.id , got ) }
+		got := ( Options{ Scenarios: []string{ plan.id } , Board: BoardStandard , Building: true } ).Normalize( 6 )
+		if !got.Plays( plan.id ) || got.Board != BoardLarge || got.Building || !got.Paired { t.Errorf( "%s: %+v" , plan.id , got ) }
 		if got.WinPoints != ScenarioWinPoints( plan.id ) { t.Errorf( "%s played to %d" , plan.id , got.WinPoints ) }
 		// A table for six that starts with four gets the smaller map.
 		four := New( newRng() , seatList( 4 ) , got )
 		if four.Options.Board != BoardStandard || len( four.Explorers.Starts ) != 14 { t.Errorf( "%s: 4 seats on %s with %d starts" , plan.id , four.Options.Board , len( four.Explorers.Starts ) ) }
 	}
-	if got := ( Options{ Scenario: ScenarioLandHo , Board: BoardStandard } ).Normalize( 5 ); got.Scenario != "" { t.Errorf( "5 seats kept %s" , got.Scenario ) }
+	if got := ( Options{ Scenarios: []string{ ScenarioLandHo } , Board: BoardStandard } ).Normalize( 5 ); len( got.Scenarios ) > 0 { t.Errorf( "5 seats kept %s" , got.Scenarios ) }
 }
 
 // largeVoyageGame is a six-seat Explorers & Pirates game after its setup, seat
@@ -191,7 +191,7 @@ func TestLargeExplorersBotGames( t *testing.T ) {
 		for seed := uint64( 1 ); seed <= 8; seed++ {
 			rng := rand.New( rand.NewPCG( seed , 922 ) )
 			seats := 5 + int( seed % 2 )
-			state := New( rng , seatList( seats ) , Options{ Scenario: plan.id , Board: BoardLarge , Paired: seed != 8 } )
+			state := New( rng , seatList( seats ) , Options{ Scenarios: []string{ plan.id } , Board: BoardLarge , Paired: seed != 8 } )
 			bots := make( []bool , seats )
 			for i := range bots { bots[ i ] = true }
 			for moves := 0; state.Phase != PhaseFinished; moves++ {

@@ -8,50 +8,9 @@ import (
 // X-10), on the 3-4 player island. The sheets change little beyond the board,
 // so each scenario's own file still carries its rules: State.rivers,
 // State.fishing and the rest are true for both scenarios of a pair, and what a
-// pair changes is said where the rule is. This file has the list of pairs, the
-// boards, and Barbarian Attack with Traders & Barbarians (X-1), whose
-// barbarians stand on a hex and beside one of its paths at once.
-
-// ScenarioPairs is the pairs there are, each in the order of Scenarios, and
-// the points it is played to: the sheet's, or else the higher of the parts'
-// (X-0.1).
-var ScenarioPairs = map[ [ 2 ]string ]int{
-	{ ScenarioFishing , ScenarioRivers }:      WinningPoints ,     // X-6
-	{ ScenarioFishing , ScenarioTrains }:      12 ,                // X-5
-	{ ScenarioFishing , ScenarioBarbarians }:  SiegeWinPoints ,    // X-4
-	{ ScenarioFishing , ScenarioCommerce }:    CommerceWinPoints , // X-7
-	{ ScenarioRivers , ScenarioTrains }:       TrainsWinPoints ,   // X-9
-	{ ScenarioRivers , ScenarioBarbarians }:   SiegeWinPoints ,    // X-8
-	{ ScenarioRivers , ScenarioCommerce }:     CommerceWinPoints , // X-10
-	{ ScenarioTrains , ScenarioBarbarians }:   SiegeWinPoints ,    // X-2
-	{ ScenarioTrains , ScenarioCommerce }:     15 ,                // X-3
-	{ ScenarioBarbarians , ScenarioCommerce }: 14 ,                // X-1
-}
-
-// Plays is whether id is one of the scenarios in these options.
-func ( options Options ) Plays( id string ) ( result bool ) {
-	result = id != "" && ( options.Scenario == id || options.Scenario2 == id )
-	return
-}
-
-// pair is the two scenarios as ScenarioPairs has them.
-func ( options Options ) pair() ( key [ 2 ]string ) {
-	key = [ 2 ]string{ options.Scenario , options.Scenario2 }
-	return
-}
-
-// orderScenarios puts the two scenarios in the order of Scenarios, the only
-// one first.
-func ( options *Options ) orderScenarios() {
-	place := func( id string ) ( at int ) {
-		at = len( Scenarios )
-		for i , known := range Scenarios {
-			if known == id { at = i }
-		}
-		return
-	}
-	if place( options.Scenario2 ) < place( options.Scenario ) { options.Scenario , options.Scenario2 = options.Scenario2 , options.Scenario }
-}
+// pair changes is said where the rule is. combinations.go lists the pairs. This
+// file has their boards, and Barbarian Attack with Traders & Barbarians (X-1),
+// whose barbarians stand on a hex and beside one of its paths at once.
 
 // ---- the boards ----------------------------------------------------------------
 
@@ -98,23 +57,23 @@ func discsWithout( gone ...int ) ( discs []int ) {
 	return
 }
 
-// pairPlans is the island of every pair in ScenarioPairs.
-var pairPlans = map[ [ 2 ]string ]pairPlan{
+// pairPlans is the island of every pair in ScenarioSets.
+var pairPlans = map[ string ]pairPlan{
 	// X-6: the rivers' island with the fishing grounds, and no lake.
-	{ ScenarioFishing , ScenarioRivers }: {
+	setKey( ScenarioFishing , ScenarioRivers ): {
 		strips: riversSmall.strips , oasis: -1 , castle: -1 ,
 		land: riversSmall.open , discs: discsWithout( 2 ) , joined: [][ 2 ]int{ { 2 , 12 } } ,
 		spots: fishingSmall.spots ,
 	},
 	// X-5: the lake in place of a forest, beside the oasis.
-	{ ScenarioFishing , ScenarioTrains }: {
+	setKey( ScenarioFishing , ScenarioTrains ): {
 		oasis: middleHex , castle: -1 , lake: true ,
 		land: map[ string ]int{ Hills: 3 , Forest: 3 , Pasture: 4 , Fields: 4 , Mountains: 3 } ,
 		discs: discsWithout( 12 ) , joined: [][ 2 ]int{ { 12 , 2 } } ,
 		spots: fishingSmall.spots ,
 	},
 	// X-4: Barbarian Attack's island with the fishing grounds, and no lake.
-	{ ScenarioFishing , ScenarioBarbarians }: {
+	setKey( ScenarioFishing , ScenarioBarbarians ): {
 		oasis: -1 , castle: siegeSmall.castles[ 0 ] ,
 		outer: siegeSmall.outer , inner: siegeSmall.inner , set: siegeSmall.numbers ,
 		spots: fishingSmall.spots ,
@@ -122,21 +81,21 @@ var pairPlans = map[ [ 2 ]string ]pairPlan{
 	// X-7: the trade island with the fishing grounds, and no lake. One ground
 	// lies a hex over from its usual place: there it would touch the quarry,
 	// whose coast is closed.
-	{ ScenarioFishing , ScenarioCommerce }: {
+	setKey( ScenarioFishing , ScenarioCommerce ): {
 		places: commerceSmall.places , oasis: -1 , castle: -1 ,
 		land: commerceSmall.land , discs: commerceSmall.discs ,
 		spots: [][ 2 ]int{ { -1 , -9 } , { 5 , -3 } , { 5 , 3 } , { -1 , 9 } , { -4 , 6 } , { -4 , -6 } } ,
 	},
 	// X-9: the rivers as usual and the oasis between them. The 2 and the 12
 	// join the two 3s.
-	{ ScenarioRivers , ScenarioTrains }: {
+	setKey( ScenarioRivers , ScenarioTrains ): {
 		strips: riversSmall.strips , oasis: middleHex , castle: -1 ,
 		land: map[ string ]int{ Hills: 1 , Forest: 4 , Pasture: 2 , Fields: 3 , Mountains: 1 } ,
 		discs: discsWithout( 2 , 12 ) , joined: [][ 2 ]int{ { 2 , 3 } , { 12 , 3 } } ,
 	},
 	// X-8: the long river from the castle across to where the desert was, the
 	// short one beside it down the east coast to where the 2 was.
-	{ ScenarioRivers , ScenarioBarbarians }: {
+	setKey( ScenarioRivers , ScenarioBarbarians ): {
 		strips: [][]riverHex{
 			{ { -1 , 3 , Mountains , 0 } , { 0 , 0 , Hills , 0 } , { 1 , -3 , Pasture , 0 } , { 2 , -6 , Swamp , 0 } },
 			{ { 4 , 0 , Mountains , 3 } , { 3 , 3 , Hills , 3 } , { 2 , 6 , Swamp , 3 } },
@@ -147,26 +106,26 @@ var pairPlans = map[ [ 2 ]string ]pairPlan{
 	},
 	// X-10: the rivers as usual pass between the commodity hexes, which have
 	// numbers and produce.
-	{ ScenarioRivers , ScenarioCommerce }: {
+	setKey( ScenarioRivers , ScenarioCommerce ): {
 		strips: riversSmall.strips , places: commerceSmall.places , making: commodityLand , oasis: -1 , castle: -1 ,
 		land: map[ string ]int{ Hills: 1 , Forest: 3 , Pasture: 1 , Fields: 3 , Mountains: 1 } ,
 		discs: discsWithout( 2 ) , joined: [][ 2 ]int{ { 2 , 12 } } ,
 	},
 	// X-2: the oasis on the coast, where the desert was, so a train has two
 	// places to start.
-	{ ScenarioTrains , ScenarioBarbarians }: {
+	setKey( ScenarioTrains , ScenarioBarbarians ): {
 		oasis: cornerHex , castle: siegeSmall.castles[ 0 ] ,
 		outer: siegeSmall.outer , inner: siegeSmall.inner , set: siegeSmall.numbers ,
 	},
 	// X-3: every hex but the oasis has a number.
-	{ ScenarioTrains , ScenarioCommerce }: {
+	setKey( ScenarioTrains , ScenarioCommerce ): {
 		places: commerceSmall.places , making: commodityLand , oasis: middleHex , castle: -1 ,
 		land: map[ string ]int{ Hills: 2 , Forest: 3 , Pasture: 3 , Fields: 4 , Mountains: 3 } ,
 		discs: discsWithout() ,
 	},
 	// X-1: Barbarian Attack's island with the commodity hexes where the
 	// desert, the 12 and the 2 were. The quarry has no number.
-	{ ScenarioBarbarians , ScenarioCommerce }: {
+	setKey( ScenarioBarbarians , ScenarioCommerce ): {
 		places: commerceSmall.places , making: map[ string ]string{ Palace: Pasture , Glassworks: Forest } , oasis: -1 , castle: siegeSmall.castles[ 0 ] ,
 		outer: map[ string ]int{ Hills: 2 , Forest: 1 , Pasture: 2 , Fields: 2 , Mountains: 1 } , inner: siegeSmall.inner , set: siegeSmall.numbers ,
 	},
@@ -181,10 +140,10 @@ func dealTerrain( rng *rand.Rand , counts map[ string ]int ) ( list []string ) {
 	return
 }
 
-// NewPairBoard lays out the island of a pair of scenarios, named as in
-// ScenarioPairs. The bandit starts on a swamp when there are rivers, or off
+// NewPairBoard lays out the island of a pair of scenarios, named by its
+// setKey. The bandit starts on a swamp when there are rivers, or off
 // the island, where it stays with Barbarian Attack and Traders & Barbarians.
-func NewPairBoard( rng *rand.Rand , pair [ 2 ]string ) ( board Board ) {
+func NewPairBoard( rng *rand.Rand , pair string ) ( board Board ) {
 	plan := pairPlans[ pair ]
 	board = buildGrid( standardLayout.rows )
 	board.Robber , board.Pirate = -1 , -1

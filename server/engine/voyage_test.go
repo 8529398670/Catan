@@ -10,7 +10,7 @@ import (
 func voyageGame( t *testing.T , n int ) ( state *State , rng *rand.Rand ) {
 	t.Helper()
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioVoyage } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioVoyage } } )
 	bots := make( []bool , n )
 	for i := range bots { bots[ i ] = true }
 	for state.Phase != PhaseRoll {
@@ -26,7 +26,7 @@ func voyageGame( t *testing.T , n int ) ( state *State , rng *rand.Rand ) {
 // E-21: the map, the face-down hexes, all three missions' pieces and tracks,
 // and 17 points to win.
 func TestVoyageBoard( t *testing.T ) {
-	state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioVoyage } )
+	state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioVoyage } } )
 	terrains := map[ string ]int{}
 	for _ , hex := range state.Board.Hexes { terrains[ hex.Terrain ]++ }
 	// 23 sea hexes (E-2.2) and the council, 15 land, 32 face down.
@@ -102,7 +102,7 @@ func TestVoyageBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 24; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 717 ) )
 		seats := 2 + int( seed % 3 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioVoyage } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioVoyage } } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

@@ -158,16 +158,12 @@ type Options struct {
 	// Duel is Catan for Two (duel.go): two seats and two neutral colors, on
 	// the standard island, alone or with a Traders & Barbarians scenario.
 	Duel           bool   `json:"duel"`
-	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
-	// fishing.go, trains.go, siege.go, commerce.go), or empty
-	// for none; or an Explorers & Pirates one (explorers.go). A scenario has
-	// its own board, so not with a sea map, the beginner board or more seats
-	// than it takes (ScenarioMaxSeats); CitiesScenarios says which go with
-	// Cities & Knights.
-	Scenario       string `json:"scenario,omitempty"`
-	// Scenario2 is a second Traders & Barbarians scenario played with it
-	// (ScenarioPairs), in the order of Scenarios; empty for none.
-	Scenario2      string `json:"scenario2,omitempty"`
+	// Scenarios is the ids of the scenarios played, in the order of the
+	// Scenarios list; empty for none. One is played alone; several together
+	// are Traders & Barbarians ones that make a set (ScenarioSets). They have
+	// their own board, so not with a sea map, the beginner board or more seats
+	// than they take; CitiesScenarios says which go with Cities & Knights.
+	Scenarios      []string `json:"scenarios,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
 	// one) or TakebacksFree. SameDice keeps a roll or a draw made again after
@@ -222,7 +218,7 @@ func ValidBoard( size string ) ( result bool ) {
 func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
 		result = DefaultOptions( seats )
-		result.Sea , result.Cities , result.Scenario , result.Scenario2 , result.Duel = options.Sea , options.Cities , options.Scenario , options.Scenario2 , options.Duel
+		result.Sea , result.Cities , result.Scenarios , result.Duel = options.Sea , options.Cities , options.Scenarios , options.Duel
 		result.Ports , result.Events = options.Ports , options.Events
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		result.WinPoints = 0
@@ -233,15 +229,13 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 	result.settle( seats )
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
-	if result.Scenario != "" || result.Fixed {
+	if len( result.Scenarios ) > 0 || result.Fixed {
 		result.Board = BoardStandard
 		if seats > ScenarioSeats { result.Board = BoardLarge }
 		// Traders & Barbarians has the 37-hex island (T-12.7).
-		if seats > ScenarioSeats && result.Scenario == ScenarioCommerce { result.Board = BoardHuge }
+		if seats > ScenarioSeats && result.Plays( ScenarioCommerce ) { result.Board = BoardHuge }
 	}
 	if result.Duel { result.Board = BoardStandard }
-	// Explorers & Pirates has no harbors to master and no event deck.
-	if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
 	if result.WinPoints == 0 { result.WinPoints = UsualPoints( result ) }
 	result.WinPoints = min( max( result.WinPoints , WinMin ) , WinMax )
 	if result.DiscardLimit == 0 { result.DiscardLimit = HandLimit }
@@ -465,37 +459,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 		SetupVertex: -1,
 		Phase:       PhaseSetupSettlement,
 	}
-	if mode == nil && options.Fixed {
-		state.Board = NewFixedBoard( len( seats ) )
-	} else if mode == nil && options.Scenario2 != "" {
-		state.Board = NewPairBoard( rng , options.pair() )
-	} else if mode == nil && options.Scenario == ScenarioRivers {
-		state.Board = NewRiversBoard( rng , len( seats ) )
-	} else if mode == nil && options.Scenario == ScenarioFishing {
-		state.Board = NewFishingBoard( rng , len( seats ) )
-	} else if mode == nil && options.Scenario == ScenarioTrains {
-		state.Board = NewTrainsBoard( rng , len( seats ) )
-	} else if mode == nil && options.Scenario == ScenarioBarbarians {
-		state.Board = NewSiegeBoard( rng , len( seats ) )
-	} else if mode == nil && options.Scenario == ScenarioCommerce {
-		state.Board = NewCommerceBoard( rng , len( seats ) , options.Cities )
-	} else if mode == nil && options.Scenario == ScenarioLandHo {
-		state.Board = NewLandHoBoard()
-	} else if mode == nil && len( seats ) > ScenarioSeats && ExplorersScenario( options.Scenario ) {
-		state.Board = NewLargeExplorersBoard( options.Scenario )
-	} else if mode == nil && options.Scenario == ScenarioPirateLairs {
-		state.Board = NewPirateLairsBoard()
-	} else if mode == nil && options.Scenario == ScenarioFish {
-		state.Board = NewFishBoard()
-	} else if mode == nil && options.Scenario == ScenarioSpices {
-		state.Board = NewSpiceBoard()
-	} else if mode == nil && options.Scenario == ScenarioVoyage {
-		state.Board = NewVoyageBoard()
-	} else if mode == nil {
-		state.Board = NewBoard( rng , options.Board )
-	} else {
-		state.Board = mode.board( rng , len( seats ) )
-	}
+	state.Board = options.newBoard( rng , len( seats ) )
 	bank := 19
 	deck := map[ string ]int{ Knight: 14 , VictoryPoint: 5 , RoadBuilding: 2 , YearOfPlenty: 2 , Monopoly: 2 }
 	if large {
@@ -526,7 +490,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	for i := count - 1; i >= 0; i-- { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
 	// Explorers & Pirates: Pirate Lairs lays out its own setup.
-	if ExplorersScenario( options.Scenario ) { state.startExplorers( rng ) }
+	if options.voyage() != "" { state.startExplorers( rng ) }
 	if mode != nil {
 		for i := range state.Players { state.Players[ i ].Ships = PiecesShips }
 		if mode.begin != nil { mode.begin( state , rng ) }
@@ -536,7 +500,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	state.log( -1 , "start" , map[ string ]any{ "first": state.First } ).V = 0
 	// The beginner board, and Land Ho!, start with the pieces placed and the
 	// first turn.
-	if options.Fixed || options.Scenario == ScenarioLandHo {
+	if options.Fixed || options.Plays( ScenarioLandHo ) {
 		state.SetupOrder , state.SetupIndex = nil , 0
 		if options.Fixed { state.placeFixedStarts( rng ) }
 		state.TurnNo = 1

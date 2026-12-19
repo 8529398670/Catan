@@ -35,7 +35,7 @@ import (
 // Explorers & Pirates (E-21, voyage.go) is all of them at once. Those four
 // have bigger maps for five and six players (E-22, explorers_large.go).
 
-// Options.Scenario for Explorers & Pirates' Land Ho!, Pirate Lairs, Fish for
+// Options.Scenarios ids for Explorers & Pirates' Land Ho!, Pirate Lairs, Fish for
 // Catan, Spices for Catan, and the one named after the expansion.
 const (
 	ScenarioLandHo      = "land_ho"
@@ -466,14 +466,14 @@ func ( board *Board ) sideBetween( a int , b int ) ( index int ) {
 
 // explorers is whether the game is an Explorers & Pirates scenario.
 func ( state *State ) explorers() ( result bool ) {
-	result = ExplorersScenario( state.Options.Scenario ) && state.Explorers != nil
+	result = state.Options.voyage() != "" && state.Explorers != nil
 	return
 }
 
 // pirates is whether the scenario has pirate ships and crews: every one but
 // Land Ho! (E-17).
 func ( state *State ) pirates() ( result bool ) {
-	result = state.explorers() && state.Options.Scenario != ScenarioLandHo
+	result = state.explorers() && !state.Options.Plays( ScenarioLandHo )
 	return
 }
 
@@ -486,7 +486,7 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	board := &state.Board
 	explorers := &Explorers{ Ships: []Vessel{} , NextID: 1 , Hidden: make( []string , len( board.Hexes ) ) , Pirate: -1 , Captain: -1 , Scourge: -1 }
 	north , south := landHoNorth , landHoSouth
-	switch state.Options.Scenario {
+	switch state.Options.voyage() {
 	case ScenarioPirateLairs:
 		north , south = lairsNorth , lairsSouth
 	case ScenarioFish:
@@ -498,7 +498,7 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	}
 	northDiscs , southDiscs := landHoNorthDiscs , landHoSouthDiscs
 	if len( state.Players ) > ScenarioSeats {
-		north , south = largeDeck( largeNorthLand , state.Options.Scenario ) , largeDeck( largeSouthLand , state.Options.Scenario )
+		north , south = largeDeck( largeNorthLand , state.Options.voyage() ) , largeDeck( largeSouthLand , state.Options.voyage() )
 		northDiscs , southDiscs = largeNorthDiscs , largeSouthDiscs
 	}
 	for _ , deck := range []struct {
@@ -526,7 +526,7 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	}
 	state.GoldOn = true
 	state.Explorers = explorers
-	if state.Options.Scenario == ScenarioLandHo {
+	if state.Options.Plays( ScenarioLandHo ) {
 		state.placeLandHo()
 		return
 	}

@@ -14,7 +14,7 @@ import (
 // pairedGame is citiesGame on a scenario's board.
 func pairedGame( scenario string , n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Cities: true , Scenario: scenario } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Cities: true , Scenarios: []string{ scenario } } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -30,23 +30,23 @@ func TestClashes( t *testing.T ) {
 		fine    bool
 	}{
 		{ 4 , Options{} , true } ,
-		{ 4 , Options{ Cities: true , Scenario: ScenarioFishing } , true } ,
-		{ 6 , Options{ Cities: true , Scenario: ScenarioRivers } , true } ,
-		{ 5 , Options{ Cities: true , Scenario: ScenarioTrains , Ports: true } , true } ,
-		{ 6 , Options{ Cities: true , Scenario: ScenarioCommerce } , true } ,
-		{ 6 , Options{ Cities: true , Scenario: ScenarioBarbarians } , true } ,
-		{ 4 , Options{ Cities: true , Scenario: ScenarioLandHo } , false } ,
-		{ 4 , Options{ Cities: true , Scenario: ScenarioVoyage } , false } ,
+		{ 4 , Options{ Cities: true , Scenarios: []string{ ScenarioFishing } } , true } ,
+		{ 6 , Options{ Cities: true , Scenarios: []string{ ScenarioRivers } } , true } ,
+		{ 5 , Options{ Cities: true , Scenarios: []string{ ScenarioTrains } , Ports: true } , true } ,
+		{ 6 , Options{ Cities: true , Scenarios: []string{ ScenarioCommerce } } , true } ,
+		{ 6 , Options{ Cities: true , Scenarios: []string{ ScenarioBarbarians } } , true } ,
+		{ 4 , Options{ Cities: true , Scenarios: []string{ ScenarioLandHo } } , false } ,
+		{ 4 , Options{ Cities: true , Scenarios: []string{ ScenarioVoyage } } , false } ,
 		{ 4 , Options{ Cities: true , Sea: "islets" } , true } ,
 		{ 4 , Options{ Cities: true , Sea: "mist" } , true } ,
 		{ 4 , Options{ Cities: true , Events: true } , false } ,
 		{ 4 , Options{ Cities: true , Fixed: true } , false } ,
 		{ 6 , Options{ Cities: true , Building: true } , false } ,
 		{ 2 , Options{ Cities: true , Duel: true } , false } ,
-		{ 4 , Options{ Scenario: ScenarioFishing , Sea: "islets" } , false } ,
-		{ 4 , Options{ Scenario: ScenarioFishing , Events: true } , true } ,
-		{ 5 , Options{ Scenario: ScenarioLandHo } , false } ,
-		{ 5 , Options{ Scenario: ScenarioRivers , Building: true } , false } ,
+		{ 4 , Options{ Scenarios: []string{ ScenarioFishing } , Sea: "islets" } , false } ,
+		{ 4 , Options{ Scenarios: []string{ ScenarioFishing } , Events: true } , true } ,
+		{ 5 , Options{ Scenarios: []string{ ScenarioLandHo } } , false } ,
+		{ 5 , Options{ Scenarios: []string{ ScenarioRivers } , Building: true } , false } ,
 		{ 4 , Options{ Sea: "islets" , Events: true } , false } ,
 		{ 4 , Options{ Sea: "islets" , Fixed: true } , false } ,
 	} {
@@ -55,7 +55,7 @@ func TestClashes( t *testing.T ) {
 		if ( reason == "" ) != c.fine { t.Errorf( "%d seats %+v: %q" , c.seats , c.options , reason ) }
 		got := c.options.Normalize( c.seats )
 		if again := Clash( got , c.seats ); again != "" { t.Errorf( "%+v normalized to %+v: %s" , c.options , got , again ) }
-		kept := got.Cities == c.options.Cities && got.Scenario == c.options.Scenario && got.Sea == c.options.Sea && got.Events == c.options.Events && got.Fixed == c.options.Fixed && got.Building == c.options.Building && got.Duel == c.options.Duel
+		kept := got.Cities == c.options.Cities && slices.Equal( got.Scenarios , c.options.Scenarios ) && got.Sea == c.options.Sea && got.Events == c.options.Events && got.Fixed == c.options.Fixed && got.Building == c.options.Building && got.Duel == c.options.Duel
 		if kept != c.fine { t.Errorf( "%d seats %+v normalized to %+v" , c.seats , c.options , got ) }
 	}
 }
@@ -64,8 +64,8 @@ func TestClashes( t *testing.T ) {
 func TestPairedSetup( t *testing.T ) {
 	for scenario , points := range map[ string ]int{ ScenarioFishing: 13 , ScenarioRivers: 13 , ScenarioTrains: 15 , ScenarioCommerce: 15 , ScenarioBarbarians: 13 } {
 		for seats := 3; seats <= 6; seats++ {
-			state := New( newRng() , seatList( seats ) , Options{ Board: BoardStandard , Cities: true , Scenario: scenario } )
-			if state.Cities == nil || state.Options.Scenario != scenario || state.Rules().WinPoints != points { t.Fatalf( "%s: %+v" , scenario , state.Options ) }
+			state := New( newRng() , seatList( seats ) , Options{ Board: BoardStandard , Cities: true , Scenarios: []string{ scenario } } )
+			if state.Cities == nil || !state.Options.Plays( scenario ) || state.Rules().WinPoints != points { t.Fatalf( "%s: %+v" , scenario , state.Options ) }
 			if len( state.Deck ) != 0 || state.Board.Robber != -1 { t.Errorf( "%s: %d development cards, bandit on %d" , scenario , len( state.Deck ) , state.Board.Robber ) }
 		}
 	}
@@ -231,7 +231,7 @@ func TestMedicineEarnsAWagon( t *testing.T ) {
 // wagon and their gold.
 func TestCommerceIsland( t *testing.T ) {
 	for _ , cities := range []bool{ false , true } {
-		state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Cities: cities , Scenario: ScenarioCommerce } )
+		state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Cities: cities , Scenarios: []string{ ScenarioCommerce } } )
 		count := map[ string ]int{}
 		for _ , hex := range state.Board.Hexes { count[ hex.Terrain ]++ }
 		forests , fields := 4 , 3
@@ -584,7 +584,7 @@ func TestPairedBotGames( t *testing.T ) {
 				turns , wins , kinds := []int{} , make( []int , seats ) , map[ string ]int{}
 				for seed := uint64( 1 ); seed <= uint64( *citiesGames ); seed++ {
 					seen := 0
-					state := citiesPlay( t , seats , seed , Options{ Board: BoardStandard , Scenario: scenario , Paired: seats != 5 } , func( state *State ) {
+					state := citiesPlay( t , seats , seed , Options{ Board: BoardStandard , Scenarios: []string{ scenario } , Paired: seats != 5 } , func( state *State ) {
 						for _ , entry := range state.Log {
 							if entry.N <= seen { continue }
 							seen = entry.N
@@ -611,7 +611,7 @@ func TestPairedViewsAgreeWithApply( t *testing.T ) {
 		tried := map[ string ]int{}
 		for seed := uint64( 50 ); seed < 52; seed++ {
 			moves := 0
-			citiesPlay( t , 4 , seed , Options{ Board: BoardStandard , Scenario: scenario } , func( state *State ) {
+			citiesPlay( t , 4 , seed , Options{ Board: BoardStandard , Scenarios: []string{ scenario } } , func( state *State ) {
 				moves++
 				if moves % 41 != 0 { return }
 				for seat := range state.Players { citiesAgrees( t , state , seat , fmt.Sprintf( "%s seed %d move %d phase %s" , scenario , seed , moves , state.Phase ) , tried ) }
@@ -623,7 +623,7 @@ func TestPairedViewsAgreeWithApply( t *testing.T ) {
 
 func TestPairedSurvivesSaving( t *testing.T ) {
 	for _ , scenario := range pairedScenarios() {
-		options := Options{ Board: BoardStandard , Scenario: scenario }
+		options := Options{ Board: BoardStandard , Scenarios: []string{ scenario } }
 		straight := citiesPlay( t , 4 , 70 , options , nil )
 		saved := citiesPlay( t , 4 , 70 , options , func( state *State ) { *state = *copyState( t , state ) } )
 		if straight.TurnNo != saved.TurnNo || straight.Winner != saved.Winner || straight.Version != saved.Version { t.Errorf( "%s: turn %d winner %d, saved turn %d winner %d" , scenario , straight.TurnNo , straight.Winner , saved.TurnNo , saved.Winner ) }

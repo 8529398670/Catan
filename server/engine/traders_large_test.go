@@ -14,7 +14,7 @@ var tradersScenarios = []string{ ScenarioFishing , ScenarioRivers , ScenarioTrai
 // board, seat 0 in its main phase.
 func largeMain( n int , scenario string ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Scenario: scenario , Board: BoardLarge , Paired: true } )
+	state = New( rng , seatList( n ) , Options{ Scenarios: []string{ scenario } , Board: BoardLarge , Paired: true } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -48,8 +48,8 @@ func TestLargeTradersOptions( t *testing.T ) {
 	for _ , id := range tradersScenarios {
 		board := BoardLarge
 		if id == ScenarioCommerce { board = BoardHuge }
-		got := ( Options{ Scenario: id , Board: BoardStandard , Building: true } ).Normalize( 6 )
-		if got.Scenario != id || got.Board != board || got.Building || !got.Paired || got.WinPoints != max( WinningPoints , ScenarioWinPoints( id ) ) { t.Errorf( "%s: %+v" , id , got ) }
+		got := ( Options{ Scenarios: []string{ id } , Board: BoardStandard , Building: true } ).Normalize( 6 )
+		if !got.Plays( id ) || got.Board != board || got.Building || !got.Paired || got.WinPoints != max( WinningPoints , ScenarioWinPoints( id ) ) { t.Errorf( "%s: %+v" , id , got ) }
 		four := New( newRng() , seatList( 4 ) , got )
 		if four.Options.Board != BoardStandard || len( four.Board.Hexes ) != 19 { t.Errorf( "%s: 4 seats on %d hexes" , id , len( four.Board.Hexes ) ) }
 		six := New( newRng() , seatList( 6 ) , got )
@@ -61,7 +61,7 @@ func TestLargeTradersOptions( t *testing.T ) {
 // three corners each with no harbor on them; 43 tokens and the boot.
 func TestLargeFishingBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
-		state := New( rand.New( rand.NewPCG( seed , 12 ) ) , seatList( 5 + int( seed % 2 ) ) , Options{ Scenario: ScenarioFishing } )
+		state := New( rand.New( rand.NewPCG( seed , 12 ) ) , seatList( 5 + int( seed % 2 ) ) , Options{ Scenarios: []string{ ScenarioFishing } } )
 		board := &state.Board
 		counted( t , board , map[ string ]int{ Forest: 6 , Pasture: 6 , Fields: 6 , Hills: 5 , Mountains: 5 , Lake: 2 } )
 		near := board.neighbors()
@@ -133,7 +133,7 @@ func TestLargeRiversBoard( t *testing.T ) {
 // T-12.5: two watering holes, each with three starts, and 33 wagons.
 func TestLargeTrainsBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
-		state := New( rand.New( rand.NewPCG( seed , 14 ) ) , seatList( 6 ) , Options{ Scenario: ScenarioTrains } )
+		state := New( rand.New( rand.NewPCG( seed , 14 ) ) , seatList( 6 ) , Options{ Scenarios: []string{ ScenarioTrains } } )
 		counted( t , &state.Board , map[ string ]int{ Forest: 6 , Pasture: 6 , Fields: 6 , Hills: 5 , Mountains: 5 , WateringHole: 2 } )
 		if state.Trains.Supply != 33 || len( state.Trains.Starts ) != 6 || state.Board.Robber != -1 { t.Errorf( "trains %+v, bandit %d" , state.Trains , state.Board.Robber ) }
 		for i , edge := range state.Trains.Starts {
@@ -146,7 +146,7 @@ func TestLargeTrainsBoard( t *testing.T ) {
 // and the middle dealt apart, 48 barbarians with two ashore, the same deck.
 func TestLargeSiegeBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
-		state := New( rand.New( rand.NewPCG( seed , 15 ) ) , seatList( 5 ) , Options{ Scenario: ScenarioBarbarians } )
+		state := New( rand.New( rand.NewPCG( seed , 15 ) ) , seatList( 5 ) , Options{ Scenarios: []string{ ScenarioBarbarians } } )
 		board := &state.Board
 		counted( t , board , map[ string ]int{ Hills: 5 , Forest: 5 , Pasture: 5 , Fields: 6 , Mountains: 5 , Desert: 2 , CastleHex: 2 } )
 		outer , order := map[ string ]int{} , []int{}
@@ -202,7 +202,7 @@ func TestLargeSiegeLanding( t *testing.T ) {
 // stack of 18 a kind.
 func TestLargeCommerceBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
-		state := New( rand.New( rand.NewPCG( seed , 16 ) ) , seatList( 6 ) , Options{ Scenario: ScenarioCommerce } )
+		state := New( rand.New( rand.NewPCG( seed , 16 ) ) , seatList( 6 ) , Options{ Scenarios: []string{ ScenarioCommerce } } )
 		board := &state.Board
 		counted( t , board , map[ string ]int{ Forest: 6 , Pasture: 6 , Fields: 6 , Hills: 5 , Mountains: 5 , Desert: 2 , Quarry: 3 , Glassworks: 3 , Palace: 1 } )
 		_ , numbers := tally( board )
@@ -334,7 +334,7 @@ func TestLargeTradersBotGames( t *testing.T ) {
 			for seed := uint64( 1 ); seed <= 8; seed++ {
 				rng := rand.New( rand.NewPCG( seed , 912 ) )
 				seats := 5 + int( seed % 2 )
-				state := New( rng , seatList( seats ) , Options{ Scenario: id , Paired: seed != 8 , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+				state := New( rng , seatList( seats ) , Options{ Scenarios: []string{ id } , Paired: seed != 8 , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 				bots := make( []bool , seats )
 				for i := range bots { bots[ i ] = true }
 				for moves := 0; state.Phase != PhaseFinished; moves++ {

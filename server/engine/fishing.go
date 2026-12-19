@@ -16,7 +16,7 @@ import (
 // The fish pile is the table's secret and lives in State.Fishing, never on
 // the board: every view carries the whole board.
 
-// ScenarioFishing is Options.Scenario for Fishing on Catan.
+// ScenarioFishing is the Options.Scenarios id for Fishing on Catan.
 const ScenarioFishing = "fishing"
 
 const (

@@ -29,7 +29,7 @@ import (
 // Everything here is public but the order of the commodity stacks, which
 // lives in State.Commerce and never goes into a view.
 
-// ScenarioCommerce is Options.Scenario for Traders & Barbarians.
+// ScenarioCommerce is the Options.Scenarios id for Traders & Barbarians.
 const ScenarioCommerce = "commerce"
 
 // The commodity hexes' terrains. None has a number or produces.

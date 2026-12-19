@@ -16,7 +16,7 @@ import (
 // The trains are public and live in State.Trains; the board only knows the
 // watering hole as a terrain.
 
-// ScenarioTrains is Options.Scenario for Merchant Trains.
+// ScenarioTrains is the Options.Scenarios id for Merchant Trains.
 const ScenarioTrains = "trains"
 
 const (

@@ -34,15 +34,14 @@ const Cities = {
     corsairs: { "no_robber": "_fleet" , "effect.activate": "_fleet" , "hint.taxation": "_fleet" , "card_help.taxation": "_fleet" , "log.pirate_arrives": "_fleet" },
   },
   text( key ) {
-    const scenario = Table.view.options.scenario;
     if ( Traders.siege() && this.onCoast.includes( key ) ) return I18n.get( "game.cities." + key + "_coast" );
     let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
     const own = Table.view.map ? this.mapText[ Table.view.map.id ] || {} : {};
     if ( key in own ) more = own[ key ];
-    if ( key === "card_help.diplomacy" && scenario === "rivers" ) more = "_river";
-    if ( [ "card_help.taxation" , "no_robber" ].includes( key ) && scenario === "commerce" ) more = "_wagons";
+    if ( key === "card_help.diplomacy" && Traders.plays( "rivers" ) ) more = "_river";
+    if ( [ "card_help.taxation" , "no_robber" ].includes( key ) && Traders.plays( "commerce" ) ) more = "_wagons";
     // No desert to land on: the bandit waits for a 7.
-    if ( key === "no_robber" && [ "fishing" , "trains" ].includes( scenario ) ) more = "_later";
+    if ( key === "no_robber" && [ "fishing" , "trains" ].some( ( id ) => Traders.plays( id ) ) ) more = "_later";
     return I18n.get( "game.cities." + key + more );
   },
   trackName( track ) { return I18n.get( "game.cities.tracks." + track ); },

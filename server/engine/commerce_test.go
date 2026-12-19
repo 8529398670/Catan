@@ -9,7 +9,7 @@ import (
 // board, seat 0 in its main phase and every wagon on cart.
 func commerceMain( n int , cart int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioCommerce } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioCommerce } } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -34,7 +34,7 @@ func plazaOf( t *testing.T , state *State , kind string ) ( plaza Plaza ) {
 func TestCommerceBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 11 ) )
-		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioCommerce } )
+		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioCommerce } } )
 		board := &state.Board
 		terrains := map[ string ]int{}
 		numbers := map[ int ]int{}
@@ -88,7 +88,7 @@ func TestCommerceBoard( t *testing.T ) {
 // can settle a plaza or a closed corner.
 func TestCommerceSetup( t *testing.T ) {
 	rng := newRng()
-	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenario: ScenarioCommerce } )
+	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioCommerce } } )
 	for _ , spot := range state.settlementSpots( 0 , true ) {
 		if state.Board.closedCorner( spot ) { t.Fatalf( "corner %d is open" , spot ) }
 	}
@@ -153,7 +153,7 @@ func TestCommerceCards( t *testing.T ) {
 	state.DevPlayed = false
 	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: CardJourney } )
 	if state.Commerce.Legs != 2 { t.Errorf( "legs %d" , state.Commerce.Legs ) }
-	state.Options.Scenario = ""
+	state.Options.Scenarios = nil
 	state.Commerce = nil
 	addDev( state , 0 , 1 , CardJourney )
 	state.DevPlayed = false
@@ -328,7 +328,7 @@ func TestCommerceBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 12; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 111 ) )
 		seats := 3 + int( seed % 2 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioCommerce , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioCommerce } , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		goods := 0

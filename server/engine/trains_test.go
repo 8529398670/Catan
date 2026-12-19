@@ -9,7 +9,7 @@ import (
 // in its main phase.
 func trainsMain( n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioTrains } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioTrains } } )
 	state.First , state.Turn , state.Actor , state.TurnNo = 0 , 0 , 0 , 3
 	state.Phase , state.Rolled = PhaseMain , true
 	state.SetupIndex , state.SetupVertex = len( state.SetupOrder ) , -1
@@ -22,7 +22,7 @@ func trainsMain( n int ) ( state *State , rng *rand.Rand ) {
 func TestTrainsBoard( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 20; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 9 ) )
-		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioTrains } )
+		state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioTrains } } )
 		board := state.Board
 		terrains := map[ string ]int{}
 		for i , hex := range board.Hexes {
@@ -47,7 +47,7 @@ func TestTrainsBoard( t *testing.T ) {
 // T-9.2: a settlement or city in the action phase earns a wagon; setup does not.
 func TestTrainsEarn( t *testing.T ) {
 	rng := newRng()
-	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenario: ScenarioTrains } )
+	state := New( rng , seatList( 3 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioTrains } } )
 	vertex := state.settlementSpots( state.Actor , true )[ 0 ]
 	if err := Apply( state , rng , state.Actor , Action{ Type: ActBuildSettlement , Vertex: vertex } ); err != nil { t.Fatal( err ) }
 	if state.Trains.Earned { t.Errorf( "a setup settlement earned a wagon" ) }
@@ -209,7 +209,7 @@ func TestTrainsBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 91 ) )
 		seats := 3 + int( seed % 2 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioTrains , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioTrains } , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

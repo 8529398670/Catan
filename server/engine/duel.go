@@ -120,13 +120,6 @@ type DuelLegal struct {
 	CanCash  bool  `json:"can_cash"`
 }
 
-// DuelAllowed is whether the variant goes with these options and seats: two
-// seats, the base island, and no scenario but a Traders & Barbarians one.
-func DuelAllowed( options Options , seats int ) ( result bool ) {
-	result = seats == DuelSeats && options.Sea == "" && options.Scenario2 == "" && !options.Cities && !options.Fixed && !ExplorersScenario( options.Scenario )
-	return
-}
-
 // startDuel places the neutral settlements and hands out the tokens, or in
 // Fishing on Catan the fish.
 func ( state *State ) startDuel() {

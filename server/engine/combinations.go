@@ -1,13 +1,16 @@
 package engine
 
 import (
-	strconv "strconv"
+	rand "math/rand/v2"
+	slices "slices"
+	strings "strings"
 )
 
-// Which options go together (docs/spec/06-combinations.md), and what a
-// combination is played to. clashes is the one list of what does not: Clash
-// reads the reason from it, for whoever sets a game up, and Normalize what to
-// leave out.
+// Which options go together (docs/spec/06-combinations.md), the board each
+// combination is played on, and the points it is played to. clashes is the one
+// list of what does not go together: Clash reads the reason from it, for
+// whoever sets a game up, Normalize what to leave out, and the Games screen
+// what to grey out (SetupRules).
 
 // CitiesScenarios is the scenarios Cities & Knights can be played with, and
 // the points the two are played to. Fishing and Rivers have no target of
@@ -20,62 +23,231 @@ var CitiesScenarios = map[ string ]int{
 	ScenarioBarbarians: 13 ,           // X-18
 }
 
-// clash is one pairing that cannot be played: the reason, whether these
-// options have it, and what Normalize drops.
+// ScenarioSet is scenarios that can be played together, in the order of
+// Scenarios, and the points they are played to: the sheet's, or else the
+// highest of the parts' (X-0.1).
+type ScenarioSet struct {
+	Scenarios []string `json:"scenarios"`
+	Points    int      `json:"points" jsonschema_description:"What the set is usually played to."`
+}
+
+// ScenarioSets is the sets there are. Each has its island in pairPlans.
+var ScenarioSets = []ScenarioSet{
+	{ []string{ ScenarioFishing , ScenarioRivers } , WinningPoints } ,       // X-6
+	{ []string{ ScenarioFishing , ScenarioTrains } , 12 } ,                  // X-5
+	{ []string{ ScenarioFishing , ScenarioBarbarians } , SiegeWinPoints } ,  // X-4
+	{ []string{ ScenarioFishing , ScenarioCommerce } , CommerceWinPoints } , // X-7
+	{ []string{ ScenarioRivers , ScenarioTrains } , TrainsWinPoints } ,      // X-9
+	{ []string{ ScenarioRivers , ScenarioBarbarians } , SiegeWinPoints } ,   // X-8
+	{ []string{ ScenarioRivers , ScenarioCommerce } , CommerceWinPoints } ,  // X-10
+	{ []string{ ScenarioTrains , ScenarioBarbarians } , SiegeWinPoints } ,   // X-2
+	{ []string{ ScenarioTrains , ScenarioCommerce } , 15 } ,                 // X-3
+	{ []string{ ScenarioBarbarians , ScenarioCommerce } , 14 } ,             // X-1
+}
+
+// setKey names a set of scenarios given in the order of Scenarios.
+func setKey( ids ...string ) ( key string ) {
+	key = strings.Join( ids , "+" )
+	return
+}
+
+// setPoints is what the scenarios in these options are played to together, 0
+// when they are not a set.
+func ( options Options ) setPoints() ( points int ) {
+	for _ , set := range ScenarioSets {
+		if slices.Equal( set.Scenarios , options.Scenarios ) { points = set.Points }
+	}
+	return
+}
+
+// Plays is whether id is one of the scenarios in these options.
+func ( options Options ) Plays( id string ) ( result bool ) {
+	result = slices.Contains( options.Scenarios , id )
+	return
+}
+
+// voyage is the Explorers & Pirates scenario in these options, "" for none.
+func ( options Options ) voyage() ( id string ) {
+	for _ , one := range options.Scenarios {
+		if ExplorersScenario( one ) { id = one }
+	}
+	return
+}
+
+// orderScenarios puts the scenarios in the order of Scenarios. The list is a
+// new one, so that options copied from these are left alone.
+func ( options *Options ) orderScenarios() {
+	place := func( id string ) ( at int ) {
+		at = slices.Index( Scenarios , id )
+		if at < 0 { at = len( Scenarios ) }
+		return
+	}
+	options.Scenarios = slices.Clone( options.Scenarios )
+	slices.SortStableFunc( options.Scenarios , func( a string , b string ) int { return place( a ) - place( b ) } )
+}
+
+// ---- the boards ----------------------------------------------------------------
+
+// scenarioBoards lays out the island of one scenario for this many seats.
+var scenarioBoards = map[ string ]func( rng *rand.Rand , seats int , options Options ) Board{
+	ScenarioFishing:     func( rng *rand.Rand , seats int , options Options ) Board { return NewFishingBoard( rng , seats ) } ,
+	ScenarioRivers:      func( rng *rand.Rand , seats int , options Options ) Board { return NewRiversBoard( rng , seats ) } ,
+	ScenarioTrains:      func( rng *rand.Rand , seats int , options Options ) Board { return NewTrainsBoard( rng , seats ) } ,
+	ScenarioBarbarians:  func( rng *rand.Rand , seats int , options Options ) Board { return NewSiegeBoard( rng , seats ) } ,
+	ScenarioCommerce:    func( rng *rand.Rand , seats int , options Options ) Board { return NewCommerceBoard( rng , seats , options.Cities ) } ,
+	ScenarioLandHo:      voyageBoard( ScenarioLandHo , NewLandHoBoard ) ,
+	ScenarioPirateLairs: voyageBoard( ScenarioPirateLairs , NewPirateLairsBoard ) ,
+	ScenarioFish:        voyageBoard( ScenarioFish , NewFishBoard ) ,
+	ScenarioSpices:      voyageBoard( ScenarioSpices , NewSpiceBoard ) ,
+	ScenarioVoyage:      voyageBoard( ScenarioVoyage , NewVoyageBoard ) ,
+}
+
+// voyageBoard is an Explorers & Pirates scenario's map: the printed one, or
+// the bigger one for five and six players.
+func voyageBoard( id string , small func() Board ) ( layout func( rng *rand.Rand , seats int , options Options ) Board ) {
+	layout = func( rng *rand.Rand , seats int , options Options ) Board {
+		if seats > ScenarioSeats { return NewLargeExplorersBoard( id ) }
+		return small()
+	}
+	return
+}
+
+// newBoard lays out the board these normalized options are played on.
+func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) {
+	switch {
+	case options.Sea != "":
+		board = seaModes[ options.Sea ].board( rng , seats )
+	case options.Fixed:
+		board = NewFixedBoard( seats )
+	case len( options.Scenarios ) > 1:
+		board = NewPairBoard( rng , setKey( options.Scenarios... ) )
+	case len( options.Scenarios ) == 1:
+		board = scenarioBoards[ options.Scenarios[ 0 ] ]( rng , seats , options )
+	default:
+		board = NewBoard( rng , options.Board )
+	}
+	return
+}
+
+// ---- what does not go together -------------------------------------------------
+
+// The parts of a game's options that clashes names.
+const (
+	PartSea      = "sea"
+	PartCities   = "cities"
+	PartScenario = "scenario" // any scenario
+	PartVoyage   = "voyage"   // an Explorers & Pirates scenario
+	PartTogether = "together" // two scenarios or more
+	PartFixed    = "fixed"
+	PartPorts    = "ports"
+	PartEvents   = "events"
+	PartFriendly = "friendly"
+	PartBuilding = "building"
+	PartDuel     = "duel"
+)
+
+// on is whether these options have the part.
+func ( options Options ) on( part string ) ( result bool ) {
+	switch part {
+	case PartSea:
+		result = options.Sea != ""
+	case PartCities:
+		result = options.Cities
+	case PartScenario:
+		result = len( options.Scenarios ) > 0
+	case PartVoyage:
+		result = options.voyage() != ""
+	case PartTogether:
+		result = len( options.Scenarios ) > 1
+	case PartFixed:
+		result = options.Fixed
+	case PartPorts:
+		result = options.Ports
+	case PartEvents:
+		result = options.Events
+	case PartFriendly:
+		result = options.FriendlyRobber
+	case PartBuilding:
+		result = options.Building
+	case PartDuel:
+		result = options.Duel
+	}
+	return
+}
+
+// clash is something that cannot be played: a part with any of the others, or
+// what has finds. reason says why, and is empty for what is left out without a
+// word; drop is what Normalize does about it.
 type clash struct {
-	reason string
+	part   string
+	others []string
 	has    func( options Options , seats int ) bool
+	reason string
 	drop   func( options *Options )
 }
 
-func dropScenario( options *Options ) { options.Scenario , options.Scenario2 = "" , "" }
-func dropSecond( options *Options )   { options.Scenario2 = "" }
-func dropFixed( options *Options )    { options.Fixed = false }
-func dropEvents( options *Options )   { options.Events = false }
-func dropBuilding( options *Options ) { options.Building = false }
-func dropDuel( options *Options )     { options.Duel = false }
+// found is whether these options have the clash.
+func ( one clash ) found( options Options , seats int ) ( result bool ) {
+	if one.has != nil {
+		result = one.has( options , seats )
+		return
+	}
+	result = options.on( one.part ) && slices.ContainsFunc( one.others , options.on )
+	return
+}
+
+func dropScenarios( options *Options ) { options.Scenarios = nil }
+func dropRest( options *Options )      { options.Scenarios = options.Scenarios[ :1 ] }
+func dropRepeats( options *Options )   { options.Scenarios = slices.Compact( options.Scenarios ) }
+func dropFixed( options *Options )     { options.Fixed = false }
+func dropEvents( options *Options )    { options.Events = false }
+func dropBuilding( options *Options )  { options.Building = false }
+func dropDuel( options *Options )      { options.Duel = false }
 
 // clashes is in the order they are dropped: what is left after one is what the
 // next looks at.
 var clashes = []clash{
-	{ "choose two different scenarios" ,
-		func( options Options , seats int ) bool { return options.Scenario2 != "" && options.Scenario2 == options.Scenario } , dropSecond } ,
-	{ "the beginner board is for the base game only" ,
-		func( options Options , seats int ) bool { return options.Fixed && ( options.Sea != "" || options.Cities ) } , dropFixed } ,
-	{ "a scenario cannot be combined with a sea map or the beginner board" ,
-		func( options Options , seats int ) bool { return options.Scenario != "" && ( options.Sea != "" || options.Fixed ) } , dropScenario } ,
-	{ "that scenario cannot be combined with cities" ,
-		func( options Options , seats int ) bool { return options.Scenario != "" && options.Cities && CitiesScenarios[ options.Scenario ] == 0 } , dropScenario } ,
-	{ "that scenario is for at most " + strconv.Itoa( ScenarioSeats ) + " players" ,
-		func( options Options , seats int ) bool { return options.Scenario != "" && seats > ScenarioMaxSeats( options.Scenario ) } , dropScenario } ,
-	{ "those two scenarios cannot be played together" ,
-		func( options Options , seats int ) bool { return options.Scenario2 != "" && ScenarioPairs[ options.pair() ] == 0 } , dropSecond } ,
-	{ "two scenarios together cannot be combined with cities" ,
-		func( options Options , seats int ) bool { return options.Scenario2 != "" && options.Cities } , dropSecond } ,
+	{ reason: "choose different scenarios" , drop: dropRepeats ,
+		has: func( options Options , seats int ) bool { return len( slices.Compact( slices.Clone( options.Scenarios ) ) ) < len( options.Scenarios ) } } ,
+	{ part: PartFixed , others: []string{ PartSea , PartCities } , reason: "the beginner board is for the base game only" , drop: dropFixed } ,
+	{ part: PartScenario , others: []string{ PartSea , PartFixed } , reason: "a scenario cannot be combined with a sea map or the beginner board" , drop: dropScenarios } ,
+	{ reason: "that scenario cannot be combined with cities" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool {
+			return options.Cities && slices.ContainsFunc( options.Scenarios , func( id string ) bool { return CitiesScenarios[ id ] == 0 } )
+		} } ,
+	{ reason: "that scenario is for fewer players" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool {
+			return slices.ContainsFunc( options.Scenarios , func( id string ) bool { return seats > ScenarioMaxSeats( id ) } )
+		} } ,
+	{ reason: "those scenarios cannot be played together" , drop: dropRest ,
+		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && options.setPoints() == 0 } } ,
+	{ part: PartTogether , others: []string{ PartCities } , reason: "scenarios together cannot be combined with cities" , drop: dropRest } ,
 	// The sheets have no board for more (X-26).
-	{ "two scenarios together are for at most " + strconv.Itoa( ScenarioSeats ) + " players" ,
-		func( options Options , seats int ) bool { return options.Scenario2 != "" && seats > ScenarioSeats } , dropSecond } ,
-	{ "the event deck is for the base game only" ,
-		func( options Options , seats int ) bool { return options.Events && ( options.Sea != "" || options.Cities ) } , dropEvents } ,
-	{ "the special building phase cannot be combined with cities or a sea map" ,
-		func( options Options , seats int ) bool { return options.Building && ( options.Sea != "" || options.Cities ) } , dropBuilding } ,
+	{ reason: "scenarios together are for fewer players" , drop: dropRest ,
+		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && seats > ScenarioSeats } } ,
+	{ part: PartEvents , others: []string{ PartSea , PartCities } , reason: "the event deck is for the base game only" , drop: dropEvents } ,
+	{ part: PartBuilding , others: []string{ PartSea , PartCities } , reason: "the special building phase cannot be combined with cities or a sea map" , drop: dropBuilding } ,
 	// The scenarios pair their turns with five or six players (T-12.1, E-22.3).
-	{ "the special building phase cannot be combined with a scenario" ,
-		func( options Options , seats int ) bool { return options.Building && options.Scenario != "" } ,
-		func( options *Options ) { options.Building , options.Paired = false , true } } ,
-	{ "duel cannot be combined with two scenarios together" ,
-		func( options Options , seats int ) bool { return options.Duel && options.Scenario2 != "" } , dropDuel } ,
-	{ "duel is for 2 players, with the base game or the fishing, rivers, trains, barbarians or commerce scenario" ,
-		func( options Options , seats int ) bool { return options.Duel && !DuelAllowed( options , seats ) } , dropDuel } ,
+	{ part: PartBuilding , others: []string{ PartScenario } , reason: "the special building phase cannot be combined with a scenario" ,
+		drop: func( options *Options ) { options.Building , options.Paired = false , true } } ,
+	{ part: PartDuel , others: []string{ PartTogether } , reason: "duel cannot be combined with scenarios together" , drop: dropDuel } ,
+	{ part: PartDuel , others: []string{ PartSea , PartCities , PartFixed , PartVoyage } , reason: duelReason , drop: dropDuel } ,
+	{ reason: duelReason , drop: dropDuel ,
+		has: func( options Options , seats int ) bool { return options.Duel && seats != DuelSeats } } ,
+	// Explorers & Pirates has no harbors to master, no event deck and no robber.
+	{ part: PartVoyage , others: []string{ PartPorts , PartEvents , PartFriendly } ,
+		drop: func( options *Options ) { options.Ports , options.Events , options.FriendlyRobber = false , false , false } } ,
 }
+
+const duelReason = "duel is for 2 players, with the base game or the fishing, rivers, trains, barbarians or commerce scenario"
 
 // Clash is why this many seats cannot play these options together, "" when
 // they can. The ids in them must be known ones.
 func Clash( options Options , seats int ) ( reason string ) {
 	options.orderScenarios()
-	for _ , pair := range clashes {
-		if pair.has( options , seats ) {
-			reason = pair.reason
+	for _ , one := range clashes {
+		if one.reason != "" && one.found( options , seats ) {
+			reason = one.reason
 			return
 		}
 	}
@@ -85,12 +257,12 @@ func Clash( options Options , seats int ) ( reason string ) {
 // settle drops what clashes.
 func ( options *Options ) settle( seats int ) {
 	if _ , known := seaModes[ options.Sea ]; !known { options.Sea = "" }
-	if !ValidScenario( options.Scenario ) { options.Scenario = "" }
-	if !ValidScenario( options.Scenario2 ) { options.Scenario2 = "" }
 	options.orderScenarios()
-	for _ , pair := range clashes {
-		if pair.has( *options , seats ) { pair.drop( options ) }
+	options.Scenarios = slices.DeleteFunc( options.Scenarios , func( id string ) bool { return !ValidScenario( id ) } )
+	for _ , one := range clashes {
+		if one.found( *options , seats ) { one.drop( options ) }
 	}
+	if len( options.Scenarios ) == 0 { options.Scenarios = nil }
 }
 
 // UsualPoints is what a game with these options is played to when the host
@@ -104,9 +276,72 @@ func UsualPoints( options Options ) ( points int ) {
 		return
 	}
 	if options.Cities { points = CitiesWinPoints }
-	if options.Scenario == "" { return }
-	if own := ScenarioWinPoints( options.Scenario ); own > 0 { points = own }
-	if together := ScenarioPairs[ options.pair() ]; together > 0 { points = together }
-	if options.Cities { points = CitiesScenarios[ options.Scenario ] }
+	switch len( options.Scenarios ) {
+	case 0:
+	case 1:
+		if own := ScenarioWinPoints( options.Scenarios[ 0 ] ); own > 0 { points = own }
+		if options.Cities { points = CitiesScenarios[ options.Scenarios[ 0 ] ] }
+	default:
+		if together := options.setPoints(); together > 0 { points = together }
+	}
+	return
+}
+
+// ---- for the page that sets a game up ------------------------------------------
+
+// SetupRules is what the Games screen needs to know to offer only what can be
+// played, and to suggest the points.
+type SetupRules struct {
+	Points          int             `json:"points" jsonschema_description:"What the base game is usually played to."`
+	CitiesPoints    int             `json:"cities_points" jsonschema_description:"The same with cities."`
+	CitiesSeaPoints int             `json:"cities_sea_points" jsonschema_description:"What cities adds to a sea map's points."`
+	PortsPoints     int             `json:"ports_points" jsonschema_description:"What ports adds to the usual points."`
+	MinPoints       int             `json:"min_points"`
+	MaxPoints       int             `json:"max_points"`
+	Sea             []SetupMap      `json:"sea" jsonschema_description:"The sea maps."`
+	Scenarios       []SetupScenario `json:"scenarios"`
+	Sets            []ScenarioSet   `json:"sets" jsonschema_description:"The scenarios that can be played together. No others can."`
+	SetPlayers      int             `json:"set_players" jsonschema_description:"The most seats for scenarios together."`
+	DuelPlayers     int             `json:"duel_players" jsonschema_description:"The seats duel is for."`
+	Clashes         []SetupClash    `json:"clashes" jsonschema_description:"Options that do not go together. The parts are sea, cities, scenario (any), voyage (an Explorers & Pirates scenario), together (two scenarios or more), fixed, ports, events, friendly (friendly_robber), building and duel."`
+}
+
+// SetupMap is one sea map.
+type SetupMap struct {
+	ID     string `json:"id"`
+	Points int    `json:"points"`
+}
+
+// SetupScenario is one scenario.
+type SetupScenario struct {
+	ID           string `json:"id"`
+	Voyage       bool   `json:"voyage" jsonschema_description:"Whether it is an Explorers & Pirates scenario."`
+	Points       int    `json:"points"`
+	CitiesPoints int    `json:"cities_points" jsonschema_description:"What it is played to with cities, 0 when it does not go with them."`
+	MaxPlayers   int    `json:"max_players"`
+}
+
+// SetupClash is a part that goes with none of the others.
+type SetupClash struct {
+	Part   string   `json:"part"`
+	Others []string `json:"others"`
+}
+
+// SetupRulesNow is the rules above as the engine has them.
+func SetupRulesNow() ( rules SetupRules ) {
+	rules = SetupRules{
+		Points: WinningPoints , CitiesPoints: CitiesWinPoints , CitiesSeaPoints: CitiesSeaPoints , PortsPoints: PortsPoints , MinPoints: WinMin , MaxPoints: WinMax ,
+		Sets: ScenarioSets , SetPlayers: ScenarioSeats , DuelPlayers: DuelSeats ,
+	}
+	for _ , id := range SeaMaps { rules.Sea = append( rules.Sea , SetupMap{ ID: id , Points: UsualPoints( Options{ Sea: id } ) } ) }
+	for _ , id := range Scenarios {
+		rules.Scenarios = append( rules.Scenarios , SetupScenario{
+			ID: id , Voyage: ExplorersScenario( id ) , Points: UsualPoints( Options{ Scenarios: []string{ id } } ) ,
+			CitiesPoints: CitiesScenarios[ id ] , MaxPlayers: ScenarioMaxSeats( id ) ,
+		} )
+	}
+	for _ , one := range clashes {
+		if one.part != "" { rules.Clashes = append( rules.Clashes , SetupClash{ Part: one.part , Others: one.others } ) }
+	}
 	return
 }

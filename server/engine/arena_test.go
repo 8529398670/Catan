@@ -19,8 +19,7 @@ var (
 	arenaSeats = flag.Int( "arena.seats" , 4 , "seats, 2-6" )
 	arenaBoard = flag.String( "arena.board" , "" , "standard, large or huge (default: for the seats)" )
 	arenaSea   = flag.String( "arena.sea" , "" , "a sea map (sea_modes.go); empty is the base game" )
-	arenaScene = flag.String( "arena.scenario" , "" , "a scenario, such as fishing, rivers or trains" )
-	arenaScene2 = flag.String( "arena.scenario2" , "" , "a second scenario beside -arena.scenario (pairs.go)" )
+	arenaScene = flag.String( "arena.scenario" , "" , "a scenario, such as fishing, rivers or trains, or two with a comma between (combinations.go)" )
 	arenaCities = flag.Bool( "arena.cities" , false , "play Cities & Knights" )
 	arenaWin   = flag.Int( "arena.points" , 0 , "points to win (default 10, 13 with -arena.cities)" )
 	arenaSeed  = flag.Uint64( "arena.seed" , 1 , "first game's seed" )
@@ -53,9 +52,10 @@ func TestArena( t *testing.T ) {
 			options = CitiesOptions( *arenaSeats )
 		}
 		if *arenaScene != "" {
-			options.Scenario , options.Scenario2 = *arenaScene , *arenaScene2
-			if !ValidScenario( *arenaScene ) { t.Fatalf( "no scenario %q" , *arenaScene ) }
-			if *arenaScene2 != "" && !ValidScenario( *arenaScene2 ) { t.Fatalf( "no scenario %q" , *arenaScene2 ) }
+			options.Scenarios = strings.Split( *arenaScene , "," )
+			for _ , id := range options.Scenarios {
+				if !ValidScenario( id ) { t.Fatalf( "no scenario %q" , id ) }
+			}
 			if reason := Clash( options , *arenaSeats ); reason != "" { t.Fatal( reason ) }
 			options.WinPoints = UsualPoints( options )
 		}

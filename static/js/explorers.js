@@ -1,4 +1,4 @@
-// What the Explorers & Pirates scenarios (options.scenario "land_ho", shown
+// What the Explorers & Pirates scenarios (options.scenarios "land_ho", shown
 // as Landfall, "pirate_lairs", shown as Pirate Coves, "fish_for_catan",
 // shown as Shoal Runs, "spices_for_catan", shown as Spice Trails, and
 // "explorers_and_pirates", shown as Grand Voyage;
@@ -22,7 +22,7 @@ const Explorers = {
   launching: -1,
 
   on() { return Boolean( Table.view && Table.view.explorers ); },
-  scenario( ...ids ) { return this.on() && Boolean( Table.view.options ) && ids.includes( Table.view.options.scenario ); },
+  scenario( ...ids ) { return this.on() && Boolean( Table.view.options ) && ( Table.view.options.scenarios || [] ).some( ( id ) => ids.includes( id ) ); },
   // From Pirate Coves on: the pirates and crews.
   pirates() { return this.scenario( "pirate_lairs" , "fish_for_catan" , "spices_for_catan" , "explorers_and_pirates" ); },
   // The lairs and the pirate hunt.

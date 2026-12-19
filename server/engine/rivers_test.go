@@ -8,7 +8,7 @@ import (
 // riversGame is a new Rivers of Catan game in its setup.
 func riversGame( n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioRivers } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioRivers } } )
 	return
 }
 
@@ -63,16 +63,16 @@ func TestRiversBoard( t *testing.T ) {
 // The scenario takes a base board, or the larger one past four seats, and
 // plays to 10.
 func TestRiversOptions( t *testing.T ) {
-	base := Options{ Board: BoardLarge , Scenario: ScenarioRivers }
-	if got := base.Normalize( 4 ); got.Scenario != ScenarioRivers || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "4 seats: %+v" , got ) }
+	base := Options{ Board: BoardLarge , Scenarios: []string{ ScenarioRivers } }
+	if got := base.Normalize( 4 ); !got.Plays( ScenarioRivers ) || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "4 seats: %+v" , got ) }
 	for _ , options := range []Options{
-		{ Board: BoardStandard , Scenario: ScenarioRivers , Sea: "islets" } ,
-		{ Board: BoardStandard , Scenario: ScenarioRivers , Fixed: true } ,
-		{ Board: BoardStandard , Scenario: "nowhere" } ,
+		{ Board: BoardStandard , Scenarios: []string{ ScenarioRivers } , Sea: "islets" } ,
+		{ Board: BoardStandard , Scenarios: []string{ ScenarioRivers } , Fixed: true } ,
+		{ Board: BoardStandard , Scenarios: []string{ "nowhere" } } ,
 	} {
-		if got := options.Normalize( 4 ); got.Scenario != "" { t.Errorf( "%+v kept scenario %q" , options , got.Scenario ) }
+		if got := options.Normalize( 4 ); len( got.Scenarios ) > 0 { t.Errorf( "%+v kept scenarios %q" , options , got.Scenarios ) }
 	}
-	if got := base.Normalize( 5 ); got.Scenario != ScenarioRivers || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
+	if got := base.Normalize( 5 ); !got.Plays( ScenarioRivers ) || got.Board != BoardLarge { t.Errorf( "5 seats: %+v" , got ) }
 	state , _ := riversGame( 3 )
 	if !state.GoldOn || state.Players[ 2 ].Bridges != PiecesBridges || state.Board.Hexes[ state.Board.Robber ].Terrain != Swamp { t.Errorf( "start: gold %v bridges %d" , state.GoldOn , state.Players[ 2 ].Bridges ) }
 	plain , _ := newGame( 3 )
@@ -239,7 +239,7 @@ func TestRiversBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 10; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 88 ) )
 		seats := 3 + int( seed % 2 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioRivers , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioRivers } , Events: seed % 3 == 0 , FriendlyRobber: seed % 4 == 0 , Ports: seed % 5 == 0 } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

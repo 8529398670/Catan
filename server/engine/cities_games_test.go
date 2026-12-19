@@ -94,7 +94,7 @@ func citiesSound( state *State ) ( err error ) {
 	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
 	// Fishing on Catan and Merchant Trains have no desert for the bandit to land
 	// on, and fish send it off again (X-19, X-20).
-	landed := state.Options.Scenario == "" || state.rivers()
+	landed := len( state.Options.Scenarios ) == 0 || state.rivers()
 	// A sea map without a place for them has none land either (C-15).
 	pirate := state.Cities.PirateStart >= 0 && !state.Board.liberated()
 	if state.mode() != nil && state.Cities.RobberStart < 0 { landed = false }

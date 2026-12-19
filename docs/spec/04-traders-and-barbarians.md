@@ -1119,7 +1119,7 @@ them together (X-1 to X-10). The status of both is in X-26.
   coin is the seat's `Rates` for the kind given. Bots buy toward their next
   build and leave gold out of trades with players.
 
-- Rivers of Catan (T-8): option `scenario: "rivers"` (`rivers.go`), 3-4
+- Rivers of Catan (T-8): option `scenarios: ["rivers"]` (`rivers.go`), 3-4
   seats on the standard board and 5-6 on the large one, not with a sea map, Cities & Knights or the
   beginner board. River hexes are `Hex.River`; the hex with the 12 carries
   the 2 in `Hex.Second`; the bridge sites are `Board.Bridges` (T-8.3 above).
@@ -1131,7 +1131,7 @@ them together (X-1 to X-10). The status of both is in X-26.
   points are counted (`wealth`). With the event deck, Bandit Retreats takes
   the bandit off the island. Bots value river corners and build bridges.
 
-- Fishing on Catan (T-7): option `scenario: "fishing"` (`fishing.go`), 3-4
+- Fishing on Catan (T-7): option `scenarios: ["fishing"]` (`fishing.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers. The lake is
   terrain `lake`, on one of the 7 inner hexes, and produces on 2, 3, 11 and
   12 (`Hex.Lake`); the grounds are `Board.Grounds`, each with its number and its three
@@ -1147,7 +1147,7 @@ them together (X-1 to X-10). The status of both is in X-26.
   the leader, take the bandit off their own hexes, and spend fish on cards,
   a missing resource, or a road or a theft when at the limit.
 
-- Merchant Trains (T-9): option `scenario: "trains"` (`trains.go`), 3-4
+- Merchant Trains (T-9): option `scenarios: ["trains"]` (`trains.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
   defaults to 12 points (13 with the harbor masters). The watering hole is
   terrain `watering_hole` on the middle hex; the bandit starts off the island
@@ -1168,7 +1168,7 @@ them together (X-1 to X-10). The status of both is in X-26.
   Bots bid one card for a wagon on their road and two for one that earns a
   point, and pick that place when they win.
 
-- Barbarian Attack (T-10): option `scenario: "barbarians"` (`siege.go`), 3-4
+- Barbarian Attack (T-10): option `scenarios: ["barbarians"]` (`siege.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
   defaults to 12 points (13 with the harbor masters). The island is the
   fixed one of T-10.1 with the terrains dealt at random to the coast and the
@@ -1195,7 +1195,7 @@ them together (X-1 to X-10). The status of both is in X-26.
   and march knights where they free a hex or guard their buildings, and pay
   a grain for a long march only when it gains clearly.
 
-- Traders & Barbarians (T-11): option `scenario: "commerce"`
+- Traders & Barbarians (T-11): option `scenarios: ["commerce"]`
   (`commerce.go`), 3-4 seats on the standard board and 5-6 on the huge one,
   with the same limits as Rivers; a new game defaults to 13 points (14 with the harbor masters). The
   commodity hexes are terrains `quarry`, `glassworks` and `palace` (the

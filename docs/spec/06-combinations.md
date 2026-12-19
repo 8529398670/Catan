@@ -1190,8 +1190,8 @@ board data is not recoverable from text.
 ## X-26 Engine status
 
 The engine (`server/engine/`) plays the pairs of Traders & Barbarians scenarios
-(`pairs.go`), for up to 4 players. The options are `scenario` and `scenario2`,
-either way round:
+(`pairs.go`), for up to 4 players. The option is `scenarios`, with the two in
+either order:
 
 | Pair | Points |
 |---|---|
@@ -1211,16 +1211,18 @@ And these with Cities & Knights, for 3-6 players:
 | Combination | Options | Points |
 |---|---|---|
 | Seafarers (C-15) | `cities`, `sea` any map | the map's and 2 more |
-| Traders & Barbarians (X-17) | `cities`, `scenario` `commerce` | 15 |
-| Barbarian Attack (X-18) | `cities`, `scenario` `barbarians` | 13 |
-| Caravans (X-19) | `cities`, `scenario` `trains` | 15 |
-| Fishermen (X-20) | `cities`, `scenario` `fishing` | 13 |
-| Rivers (X-21) | `cities`, `scenario` `rivers` | 13 |
+| Traders & Barbarians (X-17) | `cities`, `scenarios` `commerce` | 15 |
+| Barbarian Attack (X-18) | `cities`, `scenarios` `barbarians` | 13 |
+| Caravans (X-19) | `cities`, `scenarios` `trains` | 15 |
+| Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
+| Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
-It plays none of the others yet, X-11 included. `combinations.go` has the one list of what
-does not go together: `Clash` gives the reason when a game is created, and
-`Normalize` drops what clashes. The form on the Games screen
-(`static/js/games.js`, `clashes`) greys the same choices out.
+It plays none of the others yet, X-11 included. `combinations.go` has the one
+list of what does not go together (`clashes`), the scenarios that can be played
+together (`ScenarioSets`) and the choice of board (`newBoard`). `Clash` gives the
+reason when a game is created, and `Normalize` drops what clashes. The form on
+the Games screen (`static/js/games.js`) reads the same list from
+`GET /api/games/setup` and greys those choices out.
 
 Readings (interpretation where the sheets are silent):
 

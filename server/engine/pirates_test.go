@@ -10,7 +10,7 @@ import (
 func pirateLairs( t *testing.T , n int ) ( state *State , rng *rand.Rand ) {
 	t.Helper()
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioPirateLairs } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioPirateLairs } } )
 	bots := make( []bool , n )
 	for i := range bots { bots[ i ] = true }
 	for state.Phase != PhaseRoll {
@@ -57,7 +57,7 @@ func sideOf( state *State , hex int ) ( edge int ) {
 // corners and the three rounds of the setup.
 func TestPirateLairsBoard( t *testing.T ) {
 	rng := newRng()
-	state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenario: ScenarioPirateLairs } )
+	state := New( rng , seatList( 4 ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioPirateLairs } } )
 	terrains := map[ string ]int{}
 	for _ , hex := range state.Board.Hexes { terrains[ hex.Terrain ]++ }
 	if len( state.Board.Hexes ) != 57 || terrains[ Sea ] != 20 || terrains[ Fog ] != 22 {
@@ -338,7 +338,7 @@ func TestPirateLairsBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 12; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 333 ) )
 		seats := 2 + int( seed % 3 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioPirateLairs } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioPirateLairs } } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {

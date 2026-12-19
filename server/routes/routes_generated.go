@@ -879,6 +879,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Status: 201,
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.createGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/setup" , apidoc.Op{
+		Summary: "See what a game can be made of",
+		Description: "The sea maps and scenarios with their usual points, the scenarios that can be played together, and the options that do not go together.",
+		Tag: "Games",
+		Errors: []int{ 401 },
+	} , handlers.gameSetup , handlers.Guard.RequireLogin )
 	apidoc.MountStream( app , "GET" , "/api/games/stream" , apidoc.Op{
 		Summary: "Game changes as they happen",
 		Tag: "Games",
@@ -2162,6 +2168,12 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "get_game_history",
 		Title: "List a game's moves",
 		Description: "Every version the game's state has been, oldest first, with the log entries each one added. Read one with GET /api/games/{game_id}/history/{version}.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/setup" , handlers.gameSetup , mcp.Tool{
+		Name: "get_game_setup",
+		Title: "See what a game can be made of",
+		Description: "The sea maps and scenarios with their usual points, the scenarios that can be played together, and the options that do not go together.",
 		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/state" , handlers.gameState , mcp.Tool{

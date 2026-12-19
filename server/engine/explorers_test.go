@@ -9,7 +9,7 @@ import (
 // landHo is a Land Ho! game for n seats, seat 0 on turn in its main phase.
 func landHo( n int ) ( state *State , rng *rand.Rand ) {
 	rng = newRng()
-	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenario: ScenarioLandHo } )
+	state = New( rng , seatList( n ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioLandHo } } )
 	state.First , state.Turn , state.Actor = 0 , 0 , 0
 	state.Phase , state.Rolled = PhaseMain , true
 	return
@@ -410,7 +410,7 @@ func TestLandHoBotGames( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 12; seed++ {
 		rng := rand.New( rand.NewPCG( seed , 222 ) )
 		seats := 2 + int( seed % 3 )
-		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenario: ScenarioLandHo } )
+		state := New( rng , seatList( seats ) , Options{ Board: BoardStandard , Scenarios: []string{ ScenarioLandHo } } )
 		bots := make( []bool , seats )
 		for i := range bots { bots[ i ] = true }
 		for moves := 0; state.Phase != PhaseFinished; moves++ {
