@@ -111,6 +111,14 @@ func ( state *State ) botCities( p *BotProfile , seat int ) ( action Action , ok
 			action , ok = Action{ Type: ActChasePirate , Vertex: chasers[ 0 ] } , true
 			return
 		}
+		// Or a barbarian off our road or out of our wagon's way (X-17).
+		for _ , chase := range state.raiderChases( seat ) {
+			for _ , edge := range chase.Edges {
+				if state.raiderWorth( p , seat , edge , false ) >= 0 { continue }
+				action , ok = Action{ Type: ActChaseRaider , Vertex: chase.From , Edge: edge } , true
+				return
+			}
+		}
 	}
 	// And a weaker knight off our routes.
 	if state.shipsLeft() > botWatch && state.Players[ seat ].Hand[ Grain ] > 0 {
@@ -171,7 +179,7 @@ func ( state *State ) botAlchemy( p *BotProfile , seat int ) ( action Action , o
 	best := -1 << 30
 	for red := 1; red <= 6; red++ {
 		for white := 1; white <= 6; white++ {
-			if red + white == 7 { continue }
+			if red + white == 7 || state.rerolls( [ 2 ]int{ red , white } ) { continue }
 			value := pays[ red + white ] * 10 - red
 			if value > best { best , action = value , Action{ Type: ActPlayCard , Card: Alchemy , Dice: [ 2 ]int{ red , white } } }
 		}
@@ -243,6 +251,10 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 	case Intrigue:
 		action.Vertex , ok = play.Spots[ 0 ] , true
 	case Taxation:
+		if state.commerce() {
+			ok = state.botCommerceKnight( seat )
+			break
+		}
 		action.Hex , _ = state.botRobberHex( p , seat )
 		ok = true
 	default:

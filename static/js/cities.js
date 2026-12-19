@@ -5,7 +5,8 @@
 // nothing here shows.
 const Cities = {
   tracks: [ "science" , "trade" , "politics" ],
-  // The first step of a move in two: a knight's corner or an Invention's hex.
+  // The first step of a move in two: a knight's corner, an Invention's hex or
+  // a raider's side.
   from: -1,
   // The progress card being aimed on the map, one of legal.knights.cards.
   card: null,
@@ -26,6 +27,7 @@ const Cities = {
     const scenario = Table.view.options.scenario;
     let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
     if ( key === "card_help.diplomacy" && scenario === "rivers" ) more = "_river";
+    if ( [ "card_help.taxation" , "no_robber" ].includes( key ) && scenario === "commerce" ) more = "_wagons";
     // No desert to land on: the bandit waits for a 7.
     if ( key === "no_robber" && [ "fishing" , "trains" ].includes( scenario ) ) more = "_later";
     return I18n.get( "game.cities." + key + more );
@@ -151,6 +153,10 @@ const Cities = {
       case "promote": return [ { kind: "vertex" , act: "promote_knight" , spots: legal.promote } ];
       case "chase": return [ { kind: "vertex" , act: "chase_robber" , spots: legal.chase } ];
       case "chase_pirate": return [ { kind: "vertex" , act: "chase_pirate" , spots: legal.chase_pirate } ];
+      // The raider first; its knight too where more than one stands beside it.
+      case "chase_raider":
+        if ( this.from < 0 ) return [ { kind: "edge" , act: "pick_raider" , spots: [ ...new Set( legal.chase_raiders.flatMap( ( one ) => one.edges ) ) ] } ];
+        return [ { kind: "vertex" , act: "chase_raider" , spots: this.chasersOf( this.from ) } ];
       case "move_knight": {
         const move = legal.moves.find( ( one ) => one.from === this.from );
         if ( !move ) return [ { kind: "vertex" , act: "pick_knight" , spots: legal.moves.map( ( one ) => one.from ) } ];
@@ -166,6 +172,9 @@ const Cities = {
     }
   },
 
+  // The knights that may drive off the raider on a side.
+  chasersOf( edge ) { return this.legal().chase_raiders.filter( ( one ) => one.edges.includes( edge ) ).map( ( one ) => one.from ); },
+
   // A press on one of them; false for a spot that is not this file's.
   pick( act , index ) {
     switch ( act ) {
@@ -180,6 +189,16 @@ const Cities = {
       case "promote_knight":
       case "chase_robber":
       case "chase_pirate": Table.move( { type: act , vertex: index } ); return true;
+      case "pick_raider": {
+        const knights = this.chasersOf( index );
+        if ( knights.length === 1 ) Table.move( { type: "chase_raider" , vertex: knights[ 0 ] , edge: index } );
+        else {
+          this.from = index;
+          Table.render();
+        }
+        return true;
+      }
+      case "chase_raider": Table.move( { type: act , vertex: index , edge: this.from } ); return true;
       case "pick_knight":
         this.from = index;
         Table.render();
@@ -209,6 +228,7 @@ const Cities = {
   // What the status line adds while a mode is on, or "".
   modeHint( mode ) {
     const say = ( key ) => this.text( "hint." + key );
+    if ( mode === "chase_raider" ) return say( this.from < 0 ? "chase_raider" : "chase_raider_by" );
     if ( mode === "move_knight" ) return say( this.from < 0 ? "move_knight" : "move_knight_to" );
     if ( mode === "card" && this.card ) return say( this.card.card === "invention" && this.from >= 0 ? "invention_second" : this.card.card );
     return [ "wall" , "knight" , "activate" , "promote" , "chase" , "chase_pirate" ].includes( mode ) ? say( mode ) : "";
@@ -233,6 +253,7 @@ const Cities = {
     }
     if ( legal.moves.length ) mode( "move_knight" , "bi-person-walking" );
     if ( legal.chase.length ) mode( "chase" , this.piece( Art.robber() ) );
+    if ( legal.chase_raiders.length ) mode( "chase_raider" , this.piece( ArtTraders.barbarian() ) );
     if ( legal.chase_pirate.length ) mode( "chase_pirate" , this.piece( ArtSea.pirate() ) );
     if ( legal.offers.length ) list.push( Table.button( I18n.get( "game.cities.dock.offer" ) , this.icon( "commercial_harbor" ) , { tone: "btn-warning" , click: () => this.offerDialog() } ) );
     return list;
@@ -420,7 +441,10 @@ const Cities = {
   diceDialog( name , help , send ) {
     const dice = [ 3 , 3 ];
     const total = Dom.el( "p" , { class: "mb-0 fw-semibold" , attrs: { "aria-live": "polite" } } );
-    const update = () => { total.textContent = Table.fill( "game.cities.dice_total" , { n: dice[ 0 ] + dice[ 1 ] } ); };
+    // Trade Wagons on the smaller island has no 2 or 12: they cannot be chosen.
+    const again = () => Traders.commerce() && [ 2 , 12 ].includes( dice[ 0 ] + dice[ 1 ] )
+      && !Table.view.board.hexes.some( ( hex ) => [ 2 , 12 ].includes( hex.number ) );
+    const update = () => { total.textContent = Table.fill( "game.cities.dice_total" , { n: dice[ 0 ] + dice[ 1 ] } ) + ( again() ? ". " + I18n.get( "game.cities.dice_again" ) : "" ); };
     const row = ( which ) => {
       const buttons = [ 1 , 2 , 3 , 4 , 5 , 6 ].map( ( n ) => Dom.el( "button" , { class: "btn btn-outline-primary dice-pick" , children: [ Art.die( n , which === 0 ) ] ,
         attrs: { type: "button" , "aria-label": String( n ) , "aria-pressed": String( dice[ which ] === n ) } , on: { click: () => {
@@ -439,7 +463,7 @@ const Cities = {
     update();
     Table.dialog( name , body , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
-      { label: I18n.get( "game.dock.play" ) , click: () => send( { dice: dice } ) },
+      { label: I18n.get( "game.dock.play" ) , click: () => ( again() ? Dom.toast( I18n.get( "game.cities.dice_again" ) , "bad" ) : send( { dice: dice } ) ) },
     ] );
   },
 
@@ -556,6 +580,7 @@ const Cities = {
       case "knight_retreat":
       case "chase_robber":
       case "chase_pirate":
+      case "chase_raider":
       case "pirate_arrives":
       case "robber_lands":
       case "pillage":

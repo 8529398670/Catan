@@ -16,6 +16,7 @@ var CitiesScenarios = map[ string ]int{
 	ScenarioFishing: CitiesWinPoints , // X-20
 	ScenarioRivers:  CitiesWinPoints , // X-21
 	ScenarioTrains:  15 ,              // X-19
+	ScenarioCommerce: 15 ,             // X-17
 }
 
 // clash is one pairing that cannot be played: the reason, whether these

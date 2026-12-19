@@ -110,7 +110,8 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 		if state.Phase == PhaseRoll && state.Cities.Alchemy[ 0 ] == 0 { play = &CardPlay{ Card: kind , Needs: NeedDice , Spots: []int{} } }
 		return
 	}
-	if state.Phase != PhaseMain { return }
+	// Once a wagon is on its way the turn holds nothing else (T-11.6).
+	if state.Phase != PhaseMain || state.marching() { return }
 	player := state.Players[ seat ]
 	needs , spots , fine := NeedNothing , []int{} , false
 	aim := func( need string , list []int ) { needs , spots , fine = need , list , len( list ) > 0 }
@@ -158,6 +159,11 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 	case Sabotage:
 		fine = len( state.saboteurs( seat ) ) > 0
 	case Taxation:
+		// In Traders & Barbarians it moves a barbarian (X-17).
+		if state.commerce() {
+			fine = true
+			break
+		}
 		if state.Cities.Attacks > 0 { aim( NeedHex , state.robberSpots() ) }
 	case Treason:
 		aim( NeedSeat , state.rivals( seat , func( rival int ) bool { return len( state.knightSpots( rival , anyKnight ) ) > 0 } ) )
@@ -404,6 +410,10 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		for _ , rival := range state.saboteurs( seat ) { state.Players[ rival ].Discard = state.Players[ rival ].Hand.Total() / 2 }
 		state.interrupt( PhaseDiscard )
 	case Taxation:
+		if state.commerce() {
+			state.raidStart( seat )
+			break
+		}
 		state.Board.Robber = action.Hex
 		state.log( seat , "move_robber" , map[ string ]any{ "hex": action.Hex } )
 		for _ , rival := range state.victims( action.Hex ) { state.takeRandom( rng , seat , rival ) }
@@ -442,6 +452,11 @@ func ( state *State ) aimed( play CardPlay , action Action ) ( err error ) {
 	case NeedDice:
 		for _ , n := range action.Dice {
 			if n < 1 || n > 6 { fine = false }
+		}
+		// A roll that does not count cannot be chosen either (T-11.4).
+		if fine && state.rerolls( action.Dice ) {
+			err = refuse( "a 2 or a 12 is rolled again on this map: choose other dice" )
+			return
 		}
 	}
 	if !fine { err = refuse( "you cannot play that card that way" ) }

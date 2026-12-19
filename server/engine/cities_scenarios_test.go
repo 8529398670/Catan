@@ -33,6 +33,7 @@ func TestClashes( t *testing.T ) {
 		{ 4 , Options{ Cities: true , Scenario: ScenarioFishing } , true } ,
 		{ 6 , Options{ Cities: true , Scenario: ScenarioRivers } , true } ,
 		{ 5 , Options{ Cities: true , Scenario: ScenarioTrains , Ports: true } , true } ,
+		{ 6 , Options{ Cities: true , Scenario: ScenarioCommerce } , true } ,
 		{ 4 , Options{ Cities: true , Scenario: ScenarioLandHo } , false } ,
 		{ 4 , Options{ Cities: true , Scenario: ScenarioVoyage } , false } ,
 		{ 4 , Options{ Cities: true , Sea: "islets" } , true } ,
@@ -60,7 +61,7 @@ func TestClashes( t *testing.T ) {
 
 // X-17 to X-21: what each is played to, with no development deck.
 func TestPairedSetup( t *testing.T ) {
-	for scenario , points := range map[ string ]int{ ScenarioFishing: 13 , ScenarioRivers: 13 , ScenarioTrains: 15 } {
+	for scenario , points := range map[ string ]int{ ScenarioFishing: 13 , ScenarioRivers: 13 , ScenarioTrains: 15 , ScenarioCommerce: 15 } {
 		for seats := 3; seats <= 6; seats++ {
 			state := New( newRng() , seatList( seats ) , Options{ Board: BoardStandard , Cities: true , Scenario: scenario } )
 			if state.Cities == nil || state.Options.Scenario != scenario || state.Rules().WinPoints != points { t.Fatalf( "%s: %+v" , scenario , state.Options ) }
@@ -223,6 +224,112 @@ func TestMedicineEarnsAWagon( t *testing.T ) {
 	heal.Vertex = spot
 	apply( t , state , rng , 0 , heal )
 	if !state.Trains.Earned { t.Error( "no wagon" ) }
+}
+
+// X-17: the island keeps a field and gives up a forest, and everyone has a
+// wagon and their gold.
+func TestCommerceIsland( t *testing.T ) {
+	for _ , cities := range []bool{ false , true } {
+		state := New( newRng() , seatList( 4 ) , Options{ Board: BoardStandard , Cities: cities , Scenario: ScenarioCommerce } )
+		count := map[ string ]int{}
+		for _ , hex := range state.Board.Hexes { count[ hex.Terrain ]++ }
+		forests , fields := 4 , 3
+		if cities { forests , fields = 3 , 4 }
+		if count[ Forest ] != forests || count[ Fields ] != fields || count[ Pasture ] != 3 || count[ Desert ] != 0 { t.Errorf( "cities %v: %v" , cities , count ) }
+		if state.Players[ 0 ].Gold != CommerceGold || len( state.Commerce.Carts ) != 4 { t.Errorf( "cities %v: %d gold" , cities , state.Players[ 0 ].Gold ) }
+	}
+}
+
+// raided is a Trade Wagons game with seat 0's ready knight on a corner of the
+// first barbarian's side, and that side.
+func raided( t *testing.T ) ( state *State , rng *rand.Rand , corner int , edge int ) {
+	t.Helper()
+	state , rng = pairedGame( ScenarioCommerce , 3 )
+	edge = state.Commerce.Raiders[ 0 ]
+	corner = state.Board.Edges[ edge ].A
+	state.placeKnight( corner , KnightPiece{ Seat: 0 , Level: 1 , Active: true , Ready: true } )
+	return
+}
+
+// X-17 rule 4: a ready knight drives off a barbarian beside it, which robs the
+// owner of the road it lands on.
+func TestKnightDrivesOffARaider( t *testing.T ) {
+	state , rng , corner , edge := raided( t )
+	chase := Action{ Type: ActChaseRaider , Vertex: corner , Edge: edge }
+	if chases := state.ViewFor( 0 ).Legal.Knights.ChaseRaiders; len( chases ) != 1 || chases[ 0 ].From != corner || !slices.Equal( chases[ 0 ].Edges , []int{ edge } ) { t.Fatalf( "offered %+v" , chases ) }
+	far := chase
+	far.Edge = state.Commerce.Raiders[ 1 ]
+	refused( t , state , rng , 0 , far )
+	asleep := copyState( t , state )
+	asleep.Board.Vertices[ corner ].Knight.Ready = false
+	refused( t , asleep , rng , 0 , chase )
+	moving := copyState( t , state )
+	moving.Commerce.Moving = true
+	refused( t , moving , rng , 0 , chase )
+
+	target := state.raiderSpots()[ 0 ]
+	state.Board.Edges[ target ].lay( 1 , KindRoad )
+	deal( state , 1 , Res{ Cloth: 1 } )
+	apply( t , state , rng , 0 , chase )
+	if piece := state.Board.Vertices[ corner ].Knight; piece.Active || piece.Ready { t.Error( "the knight is still awake" ) }
+	choose( t , state , rng , 0 , ChoiceRaidTo , Action{ Edge: target } )
+	if state.raiderAt( target ) != 0 || state.Players[ 0 ].Hand[ Cloth ] != 1 || state.Phase != PhaseMain { t.Errorf( "raiders %v, hand %v, phase %s" , state.Commerce.Raiders , state.Players[ 0 ].Hand , state.Phase ) }
+}
+
+// X-17: no bandit comes with the fleet, and a 7 and Taxation move a barbarian,
+// before its first attack too.
+func TestNoBanditAmongWagons( t *testing.T ) {
+	for _ , seats := range []int{ 3 , 6 } {
+		state , rng := pairedGame( ScenarioCommerce , seats )
+		holds( t , state , 0 , Taxation )
+		apply( t , state , rng , 0 , play( Taxation ) )
+		from := state.Commerce.Raiders[ 0 ]
+		choose( t , state , rng , 0 , ChoiceRaidFrom , Action{ Edge: from } )
+		choose( t , state , rng , 0 , ChoiceRaidTo , Action{ Edge: state.raiderSpots()[ 0 ] } )
+		landing( t , state )
+		if state.Board.Robber != -1 || state.Phase != PhaseMain { t.Errorf( "%d seats: bandit on %d, phase %s" , seats , state.Board.Robber , state.Phase ) }
+		apply( t , state , rng , 0 , Action{ Type: ActEndTurn } )
+		rollUntil( t , state , func( dice [ 2 ]int , event string ) bool { return dice[ 0 ] + dice[ 1 ] == 7 && event != EventShip } )
+		if choice := state.choiceOf( 1 ); choice == nil || choice.Kind != ChoiceRaidFrom { t.Errorf( "%d seats: a 7 leaves the phase %s" , seats , state.Phase ) }
+	}
+}
+
+// X-17 rule 5: Alchemy sets the production roll, though not one the smaller
+// island rolls again, and no knight or card moves once the wagon is off.
+func TestWagonTurnWithCities( t *testing.T ) {
+	for _ , seats := range []int{ 4 , 6 } {
+		state , rng := pairedGame( ScenarioCommerce , seats )
+		holds( t , state , 0 , Alchemy )
+		state.Phase , state.Rolled = PhaseRoll , false
+		set := play( Alchemy )
+		set.Dice = [ 2 ]int{ 1 , 1 }
+		if seats == 4 { refused( t , state , rng , 0 , set ) }
+		set.Dice = [ 2 ]int{ 2 , 2 }
+		apply( t , state , rng , 0 , set )
+		apply( t , state , rng , 0 , Action{ Type: ActRoll } )
+		if state.Dice != set.Dice { t.Errorf( "%d seats: rolled %v" , seats , state.Dice ) }
+	}
+	state , rng , corner , edge := raided( t )
+	holds( t , state , 0 , Wedding , Encouragement )
+	state.Commerce.Carts[ 0 ].Vertex = state.Board.Edges[ edge ].B
+	step := state.wagonSteps( 0 )[ 0 ]
+	apply( t , state , rng , 0 , Action{ Type: ActMoveWagon , Vertex: step.To } )
+	legal := state.ViewFor( 0 ).Legal.Knights
+	if len( legal.Cards ) + len( legal.Moves ) + len( legal.ChaseRaiders ) + len( legal.Recruit ) > 0 { t.Errorf( "offered on the way: %+v" , legal ) }
+	refused( t , state , rng , 0 , Action{ Type: ActChaseRaider , Vertex: corner , Edge: edge } )
+}
+
+// A knight walks through a plaza but does not stop in it.
+func TestKnightsPassAPlaza( t *testing.T ) {
+	state , rng := pairedGame( ScenarioCommerce , 3 )
+	plaza := state.Board.Plazas[ 0 ]
+	road( state , 0 , plaza.Paths[ 0 ] )
+	road( state , 0 , plaza.Paths[ 1 ] )
+	from , to := state.Board.Edges[ plaza.Paths[ 0 ] ].other( plaza.Vertex ) , state.Board.Edges[ plaza.Paths[ 1 ] ].other( plaza.Vertex )
+	if has( state.recruitSpots( 0 ) , plaza.Vertex ) { t.Error( "a knight may start in the plaza" ) }
+	state.placeKnight( from , KnightPiece{ Seat: 0 , Level: 1 , Active: true , Ready: true } )
+	refused( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Vertex: plaza.Vertex } )
+	apply( t , state , rng , 0 , Action{ Type: ActMoveKnight , From: from , Vertex: to } )
 }
 
 // pairedScenarios is the scenarios Cities & Knights goes with, in order.

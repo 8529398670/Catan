@@ -394,7 +394,7 @@ func ( state *State ) citiesView() ( view *CitiesView ) {
 
 func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 	legal = &CitiesLegal{
-		Walls: []int{} , Recruit: []int{} , Promote: []int{} , Activate: []int{} , Moves: []KnightMove{} , Chase: []int{} , ChasePirate: []int{} ,
+		Walls: []int{} , Recruit: []int{} , Promote: []int{} , Activate: []int{} , Moves: []KnightMove{} , Chase: []int{} , ChasePirate: []int{} , ChaseRaiders: []RaiderChase{} ,
 		Improve: []string{} , ImproveCosts: make( []Res , NumTracks ) , Cards: state.cardPlays( seat ) , Offers: []int{} ,
 	}
 	if choice := state.choiceOf( seat ); choice != nil {
@@ -406,7 +406,7 @@ func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 			legal.SeenCards = state.Players[ choice.Other ].Progress
 		}
 	}
-	if seat != state.Actor || state.Phase != PhaseMain { return }
+	if seat != state.Actor || state.Phase != PhaseMain || state.marching() { return }
 	hand := state.Players[ seat ].Hand
 	legal.Walls = state.wallSpots( seat )
 	if state.knightsLeft( seat , 1 ) > 0 { legal.Recruit = state.recruitSpots( seat ) }
@@ -415,6 +415,7 @@ func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 	legal.Moves = state.knightMoves( seat )
 	legal.Chase = state.chasers( seat , state.Board.Robber )
 	legal.ChasePirate = state.chasers( seat , state.Board.Pirate )
+	legal.ChaseRaiders = state.raiderChases( seat )
 	legal.CanWall = len( legal.Walls ) > 0 && hand.Has( CostWall )
 	legal.CanRecruit = len( legal.Recruit ) > 0 && hand.Has( CostKnight )
 	legal.CanPromote = len( legal.Promote ) > 0 && ( state.Cities.Promotions > 0 || hand.Has( CostKnight ) )

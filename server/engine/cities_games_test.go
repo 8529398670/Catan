@@ -50,7 +50,8 @@ func citiesSound( state *State ) ( err error ) {
 		for level := 1; level <= KnightMax; level++ {
 			if state.knightsLeft( i , level ) < 0 { return fmt.Errorf( "seat %d has too many knights of level %d" , i , level ) }
 		}
-		if i != state.Actor && state.choiceOf( i ) == nil && len( player.Progress ) > ProgressLimit && state.Phase != PhaseChoice { return fmt.Errorf( "seat %d keeps %d progress cards in %s" , i , len( player.Progress ) , state.Phase ) }
+		// A win ends the game at once, with the choices still open in it.
+		if i != state.Actor && state.choiceOf( i ) == nil && len( player.Progress ) > ProgressLimit && state.Phase != PhaseChoice && state.Phase != PhaseFinished { return fmt.Errorf( "seat %d keeps %d progress cards in %s" , i , len( player.Progress ) , state.Phase ) }
 	}
 	for card , count := range total {
 		want := bank
@@ -82,6 +83,21 @@ func citiesSound( state *State ) ( err error ) {
 		want := TrainsWagons
 		if len( state.Players ) > ScenarioSeats { want = TrainsWagonsLarge }
 		if laid + state.Trains.Supply != want { return fmt.Errorf( "%d wagons in all" , laid + state.Trains.Supply ) }
+	}
+	if state.commerce() {
+		goods , raiders := 0 , map[ int ]bool{}
+		for _ , stack := range state.Commerce.Stacks { goods += len( stack ) }
+		for _ , cart := range state.Commerce.Carts {
+			goods += cart.Delivered
+			if cart.Load != "" { goods++ }
+		}
+		for _ , edge := range state.Commerce.Raiders { raiders[ edge ] = true }
+		want := 36
+		if len( state.Players ) > ScenarioSeats { want = 54 }
+		if goods != want || len( raiders ) != 3 { return fmt.Errorf( "%d commodities in all, barbarians on %v" , goods , state.Commerce.Raiders ) }
+		for _ , plaza := range state.Board.Plazas {
+			if state.Board.Vertices[ plaza.Vertex ].Knight != nil { return fmt.Errorf( "a knight in the plaza on corner %d" , plaza.Vertex ) }
+		}
 	}
 	if state.fishing() {
 		pile := 30
@@ -191,6 +207,17 @@ func citiesAgrees( t *testing.T , state *State , seat int , label string , tried
 	corners( "chase" , knights.Chase , ActChaseRobber )
 	corners( "chase pirate" , knights.ChasePirate , ActChasePirate )
 	corners( "settlement" , legal.Settlements , ActBuildSettlement )
+	if state.commerce() {
+		for vertex := range state.Board.Vertices {
+			for _ , edge := range state.Commerce.Raiders {
+				offered := false
+				for _ , chase := range knights.ChaseRaiders {
+					if chase.From == vertex && has( chase.Edges , edge ) { offered = true }
+				}
+				if offered || vertex % 9 == state.Version % 9 { try( "chase raider" , false , offered , Action{ Type: ActChaseRaider , Vertex: vertex , Edge: edge } ) }
+			}
+		}
+	}
 	for _ , move := range knights.Moves {
 		for vertex := range state.Board.Vertices {
 			if !has( move.To , vertex ) && !has( move.Foes , vertex ) && vertex % 9 != state.Version % 9 { continue }

@@ -157,6 +157,9 @@ type CitiesLegal struct {
 	Moves       []KnightMove `json:"moves"`
 	Chase       []int        `json:"chase"`
 	ChasePirate []int        `json:"chase_pirate"`
+	// ChaseRaiders is the knights that may drive off a barbarian of Traders &
+	// Barbarians, and which.
+	ChaseRaiders []RaiderChase `json:"chase_raiders"`
 	Improve     []string     `json:"improve"`
 	// ImproveCosts is the next level's price on each track, in track order;
 	// nothing for a track that is finished or closed to the seat now.

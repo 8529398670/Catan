@@ -852,8 +852,9 @@ Readings and limits:
 - With Seafarers (C-15) it is played on the two maps the rulebooks recommend,
   `islets` and `divide`, to 2 points more than the map's own. Every other sea
   map refuses it.
-- With the Traders & Barbarians scenarios it is played with Fishing, Rivers
-  and Merchant Trains (X-19 to X-21); the readings are in X-26.
+- With the Traders & Barbarians scenarios it is played with Fishing, Rivers,
+  Merchant Trains and Traders & Barbarians (X-17, X-19 to X-21); the readings
+  are in X-26.
 - At sea a knight changes between roads and ships where its owner has a
   building, as the route itself does (S-6.1), or where it sets out.
 - The bandit waits with the pirate for the first attack. It then lands on a

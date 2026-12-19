@@ -1,6 +1,7 @@
 package engine
 
 import (
+	maps "maps"
 	rand "math/rand/v2"
 )
 
@@ -271,14 +272,20 @@ type CommerceLegal struct {
 // NewCommerceBoard lays out the island for this many seats (T-11.1, T-12.7):
 // the commodity hexes in their places, the other terrains dealt at random,
 // the numbers, the harbors on the coast but the closed sides, and a plaza in
-// each commodity hex with its paths.
-func NewCommerceBoard( rng *rand.Rand , seats int ) ( board Board ) {
+// each commodity hex with its paths. With Cities & Knights a forest leaves the
+// smaller island in place of a field (X-17).
+func NewCommerceBoard( rng *rand.Rand , seats int , cities bool ) ( board Board ) {
 	plan := commerceFor( seats )
+	land := maps.Clone( plan.land )
+	if cities && seats <= ScenarioSeats {
+		land[ Forest ]--
+		land[ Fields ]++
+	}
 	board = buildGrid( plan.rows )
 	board.Robber , board.Pirate = -1 , -1
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
-		for i := 0; i < plan.land[ name ]; i++ { terrains = append( terrains , name ) }
+		for i := 0; i < land[ name ]; i++ { terrains = append( terrains , name ) }
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )
 	closed := map[ int ]bool{}
@@ -399,6 +406,8 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 	for i := range commerce.Carts { commerce.Carts[ i ] = Cart{ Vertex: -1 , Level: 1 } }
 	state.Deck = []string{}
 	for _ , kind := range []string{ Knight , RoadBuilding , CardJourney , VictoryPoint } {
+		// Cities & Knights has its progress cards instead (X-17).
+		if state.Cities != nil { break }
 		for i := 0; i < plan.cards[ kind ]; i++ { state.Deck = append( state.Deck , kind ) }
 	}
 	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
@@ -471,6 +480,48 @@ func ( state *State ) raiderSpots() ( edges []int ) {
 func ( state *State ) raidStart( seat int ) {
 	state.Commerce.Raid = &Raid{ Seat: seat , From: -1 , Steal: true }
 	state.ask( Choice{ Kind: ChoiceRaidFrom , Seat: seat , Spots: append( []int{} , state.Commerce.Raiders... ) } )
+}
+
+// chaseRaider has seat's ready knight on vertex drive off the barbarian on
+// edge beside it, as it would the bandit (X-17): the knight is spent, and the
+// barbarian moves as after a 7, robbing the owner of a road it lands on.
+func ( state *State ) chaseRaider( seat int , vertex int , edge int ) ( err error ) {
+	if err = state.citiesPhase(); err != nil { return }
+	found := false
+	for _ , chase := range state.raiderChases( seat ) {
+		if chase.From == vertex && has( chase.Edges , edge ) { found = true }
+	}
+	if !found {
+		err = refuse( "only a ready knight beside a raider can drive it off" )
+		return
+	}
+	piece := state.Board.Vertices[ vertex ].Knight
+	piece.Active , piece.Ready = false , false
+	state.log( seat , "chase_raider" , map[ string ]any{ "vertex": vertex , "edge": edge } )
+	state.Commerce.Raid = &Raid{ Seat: seat , From: state.raiderAt( edge ) , Steal: true }
+	state.ask( Choice{ Kind: ChoiceRaidTo , Seat: seat , Other: edge , Spots: state.raiderSpots() } )
+	return
+}
+
+// RaiderChase is a ready knight, on From, and the sides beside it with a
+// barbarian it may drive off.
+type RaiderChase struct {
+	From  int   `json:"from"`
+	Edges []int `json:"edges"`
+}
+
+// raiderChases is every knight of seat's that may drive off a barbarian now.
+func ( state *State ) raiderChases( seat int ) ( chases []RaiderChase ) {
+	chases = []RaiderChase{}
+	if !state.commerce() { return }
+	for _ , vertex := range state.knightSpots( seat , func( piece KnightPiece ) bool { return piece.Ready && piece.Active } ) {
+		edges := []int{}
+		for _ , edge := range state.Board.Vertices[ vertex ].Edges {
+			if state.raiderAt( edge ) >= 0 { edges = append( edges , edge ) }
+		}
+		if len( edges ) > 0 { chases = append( chases , RaiderChase{ From: vertex , Edges: edges } ) }
+	}
+	return
 }
 
 // moveRaider puts the barbarian being moved on edge and robs the road's

@@ -72,10 +72,11 @@ func ( state *State ) beginActions() {
 	}
 }
 
-// empty is a corner with nothing on it.
+// empty is a corner with nothing on it that a piece may stand on: a knight
+// passes a commodity hex's plaza but never stops there (X-17).
 func ( state *State ) empty( vertex int ) ( result bool ) {
 	corner := state.Board.Vertices[ vertex ]
-	result = corner.Owner < 0 && corner.Knight == nil
+	result = corner.Owner < 0 && corner.Knight == nil && state.Board.plazaAt( vertex ) < 0
 	return
 }
 

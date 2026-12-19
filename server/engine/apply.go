@@ -75,6 +75,7 @@ const (
 	ActActivateKnight  = "activate_knight"
 	ActMoveKnight      = "move_knight"
 	ActChaseRobber     = "chase_robber"
+	ActChaseRaider     = "chase_raider"
 	ActOfferHarbor     = "offer_harbor"
 )
 
@@ -258,6 +259,8 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		}
 	case ActChaseRobber:
 		err = state.chaseRobber( seat , action.Vertex )
+	case ActChaseRaider:
+		err = state.chaseRaider( seat , action.Vertex , action.Edge )
 	// Explorers & Pirates has its own (pirates.go).
 	case ActChasePirate:
 		err = state.drivePirate( seat , action.Vertex )

@@ -473,7 +473,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	} else if mode == nil && options.Scenario == ScenarioBarbarians {
 		state.Board = NewSiegeBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioCommerce {
-		state.Board = NewCommerceBoard( rng , len( seats ) )
+		state.Board = NewCommerceBoard( rng , len( seats ) , options.Cities )
 	} else if mode == nil && options.Scenario == ScenarioLandHo {
 		state.Board = NewLandHoBoard()
 	} else if mode == nil && len( seats ) > ScenarioSeats && ExplorersScenario( options.Scenario ) {

@@ -1192,6 +1192,7 @@ for 3-6 players:
 | Combination | Options | Points |
 |---|---|---|
 | Seafarers (C-15) | `cities`, `sea` `islets` or `divide` | the map's and 2 more |
+| Traders & Barbarians (X-17) | `cities`, `scenario` `commerce` | 15 |
 | Caravans (X-19) | `cities`, `scenario` `trains` | 15 |
 | Fishermen (X-20) | `cities`, `scenario` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenario` `rivers` | 13 |
@@ -1209,6 +1210,19 @@ Readings (interpretation where the sheets are silent):
 - The bandit waits for the fleet's first attack (C-14.1). With Rivers it then
   lands on a swamp. Fishermen and Caravans have no desert, so it stays off the
   island until the next 7 or a Taxation card.
+- X-17: with three or four players the island has 3 forests and 4 fields, as
+  the setup takes out a forest and no field (T-11.1 has it the other way
+  round). The larger island is the one of T-12.7.
+- X-17: `chase_raider` names the knight and the barbarian beside it. The player
+  then picks where it goes, and robs the owner of a road there of a card at
+  random, as after a 7 (T-11.4).
+- X-17: Taxation moves a barbarian the same way in place of the bandit, and may
+  be played before the fleet's first attack. No bandit lands with that attack.
+- X-17: knights, cards and improvements come before the wagon sets out, like
+  the rest of the action phase (T-11.6). A knight may pass through a plaza but
+  not stop in it.
+- X-17: Alchemy cannot choose a 2 or a 12 where those are rolled again
+  (T-11.4).
 - X-20: a progress card bought with fish that is worth a point is laid open at
   once, like a drawn one.
 - X-21: the 5 gold is offered for each city the fleet would take, also when

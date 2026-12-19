@@ -69,6 +69,8 @@ func ( state *State ) attack() {
 		state.Board.Pirate = hex
 		state.log( -1 , "pirate_arrives" , map[ string ]any{ "hex": hex } )
 	}
+	// Traders & Barbarians has no bandit (X-17).
+	if state.commerce() { return }
 	// The bandit lands too, on a desert of the actor's choosing where there are
 	// two (C-9.6, C-14.1). A board without one says where it starts: a sea map,
 	// or the swamp of Rivers of Catan (X-21). Fishing on Catan and Merchant
