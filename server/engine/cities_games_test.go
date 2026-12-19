@@ -13,14 +13,16 @@ var citiesGames = flag.Int( "cities.games" , 25 , "bot games of Cities & Knights
 // citiesSound is what must hold after any move of a Cities & Knights game.
 func citiesSound( state *State ) ( err error ) {
 	bank , commodities , tokens := 19 , 12 , 6
-	if len( state.Board.Hexes ) > 19 { bank , commodities , tokens = 24 , 18 , 8 }
-	total , cards , roads := state.Bank , 0 , make( []int , len( state.Players ) )
+	if len( state.Players ) >= 5 || ( state.mode() == nil && len( state.Board.Hexes ) > 19 ) { bank , commodities , tokens = 24 , 18 , 8 }
+	total , cards , roads , ships := state.Bank , 0 , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) )
 	settlements , cities , ruins , metros := make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , map[ string ]int{}
 	for _ , edge := range state.Board.Edges {
-		if edge.Owner >= 0 { roads[ edge.Owner ]++ }
+		if edge.Owner < 0 { continue }
+		if edge.ship() { ships[ edge.Owner ]++ } else { roads[ edge.Owner ]++ }
 	}
 	for i , vertex := range state.Board.Vertices {
 		if vertex.Owner >= 0 && vertex.Knight != nil { return fmt.Errorf( "a knight and a building on corner %d" , i ) }
+		if vertex.Knight != nil && !state.onRoute( vertex.Knight.Seat , i ) && state.mode() != nil { return fmt.Errorf( "a knight off its routes on corner %d" , i ) }
 		if vertex.Wall && !vertex.City { return fmt.Errorf( "a wall without a city on corner %d" , i ) }
 		if vertex.Metropolis != "" {
 			metros[ vertex.Metropolis ]++
@@ -39,6 +41,7 @@ func citiesSound( state *State ) ( err error ) {
 		tokens -= player.Tokens
 		if !player.Hand.valid() { return fmt.Errorf( "seat %d holds %v" , i , player.Hand ) }
 		if player.Roads + roads[ i ] != PiecesRoads { return fmt.Errorf( "seat %d has %d roads in all" , i , player.Roads + roads[ i ] ) }
+		if state.mode() != nil && player.Ships + ships[ i ] != PiecesShips { return fmt.Errorf( "seat %d has %d ships in all" , i , player.Ships + ships[ i ] ) }
 		if player.Settlements + settlements[ i ] != PiecesSettlements { return fmt.Errorf( "seat %d has %d settlements in all" , i , player.Settlements + settlements[ i ] ) }
 		if player.Cities + cities[ i ] + ruins[ i ] != PiecesCities || player.Cities < 0 { return fmt.Errorf( "seat %d has %d cities in all" , i , player.Cities + cities[ i ] + ruins[ i ] ) }
 		if ruins[ i ] > 1 { return fmt.Errorf( "seat %d has %d ruins" , i , ruins[ i ] ) }
@@ -56,6 +59,9 @@ func citiesSound( state *State ) ( err error ) {
 	if cards != 54 { return fmt.Errorf( "%d progress cards in all" , cards ) }
 	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
 	if ( state.Board.Robber < 0 ) != ( state.Cities.Attacks == 0 ) && state.Phase != PhaseChoice { return fmt.Errorf( "bandit on %d after %d attacks" , state.Board.Robber , state.Cities.Attacks ) }
+	if state.mode() != nil && ( state.Board.Pirate < 0 ) != ( state.Cities.Attacks == 0 ) { return fmt.Errorf( "pirate on %d after %d attacks" , state.Board.Pirate , state.Cities.Attacks ) }
+	if state.Cities.Chasing != "" && state.Phase != PhaseRobber { return fmt.Errorf( "still chasing the %s in %s" , state.Cities.Chasing , state.Phase ) }
+	if state.Cities.Rebuild != "" && state.Phase != PhaseRoadBuilding { return fmt.Errorf( "still rebuilding a %s in %s" , state.Cities.Rebuild , state.Phase ) }
 	if state.Phase == PhaseChoice && len( state.Choices ) == 0 { return fmt.Errorf( "waiting for a choice nobody has" ) }
 	if state.Phase == PhaseSteps { return fmt.Errorf( "left between steps" ) }
 	return
@@ -90,8 +96,10 @@ func TestCitiesBotGames( t *testing.T ) {
 		options Options
 	}{
 		{ 2 , Options{} } , { 3 , Options{} } , { 4 , Options{} } , { 5 , Options{} } , { 6 , Options{ Paired: true } } , { 4 , Options{ Board: BoardHuge , FriendlyRobber: true } } ,
+		{ 2 , Options{ Sea: "islets" } } , { 3 , Options{ Sea: "islets" } } , { 4 , Options{ Sea: "islets" } } , { 6 , Options{ Sea: "islets" } } ,
+		{ 3 , Options{ Sea: "divide" } } , { 4 , Options{ Sea: "divide" } } , { 5 , Options{ Sea: "divide" } } ,
 	} {
-		t.Run( fmt.Sprintf( "%d%s" , c.seats , c.options.Board ) , func( t *testing.T ) {
+		t.Run( fmt.Sprintf( "%d%s%s" , c.seats , c.options.Board , c.options.Sea ) , func( t *testing.T ) {
 			t.Parallel()
 			turns , wins , kinds , won , attacks := []int{} , make( []int , c.seats ) , map[ string ]int{} , 0 , 0
 			for seed := uint64( 1 ); seed <= uint64( *citiesGames ); seed++ {
@@ -155,6 +163,7 @@ func citiesAgrees( t *testing.T , state *State , seat int , label string , tried
 	corners( "promote" , knights.Promote , ActPromoteKnight )
 	corners( "activate" , knights.Activate , ActActivateKnight )
 	corners( "chase" , knights.Chase , ActChaseRobber )
+	corners( "chase pirate" , knights.ChasePirate , ActChasePirate )
 	corners( "settlement" , legal.Settlements , ActBuildSettlement )
 	for _ , move := range knights.Moves {
 		for vertex := range state.Board.Vertices {
@@ -175,7 +184,7 @@ func TestCitiesViewsAgreeWithApply( t *testing.T ) {
 				// Every 53rd move, and turns where a knight could chase the bandit or a
 				// trade improvement could be paid for, which sampling alone rarely meets.
 				main := state.Phase == PhaseMain
-				chase := main && state.Board.Robber >= 0 && len( state.chasers( state.Actor ) ) > 0
+				chase := main && state.Board.Robber >= 0 && len( state.chasers( state.Actor , state.Board.Robber ) ) > 0
 				cloth := main && state.Players[ state.Actor ].Hand[ 6 ] >= state.level( state.Actor , 1 ) + 1
 				if moves % 53 != 0 && !chase && !cloth { return }
 				for seat := range state.Players { citiesAgrees( t , state , seat , fmt.Sprintf( "seed %d move %d phase %s" , seed , moves , state.Phase ) , tried ) }

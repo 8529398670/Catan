@@ -52,3 +52,18 @@ other. The default is now a third (33%). Against it (seed 800000):
 Harbors matter less here because commodities come from cities, not trades,
 and the merchant and progress cards give cheaper rates anyway. The base game
 keeps its own weights.
+
+## At sea, 2026-12-18
+
+On `islets` and `divide` the bots add three things: ships in their routes, a
+knight that chases the pirate off their own ships, and gold counted as a
+resource hex when they pick numbers to swap or dice to set. The default still plays well
+there: `scripts/arena.sh -cities -sea <map>`, 16 points, 4 seats, 150 games
+each way against `simple`.
+
+| Map | default alone | simple alone | Turns a game | Verdict |
+|---|---|---|---|---|
+| islets | 58.7% | 8.7% | 98 | default clearly better |
+| divide | 56.7% | 7.3% | 93 | default clearly better |
+
+No weights have been tuned for the combination.

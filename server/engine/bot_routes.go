@@ -26,16 +26,16 @@ func ( way route ) action() ( action Action ) {
 
 func ( state *State ) fits( seat int , way route , setup_vertex int ) ( result bool ) {
 	if way.ship {
-		result = state.Players[ seat ].Ships > 0 && state.shipSpot( seat , way.edge , setup_vertex )
+		result = state.Players[ seat ].Ships > 0 && state.freeKind( RebuildShip ) && state.shipSpot( seat , way.edge , setup_vertex )
 	} else {
-		result = state.Players[ seat ].Roads > 0 && state.roadSpot( seat , way.edge , setup_vertex )
+		result = state.Players[ seat ].Roads > 0 && state.freeKind( RebuildRoad ) && state.roadSpot( seat , way.edge , setup_vertex )
 	}
 	return
 }
 
 // anyRoute is the first road or ship seat may place for nothing.
 func ( state *State ) anyRoute( seat int , setup_vertex int ) ( action Action ) {
-	if spots := state.roadSpots( seat , setup_vertex ); len( spots ) > 0 && state.Players[ seat ].Roads > 0 {
+	if spots := state.roadSpots( seat , setup_vertex ); len( spots ) > 0 && state.Players[ seat ].Roads > 0 && state.freeKind( RebuildRoad ) {
 		action = Action{ Type: ActBuildRoad , Edge: spots[ 0 ] }
 		return
 	}
@@ -155,8 +155,8 @@ func ( state *State ) botFreeRoad( p *BotProfile , seat int ) ( action Action ) 
 			if length > best { best , action = length , route{ edge: spot , ship: ship }.action() }
 		}
 	}
-	if state.Players[ seat ].Roads > 0 { try( state.roadSpots( seat , -1 ) , false ) }
-	if state.Players[ seat ].Ships > 0 { try( state.shipSpots( seat , -1 ) , true ) }
+	if state.Players[ seat ].Roads > 0 && state.freeKind( RebuildRoad ) { try( state.roadSpots( seat , -1 ) , false ) }
+	if state.Players[ seat ].Ships > 0 && state.freeKind( RebuildShip ) { try( state.shipSpots( seat , -1 ) , true ) }
 	return
 }
 
@@ -198,16 +198,23 @@ func ( state *State ) botRob( p *BotProfile , seat int ) ( action Action ) {
 	action = Action{ Type: ActMoveRobber , Hex: hex }
 	if hex >= 0 { value -= state.blockValue( p , seat , state.Board.Robber ) } else { value = -1 << 30 }
 	for _ , spot := range state.pirateSpots() {
-		gain := 0
+		gain := -30 * state.shipsBeside( seat , spot )
+		best := 0
 		for _ , rival := range state.pirateVictims( spot ) {
 			worth := 15 + 2 * state.threat( p , rival )
 			if state.Players[ rival ].Cloth > 0 { worth += 25 }
-			gain = max( gain , worth )
+			best = max( best , worth )
 		}
-		for _ , edge := range state.Board.Edges {
-			if edge.ship() && edge.Owner == seat && has( edge.Hexes , spot ) { gain -= 30 }
-		}
+		gain += best
 		if gain > value { value , action = gain , Action{ Type: ActMovePirate , Hex: spot } }
+	}
+	return
+}
+
+// shipsBeside is how many of seat's ships lie along hex.
+func ( state *State ) shipsBeside( seat int , hex int ) ( count int ) {
+	for _ , edge := range state.Board.Edges {
+		if edge.ship() && edge.Owner == seat && has( edge.Hexes , hex ) { count++ }
 	}
 	return
 }

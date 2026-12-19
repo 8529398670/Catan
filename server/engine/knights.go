@@ -79,11 +79,12 @@ func ( state *State ) empty( vertex int ) ( result bool ) {
 	return
 }
 
-// recruitSpots is the empty corners on seat's routes (C-7.4.1).
+// recruitSpots is the empty corners on seat's routes (C-7.4.1), those with sea
+// on every side aside (C-15).
 func ( state *State ) recruitSpots( seat int ) ( spots []int ) {
 	spots = []int{}
 	for i := range state.Board.Vertices {
-		if state.empty( i ) && state.onRoute( seat , i ) { spots = append( spots , i ) }
+		if state.empty( i ) && state.Board.dry( i ) && state.onRoute( seat , i ) { spots = append( spots , i ) }
 	}
 	return
 }
@@ -97,22 +98,30 @@ func ( state *State ) onRoute( seat int , vertex int ) ( result bool ) {
 
 // reach is what seat's knight on from can walk to along its own routes: empty
 // corners, and corners where a rival's knight stands. It passes seat's own
-// pieces and stops at anybody else's.
+// pieces and stops at anybody else's. A route changes between roads and ships
+// only at a building of seat's (S-6.1), or where the knight sets out.
 func ( state *State ) reach( seat int , from int ) ( open []int , foes []int ) {
 	open , foes = []int{} , []int{}
-	seen := map[ int ]bool{ from: true }
-	queue := []int{ from }
+	type step struct{
+		vertex int
+		ship   bool
+	}
+	seen , found := map[ step ]bool{} , map[ int ]bool{ from: true }
+	queue := []step{ { vertex: from } }
 	for len( queue ) > 0 {
 		at := queue[ 0 ]
 		queue = queue[ 1: ]
-		for _ , index := range state.Board.Vertices[ at ].Edges {
+		either := at.vertex == from || state.Board.Vertices[ at.vertex ].Owner == seat
+		for _ , index := range state.Board.Vertices[ at.vertex ].Edges {
 			edge := state.Board.Edges[ index ]
-			next := edge.other( at )
-			if edge.Owner != seat || seen[ next ] { continue }
+			next := step{ vertex: edge.other( at.vertex ) , ship: edge.ship() }
+			if edge.Owner != seat || seen[ next ] || next.vertex == from || ( !either && next.ship != at.ship ) { continue }
 			seen[ next ] = true
-			if state.rivalKnight( next , seat ) { foes = append( foes , next ) }
-			if state.blocks( next , seat ) { continue }
-			if state.empty( next ) { open = append( open , next ) }
+			known := found[ next.vertex ]
+			found[ next.vertex ] = true
+			if !known && state.rivalKnight( next.vertex , seat ) { foes = append( foes , next.vertex ) }
+			if state.blocks( next.vertex , seat ) { continue }
+			if !known && state.empty( next.vertex ) { open = append( open , next.vertex ) }
 			queue = append( queue , next )
 		}
 	}
@@ -142,12 +151,13 @@ func ( state *State ) promotable( seat int ) ( spots []int ) {
 	return
 }
 
-// chasers is seat's knights that may drive the bandit off (C-8.3).
-func ( state *State ) chasers( seat int ) ( spots []int ) {
+// chasers is seat's knights that may drive off the bandit (C-8.3) or the pirate
+// (C-15), whichever stands on hex, -1 while it is off the board.
+func ( state *State ) chasers( seat int , hex int ) ( spots []int ) {
 	spots = []int{}
-	if state.Board.Robber < 0 { return }
+	if hex < 0 { return }
 	for _ , vertex := range state.knightSpots( seat , func( piece KnightPiece ) bool { return piece.Ready && piece.Active } ) {
-		if has( state.Board.Vertices[ vertex ].Hexes , state.Board.Robber ) { spots = append( spots , vertex ) }
+		if has( state.Board.Vertices[ vertex ].Hexes , hex ) { spots = append( spots , vertex ) }
 	}
 	return
 }
@@ -255,13 +265,54 @@ func ( state *State ) retreat( vertex int , piece KnightPiece ) {
 
 func ( state *State ) chaseRobber( seat int , vertex int ) ( err error ) {
 	if err = state.citiesPhase(); err != nil { return }
-	if !has( state.chasers( seat ) , vertex ) {
+	if !has( state.chasers( seat , state.Board.Robber ) , vertex ) {
 		err = refuse( "only a ready knight beside the bandit can chase it off" )
 		return
 	}
+	state.log( seat , "chase_robber" , map[ string ]any{ "vertex": vertex } )
+	state.chase( vertex , StealBandit )
+	return
+}
+
+// drivePirate is chaseRobber for the pirate of a sea map (C-15).
+func ( state *State ) drivePirate( seat int , vertex int ) ( err error ) {
+	if err = state.citiesPhase(); err != nil { return }
+	if !has( state.chasers( seat , state.Board.Pirate ) , vertex ) {
+		err = refuse( "only a ready knight beside the pirate can chase it off" )
+		return
+	}
+	state.log( seat , "chase_pirate" , map[ string ]any{ "vertex": vertex } )
+	state.chase( vertex , StealPirate )
+	return
+}
+
+// chase spends the knight on vertex, and has the actor move what it drove off
+// and not the other of the two.
+func ( state *State ) chase( vertex int , what string ) {
 	piece := state.Board.Vertices[ vertex ].Knight
 	piece.Active , piece.Ready = false , false
-	state.log( seat , "chase_robber" , map[ string ]any{ "vertex": vertex } )
+	state.Cities.Chasing = what
 	state.interrupt( PhaseRobber )
+}
+
+// chased is whether a knight has driven this one of the two off and the actor
+// is to move it.
+func ( state *State ) chased( what string ) ( result bool ) {
+	result = state.Cities != nil && state.Cities.Chasing == what
+	return
+}
+
+// strands is whether a knight of seat's would stand on no road or ship of its
+// own without this ship, which therefore may not move (C-15).
+func ( state *State ) strands( seat int , edge_index int ) ( result bool ) {
+	edge := state.Board.Edges[ edge_index ]
+	for _ , end := range []int{ edge.A , edge.B } {
+		if state.knightAt( seat , end ) == nil { continue }
+		held := false
+		for _ , next := range state.Board.Vertices[ end ].Edges {
+			if next != edge_index && state.Board.Edges[ next ].Owner == seat { held = true }
+		}
+		if !held { result = true }
+	}
 	return
 }

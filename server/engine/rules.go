@@ -201,6 +201,8 @@ func ( state *State ) victims( hex int ) ( seats []int ) {
 // leaves nowhere.
 func ( state *State ) robberSpots() ( hexes []int ) {
 	hexes = []int{}
+	// A knight that drove the pirate off moves that and not the bandit (C-15).
+	if state.chased( StealPirate ) { return }
 	all := []int{}
 	for i , hex := range state.Board.Hexes {
 		if i == state.Board.Robber || !state.banditHex( i ) { continue }

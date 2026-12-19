@@ -120,7 +120,6 @@ func TestCitiesSetup( t *testing.T ) {
 	}
 	refused( t , state , rng , state.Actor , Action{ Type: ActBuyCard } )
 	if large := New( newRng() , seatList( 6 ) , Options{ Cities: true } ); large.Bank[ Coin ] != 18 || large.Cities.Tokens != 8 { t.Errorf( "large: bank %v tokens %d" , large.Bank , large.Cities.Tokens ) }
-	if sea := New( newRng() , seatList( 4 ) , Options{ Cities: true , Sea: SeaMaps[ 0 ] } ); sea.Cities != nil { t.Error( "a sea map took Cities & Knights" ) }
 }
 
 func TestCityYields( t *testing.T ) {

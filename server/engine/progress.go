@@ -218,7 +218,8 @@ func ( state *State ) beside( seat int ) ( hexes []int ) {
 func ( state *State ) merchantSpots( seat int ) ( hexes []int ) {
 	hexes = []int{}
 	for _ , hex := range state.beside( seat ) {
-		if state.Board.Hexes[ hex ].land() && !( state.Cities.Trader == seat && state.Cities.Merchant == hex ) { hexes = append( hexes , hex ) }
+		// Never on gold (C-15).
+		if state.Board.Hexes[ hex ].land() && state.Board.Hexes[ hex ].Terrain != GoldField && !( state.Cities.Trader == seat && state.Cities.Merchant == hex ) { hexes = append( hexes , hex ) }
 	}
 	return
 }
@@ -235,7 +236,7 @@ func ( state *State ) harvest( seat int , kind string ) ( got Res ) {
 	return
 }
 
-// openRoads is every road with an end that touches nothing else of its
+// openRoads is every road or ship with an end that touches nothing else of its
 // owner's (C-11.3.1).
 func ( state *State ) openRoads() ( edges []int ) {
 	edges = []int{}
@@ -323,7 +324,7 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		state.pay( seat , CostMedicine )
 		state.raiseCity( seat , action.Vertex )
 	case RoadBuilding:
-		state.FreeRoads = min( 2 , player.Roads )
+		state.FreeRoads = min( 2 , player.Roads + player.Ships )
 		state.interrupt( PhaseRoadBuilding )
 	case Smithing:
 		cities.Promotions += 2
@@ -356,14 +357,20 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		state.log( seat , "card_gain" , map[ string ]any{ "got": one( card , taken ) } )
 	case Diplomacy:
 		edge := &state.Board.Edges[ action.Edge ]
-		owner := edge.Owner
+		owner , removed := edge.Owner , RebuildRoad
+		if edge.ship() { removed = RebuildShip }
 		edge.lift()
-		state.Players[ owner ].Roads++
-		state.log( seat , "remove_road" , map[ string ]any{ "target": owner , "edge": action.Edge } )
+		if removed == RebuildShip { state.Players[ owner ].Ships++ } else { state.Players[ owner ].Roads++ }
+		state.log( seat , "remove_" + removed , map[ string ]any{ "target": owner , "edge": action.Edge } )
 		state.updateLongestRoad()
-		if owner == seat && state.freePieceFits( seat ) {
+		if owner != seat { break }
+		// Its own player builds another of the same kind (C-11.3.1, C-15).
+		cities.Rebuild = removed
+		if state.freePieceFits( seat ) {
 			state.FreeRoads = 1
 			state.interrupt( PhaseRoadBuilding )
+		} else {
+			cities.Rebuild = ""
 		}
 	case Encouragement:
 		for _ , vertex := range state.knightSpots( seat , anyKnight ) { state.Board.Vertices[ vertex ].Knight.Active = true }

@@ -100,10 +100,17 @@ func ( state *State ) botCities( p *BotProfile , seat int ) ( action Action , ok
 			return
 		}
 	}
-	// Drive the bandit off our own hexes, when there is time to wake again.
-	if chasers := state.chasers( seat ); len( chasers ) > 0 && state.blockValue( p , seat , state.Board.Robber ) < 0 && ( state.shipsLeft() > 2 || state.Players[ seat ].Hand[ Grain ] > 0 ) {
-		action , ok = Action{ Type: ActChaseRobber , Vertex: chasers[ 0 ] } , true
-		return
+	// Drive the bandit off our own hexes, or the pirate off our ships, when
+	// there is time to wake again.
+	if state.shipsLeft() > 2 || state.Players[ seat ].Hand[ Grain ] > 0 {
+		if chasers := state.chasers( seat , state.Board.Robber ); len( chasers ) > 0 && state.blockValue( p , seat , state.Board.Robber ) < 0 {
+			action , ok = Action{ Type: ActChaseRobber , Vertex: chasers[ 0 ] } , true
+			return
+		}
+		if chasers := state.chasers( seat , state.Board.Pirate ); len( chasers ) > 0 && state.shipsBeside( seat , state.Board.Pirate ) > 0 {
+			action , ok = Action{ Type: ActChasePirate , Vertex: chasers[ 0 ] } , true
+			return
+		}
 	}
 	// And a weaker knight off our routes.
 	if state.shipsLeft() > botWatch && state.Players[ seat ].Hand[ Grain ] > 0 {
@@ -157,6 +164,7 @@ func ( state *State ) botAlchemy( p *BotProfile , seat int ) ( action Action , o
 			vertex := state.Board.Vertices[ index ]
 			if vertex.Owner < 0 { continue }
 			got := state.hexYield( hex.Terrain , vertex.City ).Total()
+			if hex.Terrain == GoldField { got = state.hexYield( Fields , vertex.City ).Total() }
 			if vertex.Owner == seat { pays[ hex.Number ] += 3 * got } else { pays[ hex.Number ] -= got }
 		}
 	}
@@ -252,6 +260,7 @@ func ( state *State ) botSwap( seat int , spots []int ) ( a int , b int , ok boo
 			vertex := state.Board.Vertices[ index ]
 			if vertex.Owner < 0 { continue }
 			got := state.hexYield( state.Board.Hexes[ hex ].Terrain , vertex.City ).Total()
+			if state.Board.Hexes[ hex ].Terrain == GoldField { got = state.hexYield( Fields , vertex.City ).Total() }
 			if vertex.Owner == seat { weight[ hex ] += got } else { weight[ hex ] -= got }
 		}
 	}

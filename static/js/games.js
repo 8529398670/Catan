@@ -7,6 +7,9 @@ const Games = {
   // The maps in the order the form lists them ("": the base game), each with
   // the points it is usually played to (server/engine/sea_modes.go).
   maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 , land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 , explorers_and_pirates: 17 },
+  // The sea maps Cities & Knights is played on, for 2 points more
+  // (ValidCitiesSea in server/engine/sea_modes.go).
+  citiesMaps: [ "islets" , "divide" ],
   // The entries of the map list that are scenarios on the base island rather
   // than sea maps (server/engine/fishing.go, rivers.go), with the most seats
   // each takes.
@@ -94,7 +97,7 @@ const Games = {
   },
 
   // A sea map sets its own size from the seats, so it has no board to pick, and
-  // Cities & Knights is for the base board only.
+  // Cities & Knights is for the base board and some of the sea maps.
   mapChanged( suggest ) {
     const id = Dom.get( "game-sea" ).value;
     const scenario = id in this.scenarios;
@@ -103,8 +106,8 @@ const Games = {
     if ( scenario ) Dom.get( "game-board" ).value = Number( Dom.get( "game-players" ).value ) >= 5 ? "large" : "standard";
     Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
     const cities = Dom.get( "game-cities" );
-    cities.disabled = id !== "";
-    if ( id !== "" ) cities.checked = false;
+    cities.disabled = id !== "" && !this.citiesMaps.includes( id );
+    if ( cities.disabled ) cities.checked = false;
     // The beginner board is the base game's, and the special building phase
     // is not a Cities & Knights or a scenario rule.
     const board = Dom.get( "game-board" );
@@ -120,7 +123,7 @@ const Games = {
     if ( events.disabled ) events.checked = false;
     // Harbor masters adds a point to whatever the game is played to.
     const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
-    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 17 , ( cities.checked ? 13 : this.maps[ id ] ) + ports ) );
+    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 17 , this.maps[ id ] + ( cities.checked ? ( id ? 2 : 3 ) : 0 ) + ports ) );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".

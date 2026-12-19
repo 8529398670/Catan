@@ -1395,6 +1395,9 @@ What all maps share is in `sea.go`, the table of maps and their hooks in
 `weavers.go`, `corsairs.go` and `works.go`. The bots' sailing is in
 `bot_routes.go`.
 
+`islets` and `divide` can also be played with Cities & Knights, to 2 points
+more (C-15, C-18).
+
 Choices the engine makes where this spec is open or leaves it to the table:
 
 - A ring of sea hexes surrounds every map, so there are no frame edges.

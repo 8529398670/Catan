@@ -17,8 +17,8 @@ Traders & Barbarians scenario (T-11), each for 3-6 players (T-12).
 ## Other expansions
 
 - [ ] Combinations (docs/spec/06): the overlay layer, after its component
-      expansions. Includes Cities & Knights with Seafarers (C-15), refused
-      today.
+      expansions. Cities & Knights with Seafarers (C-15) is done on two maps;
+      the other sea maps still refuse it.
 
 ## Expansions and scenario packs not specced yet
 
@@ -47,9 +47,6 @@ scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
 - [ ] Easter Bunny (print-and-play scenario).
 - [ ] 25th Anniversary Edition rules and almanac (check for rule changes from
       the base game).
-- [ ] Seafarers + Cities & Knights (3D edition rules, section "Cities & Knights
-      + Seafarers Variants", and appendix): a second official source for
-      lifting the C-15 refusal.
 
 Official source only in German:
 

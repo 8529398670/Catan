@@ -12,6 +12,8 @@ import (
 const (
 	// CitiesWinPoints is what the expansion is usually played to (C-13).
 	CitiesWinPoints = 13
+	// CitiesSeaPoints is what it adds to a sea map's own points (C-15).
+	CitiesSeaPoints = 2
 
 	PiecesWalls   = 3
 	PiecesKnights = 2 // of each level
@@ -91,7 +93,22 @@ type Cities struct {
 	Promotions int      `json:"promotions"`
 	Fleet      []int    `json:"fleet,omitempty"`
 	Offers     []int    `json:"offers,omitempty"`
+
+	// On a sea map (C-15): where the map starts the bandit and the pirate, who
+	// wait off the board for the first attack; which of the two a knight is
+	// chasing off (StealBandit or StealPirate) while the actor moves it; and
+	// the kind of piece a Diplomacy card lets its player build again, RebuildRoad
+	// or RebuildShip.
+	RobberStart int    `json:"robber_start"`
+	PirateStart int    `json:"pirate_start"`
+	Chasing     string `json:"chasing,omitempty"`
+	Rebuild     string `json:"rebuild,omitempty"`
 }
+
+const (
+	RebuildRoad = "road"
+	RebuildShip = "ship"
+)
 
 // CitiesOptions is DefaultOptions with Cities & Knights on.
 func CitiesOptions( seats int ) ( options Options ) {
@@ -101,16 +118,29 @@ func CitiesOptions( seats int ) ( options Options ) {
 	return
 }
 
+// CitiesSeaOptions is SeaOptions with Cities & Knights on, for a map that takes
+// it (ValidCitiesSea).
+func CitiesSeaOptions( seats int , sea string ) ( options Options ) {
+	options = SeaOptions( seats , sea )
+	options.Cities = true
+	options.WinPoints += CitiesSeaPoints
+	return
+}
+
 // startCities sets the expansion out: commodities, progress decks, and the
-// bandit off the island until the first attack (C-3). There is no development
+// bandit and the pirate off the board until the first attack (C-3, C-15). There is no development
 // deck.
 func ( state *State ) startCities( rng *rand.Rand , large bool ) {
 	stock , tokens := 12 , 6
 	if large { stock , tokens = 18 , 8 }
 	for _ , card := range trackCard { state.Bank[ card ] = stock }
 	state.Deck = nil
+	state.Cities = &Cities{ Tokens: tokens , Merchant: -1 , Trader: -1 , RobberStart: -1 , PirateStart: -1 }
+	if state.mode() != nil {
+		state.Cities.RobberStart , state.Cities.PirateStart = state.Board.Robber , state.Board.Pirate
+		state.Board.Pirate = -1
+	}
 	state.Board.Robber = -1
-	state.Cities = &Cities{ Tokens: tokens , Merchant: -1 , Trader: -1 }
 	for track := range state.Cities.Decks {
 		deck := []string{}
 		for _ , card := range progressCards {
@@ -167,11 +197,11 @@ func ( state *State ) citiesRates( seat int , rates *Res ) {
 }
 
 // science offers a resource to everyone with the ability who got nothing from
-// a roll (C-2.3.1).
-func ( state *State ) science( gains []Res ) {
+// a roll (C-2.3.1). Gold is something: who may choose from it is in gold.
+func ( state *State ) science( gains []Res , gold []bool ) {
 	if state.Cities == nil { return }
 	for seat , got := range gains {
-		if got.Total() == 0 && state.level( seat , Science ) >= ImproveSkill { state.owe( seat , ChoiceScience , 1 ) }
+		if got.Total() == 0 && !gold[ seat ] && state.level( seat , Science ) >= ImproveSkill { state.owe( seat , ChoiceScience , 1 ) }
 	}
 }
 
@@ -353,7 +383,7 @@ func ( state *State ) citiesView() ( view *CitiesView ) {
 	view = &CitiesView{
 		Event: cities.Event , Ship: cities.Ship , ShipTrack: ShipTrack , Attacks: cities.Attacks , Tracks: TrackNames , Tokens: cities.Tokens ,
 		Merchant: cities.Merchant , Trader: cities.Trader , Alchemy: cities.Alchemy , Cranes: cities.Cranes , Promotions: cities.Promotions ,
-		Fleet: []string{} , KnightsEach: PiecesKnights ,
+		Fleet: []string{} , KnightsEach: PiecesKnights , Chasing: cities.Chasing , Rebuild: cities.Rebuild ,
 	}
 	view.Strength , view.Defense = state.defense()
 	for _ , deck := range cities.Decks { view.Decks = append( view.Decks , len( deck ) ) }
@@ -363,7 +393,7 @@ func ( state *State ) citiesView() ( view *CitiesView ) {
 
 func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 	legal = &CitiesLegal{
-		Walls: []int{} , Recruit: []int{} , Promote: []int{} , Activate: []int{} , Moves: []KnightMove{} , Chase: []int{} ,
+		Walls: []int{} , Recruit: []int{} , Promote: []int{} , Activate: []int{} , Moves: []KnightMove{} , Chase: []int{} , ChasePirate: []int{} ,
 		Improve: []string{} , ImproveCosts: make( []Res , NumTracks ) , Cards: state.cardPlays( seat ) , Offers: []int{} ,
 	}
 	if choice := state.choiceOf( seat ); choice != nil {
@@ -382,7 +412,8 @@ func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 	legal.Promote = state.promotable( seat )
 	legal.Activate = state.knightSpots( seat , func( piece KnightPiece ) bool { return !piece.Active } )
 	legal.Moves = state.knightMoves( seat )
-	legal.Chase = state.chasers( seat )
+	legal.Chase = state.chasers( seat , state.Board.Robber )
+	legal.ChasePirate = state.chasers( seat , state.Board.Pirate )
 	legal.CanWall = len( legal.Walls ) > 0 && hand.Has( CostWall )
 	legal.CanRecruit = len( legal.Recruit ) > 0 && hand.Has( CostKnight )
 	legal.CanPromote = len( legal.Promote ) > 0 && ( state.Cities.Promotions > 0 || hand.Has( CostKnight ) )

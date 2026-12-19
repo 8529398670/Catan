@@ -824,7 +824,7 @@ const Table = {
     { key: "card" , can: "can_buy" },
   ],
   get guideItems() {
-    if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => !item.sea && !item.rivers && item.key !== "card" ).concat( Cities.items );
+    if ( this.view && this.view.cities ) return this.allItems.filter( ( item ) => ( !item.sea || this.view.map ) && !item.rivers && item.key !== "card" ).concat( Cities.items );
     // Landfall's ships are in the dock, and it has no cities or cards.
     if ( this.view && this.view.explorers ) return this.allItems.filter( ( item ) => [ "road" , "settlement" ].includes( item.key ) );
     return this.allItems.filter( ( item ) => ( !item.sea || ( this.view && this.view.map ) ) && ( !item.rivers || Traders.rivers() ) );
@@ -846,7 +846,7 @@ const Table = {
     if ( map && kind === "knight" ) key = map.army ? ( map.pirate ? "knight_pirate" : kind ) : "knight_warship";
     if ( map && kind === "road_building" ) key = "road_building_sea";
     if ( this.view.commerce && kind === "knight" ) key = "knight_raider";
-    if ( this.view.cities && kind !== "road_building" ) return I18n.get( "game.cities.card_help." + kind );
+    if ( this.view.cities && kind !== "road_building" ) return Cities.text( "card_help." + kind );
     return I18n.get( "game.card_help." + key );
   },
 
@@ -856,8 +856,8 @@ const Table = {
     const map = this.view.map;
     if ( item.key === "road" && this.view.commerce ) return I18n.get( "game.guide.effect.road_plain" );
     if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
-    if ( this.view.cities && item.key === "city" ) return I18n.get( "game.cities.effect.city" );
-    return I18n.get( ( item.cities ? "game.cities.effect." : "game.guide.effect." ) + item.key );
+    if ( this.view.cities && ( item.cities || item.key === "city" ) ) return Cities.text( "effect." + item.key );
+    return I18n.get( "game.guide.effect." + item.key );
   },
 
   // What hand lacks of cost, per resource.

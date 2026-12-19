@@ -136,6 +136,10 @@ func ( state *State ) buildShip( seat int , edge int ) ( err error ) {
 		err = refuse( "you cannot build now" )
 		return
 	}
+	if state.Phase == PhaseRoadBuilding && !state.freeKind( RebuildShip ) {
+		err = refuse( "only a road may take the place of the one you removed" )
+		return
+	}
 	if !state.shipSpot( seat , edge , setup_vertex ) {
 		err = refuse( "you cannot build a ship there" )
 		return
@@ -160,6 +164,9 @@ func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 	edge := board.Edges[ edge_index ]
 	if edge.Owner != seat || !edge.ship() || has( state.ShipsBuilt , edge_index ) || state.pirateBlocks( edge_index ) { return }
 	if mode := state.mode(); mode.moored != nil && mode.moored( state , seat , edge_index ) { return }
+	if state.strands( seat , edge_index ) { return }
+	// A rival's knight holds the ships beside it where they are (C-15).
+	if state.rivalKnight( edge.A , seat ) || state.rivalKnight( edge.B , seat ) { return }
 	for _ , end := range []int{ edge.A , edge.B } {
 		vertex := board.Vertices[ end ]
 		open := vertex.Owner != seat
@@ -248,6 +255,9 @@ func ( state *State ) banditHex( hex int ) ( result bool ) {
 func ( state *State ) pirateSpots() ( hexes []int ) {
 	hexes = []int{}
 	mode := state.mode()
+	// With Cities & Knights it waits for the first attack, and stays put while
+	// a knight drives the bandit off (C-15).
+	if state.Cities != nil && ( state.Cities.Attacks == 0 || state.chased( StealBandit ) ) { return }
 	if mode == nil || mode.no_pirate || ( mode.pirate_ready != nil && !mode.pirate_ready( state , state.Actor ) ) { return }
 	board := &state.Board
 	spared := map[ int ]bool{}
@@ -288,6 +298,7 @@ func ( state *State ) movePirate( rng *rand.Rand , seat int , hex int ) ( err er
 		return
 	}
 	state.Board.Pirate = hex
+	if state.Cities != nil { state.Cities.Chasing = "" }
 	state.log( seat , "move_pirate" , map[ string ]any{ "hex": hex } )
 	state.startSteal( rng , seat , StealPirate )
 	return

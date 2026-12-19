@@ -16,6 +16,8 @@ type seaMode struct {
 	no_bandit bool
 	no_pirate bool
 	no_route  bool
+	// cities is whether the map can be played with Cities & Knights (C-15).
+	cities    bool
 
 	board func( rng *rand.Rand , seats int ) Board
 	// begin runs once the seats, the bank and the deck are there.
@@ -58,10 +60,10 @@ var seaModes map[ string ]*seaMode
 
 func init() {
 	seaModes = map[ string ]*seaMode{
-		"islets":      { win: 14 , bonus: 2 , board: mapIslets },
+		"islets":      { win: 14 , bonus: 2 , cities: true , board: mapIslets },
 		"archipelago": { win: 13 , bonus: 2 , board: mapArchipelago },
 		"mist":        mistMode,
-		"divide":      { win: 14 , bonus: 2 , board: mapDivide },
+		"divide":      { win: 14 , bonus: 2 , cities: true , board: mapDivide },
 		"castaways":   castawaysMode,
 		"weavers":     weaversMode,
 		"corsairs":    corsairsMode,
@@ -73,6 +75,14 @@ func init() {
 // ValidSea is whether id names a sea map.
 func ValidSea( id string ) ( result bool ) {
 	_ , result = seaModes[ id ]
+	return
+}
+
+// ValidCitiesSea is whether id names a sea map that Cities & Knights can be
+// played on.
+func ValidCitiesSea( id string ) ( result bool ) {
+	mode , found := seaModes[ id ]
+	result = found && mode.cities
 	return
 }
 

@@ -19,6 +19,10 @@ const Cities = {
   on() { return Boolean( Table.view && Table.view.cities ); },
   // What this seat may do beyond the base game, or null.
   legal() { return Table.view.legal ? Table.view.legal.knights : null; },
+  // A text under game.cities that says something else where there are ships:
+  // its own key with _sea on the end.
+  atSea: [ "effect.city" , "effect.knight" , "effect.activate" , "hint.knight" , "hint.diplomacy" , "card_help.diplomacy" , "card_help.intrigue" , "card_help.merchant" , "no_robber" ],
+  text( key ) { return I18n.get( "game.cities." + key + ( Table.view.map && this.atSea.includes( key ) ? "_sea" : "" ) ); },
   trackName( track ) { return I18n.get( "game.cities.tracks." + track ); },
   levelName( track , level ) { return I18n.get( "game.cities.levels." + track + "." + level ); },
   trackOf( kind ) { return this.tracks.find( ( track ) => this.cards[ track ].includes( kind ) ); },
@@ -139,6 +143,7 @@ const Cities = {
       case "activate": return [ { kind: "vertex" , act: "activate_knight" , spots: legal.activate } ];
       case "promote": return [ { kind: "vertex" , act: "promote_knight" , spots: legal.promote } ];
       case "chase": return [ { kind: "vertex" , act: "chase_robber" , spots: legal.chase } ];
+      case "chase_pirate": return [ { kind: "vertex" , act: "chase_pirate" , spots: legal.chase_pirate } ];
       case "move_knight": {
         const move = legal.moves.find( ( one ) => one.from === this.from );
         if ( !move ) return [ { kind: "vertex" , act: "pick_knight" , spots: legal.moves.map( ( one ) => one.from ) } ];
@@ -166,7 +171,8 @@ const Cities = {
       case "recruit_knight":
       case "activate_knight":
       case "promote_knight":
-      case "chase_robber": Table.move( { type: act , vertex: index } ); return true;
+      case "chase_robber":
+      case "chase_pirate": Table.move( { type: act , vertex: index } ); return true;
       case "pick_knight":
         this.from = index;
         Table.render();
@@ -195,10 +201,10 @@ const Cities = {
 
   // What the status line adds while a mode is on, or "".
   modeHint( mode ) {
-    const say = ( key ) => I18n.get( "game.cities.hint." + key );
+    const say = ( key ) => this.text( "hint." + key );
     if ( mode === "move_knight" ) return say( this.from < 0 ? "move_knight" : "move_knight_to" );
     if ( mode === "card" && this.card ) return say( this.card.card === "invention" && this.from >= 0 ? "invention_second" : this.card.card );
-    return [ "wall" , "knight" , "activate" , "promote" , "chase" ].includes( mode ) ? say( mode ) : "";
+    return [ "wall" , "knight" , "activate" , "promote" , "chase" , "chase_pirate" ].includes( mode ) ? say( mode ) : "";
   },
 
   // ---- the dock ------------------------------------------------------------
@@ -218,8 +224,9 @@ const Cities = {
       const free = Table.view.cities.promotions;
       mode( "promote" , this.piece( ArtKnights.knight( me.color , 2 , true ) ) , { disabled: !legal.can_promote , title: free ? Table.fill( "game.cities.free_promotions" , { n: free } ) : Table.costText( costs.knight ) } );
     }
-    if ( legal.moves.length ) mode( "move_knight" , "bi-arrows-move" );
+    if ( legal.moves.length ) mode( "move_knight" , "bi-person-walking" );
     if ( legal.chase.length ) mode( "chase" , this.piece( Art.robber() ) );
+    if ( legal.chase_pirate.length ) mode( "chase_pirate" , this.piece( ArtSea.pirate() ) );
     if ( legal.offers.length ) list.push( Table.button( I18n.get( "game.cities.dock.offer" ) , this.icon( "commercial_harbor" ) , { tone: "btn-warning" , click: () => this.offerDialog() } ) );
     return list;
   },
@@ -443,6 +450,11 @@ const Cities = {
     // The last round of the setup places a city.
     if ( key.startsWith( "setup_settlement" ) && Table.player( view.actor ).settlements < view.pieces.settlements ) return key.replace( "settlement" , "city" );
     if ( key === "roll_you" && this.legal().cards.length === 0 ) return "roll_you_cities";
+    // At sea a knight moves only the one it drove off, and a Diplomacy card
+    // builds again only what it removed.
+    const you = key.includes( "_you" ) ? "_you" : "";
+    if ( key.startsWith( "robber" ) && view.cities.chasing === "pirate" ) return "chased_pirate" + you;
+    if ( key.startsWith( "road_building" ) && view.map && view.cities.rebuild ) return "rebuild_" + view.cities.rebuild + you;
     return key;
   },
 
@@ -508,7 +520,7 @@ const Cities = {
       ] } ),
       Dom.el( "div" , { class: "small" , text: Table.fill( "game.cities.raid_left" + ( left === 1 ? "_one" : "" ) , { n: left } ) } ),
       Dom.el( "div" , { class: "small " + ( safe ? "text-success-emphasis" : "text-danger-emphasis" ) , text: Table.fill( safe ? "game.cities.raid_held" : "game.cities.raid_lost" , { strength: cities.strength , defense: cities.defense } ) } ),
-      cities.attacks ? null : Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.cities.no_robber" ) } ),
+      cities.attacks ? null : Dom.el( "div" , { class: "small text-body-secondary" , text: this.text( "no_robber" ) } ),
       Dom.el( "ul" , { class: "list-unstyled small mb-0 d-flex flex-column gap-1" , children: lines } ) );
   },
 
@@ -533,6 +545,8 @@ const Cities = {
       case "move_knight":
       case "knight_retreat":
       case "chase_robber":
+      case "chase_pirate":
+      case "pirate_arrives":
       case "robber_lands":
       case "pillage":
       case "defender":
@@ -550,6 +564,7 @@ const Cities = {
       case "card_gain": return say( "card_gain" , { cards: Table.resText( args.got ) } );
       case "hand_over": return say( secret.cards ? "hand_over_private" : "hand_over" , { target: target , count: args.count , cards: Table.resText( secret.cards ) } );
       case "remove_road": return say( args.target === entry.seat ? "remove_road_own" : "remove_road" , { target: target } );
+      case "remove_ship": return say( args.target === entry.seat ? "remove_ship_own" : "remove_ship" , { target: target } );
       case "harbor_refused": return say( entry.kind , { target: target } );
       case "harbor_swap": return say( entry.kind , { target: target , give: Table.resText( args.give ) , want: Table.resText( args.want ) } );
       case "spy_card": return say( secret.card ? "spy_card_private" : "spy_card" , { target: target , card: secret.card ? I18n.get( "game.cards." + secret.card ) : "" } );

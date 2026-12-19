@@ -741,8 +741,9 @@ Harbor (and Guild Dues, Wedding and the like) in their phase.
 ## C-15 Combining with Seafarers
 
 Not part of the base expansion, but the rulebook lists its adjustments. They
-are recorded here for completeness; the engine plays the expansion on base
-boards only and refuses it together with a sea map.
+are recorded here; C-18 says which sea maps the engine plays them on. The 3D
+edition's combined rules (Seafarers + Cities & Knights, "Seafarers Variant")
+agree with them and add the points marked 3D.
 
 - Recommended scenarios: ones without hidden or many small islands (2025
   names Heading for New Shores and Through the Desert as good fits; The Fog
@@ -754,6 +755,8 @@ boards only and refuses it together with a sea map.
   ships, or one of each (2020 almanac, p15).
 - A ship move must not cut a knight off from a route of its color (2020:
   from a settlement or city of its color).
+- A rival's knight on a route interrupts it as a settlement does, and the
+  ships beside that knight may not be moved (3D).
 - Knights on sea corners may chase away the pirate like the robber.
 - The pirate starts on the attack (final) space of the barbarian track and
   enters play only after the first attack, placed as the scenario says.
@@ -846,7 +849,17 @@ huge boards, 2-6 players, with or without paired turns:
 
 Readings and limits:
 
-- Not combined with Seafarers (C-15): `cities` with a sea map is refused.
+- With Seafarers (C-15) it is played on the two maps the rulebooks recommend,
+  `islets` and `divide`, to 2 points more than the map's own. Every other sea
+  map refuses it.
+- At sea a knight changes between roads and ships where its owner has a
+  building, as the route itself does (S-6.1), or where it sets out.
+- The bandit waits with the pirate for the first attack. It then lands on a
+  desert as in C-14.1, or where the map starts it when there is none.
+- A knight beside both the bandit and the pirate chases the one its player
+  names, and only that one moves.
+- A seat that a roll pays gold has received something: the level 3 science
+  ability gives it nothing more.
 - A progress card that would change nothing cannot be played.
 - Treason places the strongest knight the player may have; the player picks
   only the corner, or takes none.

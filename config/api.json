@@ -6418,6 +6418,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -6447,6 +6450,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -7612,6 +7618,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -7711,6 +7723,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -9374,6 +9387,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -9403,6 +9419,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -10568,6 +10587,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -10667,6 +10692,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -12250,6 +12276,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -12279,6 +12308,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -13444,6 +13476,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -13543,6 +13581,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -15138,6 +15177,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -15167,6 +15209,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -16332,6 +16377,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -16431,6 +16482,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -24892,7 +24944,7 @@
                     "type": "boolean"
                   },
                   "cities": {
-                    "description": "Play with Cities & Knights, on a base board only: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. Cannot be combined with sea.",
+                    "description": "Play with Cities & Knights, on a base board or the islets or divide sea map: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. On a sea map knights also travel along ships and can chase the pirate, which stays off the board until the barbarians first land; no other sea map takes it.",
                     "type": "boolean"
                   },
                   "csrf_token": {
@@ -24987,7 +25039,7 @@
                     "type": "string"
                   },
                   "win_points": {
-                    "description": "Points that win, 8-17. Default 10, 13 with cities, or the map's own (8-17).",
+                    "description": "Points that win, 8-17. Default 10, 13 with cities, or the map's own (8-17), 2 more on a sea map with cities.",
                     "maximum": 17,
                     "minimum": 8,
                     "type": "integer"
@@ -25342,7 +25394,7 @@
                     "type": "string"
                   },
                   "type": {
-                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included.",
+                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included.",
                     "enum": [
                       "roll",
                       "build_road",
@@ -25962,6 +26014,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -25991,6 +26046,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -27156,6 +27214,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -27255,6 +27319,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -29297,6 +29362,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -29326,6 +29394,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -30491,6 +30562,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -30590,6 +30667,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -32718,6 +32796,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -32747,6 +32828,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -33912,6 +33996,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -34011,6 +34101,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",
@@ -35655,6 +35746,9 @@
                                 "attacks": {
                                   "type": "integer"
                                 },
+                                "chasing": {
+                                  "type": "string"
+                                },
                                 "cranes": {
                                   "type": "integer"
                                 },
@@ -35684,6 +35778,9 @@
                                 },
                                 "promotions": {
                                   "type": "integer"
+                                },
+                                "rebuild": {
+                                  "type": "string"
                                 },
                                 "ship": {
                                   "type": "integer"
@@ -36849,6 +36946,12 @@
                                           },
                                           "type": "array"
                                         },
+                                        "chase_pirate": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        },
                                         "improve": {
                                           "items": {
                                             "type": "string"
@@ -36948,6 +37051,7 @@
                                         "can_wall",
                                         "cards",
                                         "chase",
+                                        "chase_pirate",
                                         "improve",
                                         "improve_costs",
                                         "moves",

@@ -252,6 +252,9 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		}
 	case ActChaseRobber:
 		err = state.chaseRobber( seat , action.Vertex )
+	// Explorers & Pirates has its own (pirates.go).
+	case ActChasePirate:
+		err = state.drivePirate( seat , action.Vertex )
 	case ActOfferHarbor:
 		err = state.offerHarbor( seat , action.Target , action.Resource )
 	case ActRepairRoad:
@@ -385,6 +388,7 @@ func ( state *State ) startRobbing( rng *rand.Rand ) {
 // is left.
 func ( state *State ) produce( sum int ) {
 	owed := make( []Res , len( state.Players ) )
+	gold := make( []bool , len( state.Players ) )
 	for hex_index , hex := range state.Board.Hexes {
 		if !hex.rolls( sum ) || hex_index == state.Board.Robber || state.conquered( hex_index ) { continue }
 		// Explorers & Pirates' gold fields pay gold (fieldGold).
@@ -396,6 +400,7 @@ func ( state *State ) produce( sum int ) {
 				amount := 1
 				if vertex.City { amount = 2 }
 				state.owe( vertex.Owner , ChoiceGold , amount )
+				gold[ vertex.Owner ] = true
 				continue
 			}
 			owed[ vertex.Owner ] = owed[ vertex.Owner ].Plus( state.hexYield( hex.Terrain , vertex.City ) )
@@ -427,7 +432,7 @@ func ( state *State ) produce( sum int ) {
 		gains[ strconv.Itoa( seat ) ] = res
 	}
 	if len( gains ) > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": gains } ) }
-	state.science( owed )
+	state.science( owed , gold )
 }
 
 func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
@@ -443,6 +448,10 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 			return
 		}
 	case PhaseRoadBuilding:
+		if !state.freeKind( RebuildRoad ) {
+			err = refuse( "only a ship may take the place of the one you removed" )
+			return
+		}
 		if !state.roadSpot( seat , edge , -1 ) {
 			err = refuse( "you cannot build a road there" )
 			return
@@ -478,6 +487,7 @@ func ( state *State ) piecePlaced( seat int , edge int ) {
 		state.FreeRoads--
 		if state.FreeRoads <= 0 || !state.freePieceFits( seat ) {
 			state.FreeRoads = 0
+			if state.Cities != nil { state.Cities.Rebuild = "" }
 			state.resume()
 		}
 	}
@@ -486,7 +496,14 @@ func ( state *State ) piecePlaced( seat int , edge int ) {
 // freePieceFits is whether seat has a road or a ship it could place now.
 func ( state *State ) freePieceFits( seat int ) ( result bool ) {
 	player := state.Players[ seat ]
-	result = ( player.Roads > 0 && len( state.roadSpots( seat , -1 ) ) > 0 ) || ( player.Ships > 0 && len( state.shipSpots( seat , -1 ) ) > 0 )
+	result = ( player.Roads > 0 && state.freeKind( RebuildRoad ) && len( state.roadSpots( seat , -1 ) ) > 0 ) || ( player.Ships > 0 && state.freeKind( RebuildShip ) && len( state.shipSpots( seat , -1 ) ) > 0 )
+	return
+}
+
+// freeKind is whether a free piece may be of this kind: after a Diplomacy card
+// only the kind that was removed (C-15).
+func ( state *State ) freeKind( kind string ) ( result bool ) {
+	result = state.Cities == nil || state.Cities.Rebuild == "" || state.Cities.Rebuild == kind
 	return
 }
 
@@ -727,11 +744,16 @@ func ( state *State ) moveRobber( rng *rand.Rand , seat int , hex int ) ( err er
 		err = refuse( "move the bandit to a different hex" )
 		return
 	}
+	if state.chased( StealPirate ) {
+		err = refuse( "your knight drove the pirate off: move the pirate" )
+		return
+	}
 	if !state.robberSpot( hex ) {
 		err = refuse( "the friendly bandit cannot go next to a player with 2 points or fewer" )
 		return
 	}
 	state.Board.Robber = hex
+	if state.Cities != nil { state.Cities.Chasing = "" }
 	state.log( seat , "move_robber" , map[ string ]any{ "hex": hex } )
 	state.startSteal( rng , seat , StealBandit )
 	return

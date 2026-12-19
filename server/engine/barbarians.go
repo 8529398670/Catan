@@ -61,11 +61,20 @@ func ( state *State ) attack() {
 		if piece := state.Board.Vertices[ i ].Knight; piece != nil { piece.Active , piece.Ready = false , false }
 	}
 	if state.Cities.Attacks > 1 { return }
-	// The bandit lands with the first attack, on a desert of the actor's
-	// choosing where there are two (C-9.6, C-14.1).
+	// The pirate sails in with the first attack, where its map starts it (C-15).
+	if hex := state.Cities.PirateStart; state.mode() != nil && hex >= 0 {
+		state.Board.Pirate = hex
+		state.log( -1 , "pirate_arrives" , map[ string ]any{ "hex": hex } )
+	}
+	// The bandit lands too, on a desert of the actor's choosing where there are
+	// two (C-9.6, C-14.1). A sea map without one says where it starts.
 	deserts := []int{}
 	for i , hex := range state.Board.Hexes {
 		if hex.Terrain == Desert { deserts = append( deserts , i ) }
+	}
+	if len( deserts ) == 0 {
+		if state.Cities.RobberStart >= 0 { state.landRobber( state.Cities.RobberStart ) }
+		return
 	}
 	if len( deserts ) == 1 {
 		state.landRobber( deserts[ 0 ] )

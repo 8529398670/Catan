@@ -148,6 +148,7 @@ type CitiesLegal struct {
 	Activate    []int        `json:"activate"`
 	Moves       []KnightMove `json:"moves"`
 	Chase       []int        `json:"chase"`
+	ChasePirate []int        `json:"chase_pirate"`
 	Improve     []string     `json:"improve"`
 	// ImproveCosts is the next level's price on each track, in track order;
 	// nothing for a track that is finished or closed to the seat now.
@@ -183,6 +184,10 @@ type CitiesView struct {
 	Promotions int      `json:"promotions"`
 	Fleet      []string `json:"fleet"`
 	KnightsEach int     `json:"knights_each"`
+	// On a sea map: "robber" or "pirate" while a knight's player moves the one
+	// it drove off, and "road" or "ship" while a Diplomacy card's builds again.
+	Chasing    string   `json:"chasing,omitempty"`
+	Rebuild    string   `json:"rebuild,omitempty"`
 }
 
 // WorkView is one great building: what a level costs and whose it is, -1 for
@@ -426,8 +431,8 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			if state.StealBy == StealPirate && state.Players[ rival ].Cloth > 0 { legal.StealCloth = append( legal.StealCloth , rival ) }
 		}
 	case PhaseRoadBuilding:
-		if player.Roads > 0 { legal.Roads = state.roadSpots( seat , -1 ) }
-		if player.Ships > 0 { legal.Ships = state.shipSpots( seat , -1 ) }
+		if player.Roads > 0 && state.freeKind( RebuildRoad ) { legal.Roads = state.roadSpots( seat , -1 ) }
+		if player.Ships > 0 && state.freeKind( RebuildShip ) { legal.Ships = state.shipSpots( seat , -1 ) }
 	case PhaseMain:
 		legal.CanEnd = legal.Siege == nil || len( legal.Siege.Bound ) == 0
 		// Once a knight marches only marching and the end are left (T-10.5).

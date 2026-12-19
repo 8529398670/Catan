@@ -148,7 +148,8 @@ type Options struct {
 	// placed: the 3-4 player board, or the 5-6 one for five or more seats.
 	// Base game only, so not with a sea map or Cities & Knights.
 	Fixed          bool   `json:"fixed"`
-	// Cities is Cities & Knights (cities.go), on a base board only.
+	// Cities is Cities & Knights (cities.go), on a base board or one of the sea
+	// maps that take it (ValidCitiesSea).
 	Cities         bool   `json:"cities"`
 	// Traders & Barbarians variants (traders.go): the harbor masters award,
 	// and the event deck in place of the dice, on a base board only.
@@ -214,6 +215,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
 		result = SeaOptions( seats , options.Sea )
 		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
+		if options.Cities && ValidCitiesSea( result.Sea ) { result = CitiesSeaOptions( seats , result.Sea ) }
 		result.Ports = options.Ports
 		result.Events = options.Events && !result.Cities && result.Sea == ""
 		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
@@ -247,8 +249,11 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 	mode , at_sea := seaModes[ result.Sea ]
 	if !at_sea { result.Sea = "" }
 	if at_sea {
-		result.Cities = false
-		if result.WinPoints == 0 { result.WinPoints = mode.win }
+		result.Cities = options.Cities && mode.cities
+		if result.WinPoints == 0 {
+			result.WinPoints = mode.win
+			if result.Cities { result.WinPoints += CitiesSeaPoints }
+		}
 	}
 	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
 	if result.Sea != "" || result.Cities { result.Events = false }

@@ -45,7 +45,12 @@ func TestArena( t *testing.T ) {
 	if *arenaBoard != "" || *arenaWin != 0 || *arenaSea != "" || *arenaCities {
 		if *arenaSea != "" && !ValidSea( *arenaSea ) { t.Fatalf( "no sea map %q; maps: %s" , *arenaSea , strings.Join( SeaMaps , ", " ) ) }
 		options = SeaOptions( *arenaSeats , *arenaSea )
-		if *arenaCities { options = CitiesOptions( *arenaSeats ) }
+		if *arenaCities && *arenaSea != "" && !ValidCitiesSea( *arenaSea ) { t.Fatalf( "Cities & Knights is not played on %s" , *arenaSea ) }
+		if *arenaCities && *arenaSea != "" {
+			options = CitiesSeaOptions( *arenaSeats , *arenaSea )
+		} else if *arenaCities {
+			options = CitiesOptions( *arenaSeats )
+		}
 		if *arenaBoard != "" { options.Board = *arenaBoard }
 		if *arenaWin != 0 { options.WinPoints = *arenaWin }
 	}

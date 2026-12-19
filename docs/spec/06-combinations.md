@@ -1186,10 +1186,11 @@ board data is not recoverable from text.
 
 ## X-26 Engine status
 
-The engine (`server/engine/`) implements none of the combinations above.
+The engine (`server/engine/`) implements none of the combinations above. It
+does play Cities & Knights with Seafarers (C-15) on two of its sea maps.
 Of their components it has Seafarers (S-13), Cities & Knights (C-18), the
 Traders & Barbarians variants and scenarios (T-14) and the Explorers &
-Pirates scenarios (E-25), and it refuses Cities & Knights on a sea map. This
+Pirates scenarios (E-25). This
 file is a reference for future work on the combination layer.
 
 Design notes for that future layer (interpretation, not from the sheets):

@@ -144,6 +144,10 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 			err = refuse( "there is no pirate to move on this map" )
 			return
 		}
+		if state.Cities != nil && state.Cities.Attacks == 0 {
+			err = refuse( "the pirate is off the board until the barbarians first land" )
+			return
+		}
 		if hex < 0 || hex >= len( state.Board.Hexes ) || state.Board.Hexes[ hex ].Terrain != Sea {
 			err = refuse( "the pirate belongs on the sea" )
 			return
