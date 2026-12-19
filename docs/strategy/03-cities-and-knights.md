@@ -53,18 +53,29 @@ Harbors matter less here because commodities come from cities, not trades,
 and the merchant and progress cards give cheaper rates anyway. The base game
 keeps its own weights.
 
-## At sea, 2026-12-18
+## At sea, 2026-12-19
 
-On `islets` and `divide` the bots add three things: ships in their routes, a
+On the sea maps the bots add three things: ships in their routes, a
 knight that chases the pirate off their own ships, and gold counted as a
 resource hex when they pick numbers to swap or dice to set. The default still plays well
-there: `scripts/arena.sh -cities -sea <map>`, 16 points, 4 seats, 150 games
-each way against `simple`.
+there: `scripts/arena.sh -cities -sea <map>`, the map's usual points, 4 seats,
+150 games each way against `simple`.
 
 | Map | default alone | simple alone | Turns a game | Verdict |
 |---|---|---|---|---|
 | islets | 58.7% | 8.7% | 98 | default clearly better |
 | divide | 56.7% | 7.3% | 93 | default clearly better |
+| archipelago | 56.7% | 4.7% | 89 | default clearly better |
+| mist | 49.3% | 10.7% | 92 | default clearly better |
+| castaways | 45.3% | 6.7% | 100 | default clearly better |
+| weavers | 38.0% | 23.3% | 76 | default likely better |
+| corsairs | 46.7% | 14.0% | 90 | default clearly better |
+| works | 42.0% | 14.7% | 105 | default clearly better |
+| open | 52.0% | 10.7% | 93 | default clearly better |
+
+`islets` and `divide` were measured on 2026-12-18. On `corsairs` the knights arm
+the line, so the bots aim for at least 7 levels of active ones once it has 3
+ships. They play Taxation there where most players pay.
 
 No weights have been tuned for the combination.
 

@@ -27,10 +27,18 @@ const Cities = {
   // _coast.
   onCoast: [ "need_city" , "effect.knight" , "effect.activate" , "hint.knight" , "hint.intrigue" , "hint.taxation" , "card_help.invention" ,
     "card_help.intrigue" , "card_help.taxation" , "card_help.treason" , "log.knight_retreat" ],
+  // And on the sea maps whose bandit, pirate or fleet works another way.
+  mapText: {
+    open: { "no_robber": "_open" },
+    works: { "no_robber": "" , "effect.activate": "_calm" },
+    corsairs: { "no_robber": "_fleet" , "effect.activate": "_fleet" , "hint.taxation": "_fleet" , "card_help.taxation": "_fleet" , "log.pirate_arrives": "_fleet" },
+  },
   text( key ) {
     const scenario = Table.view.options.scenario;
     if ( Traders.siege() && this.onCoast.includes( key ) ) return I18n.get( "game.cities." + key + "_coast" );
     let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
+    const own = Table.view.map ? this.mapText[ Table.view.map.id ] || {} : {};
+    if ( key in own ) more = own[ key ];
     if ( key === "card_help.diplomacy" && scenario === "rivers" ) more = "_river";
     if ( [ "card_help.taxation" , "no_robber" ].includes( key ) && scenario === "commerce" ) more = "_wagons";
     // No desert to land on: the bandit waits for a 7.
@@ -605,11 +613,11 @@ const Cities = {
       case "chase_robber":
       case "chase_pirate":
       case "chase_raider":
-      case "pirate_arrives":
       case "robber_lands":
       case "pillage":
       case "defender":
       case "swap_numbers": return say( entry.kind , { numbers: ( args.numbers || [] ).join( " / " ) } );
+      case "pirate_arrives": return this.text( "log.pirate_arrives" );
       case "knight_retreat": return Object.entries( values ).reduce( ( text , [ key , value ] ) => text.replace( "{" + key + "}" , () => value ) , this.text( "log.knight_retreat" ) );
       case "knight_demoted": return say( entry.kind , { level: level , gold: args.gold } );
       case "merchant_lost": return say( entry.kind );

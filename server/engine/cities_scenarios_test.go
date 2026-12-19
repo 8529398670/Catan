@@ -38,7 +38,7 @@ func TestClashes( t *testing.T ) {
 		{ 4 , Options{ Cities: true , Scenario: ScenarioLandHo } , false } ,
 		{ 4 , Options{ Cities: true , Scenario: ScenarioVoyage } , false } ,
 		{ 4 , Options{ Cities: true , Sea: "islets" } , true } ,
-		{ 4 , Options{ Cities: true , Sea: "mist" } , false } ,
+		{ 4 , Options{ Cities: true , Sea: "mist" } , true } ,
 		{ 4 , Options{ Cities: true , Events: true } , false } ,
 		{ 4 , Options{ Cities: true , Fixed: true } , false } ,
 		{ 6 , Options{ Cities: true , Building: true } , false } ,

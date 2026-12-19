@@ -70,16 +70,28 @@ func ( state *State ) attack() {
 		if piece := state.Board.Vertices[ i ].Knight; piece != nil { piece.Active , piece.Ready = false , false }
 	}
 	if state.Cities.Attacks > 1 { return }
-	// The pirate sails in with the first attack, where its map starts it (C-15).
-	if hex := state.Cities.PirateStart; state.mode() != nil && hex >= 0 {
+	// The pirate sails in with the first attack, where its map starts it (C-15):
+	// on Corsair Coast that is the fleet, unless nothing is left for it to guard.
+	if hex := state.Cities.PirateStart; state.mode() != nil && hex >= 0 && !state.Board.liberated() {
 		state.Board.Pirate = hex
 		state.log( -1 , "pirate_arrives" , map[ string ]any{ "hex": hex } )
 	}
 	// Traders & Barbarians has no bandit (X-17).
 	if state.commerce() { return }
+	// A sea map says where its bandit starts. Where that is no desert it lands
+	// there, whatever deserts there are, and with no start it stays off until
+	// it is first moved (C-15).
+	if state.mode() != nil {
+		hex := state.Cities.RobberStart
+		if hex < 0 { return }
+		if state.Board.Hexes[ hex ].Terrain != Desert {
+			state.landRobber( hex )
+			return
+		}
+	}
 	// The bandit lands too, on a desert of the actor's choosing where there are
-	// two (C-9.6, C-14.1). A board without one says where it starts: a sea map,
-	// or the swamp of Rivers of Catan (X-21). Fishing on Catan and Merchant
+	// two (C-9.6, C-14.1). A board without one says where it starts: the swamp of
+	// Rivers of Catan (X-21). Fishing on Catan and Merchant
 	// Trains have nowhere, so there it waits for the next 7 (X-19, X-20).
 	deserts := []int{}
 	for i , hex := range state.Board.Hexes {

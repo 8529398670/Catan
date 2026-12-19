@@ -32,6 +32,18 @@ func citiesSound( state *State ) ( err error ) {
 		if vertex.Owner < 0 { continue }
 		if vertex.City { cities[ vertex.Owner ]++ } else if vertex.Ruined { ruins[ vertex.Owner ]++ } else { settlements[ vertex.Owner ]++ }
 	}
+	// On Corsair Coast one settlement waits in each stronghold still to be won.
+	for _ , hold := range state.Board.Strongholds {
+		if hold.Lairs == 0 { continue }
+		settlements[ hold.Seat ]++
+		if corner := state.Board.Vertices[ hold.Vertex ]; corner.Owner >= 0 || corner.Knight != nil { return fmt.Errorf( "seat %d's stronghold is taken: %+v" , hold.Seat , corner ) }
+		armed := 0
+		for _ , edge := range state.Players[ hold.Seat ].Line {
+			if !state.Board.Edges[ edge ].ship() || state.Board.Edges[ edge ].Owner != hold.Seat { return fmt.Errorf( "seat %d's line has a gap at %d" , hold.Seat , edge ) }
+			if state.Board.Edges[ edge ].War { armed++ }
+		}
+		if want := min( len( state.Players[ hold.Seat ].Line ) , state.contribution( hold.Seat ) ); armed != want && state.Version > 0 && state.Phase != PhaseFinished { return fmt.Errorf( "seat %d has %d warships, want %d" , hold.Seat , armed , want ) }
+	}
 	for name , count := range metros {
 		if count > 1 { return fmt.Errorf( "%d metropolises of %s" , count , name ) }
 	}
@@ -83,8 +95,12 @@ func citiesSound( state *State ) ( err error ) {
 	// Fishing on Catan and Merchant Trains have no desert for the bandit to land
 	// on, and fish send it off again (X-19, X-20).
 	landed := state.Options.Scenario == "" || state.rivers()
+	// A sea map without a place for them has none land either (C-15).
+	pirate := state.Cities.PirateStart >= 0 && !state.Board.liberated()
+	if state.mode() != nil && state.Cities.RobberStart < 0 { landed = false }
+	if state.mode() != nil && state.mode().no_bandit && state.Board.Robber >= 0 { return fmt.Errorf( "a bandit on %d" , state.Board.Robber ) }
 	if ( state.Board.Robber >= 0 && state.Cities.Attacks == 0 ) || ( landed && state.Board.Robber < 0 && state.Cities.Attacks > 0 && state.Phase != PhaseChoice ) { return fmt.Errorf( "bandit on %d after %d attacks" , state.Board.Robber , state.Cities.Attacks ) }
-	if state.mode() != nil && ( state.Board.Pirate < 0 ) != ( state.Cities.Attacks == 0 ) { return fmt.Errorf( "pirate on %d after %d attacks" , state.Board.Pirate , state.Cities.Attacks ) }
+	if state.mode() != nil && ( ( state.Board.Pirate >= 0 && state.Cities.Attacks == 0 ) || ( pirate && state.Board.Pirate < 0 && state.Cities.Attacks > 0 ) ) { return fmt.Errorf( "pirate on %d after %d attacks" , state.Board.Pirate , state.Cities.Attacks ) }
 	if state.Cities.Chasing != "" && state.Phase != PhaseRobber { return fmt.Errorf( "still chasing the %s in %s" , state.Cities.Chasing , state.Phase ) }
 	if state.Cities.Rebuild != "" && state.Phase != PhaseRoadBuilding { return fmt.Errorf( "still rebuilding a %s in %s" , state.Cities.Rebuild , state.Phase ) }
 	if len( state.Deck ) > 0 { return fmt.Errorf( "%d development cards" , len( state.Deck ) ) }
@@ -160,6 +176,13 @@ func TestCitiesBotGames( t *testing.T ) {
 		{ 2 , Options{} } , { 3 , Options{} } , { 4 , Options{} } , { 5 , Options{} } , { 6 , Options{ Paired: true } } , { 4 , Options{ Board: BoardHuge , FriendlyRobber: true } } ,
 		{ 2 , Options{ Sea: "islets" } } , { 3 , Options{ Sea: "islets" } } , { 4 , Options{ Sea: "islets" } } , { 6 , Options{ Sea: "islets" } } ,
 		{ 3 , Options{ Sea: "divide" } } , { 4 , Options{ Sea: "divide" } } , { 5 , Options{ Sea: "divide" } } ,
+		{ 3 , Options{ Sea: "archipelago" } } , { 4 , Options{ Sea: "archipelago" } } , { 6 , Options{ Sea: "archipelago" } } ,
+		{ 3 , Options{ Sea: "mist" } } , { 4 , Options{ Sea: "mist" } } , { 6 , Options{ Sea: "mist" } } ,
+		{ 3 , Options{ Sea: "castaways" } } , { 4 , Options{ Sea: "castaways" } } , { 6 , Options{ Sea: "castaways" } } ,
+		{ 3 , Options{ Sea: "weavers" } } , { 4 , Options{ Sea: "weavers" } } , { 6 , Options{ Sea: "weavers" } } ,
+		{ 2 , Options{ Sea: "corsairs" } } , { 3 , Options{ Sea: "corsairs" } } , { 4 , Options{ Sea: "corsairs" } } , { 6 , Options{ Sea: "corsairs" } } ,
+		{ 3 , Options{ Sea: "works" } } , { 4 , Options{ Sea: "works" } } , { 6 , Options{ Sea: "works" } } ,
+		{ 3 , Options{ Sea: "open" } } , { 4 , Options{ Sea: "open" } } , { 6 , Options{ Sea: "open" } } ,
 	} {
 		t.Run( fmt.Sprintf( "%d%s%s" , c.seats , c.options.Board , c.options.Sea ) , func( t *testing.T ) {
 			t.Parallel()

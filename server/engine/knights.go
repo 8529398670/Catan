@@ -122,10 +122,11 @@ func ( state *State ) beginActions() {
 }
 
 // empty is a corner with nothing on it that a piece may stand on: a knight
-// passes a commodity hex's plaza but never stops there (X-17).
+// passes a commodity hex's plaza but never stops there (X-17), nor on a
+// stronghold of Corsair Coast, where a settlement waits to be won back (C-15).
 func ( state *State ) empty( vertex int ) ( result bool ) {
 	corner := state.Board.Vertices[ vertex ]
-	result = corner.Owner < 0 && corner.Knight == nil && state.Board.plazaAt( vertex ) < 0
+	result = corner.Owner < 0 && corner.Knight == nil && state.Board.plazaAt( vertex ) < 0 && !state.Board.strongholdAt( vertex )
 	return
 }
 
@@ -217,6 +218,15 @@ func ( state *State ) chasers( seat int , hex int ) ( spots []int ) {
 	for _ , vertex := range state.knightSpots( seat , func( piece KnightPiece ) bool { return piece.Ready && piece.Active } ) {
 		if has( state.Board.Vertices[ vertex ].Hexes , hex ) { spots = append( spots , vertex ) }
 	}
+	return
+}
+
+// pirateChasers is chasers for the pirate, and nobody while seat could not
+// move it anywhere: on a map whose pirate is not the players' to move, or not
+// yet (seaMode.pirate_ready).
+func ( state *State ) pirateChasers( seat int ) ( spots []int ) {
+	spots = state.chasers( seat , state.Board.Pirate )
+	if len( spots ) > 0 && len( state.pirateSpots() ) == 0 { spots = []int{} }
 	return
 }
 
@@ -346,7 +356,7 @@ func ( state *State ) chaseRobber( seat int , vertex int ) ( err error ) {
 // drivePirate is chaseRobber for the pirate of a sea map (C-15).
 func ( state *State ) drivePirate( seat int , vertex int ) ( err error ) {
 	if err = state.citiesPhase(); err != nil { return }
-	if !has( state.chasers( seat , state.Board.Pirate ) , vertex ) {
+	if !has( state.pirateChasers( seat ) , vertex ) {
 		err = refuse( "only a ready knight beside the pirate can chase it off" )
 		return
 	}

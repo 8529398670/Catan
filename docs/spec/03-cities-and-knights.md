@@ -741,7 +741,7 @@ Harbor (and Guild Dues, Wedding and the like) in their phase.
 ## C-15 Combining with Seafarers
 
 Not part of the base expansion, but the rulebook lists its adjustments. They
-are recorded here; C-18 says which sea maps the engine plays them on. The 3D
+are recorded here; C-18 says how the engine plays them on each sea map. The 3D
 edition's combined rules (Seafarers + Cities & Knights, "Seafarers Variant")
 agree with them and add the points marked 3D.
 
@@ -849,16 +849,19 @@ huge boards, 2-6 players, with or without paired turns:
 
 Readings and limits:
 
-- With Seafarers (C-15) it is played on the two maps the rulebooks recommend,
-  `islets` and `divide`, to 2 points more than the map's own. Every other sea
-  map refuses it.
+- With Seafarers (C-15) it is played on all nine sea maps, to 2 points more
+  than the map's own. The rulebooks recommend `islets` and `divide` and give no
+  rules for single scenarios, so what each of the others needs is our own
+  reading, in X-26.
 - It is played with each of the five Traders & Barbarians scenarios (X-17 to
   X-21); the readings are in X-26. With Barbarian Attack its knights stand on
   sides.
 - At sea a knight changes between roads and ships where its owner has a
   building, as the route itself does (S-6.1), or where it sets out.
-- The bandit waits with the pirate for the first attack. It then lands on a
-  desert as in C-14.1, or where the map starts it when there is none.
+- The bandit waits with the pirate for the first attack. It then lands where
+  the map starts it, or on a desert as in C-14.1 when that is where it starts.
+  On a map that starts without one (`open`) both stay off until a 7 or a card
+  brings them in.
 - A knight beside both the bandit and the pirate chases the one its player
   names, and only that one moves.
 - A seat that a roll pays gold has received something: the level 3 science

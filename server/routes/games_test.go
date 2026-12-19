@@ -141,11 +141,12 @@ func TestCitiesGame( t *testing.T ) {
 	fixture := newAuthFixture( t )
 	alice := fixture.signIn( t , fixture.alice.ID )
 	owner := fixture.signIn( t , fixture.owner.ID )
-	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "cities": true , "sea": "mist" } ); status != 400 { t.Errorf( "cities on a map that does not take it: %d %v" , status , reply ) }
-	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "cities": true , "sea": "islets" } ); status != 201 {
-		t.Errorf( "cities at sea: %d %v" , status , reply )
-	} else if options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any ); options[ "cities" ] != true || options[ "sea" ] != "islets" || options[ "win_points" ] != float64( 16 ) {
-		t.Errorf( "cities at sea: options %v" , options )
+	if status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "cities": true , "scenario": "land_ho" } ); status != 400 { t.Errorf( "cities on a voyage: %d %v" , status , reply ) }
+	for sea , points := range map[ string ]float64{ "islets": 16 , "mist": 14 , "corsairs": 12 } {
+		status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "cities": true , "sea": sea } )
+		if status != 201 { t.Errorf( "cities on %s: %d %v" , sea , status , reply ); continue }
+		options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
+		if options[ "cities" ] != true || options[ "sea" ] != sea || options[ "win_points" ] != points { t.Errorf( "cities on %s: options %v" , sea , options ) }
 	}
 	status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Knights" , "cities": true , "max_players": 2 } )
 	if status != 201 { t.Fatalf( "create: %d %v" , status , reply ) }

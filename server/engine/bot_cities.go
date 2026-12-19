@@ -10,6 +10,9 @@ const (
 	// botSwapGain is what an Invention must gain a bot by more than, in pips
 	// times cards, to be worth playing.
 	botSwapGain = 2
+	// botCampaign is the strength a bot wants for its stronghold on Corsair
+	// Coast: one more than any die.
+	botCampaign = 7
 )
 
 // shipsLeft is how many ship faces it takes for the barbarians to land.
@@ -28,13 +31,24 @@ func ( state *State ) knightAim( seat int ) ( strength int ) {
 	total , _ := state.defense()
 	strength = ( total + len( state.Players ) - 1 ) / len( state.Players )
 	if len( state.cityCorners( seat , true ) ) > 0 { strength++ }
+	// On Corsair Coast they also arm the line: enough to beat any die (C-15).
+	if state.campaigning( seat ) { strength = max( strength , botCampaign ) }
 	return
 }
 
-// botAlarm is whether seat's knights are needed soon: the fleet is close, or in
-// Barbarian Attack a hex of its own is one barbarian from falling.
+// campaigning is whether seat's line on Corsair Coast is far enough out that
+// its knights are what it needs next.
+func ( state *State ) campaigning( seat int ) ( result bool ) {
+	if state.mode() != corsairsMode { return }
+	result = state.stronghold( seat ).Lairs > 0 && len( state.Players[ seat ].Line ) >= 3
+	return
+}
+
+// botAlarm is whether seat's knights are needed soon: the fleet is close, in
+// Barbarian Attack a hex of its own is one barbarian from falling, or on
+// Corsair Coast its line is on the way.
 func ( state *State ) botAlarm( seat int ) ( result bool ) {
-	result = state.shipsLeft() <= botWatch
+	result = state.shipsLeft() <= botWatch || state.campaigning( seat )
 	if state.lances() { result = state.worstCamp( seat ) >= SiegeFull - 1 }
 	return
 }
@@ -125,7 +139,7 @@ func ( state *State ) botCities( p *BotProfile , seat int ) ( action Action , ok
 			action , ok = Action{ Type: ActChaseRobber , Vertex: chasers[ 0 ] } , true
 			return
 		}
-		if chasers := state.chasers( seat , state.Board.Pirate ); len( chasers ) > 0 && state.shipsBeside( seat , state.Board.Pirate ) > 0 {
+		if chasers := state.pirateChasers( seat ); len( chasers ) > 0 && state.shipsBeside( seat , state.Board.Pirate ) > 0 {
 			action , ok = Action{ Type: ActChasePirate , Vertex: chasers[ 0 ] } , true
 			return
 		}
@@ -275,7 +289,7 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 			break
 		}
 		ok = true
-		if state.siege() {
+		if state.unpoliced() {
 			// Where the most players pay.
 			most := 0
 			for _ , hex := range play.Spots {

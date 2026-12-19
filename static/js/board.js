@@ -788,7 +788,7 @@ const Board = {
       const [ ax , ay ] = this.vertexPoint( board , edge.a );
       const [ bx , by ] = this.vertexPoint( board , edge.b );
       const name = gift.resource < 0 ? "" : Table.resourceName( gift.resource );
-      const label = gift.kind === "harbor" ? Table.harborName( name || "any" ) : I18n.get( "game.sea.gifts." + gift.kind );
+      const label = gift.kind === "harbor" ? Table.harborName( name || "any" ) : I18n.get( "game.sea.gifts." + gift.kind + ( gift.kind === "card" && view.cities ? "_cities" : "" ) );
       mark( ArtSea.gift( gift.kind , name ) , ( ax + bx ) / 2 , ( ay + by ) / 2 , label );
     } );
     ( board.villages || [] ).forEach( ( village ) => {

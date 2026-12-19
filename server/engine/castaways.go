@@ -92,7 +92,10 @@ func ( c *chart ) gifts( strips [][]int ) ( ok bool ) {
 }
 
 // castawaysBegin puts cards from the top of the deck on the shores, unseen.
+// Cities & Knights has no such deck: there a find is a progress card, drawn
+// when it is reached (C-15).
 func castawaysBegin( state *State , rng *rand.Rand ) {
+	if state.Cities != nil { return }
 	for _ , gift := range state.Board.Gifts {
 		if gift.Kind != GiftCard { continue }
 		state.GiftCards = append( state.GiftCards , state.Deck[ 0 ] )
@@ -126,6 +129,10 @@ func castawaysPlaced( state *State , seat int , edge int ) {
 		case GiftPoint:
 			player.Finds++
 		case GiftCard:
+			if state.Cities != nil {
+				state.ask( Choice{ Kind: ChoiceDraw , Seat: seat , Count: 1 } )
+				return
+			}
 			kind := state.GiftCards[ 0 ]
 			state.GiftCards = state.GiftCards[ 1: ]
 			player.Dev = append( player.Dev , DevCard{ Kind: kind , Turn: state.TurnNo } )

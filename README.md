@@ -5,6 +5,15 @@ players: the base game for 2-6 players, with Seafarers, Cities & Knights,
 Traders & Barbarians and Explorers & Pirates. Written in Go, with a JSON API
 and MCP tools.
 
+New to the game? Read about the original board game on
+[BoardGameGeek](https://boardgamegeek.com/boardgame/13/catan), or see whether it
+suits your group on [BoardMatch](https://boardmatch.app/en/game/13).
+
+BoardGameGeek lists 105 expansions for it (December 2026). Four are the big ones,
+and all four are playable here. The rest are player extensions, scenarios, maps
+and accessories, and 14 are fan-made or third-party. [EXPANSIONS.md](EXPANSIONS.md)
+sorts and explains them all.
+
 ```bash
 scripts/run.sh       # build and run from this checkout
 scripts/login.sh     # print the owner's login link

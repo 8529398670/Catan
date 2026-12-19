@@ -1191,7 +1191,7 @@ for 3-6 players:
 
 | Combination | Options | Points |
 |---|---|---|
-| Seafarers (C-15) | `cities`, `sea` `islets` or `divide` | the map's and 2 more |
+| Seafarers (C-15) | `cities`, `sea` any map | the map's and 2 more |
 | Traders & Barbarians (X-17) | `cities`, `scenario` `commerce` | 15 |
 | Barbarian Attack (X-18) | `cities`, `scenario` `barbarians` | 13 |
 | Caravans (X-19) | `cities`, `scenario` `trains` | 15 |
@@ -1205,6 +1205,31 @@ does not go together: `Clash` gives the reason when a game is created, and
 
 Readings (interpretation where the sheets are silent):
 
+- C-15: the rulebooks have no rules for single Seafarers scenarios. The points
+  below that name a sea map (S-13) are ours; a map not named needs nothing
+  beyond C-15.
+- C-15, `corsairs` and `works`: the 2 points go on the number. The stronghold
+  and the highest or finished work are still needed, and what a work asks for
+  is unchanged.
+- C-15: Diplomacy cannot remove a ship the map holds in place: one in a corsair
+  line or in a link to a village.
+- C-15, `castaways`: a card found on a shore is a progress card, and its finder
+  picks the track it is drawn from.
+- C-15, `weavers`: the city is the building placed in the third setup round. A
+  knight can drive the pirate off only once its owner trades with a village,
+  like any other move of it. A rival's knight on the way does not undo a link
+  to a village. Village cloth is not a card, so a roll that pays only cloth
+  still gives the level 3 science card.
+- C-15, `corsairs`: there are no knight cards to arm ships. Each level of a
+  seat's active knights arms one ship of its line, from home outward, wherever
+  the knights stand. An assault does not put them to sleep; the barbarians'
+  landing does, and the ships are plain again until they are woken.
+- C-15, `corsairs`: the fleet sails in with the first barbarian attack, unless
+  every stronghold is free by then. Until then a 7 robs nobody. Taxation may be
+  played from then on; it moves nothing and draws a card from every rival with
+  a building at the chosen hex.
+- C-15, `corsairs`: no knight stands on a stronghold that has not been won. A
+  knight left without a route when ships sink goes back to the supply.
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).

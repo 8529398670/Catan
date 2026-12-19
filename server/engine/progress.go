@@ -169,9 +169,10 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 			fine = true
 			break
 		}
-		// In Barbarian Attack it draws cards round any hex, with no bandit to
-		// move there (X-18).
-		if state.siege() {
+		// With no bandit to move it draws cards round any hex: in Barbarian
+		// Attack (X-18), and on Corsair Coast once the fleet has landed (C-15).
+		if state.unpoliced() {
+			if !state.siege() && state.Cities.Attacks == 0 { break }
 			list := []int{}
 			for i := range state.Board.Hexes {
 				if len( state.victims( i ) ) > 0 { list = append( list , i ) }
@@ -186,6 +187,14 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 		fine = len( state.guests( seat ) ) > 0
 	}
 	if fine { play = &CardPlay{ Card: kind , Needs: needs , Spots: spots } }
+	return
+}
+
+// unpoliced is whether the game has no bandit at all, so that a Taxation card
+// only draws cards.
+func ( state *State ) unpoliced() ( result bool ) {
+	mode := state.mode()
+	result = state.siege() || ( mode != nil && mode.no_bandit )
 	return
 }
 
@@ -284,11 +293,12 @@ func ( state *State ) openRoads() ( edges []int ) {
 
 // removable is the open roads a Diplomacy card of seat's may take up. In
 // Rivers of Catan it never touches a bridge, and a road at the river costs a
-// gold (X-21).
+// gold (X-21). At sea it leaves the ships a map holds in place (C-15).
 func ( state *State ) removable( seat int ) ( edges []int ) {
 	edges = []int{}
 	for _ , edge := range state.openRoads() {
 		if state.Board.bridgeSite( edge ) || state.Players[ seat ].Gold < state.riverToll( edge ) { continue }
+		if mode := state.mode(); mode != nil && mode.moored != nil && state.Board.Edges[ edge ].ship() && mode.moored( state , state.Board.Edges[ edge ].Owner , edge ) { continue }
 		edges = append( edges , edge )
 	}
 	return
@@ -436,7 +446,7 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			state.raidStart( seat )
 			break
 		}
-		if !state.siege() {
+		if !state.unpoliced() {
 			state.Board.Robber = action.Hex
 			state.log( seat , "move_robber" , map[ string ]any{ "hex": action.Hex } )
 		}

@@ -10,6 +10,8 @@ import (
 // round the rocks between them and raids every building it stops beside. A
 // player sails one line of ships past their landing to their stronghold,
 // turns its ships into warships with knights, and fights for it turn by turn.
+// With Cities & Knights there are no knight cards: the knights on the board
+// crew the line instead (C-15).
 
 // Stronghold is what one seat has to win back. Home is where that seat's
 // line of ships starts, Landing the one corner of the isles it may settle,
@@ -299,7 +301,39 @@ func corsairsPlaced( state *State , seat int , edge int ) {
 	if carries { state.Players[ seat ].Line = append( state.Players[ seat ].Line , edge ) }
 }
 
+// strongholdAt is whether a stronghold still to be won back is on vertex.
+func ( board *Board ) strongholdAt( vertex int ) ( result bool ) {
+	for _ , hold := range board.Strongholds {
+		if hold.Vertex == vertex && hold.Lairs > 0 { result = true }
+	}
+	return
+}
+
+// liberated is whether there were strongholds and all of them are won back.
+func ( board *Board ) liberated() ( result bool ) {
+	result = len( board.Strongholds ) > 0
+	for _ , hold := range board.Strongholds {
+		if hold.Lairs > 0 { result = false }
+	}
+	return
+}
+
+// crewLines marks the warships of a Cities & Knights game: each level of a
+// seat's active knights arms one ship of its line, from home outward (C-15).
+func ( state *State ) crewLines() {
+	if state.Cities == nil || state.mode() != corsairsMode { return }
+	for seat , player := range state.Players {
+		armed := state.warships( seat )
+		for i , edge := range player.Line { state.Board.Edges[ edge ].War = i < armed }
+	}
+}
+
+// warships is how many ships of seat's line are armed.
 func ( state *State ) warships( seat int ) ( count int ) {
+	if state.Cities != nil && state.mode() == corsairsMode {
+		count = min( len( state.Players[ seat ].Line ) , state.contribution( seat ) )
+		return
+	}
 	for _ , edge := range state.Players[ seat ].Line {
 		if state.Board.Edges[ edge ].War { count++ }
 	}
@@ -380,9 +414,7 @@ func corsairsEnding( state *State , rng *rand.Rand , seat int ) {
 		if hold.Lairs > 0 { return }
 		state.Board.Vertices[ hold.Vertex ].Owner = seat
 		state.log( seat , "stronghold" , map[ string ]any{ "vertex": hold.Vertex } )
-		for _ , other := range state.Board.Strongholds {
-			if other.Lairs > 0 { return }
-		}
+		if !state.Board.liberated() { return }
 		state.Board.Pirate = -1
 		state.log( -1 , "fleet_gone" , nil )
 		return
@@ -393,9 +425,17 @@ func corsairsEnding( state *State , rng *rand.Rand , seat int ) {
 	player := &state.Players[ seat ]
 	for ; sunk > 0 && len( player.Line ) > 0; sunk-- {
 		last := len( player.Line ) - 1
+		edge := state.Board.Edges[ player.Line[ last ] ]
 		state.Board.Edges[ player.Line[ last ] ].lift()
 		player.Line = player.Line[ :last ]
 		player.Ships++
+		// A knight left with no road or ship goes back to the supply (C-15).
+		for _ , end := range []int{ edge.A , edge.B } {
+			if piece := state.knightAt( seat , end ); piece != nil && !state.onRoute( seat , end ) {
+				state.log( seat , "knight_lost" , map[ string ]any{ "vertex": end , "level": piece.Level } )
+				state.liftKnight( end )
+			}
+		}
 	}
 }
 
@@ -409,7 +449,10 @@ func corsairsGoals( state *State , p *BotProfile , seat int ) ( goals []botGoal 
 		end := state.Board.Edges[ next[ 0 ] ]
 		tip , landed := state.lineTip( seat )
 		last := landed && end.other( tip ) == state.stronghold( seat ).Vertex
-		if !last || state.warships( seat ) >= 4 || ( len( state.Deck ) == 0 && !state.holds( seat , Knight ) ) {
+		ready := state.warships( seat ) >= 4 || ( len( state.Deck ) == 0 && !state.holds( seat , Knight ) )
+		// The fleet's landing puts every knight to sleep: not just before it.
+		if state.Cities != nil { ready = state.contribution( seat ) >= 5 && state.shipsLeft() > 1 }
+		if !last || ready {
 			goals = append( goals , botGoal{ kind: ActBuildShip , cost: CostShip , edge: next[ 0 ] } )
 		}
 	}

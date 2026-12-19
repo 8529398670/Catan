@@ -3,6 +3,7 @@ package engine
 import (
 	rand "math/rand/v2"
 	slices "slices"
+	sync "sync"
 	testing "testing"
 )
 
@@ -26,16 +27,18 @@ func shipsAlong( state *State , seat int , path []int ) {
 func TestCitiesSeaOptions( t *testing.T ) {
 	for _ , sea := range SeaMaps {
 		state := New( newRng() , seatList( 4 ) , Options{ Cities: true , Sea: sea } )
-		if ( state.Cities != nil ) != ValidCitiesSea( sea ) { t.Errorf( "%s: Cities & Knights is on: %v" , sea , state.Cities != nil ) }
+		if state.Cities == nil { t.Errorf( "%s: Cities & Knights is off" , sea ) }
 	}
-	for _ , sea := range []string{ "islets" , "divide" } {
+	for _ , sea := range SeaMaps {
 		for seats := 2; seats <= 6; seats++ {
 			plain := seaGame( sea , seats , 9 )
 			state := New( rand.New( rand.NewPCG( 9 , 77 ) ) , seatList( seats ) , CitiesSeaOptions( seats , sea ) )
 			if got , want := state.Rules().WinPoints , plain.Rules().WinPoints + CitiesSeaPoints; got != want { t.Errorf( "%s plays to %d, want %d" , sea , got , want ) }
 			if state.Board.Robber != -1 || state.Board.Pirate != -1 { t.Errorf( "%s: bandit on %d, pirate on %d" , sea , state.Board.Robber , state.Board.Pirate ) }
-			if state.Cities.RobberStart != plain.Board.Robber || state.Cities.PirateStart != plain.Board.Pirate || plain.Board.Pirate < 0 { t.Errorf( "%s: starts %d and %d, the map has %d and %d" , sea , state.Cities.RobberStart , state.Cities.PirateStart , plain.Board.Robber , plain.Board.Pirate ) }
-			if len( state.Deck ) != 0 || state.Players[ 0 ].Ships != PiecesShips { t.Errorf( "%s: %d development cards, %d ships" , sea , len( state.Deck ) , state.Players[ 0 ].Ships ) }
+			if state.Cities.RobberStart != plain.Board.Robber || state.Cities.PirateStart != plain.Board.Pirate { t.Errorf( "%s: starts %d and %d, the map has %d and %d" , sea , state.Cities.RobberStart , state.Cities.PirateStart , plain.Board.Robber , plain.Board.Pirate ) }
+			ships := PiecesShips
+			if sea == "corsairs" { ships-- }
+			if len( state.Deck ) + len( state.GiftCards ) != 0 || state.Players[ 0 ].Ships != ships { t.Errorf( "%s: %d development cards, %d ships" , sea , len( state.Deck ) , state.Players[ 0 ].Ships ) }
 		}
 	}
 }
@@ -203,20 +206,31 @@ func TestDiplomacyAtSea( t *testing.T ) {
 
 // What a view offers at sea is what Apply takes.
 func TestCitiesSeaViewsAgreeWithApply( t *testing.T ) {
-	tried := map[ string ]int{}
-	for _ , sea := range []string{ "islets" , "divide" } {
-		for seed := uint64( 50 ); seed < 56; seed++ {
-			moves := 0
-			citiesPlay( t , 4 , seed , Options{ Sea: sea } , func( state *State ) {
-				moves++
-				chase := state.Phase == PhaseMain && len( state.chasers( state.Actor , state.Board.Pirate ) ) > 0
-				if moves % 89 != 0 && !chase { return }
-				for seat := range state.Players { citiesAgrees( t , state , seat , sea , tried ) }
+	all := map[ string ]int{}
+	var lock sync.Mutex
+	t.Run( "maps" , func( t *testing.T ) {
+		for _ , sea := range SeaMaps {
+			t.Run( sea , func( t *testing.T ) {
+				t.Parallel()
+				tried := map[ string ]int{}
+				for seed := uint64( 50 ); seed < 52; seed++ {
+					moves , chases := 0 , 0
+					citiesPlay( t , 4 , seed , Options{ Sea: sea } , func( state *State ) {
+						moves++
+						chase := state.Phase == PhaseMain && len( state.pirateChasers( state.Actor ) ) > 0
+						if chase { chases++ }
+						if moves % 89 != 0 && !( chase && chases % 25 == 1 ) { return }
+						for seat := range state.Players { citiesAgrees( t , state , seat , sea , tried ) }
+					} )
+				}
+				lock.Lock()
+				defer lock.Unlock()
+				for what , times := range tried { all[ what ] += times }
 			} )
 		}
-	}
+	} )
 	for _ , what := range []string{ "move" , "not move" , "recruit" , "not recruit" , "chase pirate" , "not chase pirate" } {
-		if tried[ what ] == 0 { t.Errorf( "no state of any game tried %s" , what ) }
+		if all[ what ] == 0 { t.Errorf( "no state of any game tried %s" , what ) }
 	}
 }
 
@@ -227,4 +241,138 @@ func TestNoPirateOnABaseBoard( t *testing.T ) {
 	pirate := state.Board.Pirate
 	landing( t , state )
 	if state.Cities.Attacks != 1 || state.Board.Pirate != pirate || lastLog( state , "pirate_arrives" ) != nil { t.Errorf( "%d attacks, pirate on %d" , state.Cities.Attacks , state.Board.Pirate ) }
+}
+
+// Where the bandit and the pirate land follows the map (C-15).
+func TestFirstAttackByMap( t *testing.T ) {
+	for _ , sea := range SeaMaps {
+		for _ , seats := range []int{ 4 , 6 } {
+			state , _ := citiesSea( sea , seats , 4 )
+			start := state.Cities.RobberStart
+			landing( t , state )
+			if state.Board.Pirate != state.Cities.PirateStart { t.Errorf( "%s, %d seats: pirate on %d, want %d" , sea , seats , state.Board.Pirate , state.Cities.PirateStart ) }
+			switch {
+			case start < 0:
+				if state.Board.Robber >= 0 || state.Phase == PhaseChoice { t.Errorf( "%s, %d seats: bandit on %d in %s, it has no start" , sea , seats , state.Board.Robber , state.Phase ) }
+			case state.Board.Hexes[ start ].Terrain != Desert:
+				if state.Board.Robber != start { t.Errorf( "%s, %d seats: bandit on %d, want %d" , sea , seats , state.Board.Robber , start ) }
+			default:
+				if state.Board.Robber < 0 && state.Phase != PhaseChoice { t.Errorf( "%s, %d seats: the bandit is nowhere" , sea , seats ) }
+			}
+		}
+	}
+}
+
+// A card found on Castaway Shores is a progress card of the finder's track.
+func TestProgressCardFound( t *testing.T ) {
+	state , rng := citiesSea( "castaways" , 4 , 4 )
+	if len( state.GiftCards ) != 0 { t.Fatalf( "%d development cards on the shores" , len( state.GiftCards ) ) }
+	edge := -1
+	for _ , gift := range state.Board.Gifts {
+		if gift.Kind == GiftCard { edge = gift.Edge }
+	}
+	from := state.Board.Edges[ edge ].A
+	for _ , index := range state.Board.Vertices[ from ].Edges {
+		if index != edge && state.Board.seaSide( index ) { ship( state , 0 , index ) }
+	}
+	deal( state , 0 , CostShip )
+	deck := len( state.Cities.Decks[ Politics ] )
+	apply( t , state , rng , 0 , Action{ Type: ActBuildShip , Edge: edge } )
+	choose( t , state , rng , 0 , ChoiceDraw , Action{ Track: TrackNames[ Politics ] } )
+	if state.Phase != PhaseMain || len( state.Cities.Decks[ Politics ] ) != deck - 1 || len( state.Players[ 0 ].Dev ) != 0 { t.Errorf( "phase %s, %d politics cards left of %d, hand %v" , state.Phase , len( state.Cities.Decks[ Politics ] ) , deck , state.Players[ 0 ].Dev ) }
+}
+
+// Nobody chases the pirate of Weaver Isles before trading with a village.
+func TestPirateWaitsForAVillage( t *testing.T ) {
+	state , rng := citiesSea( "weavers" , 4 , 4 )
+	state.Cities.Attacks = 1
+	state.Board.Pirate = state.Cities.PirateStart
+	vertex := state.Board.Hexes[ state.Board.Pirate ].Vertices[ 0 ]
+	knight( state , 0 , vertex , 1 , true )
+	if spots := state.citiesLegal( 0 ).ChasePirate; len( spots ) != 0 { t.Errorf( "chase pirate %v without a village" , spots ) }
+	refused( t , state , rng , 0 , Action{ Type: ActChasePirate , Vertex: vertex } )
+	state.Players[ 0 ].Villages = []int{ 0 }
+	apply( t , state , rng , 0 , Action{ Type: ActChasePirate , Vertex: vertex } )
+	if state.Phase != PhaseRobber { t.Errorf( "phase %s" , state.Phase ) }
+}
+
+// Active knights crew the line on Corsair Coast, a ship for each level.
+func TestKnightsCrewTheLine( t *testing.T ) {
+	state , rng := citiesSea( "corsairs" , 4 , 4 )
+	sail( state , 0 , 3 )
+	spots := []int{}
+	for i := range state.Board.Vertices {
+		if state.empty( i ) && state.Board.dry( i ) { spots = append( spots , i ) }
+	}
+	knight( state , 0 , spots[ 0 ] , 2 , false )
+	if state.warships( 0 ) != 0 { t.Errorf( "%d warships with the knight asleep" , state.warships( 0 ) ) }
+	deal( state , 0 , CostActivate )
+	apply( t , state , rng , 0 , Action{ Type: ActActivateKnight , Vertex: spots[ 0 ] } )
+	marked := 0
+	for _ , edge := range state.Players[ 0 ].Line {
+		if state.Board.Edges[ edge ].War { marked++ }
+	}
+	if state.warships( 0 ) != 2 || marked != 2 { t.Errorf( "%d warships, %d marked, want 2" , state.warships( 0 ) , marked ) }
+	// Never more than the line has ships.
+	knight( state , 0 , spots[ 1 ] , 3 , true )
+	if want := len( state.Players[ 0 ].Line ); state.warships( 0 ) != want { t.Errorf( "%d warships, want %d" , state.warships( 0 ) , want ) }
+	// The line is not a Diplomacy card's to take up, and a stronghold no corner
+	// for a knight.
+	for _ , edge := range state.removable( 1 ) {
+		if has( state.Players[ 0 ].Line , edge ) { t.Errorf( "Diplomacy may take up side %d of the line" , edge ) }
+	}
+	if state.empty( state.stronghold( 0 ).Vertex ) { t.Error( "a knight may stand on a stronghold" ) }
+}
+
+func TestFleetWaitsForTheBarbarians( t *testing.T ) {
+	state , rng := citiesSea( "corsairs" , 4 , 4 )
+	state.Dice = [ 2 ]int{ 2 , 3 }
+	corsairsRolled( state , rng )
+	if state.Board.Pirate != -1 || state.Board.LoopAt != 0 { t.Errorf( "the fleet sailed before the first attack: %d at %d" , state.Board.Pirate , state.Board.LoopAt ) }
+	deal( state , 1 , Res{ Wood: 2 } )
+	state.startRobbing( rng )
+	if state.Phase == PhaseSteal || state.Players[ 1 ].Hand.Total() != 2 { t.Errorf( "a 7 robs before the first attack: phase %s, hand %v" , state.Phase , state.Players[ 1 ].Hand ) }
+	holds( t , state , 0 , Taxation )
+	if state.cardPlay( 0 , Taxation ) != nil { t.Error( "Taxation is open before the first attack" ) }
+
+	landing( t , state )
+	if state.Board.Pirate != state.Board.Loop[ 0 ] || state.Board.Robber != -1 { t.Errorf( "fleet on %d, bandit on %d" , state.Board.Pirate , state.Board.Robber ) }
+	state.Dice = [ 2 ]int{ 2 , 3 }
+	corsairsRolled( state , rng )
+	if state.Board.LoopAt != 2 { t.Errorf( "the fleet is at %d, want 2" , state.Board.LoopAt ) }
+
+	// With every stronghold free it never comes.
+	state , _ = citiesSea( "corsairs" , 4 , 4 )
+	for i := range state.Board.Strongholds { state.Board.Strongholds[ i ].Lairs = 0 }
+	landing( t , state )
+	if state.Board.Pirate != -1 { t.Errorf( "the fleet came to %d with nothing to guard" , state.Board.Pirate ) }
+}
+
+// Taxation on Corsair Coast draws cards and moves nothing.
+func TestTaxationWithoutABandit( t *testing.T ) {
+	state , rng := citiesSea( "corsairs" , 4 , 4 )
+	state.Cities.Attacks = 1
+	deal( state , 1 , Res{ Wood: 1 } )
+	holds( t , state , 0 , Taxation )
+	home := state.stronghold( 1 ).Home
+	hex := state.Board.Vertices[ home ].Hexes[ 0 ]
+	action := play( Taxation )
+	action.Hex = hex
+	apply( t , state , rng , 0 , action )
+	if state.Board.Robber != -1 || state.Players[ 0 ].Hand.Total() != 1 || state.Players[ 1 ].Hand.Total() != 0 { t.Errorf( "bandit on %d, hands %v and %v" , state.Board.Robber , state.Players[ 0 ].Hand , state.Players[ 1 ].Hand ) }
+}
+
+// A knight goes back to the supply with the last ship under it.
+func TestKnightSinksWithItsShip( t *testing.T ) {
+	state , rng := citiesSea( "corsairs" , 4 , 4 )
+	sail( state , 0 , PiecesShips )
+	if !state.reached( 0 ) { t.Fatal( "the line does not reach" ) }
+	line := state.Players[ 0 ].Line
+	last := state.Board.Edges[ line[ len( line ) - 1 ] ]
+	at := last.other( state.stronghold( 0 ).Vertex )
+	knight( state , 0 , at , 1 , false )
+	ships := state.Players[ 0 ].Ships
+	corsairsEnding( state , rng , 0 )
+	if state.Players[ 0 ].Ships != ships + 2 { t.Errorf( "%d ships in stock, had %d" , state.Players[ 0 ].Ships , ships ) }
+	if state.Board.Vertices[ at ].Knight != nil || lastLog( state , "knight_lost" ) == nil { t.Errorf( "a knight is left at sea on corner %d" , at ) }
 }

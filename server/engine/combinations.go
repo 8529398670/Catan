@@ -28,7 +28,6 @@ type clash struct {
 	drop   func( options *Options )
 }
 
-func dropCities( options *Options )   { options.Cities = false }
 func dropScenario( options *Options ) { options.Scenario = "" }
 func dropFixed( options *Options )    { options.Fixed = false }
 func dropEvents( options *Options )   { options.Events = false }
@@ -38,8 +37,6 @@ func dropDuel( options *Options )     { options.Duel = false }
 // clashes is in the order they are dropped: what is left after one is what the
 // next looks at.
 var clashes = []clash{
-	{ "cities can be combined with two of the sea maps only: islets and divide" ,
-		func( options Options , seats int ) bool { return options.Cities && options.Sea != "" && !ValidCitiesSea( options.Sea ) } , dropCities } ,
 	{ "the beginner board is for the base game only" ,
 		func( options Options , seats int ) bool { return options.Fixed && ( options.Sea != "" || options.Cities ) } , dropFixed } ,
 	{ "a scenario cannot be combined with a sea map or the beginner board" ,

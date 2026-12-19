@@ -11,7 +11,7 @@
 #   scripts/arena.sh -games 5000 -seats 3         more games, another table size
 #   scripts/arena.sh -board huge -points 12       house rules
 #   scripts/arena.sh -sea islets                  a sea map (the list is in sea_modes.go)
-#   scripts/arena.sh -cities                      Cities & Knights; with -sea islets or divide, at sea
+#   scripts/arena.sh -cities                      Cities & Knights; with -sea <map>, at sea
 #   scripts/arena.sh -cities -scenario rivers     a scenario, alone or with Cities & Knights
 #   scripts/arena.sh -seed 1000                   a fresh set of boards
 #   scripts/arena.sh -list                        the profiles and what each changes

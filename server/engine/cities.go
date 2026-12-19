@@ -118,8 +118,7 @@ func CitiesOptions( seats int ) ( options Options ) {
 	return
 }
 
-// CitiesSeaOptions is SeaOptions with Cities & Knights on, for a map that takes
-// it (ValidCitiesSea).
+// CitiesSeaOptions is SeaOptions with Cities & Knights on.
 func CitiesSeaOptions( seats int , sea string ) ( options Options ) {
 	options = SeaOptions( seats , sea )
 	options.Cities = true
@@ -426,7 +425,7 @@ func ( state *State ) citiesLegal( seat int ) ( legal *CitiesLegal ) {
 	legal.Activate = state.knightSpots( seat , func( piece KnightPiece ) bool { return !piece.Active } )
 	legal.Moves = state.knightMoves( seat )
 	legal.Chase = state.chasers( seat , state.Board.Robber )
-	legal.ChasePirate = state.chasers( seat , state.Board.Pirate )
+	legal.ChasePirate = state.pirateChasers( seat )
 	legal.ChaseRaiders = state.raiderChases( seat )
 	legal.CanWall = len( legal.Walls ) > 0 && hand.Has( CostWall )
 	legal.CanRecruit = len( legal.Recruit ) > 0 && hand.Has( CostKnight )

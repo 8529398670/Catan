@@ -13,9 +13,9 @@ const Games = {
     scenario: { fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 },
     voyage: { land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 , explorers_and_pirates: 17 },
   },
-  // What Cities & Knights goes with: sea maps, for 2 points more, and scenarios,
-  // with what the two are played to (CitiesScenarios in combinations.go).
-  citiesMaps: [ "islets" , "divide" ],
+  // The scenarios Cities & Knights goes with, and what the two are played to
+  // (CitiesScenarios in combinations.go). Every sea map takes it, for 2 points
+  // more.
   citiesScenarios: { fishing: 13 , rivers: 13 , trains: 15 , commerce: 15 , barbarians: 13 },
   // The voyages for at most four players.
   smallVoyages: [ "land_ho" ],
@@ -28,7 +28,6 @@ const Games = {
   // What does not go together, two controls at a time (clashes in
   // server/engine/combinations.go).
   clashes: [
-    [ "sea" , "cities" , ( pick , games ) => pick.sea && pick.cities && !games.citiesMaps.includes( pick.sea ) ],
     [ "scenario" , "cities" , ( pick , games ) => pick.scenario && pick.cities && !games.citiesScenarios[ pick.scenario ] ],
     [ "voyage" , "cities" , ( pick ) => pick.voyage && pick.cities ],
     [ "sea" , "scenario" , ( pick ) => pick.sea && pick.scenario ],

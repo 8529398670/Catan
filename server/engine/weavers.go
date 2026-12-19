@@ -93,7 +93,8 @@ func weaversBandit( state *State , hex int ) ( result bool ) {
 	return
 }
 
-// linked is whether seat's own ships join a corner to one of its buildings.
+// linked is whether seat's own ships join a corner to one of its buildings. A
+// rival's knight on the way does not undo it (C-15).
 func ( state *State ) linked( seat int , vertex int ) ( result bool ) {
 	board := &state.Board
 	seen := map[ int ]bool{ vertex: true }

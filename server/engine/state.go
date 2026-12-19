@@ -148,8 +148,8 @@ type Options struct {
 	// placed: the 3-4 player board, or the 5-6 one for five or more seats.
 	// Base game only, so not with a sea map or Cities & Knights.
 	Fixed          bool   `json:"fixed"`
-	// Cities is Cities & Knights (cities.go), on a base board or one of the sea
-	// maps that take it (ValidCitiesSea).
+	// Cities is Cities & Knights (cities.go), on a base board, a sea map
+	// (C-15) or a scenario that takes it (CitiesScenarios).
 	Cities         bool   `json:"cities"`
 	// Traders & Barbarians variants (traders.go): the harbor masters award,
 	// and the event deck in place of the dice, on a base board only.

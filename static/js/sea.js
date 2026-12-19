@@ -181,6 +181,10 @@ const Sea = {
     return list;
   },
 
+  // Two maps play another way with Cities & Knights, which has no development
+  // cards.
+  rulesKey( id ) { return "game.sea.rules." + id + ( Table.view.cities && [ "castaways" , "corsairs" ].includes( id ) ? "_cities" : "" ); },
+
   // The map's name, its rules in a line or two, and its own numbers.
   renderPanel() {
     const holder = Dom.get( "play-map" );
@@ -193,7 +197,7 @@ const Sea = {
     }
     const rows = [
       Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "games.maps." + map.id ) } ),
-      Dom.el( "div" , { class: "small text-body-secondary" , text: Table.fill( "game.sea.rules." + map.id , { points: view.options.win_points } ) } ),
+      Dom.el( "div" , { class: "small text-body-secondary" , text: Table.fill( this.rulesKey( map.id ) , { points: view.options.win_points } ) } ),
     ];
     const row = ( icon , text , more ) => Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: [ icon , Dom.el( "span" , { class: "me-auto" , text: text } ) , more ].filter( Boolean ) } );
     const swatch = ( seat ) => Dom.el( "span" , { class: "seat-swatch seat-color-" + view.players[ seat ].color , attrs: { "aria-hidden": "true" } } );
@@ -240,7 +244,7 @@ const Sea = {
       }
       case "find":
         if ( secret.card ) return say( "find_card_private" , { card: I18n.get( "game.cards." + secret.card ) } );
-        return say( "find_" + args.find , { harbor: args.harbor ? Table.harborName( args.harbor ) : "" } );
+        return say( "find_" + args.find + ( args.find === "card" && Table.view.cities ? "_cities" : "" ) , { harbor: args.harbor ? Table.harborName( args.harbor ) : "" } );
       case "place_harbor": return say( "place_harbor" , { harbor: Table.harborName( args.harbor ) } );
       case "village": return say( "village" , { number: args.number } );
       case "cloth": return say( "cloth" , { number: args.number , names: args.seats.map( ( seat ) => Table.nameOf( seat ) ).join( ", " ) } );

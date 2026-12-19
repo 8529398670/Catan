@@ -7,8 +7,7 @@ exists; this is the list of what does not.
 
 - [ ] Combinations (docs/spec/06, status in X-26). Cities & Knights is done
       with the five Traders & Barbarians scenarios (X-17 to X-21), and with
-      Seafarers (C-15) on two maps. Next, in this order:
-  - [ ] Cities & Knights on the other sea maps
+      Seafarers (C-15) on every sea map. Next, in this order:
   - [ ] Pairs of Traders & Barbarians scenarios (X-1 to X-10), and all five
         together (X-11)
   - [ ] Traders & Barbarians scenarios at sea (X-12 to X-16)

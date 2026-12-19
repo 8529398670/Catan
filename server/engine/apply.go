@@ -146,6 +146,7 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 	if err != nil { return }
 	state.proceed( rng )
 	state.updatePorts()
+	state.crewLines()
 	// Nobody wins in a special building phase: only on their own turn (B-8).
 	if state.Phase != PhaseFinished && !state.Building && state.wins( state.Actor ) { state.finish( state.Actor ) }
 	// After the log entries, which are stamped with the version they make.
@@ -369,6 +370,8 @@ func ( state *State ) resolveRoll( rng *rand.Rand ) {
 // player whose turn it is robs anybody.
 func ( state *State ) startRobbing( rng *rand.Rand ) {
 	if mode := state.mode(); mode != nil && mode.no_bandit {
+		// With Cities & Knights nobody robs before the first attack (C-9.6).
+		if state.Cities != nil && state.Cities.Attacks == 0 { return }
 		state.startSteal( rng , state.Actor , StealAny )
 		return
 	}
