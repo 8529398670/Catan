@@ -161,8 +161,9 @@ type Options struct {
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
 	// fishing.go, trains.go, siege.go, commerce.go), or empty
 	// for none; or an Explorers & Pirates one (explorers.go). A scenario has
-	// its own board, so not with a sea map, Cities & Knights, the beginner
-	// board or more seats than it takes (ScenarioMaxSeats).
+	// its own board, so not with a sea map, the beginner board or more seats
+	// than it takes (ScenarioMaxSeats); CitiesScenarios says which go with
+	// Cities & Knights.
 	Scenario       string `json:"scenario,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
@@ -212,65 +213,36 @@ func ValidBoard( size string ) ( result bool ) {
 	return
 }
 
-// Normalize fills what is unset and clamps the numbers. Options with no
-// board at all (a game saved before options existed) become the defaults.
+// Normalize fills what is unset, clamps the numbers and leaves out what does
+// not go together (clashes). Options with no board at all (a game saved before
+// options existed) become the defaults.
 func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
-		result = SeaOptions( seats , options.Sea )
-		if options.Cities && result.Sea == "" { result = CitiesOptions( seats ) }
-		if options.Cities && ValidCitiesSea( result.Sea ) { result = CitiesSeaOptions( seats , result.Sea ) }
-		result.Ports = options.Ports
-		result.Events = options.Events && !result.Cities && result.Sea == ""
-		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
-		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events = false , false }
-		result.Duel = options.Duel && DuelAllowed( result , seats )
+		result = DefaultOptions( seats )
+		result.Sea , result.Cities , result.Scenario , result.Duel = options.Sea , options.Cities , options.Scenario , options.Duel
+		result.Ports , result.Events = options.Ports , options.Events
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
-		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
-		return
-	}
-	defer func() {
+		result.WinPoints = 0
+	} else {
+		result = options
 		if result.Building { result.Paired = false }
-		if result.Sea != "" || result.Cities { result.Fixed , result.Building = false , false }
-		if result.Sea != "" || result.Cities || result.Fixed || seats > ScenarioMaxSeats( result.Scenario ) || !ValidScenario( result.Scenario ) { result.Scenario = "" }
-		if result.Scenario != "" {
-			result.Board = BoardStandard
-			if seats > ScenarioSeats { result.Board = BoardLarge }
-			// Traders & Barbarians has the 37-hex island (T-12.7).
-			if seats > ScenarioSeats && result.Scenario == ScenarioCommerce { result.Board = BoardHuge }
-		}
-		// The scenarios pair their turns with five or six players; they have
-		// no special building phase (T-12.1, E-22.3).
-		if result.Scenario != "" && result.Building { result.Building , result.Paired = false , true }
-		// Explorers & Pirates has no harbors to master and no event deck.
-		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
-		if result.Fixed {
-			result.Board = BoardStandard
-			if seats >= 5 { result.Board = BoardLarge }
-		}
-		result.Duel = result.Duel && DuelAllowed( result , seats )
-		if result.Duel { result.Board = BoardStandard }
-	}()
-	result = options
-	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
-	mode , at_sea := seaModes[ result.Sea ]
-	if !at_sea { result.Sea = "" }
-	if at_sea {
-		result.Cities = options.Cities && mode.cities
-		if result.WinPoints == 0 {
-			result.WinPoints = mode.win
-			if result.Cities { result.WinPoints += CitiesSeaPoints }
-		}
 	}
-	if result.Cities && result.WinPoints == 0 { result.WinPoints = CitiesWinPoints }
-	if result.Sea != "" || result.Cities { result.Events = false }
+	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
+	result.settle( seats )
 	if !ValidBoard( result.Board ) { result.Board = BoardStandard }
-	if result.WinPoints == 0 && seats <= ScenarioMaxSeats( result.Scenario ) { result.WinPoints = ScenarioWinPoints( result.Scenario ) }
-	if result.WinPoints == 0 { result.WinPoints = WinningPoints }
-	if result.WinPoints < WinMin { result.WinPoints = WinMin }
-	if result.WinPoints > WinMax { result.WinPoints = WinMax }
+	if result.Scenario != "" || result.Fixed {
+		result.Board = BoardStandard
+		if seats > ScenarioSeats { result.Board = BoardLarge }
+		// Traders & Barbarians has the 37-hex island (T-12.7).
+		if seats > ScenarioSeats && result.Scenario == ScenarioCommerce { result.Board = BoardHuge }
+	}
+	if result.Duel { result.Board = BoardStandard }
+	// Explorers & Pirates has no harbors to master and no event deck.
+	if ExplorersScenario( result.Scenario ) { result.Ports , result.Events , result.FriendlyRobber = false , false , false }
+	if result.WinPoints == 0 { result.WinPoints = UsualPoints( result ) }
+	result.WinPoints = min( max( result.WinPoints , WinMin ) , WinMax )
 	if result.DiscardLimit == 0 { result.DiscardLimit = HandLimit }
-	if result.DiscardLimit < HandLimit { result.DiscardLimit = HandLimit }
-	if result.DiscardLimit > HandLimitMax { result.DiscardLimit = HandLimitMax }
+	result.DiscardLimit = min( max( result.DiscardLimit , HandLimit ) , HandLimitMax )
 	return
 }
 

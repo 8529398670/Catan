@@ -67,7 +67,6 @@ func TestRiversOptions( t *testing.T ) {
 	if got := base.Normalize( 4 ); got.Scenario != ScenarioRivers || got.Board != BoardStandard || got.WinPoints != 10 { t.Errorf( "4 seats: %+v" , got ) }
 	for _ , options := range []Options{
 		{ Board: BoardStandard , Scenario: ScenarioRivers , Sea: "islets" } ,
-		{ Board: BoardStandard , Scenario: ScenarioRivers , Cities: true } ,
 		{ Board: BoardStandard , Scenario: ScenarioRivers , Fixed: true } ,
 		{ Board: BoardStandard , Scenario: "nowhere" } ,
 	} {

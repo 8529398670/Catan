@@ -215,6 +215,12 @@ func ( state *State ) riverRoad( seat int , edge int ) {
 	if state.rivers() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { state.earn( seat , RiverGold ) }
 }
 
+// riverToll is what taking up a road on edge costs in Rivers of Catan (X-21).
+func ( state *State ) riverToll( edge int ) ( gold int ) {
+	if state.rivers() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { gold = RiverGold }
+	return
+}
+
 // riverSettlement pays for a settlement on a corner of a river hex.
 func ( state *State ) riverSettlement( seat int , vertex int ) {
 	if state.rivers() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { state.earn( seat , RiverGold ) }

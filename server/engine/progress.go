@@ -144,7 +144,7 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 	case TradeMonopoly:
 		needs , fine = NeedCommodity , true
 	case Diplomacy:
-		aim( NeedEdge , state.openRoads() )
+		aim( NeedEdge , state.removable( seat ) )
 	case Encouragement:
 		fine = len( state.knightSpots( seat , func( piece KnightPiece ) bool { return !piece.Active } ) ) > 0
 	case Espionage:
@@ -257,6 +257,18 @@ func ( state *State ) openRoads() ( edges []int ) {
 	return
 }
 
+// removable is the open roads a Diplomacy card of seat's may take up. In
+// Rivers of Catan it never touches a bridge, and a road at the river costs a
+// gold (X-21).
+func ( state *State ) removable( seat int ) ( edges []int ) {
+	edges = []int{}
+	for _ , edge := range state.openRoads() {
+		if state.Board.bridgeSite( edge ) || state.Players[ seat ].Gold < state.riverToll( edge ) { continue }
+		edges = append( edges , edge )
+	}
+	return
+}
+
 // dealProgress is seat's progress cards and the decks after an admin gives it
 // exactly these kinds. Nothing is changed here.
 func ( state *State ) dealProgress( seat int , kinds []string ) ( hand []string , decks [ NumTracks ][]string , err error ) {
@@ -323,6 +335,7 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 	case Medicine:
 		state.pay( seat , CostMedicine )
 		state.raiseCity( seat , action.Vertex )
+		state.buildingRaised()
 	case RoadBuilding:
 		state.FreeRoads = min( 2 , player.Roads + player.Ships )
 		state.interrupt( PhaseRoadBuilding )
@@ -361,7 +374,12 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		if edge.ship() { removed = RebuildShip }
 		edge.lift()
 		if removed == RebuildShip { state.Players[ owner ].Ships++ } else { state.Players[ owner ].Roads++ }
-		state.log( seat , "remove_" + removed , map[ string ]any{ "target": owner , "edge": action.Edge } )
+		removal := map[ string ]any{ "target": owner , "edge": action.Edge }
+		if toll := state.riverToll( action.Edge ); toll > 0 {
+			player.Gold -= toll
+			removal[ "gold" ] = toll
+		}
+		state.log( seat , "remove_" + removed , removal )
 		state.updateLongestRoad()
 		if owner != seat { break }
 		// Its own player builds another of the same kind (C-11.3.1, C-15).
@@ -516,7 +534,7 @@ func ( state *State ) swapHarbor( seat int , target int , resource int , commodi
 const (
 	ChoiceScience    = "science"    // want: a resource, after a roll that paid nothing
 	ChoiceMetropolis = "metropolis" // vertex: the city that gets it
-	ChoicePillage    = "pillage"    // vertex: the city lost
+	ChoicePillage    = "pillage"    // vertex: the city lost, or answer pay
 	ChoiceDesert     = "desert"     // hex: the desert the bandit lands on
 	ChoiceDraw       = "draw"       // track: the deck to draw from
 	ChoiceProgress   = "progress"   // card: a progress card over the limit
@@ -528,6 +546,9 @@ const (
 	ChoiceDesertion  = "desertion"  // vertex: the knight that leaves
 	ChoiceTurncoat   = "turncoat"   // vertex: where a knight joins, or answer decline
 )
+
+// AnswerPay is the answer that pays a choice's Gold instead of choosing.
+const AnswerPay = "pay"
 
 // ask puts a choice to a seat. Unlike owe it never adds to one already open.
 func ( state *State ) ask( choice Choice ) {
@@ -550,6 +571,10 @@ func ( state *State ) chooseCities( choice Choice , action Action ) ( err error 
 	case ChoiceMetropolis:
 		if spot( action.Vertex ) { state.claimMetropolis( seat , Track( choice.Track ) , action.Vertex ) }
 	case ChoicePillage:
+		if action.Answer == AnswerPay {
+			err = state.saveCity( choice )
+			return
+		}
 		if spot( action.Vertex ) { state.pillage( seat , action.Vertex ) }
 	case ChoiceDesert:
 		if spot( action.Hex ) { state.landRobber( action.Hex ) }

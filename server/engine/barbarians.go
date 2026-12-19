@@ -14,6 +14,9 @@ const (
 	ShipTrack = 7
 	// ProgressLimit is the most progress cards a hand may keep (C-10).
 	ProgressLimit = 4
+	// CityRansom is the gold that saves a city from the barbarians in Rivers
+	// of Catan (X-21).
+	CityRansom = 5
 )
 
 // rollEvent throws the event die: half its faces are the ship.
@@ -67,7 +70,9 @@ func ( state *State ) attack() {
 		state.log( -1 , "pirate_arrives" , map[ string ]any{ "hex": hex } )
 	}
 	// The bandit lands too, on a desert of the actor's choosing where there are
-	// two (C-9.6, C-14.1). A sea map without one says where it starts.
+	// two (C-9.6, C-14.1). A board without one says where it starts: a sea map,
+	// or the swamp of Rivers of Catan (X-21). Fishing on Catan and Merchant
+	// Trains have nowhere, so there it waits for the next 7 (X-19, X-20).
 	deserts := []int{}
 	for i , hex := range state.Board.Hexes {
 		if hex.Terrain == Desert { deserts = append( deserts , i ) }
@@ -98,12 +103,27 @@ func ( state *State ) pillageLowest( given []int ) {
 	for seat := range state.Players {
 		spots := state.cityCorners( seat , true )
 		if len( spots ) == 0 || given[ seat ] != lowest { continue }
-		if len( spots ) == 1 {
+		// In Rivers of Catan gold buys the city off (X-21).
+		ransom := 0
+		if state.rivers() && state.Players[ seat ].Gold >= CityRansom { ransom = CityRansom }
+		if len( spots ) == 1 && ransom == 0 {
 			state.pillage( seat , spots[ 0 ] )
 			continue
 		}
-		state.ask( Choice{ Kind: ChoicePillage , Seat: seat , Count: 1 , Spots: spots } )
+		state.ask( Choice{ Kind: ChoicePillage , Seat: seat , Count: 1 , Spots: spots , Gold: ransom } )
 	}
+}
+
+// saveCity is seat paying the barbarians to leave its city alone.
+func ( state *State ) saveCity( choice Choice ) ( err error ) {
+	player := &state.Players[ choice.Seat ]
+	if choice.Gold == 0 || player.Gold < choice.Gold {
+		err = refuse( "you cannot pay to keep that city" )
+		return
+	}
+	player.Gold -= choice.Gold
+	state.log( choice.Seat , "city_ransom" , map[ string ]any{ "gold": choice.Gold } )
+	return
 }
 
 // pillage brings a city down to a settlement, its wall with it. With no
@@ -151,10 +171,14 @@ func ( state *State ) decksLeft() ( tracks []string ) {
 // drawProgress gives seat a track's next card. One worth a point is laid open
 // at once (C-5.1.1).
 func ( state *State ) drawProgress( seat int , track int ) {
+	if len( state.Cities.Decks[ track ] ) > 0 { state.dealCard( seat , track , 0 ) }
+}
+
+// dealCard is drawProgress for the card at index in the track's deck.
+func ( state *State ) dealCard( seat int , track int , index int ) {
 	deck := state.Cities.Decks[ track ]
-	if len( deck ) == 0 { return }
-	kind := deck[ 0 ]
-	state.Cities.Decks[ track ] = append( []string{} , deck[ 1: ]... )
+	kind := deck[ index ]
+	state.Cities.Decks[ track ] = append( append( []string{} , deck[ :index ]... ) , deck[ index + 1: ]... )
 	player := &state.Players[ seat ]
 	if kind == Printing || kind == Constitution {
 		player.Honors = append( player.Honors , kind )

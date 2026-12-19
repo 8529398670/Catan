@@ -1307,11 +1307,33 @@ games:
   name_label: "Name"
   name_placeholder: "Friday night"
   players_label: "Players"
-  map_label: "Map"
-  # The sea maps ("" in the form is base). map_help is the line under the form,
+  # The three lists of maps, and what each says for none.
+  sea_label: "Sea map"
+  no_sea: "None: one island"
+  scenario_label: "Island scenario"
+  no_scenario: "None"
+  voyage_label: "Voyage"
+  no_voyage: "None"
+  # Why a choice on the form is greyed out. {what} is what it clashes with: a
+  # map's name, or one of clash_names.
+  clash:
+    not_with: "Not with {what}."
+    some: "Some choices don't go with {what}."
+    own_board: "{what} sets the board."
+    players: "{what} limits the number of players."
+    two_players: "For 2 players."
+  clash_names:
+    players: "5 or 6 players"
+    board: "the beginner board"
+    turns: "the special building phase"
+    cities: "Knights and Guilds"
+    ports: "harbor lord"
+    events: "event cards"
+    duel: "the duel"
+    friendly: "the friendly bandit"
+  # The maps of all three lists (base is none). map_help is the line under the form,
   # game.sea.rules the longer one beside the board.
   maps:
-    base: "One island (no sea)"
     islets: "Outlying Isles"
     archipelago: "Archipelago"
     mist: "Into the Mist"
@@ -1352,8 +1374,13 @@ games:
     fish_for_catan: "Map: Pirate Coves with the home island shuffled and five fish shoals among the face-down hexes, each marked with a die face, and the Guildhall in the sea east of the island. Once a turn, before or between your ships' moves, cast nets: a die that matches a shoal found puts a fish haul on it. An empty ship beside a shoal takes the haul, which fills both of its spaces, and delivers it at the dock on the Guildhall's top or bottom corner to move up the catch tally. A pirate ship scares off a haul on its hex. The pirate hunt and the catch tally each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with six shoals and eight gold fields."
     spices_for_catan: "Map: Shoal Runs on a wider sea, with six shoals, and six spice farms in place of the gold fields and their pirate lairs. Put a crew on a farm, once each, and its ship takes a sack of spice aboard; the crew stays, and from then on you may build beside the farm and have its perk. Fair Winds gives every ship of yours a move more, Boarding Drill chases pirates away on a second number, and Quick Sale sells a card for a gold once a turn. There are two farms of each kind, and both add up. Deliver sacks at the Guildhall's docks, up to two a ship, to move up the spice trade. The catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with more land to find."
     explorers_and_pirates: "Map: everything from Pirate Coves, Shoal Runs and Spice Trails at once, on the widest sea. The face-down hexes hide six gold fields with their pirate lairs, six fish shoals and six spice farms. Crews go to either: three of anyone's take a lair, and one of yours on a farm brings a sack of spice and the farm's perk. Hauls and sacks both go to the Guildhall's docks, and a ship's two spaces hold one haul, or two crews or sacks. The pirate hunt, the catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. The longest of the voyages. Played to 17, for 2-6 players; 5 or 6 play on a bigger map with eight gold fields."
+  # What a scenario changes with Knights and Guilds, under its map_help.
+  combo_help:
+    fishing: "With Knights and Guilds: 7 fish take any progress card you like instead of a development card, and the 3-fish steal can win a commodity. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
+    rivers: "With Knights and Guilds: when the barbarians would take a city of yours, 5 gold saves it. Knights cross bridges, Diplomacy can't remove one, and removing a road at the river costs 1 gold. Gold buys resources, never commodities. The bandit comes ashore on a swamp."
+    trains: "With Knights and Guilds: votes are brick and wood instead of wool and grain, and the game is played to 15. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
   cities_name: "Knights and Guilds"
-  cities_help: "Knights and Guilds: cities also make paper, cloth and coin, which pay for improvements. Knights hold off barbarians, and progress cards replace development cards. Usually played to 13 points. Works on the base game, Outlying Isles and The Great Waste, which are then played to 2 points more."
+  cities_help: "Knights and Guilds: cities also make paper, cloth and coin, which pay for improvements. Knights hold off barbarians, and progress cards replace development cards. Usually played to 13 points. Works on the base game, on Outlying Isles and The Great Waste, which are then played to 2 points more, and with Fishing Grounds, River Crossings and Caravan Trails."
   board_label: "Board"
   board_standard: "Standard (19 hexes)"
   board_large: "Large (30 hexes)"
@@ -1374,7 +1401,7 @@ games:
   turns_paired: "Paired turns"
   turns_building: "Special building phase"
   turns_single: "One player at a time"
-  turns_help: "With 5-6 players, paired turns give another player a build phase after each turn. The special building phase (older rules) lets everyone else build and buy in turn after each turn, with no trading or cards played. Maps with rules of their own use paired turns, where the second player also moves their ships, wagon or knights."
+  turns_help: "With 5-6 players, paired turns give another player a build phase after each turn. The special building phase (older rules) lets everyone else build and buy in turn after each turn, with no trading or cards played. Not with a sea map or Knights and Guilds. Scenarios and voyages use paired turns, where the second player also moves their ships, wagon or knights."
   fixed_help: "Beginner board: a set island with everyone's first two settlements and roads already placed, so play starts on the first roll. Base game only."
   # Take-backs: undo and redo of moves (static/js/takeback.js).
   takebacks_label: "Take-backs for other players"
@@ -1800,6 +1827,7 @@ game:
     metropolis_you: "You won a metropolis: pick the city for it."
     metropolis: "{names} is placing a metropolis."
     pillage_you: "The barbarians got through: pick the city you lose."
+    pillage_pay_you: "The barbarians got through: pick the city you lose, or pay {gold} gold to keep it."
     pillage: "Waiting for {names} to pick the city they lose."
     desert_you: "The bandit arrives: pick its desert."
     desert: "{names} is picking a desert for the bandit."
@@ -1833,7 +1861,7 @@ game:
     bounty_you: "Take {count} card from the bank."
     bounty: "Waiting for {names} to choose from the bank."
     # Caravan Trails: the voting round for a wagon.
-    bid_you: "A caravan wagon is up for a vote: pick a place on the map and bid wool or grain, or pass."
+    bid_you: "A caravan wagon is up for a vote: pick a place on the map and bid {a} or {b}, or pass."
     bid_duel_you: "Two caravan wagons are up for a vote: bid wool or grain, or pass."
     bid: "Waiting for {names} to bid on the caravan wagon."
     # Raider Coast: cards answered on the map.
@@ -2073,6 +2101,7 @@ game:
       offer: "Harbor offer"
       choose: "Choose"
       no_knight: "Place no knight"
+      pay_ransom: "Pay {gold} gold"
     free_promotions: "Free promotions left: {n}"
     hint:
       wall: "Pick a city to wall."
@@ -2141,6 +2170,7 @@ game:
       trade_monopoly: "Name a commodity: every other player gives you 1."
       constitution: "Worth 1 victory point. Laid open when drawn."
       diplomacy: "Remove a road with a loose end. If it is yours, build another for free."
+      diplomacy_river: "Remove a road with a loose end, but no bridge; at the river it costs you 1 gold. If it is yours, build another for free."
       diplomacy_sea: "Remove a road or ship with a loose end. If it is yours, build another of the same kind for free."
       encouragement: "Activate all your knights for free."
       espionage: "See another player's progress cards and take one."
@@ -2161,6 +2191,7 @@ game:
     raid_held: "Defense {defense} holds against their {strength}."
     raid_lost: "Defense {defense} falls short of their {strength}."
     no_robber: "The bandit stays off the island until they first land."
+    no_robber_later: "The bandit stays off the island until the first 7 after they land."
     no_robber_sea: "The bandit and the pirate stay off the map until they first land."
     deck_left: "{track}: {n} progress cards left"
     tokens_left: "Defender points left: {n}"
@@ -2187,6 +2218,7 @@ game:
       attack_won: "The defense held, {defense} against {strength}."
       attack_lost: "The barbarians won, {strength} against {defense}."
       pillage: "The barbarians reduced a city of {name}'s to a settlement."
+      city_ransom: "{name} paid the barbarians {gold} gold to keep a city."
       defender: "{name} defended best and earned a point."
       robber_lands: "The bandit came ashore."
       pirate_arrives: "The pirate sailed in."
@@ -2200,6 +2232,7 @@ game:
       hand_over_private: "{target} gave {name} {cards}."
       remove_road: "{name} removed a road of {target}'s."
       remove_road_own: "{name} took up one of their own roads."
+      river_toll: "It stood at the river and cost {gold} gold."
       remove_ship: "{name} removed a ship of {target}'s."
       remove_ship_own: "{name} took up one of their own ships."
       harbor_refused: "{target} had no commodity for {name}."
@@ -2336,11 +2369,15 @@ game:
         resource: "Take a resource from the bank"
         road: "Build a road"
         card: "Take a development card"
+        progress: "Take a progress card"
       pass_boot: "Pass the old boot"
       did:
         robber: "send the bandit off the island"
         road: "build a road"
         card: "take a development card"
+        progress: "take a progress card"
+      progress_heading: "Take a progress card"
+      progress_hint: "Choose any card still in its deck."
       steal_heading: "Take a card"
       steal_hint: "Choose a player. You take one of their cards at random."
       resource_heading: "Take a resource"
@@ -2351,7 +2388,7 @@ game:
       wagons: "{n} wagons left"
       corner: "+1 VP: two caravan wagons meet here"
       vote_heading: "Vote on the caravan wagon"
-      vote_hint: "Pick a highlighted place on the map, then lay wool and grain on it: each card is a vote, and all of them go to the bank. A player with more than half the votes chooses the place; otherwise the place with the most votes gets the wagon; otherwise the player who bid most chooses, and failing that the player on turn."
+      vote_hint: "Pick a highlighted place on the map, then lay {a} and {b} on it: each card is a vote, and all of them go to the bank. A player with more than half the votes chooses the place; otherwise the place with the most votes gets the wagon; otherwise the player who bid most chooses, and failing that the player on turn."
       bids: "Bids so far"
       no_bids: "Nobody has bid yet."
       bid_votes: "{name}: {n} for side {edge}"
@@ -2359,7 +2396,7 @@ game:
       pick: "Pick on the map"
       pass: "Pass"
       bid_heading: "Bid on this place"
-      bid_hint: "Lay at least one wool or grain. Each card is one vote; they all go to the bank."
+      bid_hint: "Lay at least one {a} or {b}. Each card is one vote; they all go to the bank."
       bid_button: "Bid"
     dock:
       repair: "Repair road"

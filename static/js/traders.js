@@ -276,7 +276,12 @@ const Traders = {
     if ( me.boot ) tokens.appendChild( this.fishIcon( "boot" ) );
     const pick = {
       robber: () => send( { fish: "robber" } ),
-      card: () => send( { fish: "card" } ),
+      card: () => {
+        if ( !Cities.on() ) return send( { fish: "card" } );
+        Cities.buttonsDialog( I18n.get( "game.traders.fish.progress_heading" ) , I18n.get( "game.traders.fish.progress_hint" ) ,
+          Cities.cardChoices( legal.fish_cards || [] , ( kind ) => send( { fish: "card" , card: kind } ) ) );
+        return false;
+      },
       road: () => {
         if ( Table.mode !== "fish_road" ) Table.setMode( "fish_road" );
         return true;
@@ -295,7 +300,7 @@ const Traders = {
     };
     const list = Object.keys( this.fishPrices ).map( ( kind ) => ( {
       icon: Dom.el( "span" , { class: "badge text-bg-info" , text: Table.fill( "game.traders.fish.price" , { n: this.fishPrice( kind ) } ) } ),
-      text: I18n.get( "game.traders.fish.buy." + kind ),
+      text: I18n.get( "game.traders.fish.buy." + ( kind === "card" && Cities.on() ? "progress" : kind ) ),
       disabled: !buys.includes( kind ) || ( kind === "road" && view.phase !== "main" && view.phase !== "roll" ),
       click: pick[ kind ],
     } ) );
@@ -436,6 +441,12 @@ const Traders = {
 
   // ---- the caravan vote (T-9) -----------------------------------------------
 
+  // The two resources that are votes, as the texts name them ({a} and {b}).
+  ballot() {
+    const cards = ( this.trains() && Table.view.trains.cards ) || [ "wool" , "grain" ];
+    return { a: Table.word( cards[ 0 ] ).toLowerCase() , b: Table.word( cards[ 1 ] ).toLowerCase() };
+  },
+
   // The round so far and what to do: pick a place on the map, or pass.
   voteDialog() {
     const trains = Table.view.trains;
@@ -444,7 +455,7 @@ const Traders = {
       ? Table.fill( Duel.on() ? "game.duel.bid_votes" : "game.traders.trains.bid_votes" , { name: Table.nameOf( bid.seat ) , n: bid.votes , edge: bid.edge } )
       : Table.fill( "game.traders.trains.bid_pass" , { name: Table.nameOf( bid.seat ) } ) } ) );
     Table.dialog( I18n.get( "game.traders.trains.vote_heading" ) , [
-      Dom.el( "p" , { text: I18n.get( Duel.on() ? "game.duel.vote_hint" : "game.traders.trains.vote_hint" ) } ),
+      Dom.el( "p" , { text: Table.fill( Duel.on() ? "game.duel.vote_hint" : "game.traders.trains.vote_hint" , this.ballot() ) } ),
       Dom.el( "p" , { class: "small text-body-secondary" , text: Table.fill( "game.traders.trains.wagons" , { n: trains ? trains.supply : 0 } ) } ),
       Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.traders.trains.bids" ) } ),
       lines.length ? Dom.el( "ul" , { class: "small" , children: lines } ) : Dom.el( "p" , { class: "small text-body-secondary" , text: I18n.get( "game.traders.trains.no_bids" ) } ),
@@ -461,12 +472,13 @@ const Traders = {
     return Table.move( { type: "choose" , choice: choice.id , give: [ 0 , 0 , 0 , 0 , 0 ] } );
   },
 
-  // Wool and grain laid on the place at edge.
+  // Votes laid on the place at edge.
   bidDialog( edge ) {
     const choice = Table.view.legal && Table.view.legal.choice;
     if ( !choice || choice.kind !== "bid" ) return;
     const hand = Table.mine().hand;
-    const limits = hand.map( ( n , i ) => ( i === 2 || i === 3 ? n : 0 ) );
+    const cards = Table.view.trains.cards;
+    const limits = hand.map( ( n , i ) => ( cards.includes( Table.resources()[ i ] ) ? n : 0 ) );
     let send = null;
     const counter = Dom.el( "p" , { class: "small text-body-secondary mb-0" } );
     const update = ( counts ) => {
@@ -476,7 +488,7 @@ const Traders = {
     };
     const picker = Table.picker( limits , null , update , null , null , true );
     Table.dialog( I18n.get( Duel.on() ? "game.duel.bid_heading" : "game.traders.trains.bid_heading" ) , [
-      Dom.el( "p" , { text: I18n.get( "game.traders.trains.bid_hint" ) } ), picker.node, counter,
+      Dom.el( "p" , { text: Table.fill( "game.traders.trains.bid_hint" , this.ballot() ) } ), picker.node, counter,
     ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
       { label: I18n.get( "game.traders.trains.bid_button" ) , bind: ( button ) => { send = button; update( picker.counts ); } ,
@@ -627,7 +639,7 @@ const Traders = {
         return parts.join( " " );
       }
       case "spend_fish": {
-        const more = { paid: args.paid , buy: I18n.get( "game.traders.fish.did." + args.buy ) };
+        const more = { paid: args.paid , buy: I18n.get( "game.traders.fish.did." + ( args.buy === "card" && Cities.on() ? "progress" : args.buy ) ) };
         if ( args.buy === "steal" ) return say( "spend_fish_steal" , Object.assign( more , { target: Table.nameOf( args.target ) } ) );
         if ( args.buy === "resource" ) return say( "spend_fish_resource" , Object.assign( more , { resource: Table.word( args.resource ) } ) );
         if ( args.buy === "card" && entry.private && entry.private.card ) return say( "spend_fish_card" , Object.assign( more , { card: I18n.get( "game.cards." + entry.private.card ) } ) );

@@ -569,9 +569,8 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		return
 	}
 	state.settleRegion( seat , vertex , false )
-	state.earnWagon()
 	state.updateLongestRoad()
-	state.besiege()
+	state.buildingRaised()
 	state.neutralSettlement( seat )
 	return
 }
@@ -605,9 +604,15 @@ func ( state *State ) buildCity( seat int , vertex int ) ( err error ) {
 	}
 	if err = state.pay( seat , CostCity ); err != nil { return }
 	state.raiseCity( seat , vertex )
+	state.buildingRaised()
+	return
+}
+
+// buildingRaised is what the scenarios do about a settlement or a city that
+// went up in the action phase, the Medicine card's city too.
+func ( state *State ) buildingRaised() {
 	state.earnWagon()
 	state.besiege()
-	return
 }
 
 func ( state *State ) buyCard( rng *rand.Rand , seat int ) ( err error ) {

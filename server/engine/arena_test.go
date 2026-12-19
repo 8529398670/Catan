@@ -19,6 +19,7 @@ var (
 	arenaSeats = flag.Int( "arena.seats" , 4 , "seats, 2-6" )
 	arenaBoard = flag.String( "arena.board" , "" , "standard, large or huge (default: for the seats)" )
 	arenaSea   = flag.String( "arena.sea" , "" , "a sea map (sea_modes.go); empty is the base game" )
+	arenaScene = flag.String( "arena.scenario" , "" , "a scenario, such as fishing, rivers or trains" )
 	arenaCities = flag.Bool( "arena.cities" , false , "play Cities & Knights" )
 	arenaWin   = flag.Int( "arena.points" , 0 , "points to win (default 10, 13 with -arena.cities)" )
 	arenaSeed  = flag.Uint64( "arena.seed" , 1 , "first game's seed" )
@@ -42,7 +43,7 @@ func TestArena( t *testing.T ) {
 	games := *arenaGames
 	if smoke { games = 6 }
 	options := Options{}
-	if *arenaBoard != "" || *arenaWin != 0 || *arenaSea != "" || *arenaCities {
+	if *arenaBoard != "" || *arenaWin != 0 || *arenaSea != "" || *arenaCities || *arenaScene != "" {
 		if *arenaSea != "" && !ValidSea( *arenaSea ) { t.Fatalf( "no sea map %q; maps: %s" , *arenaSea , strings.Join( SeaMaps , ", " ) ) }
 		options = SeaOptions( *arenaSeats , *arenaSea )
 		if *arenaCities && *arenaSea != "" && !ValidCitiesSea( *arenaSea ) { t.Fatalf( "Cities & Knights is not played on %s" , *arenaSea ) }
@@ -50,6 +51,12 @@ func TestArena( t *testing.T ) {
 			options = CitiesSeaOptions( *arenaSeats , *arenaSea )
 		} else if *arenaCities {
 			options = CitiesOptions( *arenaSeats )
+		}
+		if *arenaScene != "" {
+			options.Scenario = *arenaScene
+			if !ValidScenario( *arenaScene ) { t.Fatalf( "no scenario %q" , *arenaScene ) }
+			if reason := Clash( options , *arenaSeats ); reason != "" { t.Fatal( reason ) }
+			options.WinPoints = UsualPoints( options )
 		}
 		if *arenaBoard != "" { options.Board = *arenaBoard }
 		if *arenaWin != 0 { options.WinPoints = *arenaWin }

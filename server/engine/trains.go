@@ -8,7 +8,7 @@ import (
 // watering hole takes the desert's place in the middle of the island; the
 // bigger island for five and six seats has two (T-12.5). A turn
 // in which the player builds a settlement or a city earns a wagon; at the end
-// of that turn everyone may bid wool and grain on where it goes. Wagons make
+// of that turn everyone may bid cards (ballot) on where it goes. Wagons make
 // up to three trains running out from each hole. A road under a wagon counts
 // twice toward the longest route, and a building on a corner where two
 // wagons meet is worth a point more.
@@ -49,7 +49,7 @@ var (
 // upper left, upper right and bottom, as the hex numbers its corners.
 var trainStarts = []int{ 5 , 1 , 3 }
 
-// ChoiceBid is a seat's bid in a voting round: Give holds the wool and grain
+// ChoiceBid is a seat's bid in a voting round: Give holds the cards (ballot)
 // laid out (none is a pass) and Edge the location they vote for, one of
 // Spots. ChoiceWagon is the seat that won the vote picking where the wagon
 // goes: Edge, one of Spots.
@@ -90,6 +90,8 @@ type Trains struct {
 	// both, -1 for none.
 	Due    []int   `json:"due,omitempty"`
 	Barred int     `json:"barred,omitempty"`
+	// Cards is the two resources that are votes, filled in for a view.
+	Cards  []string `json:"cards,omitempty"`
 }
 
 // NewTrainsBoard lays out the Merchant Trains island for this many seats: the
@@ -232,10 +234,27 @@ func ( state *State ) startVote() ( started bool ) {
 	return
 }
 
-// voteCards is the wool and grain seat could bid.
+// ballot is the resources that are votes: wool and grain, or with Cities &
+// Knights brick and wood (X-19).
+func ( state *State ) ballot() ( kinds []int ) {
+	kinds = []int{ Wool , Grain }
+	if state.Cities != nil { kinds = []int{ Brick , Wood } }
+	return
+}
+
+// trainsView is the scenario's side of a view.
+func ( state *State ) trainsView() ( view *Trains ) {
+	if state.Trains == nil { return }
+	copied := *state.Trains
+	copied.Cards = []string{}
+	for _ , kind := range state.ballot() { copied.Cards = append( copied.Cards , ResourceNames[ kind ] ) }
+	view = &copied
+	return
+}
+
+// voteCards is how many votes seat could bid.
 func ( state *State ) voteCards( seat int ) ( count int ) {
-	hand := state.Players[ seat ].Hand
-	count = hand[ Wool ] + hand[ Grain ]
+	for _ , kind := range state.ballot() { count += state.Players[ seat ].Hand[ kind ] }
 	return
 }
 
@@ -266,8 +285,9 @@ func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
 	seat := choice.Seat
 	give := action.Give
 	for i := range give {
-		if i != Wool && i != Grain && give[ i ] != 0 {
-			err = refuse( "only wool and grain are votes" )
+		if !has( state.ballot() , i ) && give[ i ] != 0 {
+			names := state.trainsView().Cards
+			err = refuse( "only " + names[ 0 ] + " and " + names[ 1 ] + " are votes" )
 			return
 		}
 	}
@@ -508,7 +528,7 @@ func ( state *State ) botTrainsChoice( choice Choice , action *Action ) ( handle
 		votes := 1
 		if value >= 10 { votes = 2 }
 		hand := state.Players[ seat ].Hand
-		for _ , kind := range []int{ Wool , Grain } {
+		for _ , kind := range state.ballot() {
 			take := min( votes , hand[ kind ] )
 			action.Give[ kind ] += take
 			votes -= take

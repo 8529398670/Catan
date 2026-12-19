@@ -94,8 +94,8 @@ type Cities struct {
 	Fleet      []int    `json:"fleet,omitempty"`
 	Offers     []int    `json:"offers,omitempty"`
 
-	// On a sea map (C-15): where the map starts the bandit and the pirate, who
-	// wait off the board for the first attack; which of the two a knight is
+	// Where the map starts the bandit and, on a sea map (C-15), the pirate, who
+	// wait off the board for the first attack, -1 for nowhere; which of the two a knight is
 	// chasing off (StealBandit or StealPirate) while the actor moves it; and
 	// the kind of piece a Diplomacy card lets its player build again, RebuildRoad
 	// or RebuildShip.
@@ -135,9 +135,9 @@ func ( state *State ) startCities( rng *rand.Rand , large bool ) {
 	if large { stock , tokens = 18 , 8 }
 	for _ , card := range trackCard { state.Bank[ card ] = stock }
 	state.Deck = nil
-	state.Cities = &Cities{ Tokens: tokens , Merchant: -1 , Trader: -1 , RobberStart: -1 , PirateStart: -1 }
+	state.Cities = &Cities{ Tokens: tokens , Merchant: -1 , Trader: -1 , RobberStart: state.Board.Robber , PirateStart: -1 }
 	if state.mode() != nil {
-		state.Cities.RobberStart , state.Cities.PirateStart = state.Board.Robber , state.Board.Pirate
+		state.Cities.PirateStart = state.Board.Pirate
 		state.Board.Pirate = -1
 	}
 	state.Board.Robber = -1

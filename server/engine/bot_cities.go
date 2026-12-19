@@ -316,6 +316,15 @@ func ( state *State ) botCitiesChoice( p *BotProfile , choice Choice , action *A
 	case ChoiceScience:
 		action.Want = state.botGold( state.botNeed( p , seat ) , choice.Count )
 	case ChoicePillage , ChoiceMetropolis:
+		// A city is worth a point and its cards: paying is better unless the
+		// wealth tiles it would cost are worth more (X-21).
+		if choice.Gold > 0 {
+			player := &state.Players[ seat ]
+			before := state.wealthPoints( seat )
+			player.Gold -= choice.Gold
+			if before - state.wealthPoints( seat ) <= 1 { action.Answer = AnswerPay }
+			player.Gold += choice.Gold
+		}
 		// The poorest city is the one to lose, the best the one to keep safe.
 		scarce , have , best := state.scarcity( p ) , state.production( seat ) , -1 << 30
 		for _ , spot := range choice.Spots {

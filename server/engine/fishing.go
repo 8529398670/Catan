@@ -2,6 +2,7 @@ package engine
 
 import (
 	rand "math/rand/v2"
+	slices "slices"
 	sort "sort"
 )
 
@@ -398,7 +399,18 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 	case FishRoad:
 		result = player.Roads > 0 && len( state.roadSpots( seat , -1 ) ) > 0
 	case FishCard:
-		result = len( state.Deck ) > 0
+		result = len( state.Deck ) > 0 || len( state.fishCards() ) > 0
+	}
+	return
+}
+
+// fishCards is the kinds of progress card fish can buy in Cities & Knights:
+// any still in a deck, in place of a development card (X-20).
+func ( state *State ) fishCards() ( kinds []string ) {
+	kinds = []string{}
+	if state.Cities == nil { return }
+	for _ , card := range progressCards {
+		if contains( state.Cities.Decks[ card.track ] , card.kind ) { kinds = append( kinds , card.kind ) }
 	}
 	return
 }
@@ -460,7 +472,12 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 			return
 		}
 	case FishCard:
-		if len( state.Deck ) == 0 {
+		if state.Cities != nil {
+			if !contains( state.fishCards() , action.Card ) {
+				err = refuse( "choose a progress card still in its deck" )
+				return
+			}
+		} else if len( state.Deck ) == 0 {
 			err = refuse( "there are no development cards left" )
 			return
 		}
@@ -499,6 +516,12 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		state.updateLongestRoad()
 		state.neutralRoad( seat )
 	case FishCard:
+		if state.Cities != nil {
+			state.log( seat , "spend_fish" , args )
+			track := progressTrack( action.Card )
+			state.dealCard( seat , track , slices.Index( state.Cities.Decks[ track ] , action.Card ) )
+			break
+		}
 		card := state.Deck[ 0 ]
 		state.Deck = state.Deck[ 1: ]
 		player.Dev = append( player.Dev , DevCard{ Kind: card , Turn: state.TurnNo } )
@@ -582,6 +605,9 @@ func ( state *State ) botFish( p *BotProfile , seat int ) ( action Action , ok b
 	if state.Phase != PhaseMain { return }
 	if buy( FishCard ) {
 		action , ok = Action{ Type: ActSpendFish , Fish: FishCard } , true
+		for _ , kind := range state.fishCards() {
+			if action.Card == "" || progressWorth( kind ) > progressWorth( action.Card ) { action.Card = kind }
+		}
 		return
 	}
 	player := state.Players[ seat ]

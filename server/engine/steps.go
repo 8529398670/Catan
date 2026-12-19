@@ -55,6 +55,8 @@ type Choice struct {
 	Track    string       `json:"track,omitempty"`
 	Resource string       `json:"resource,omitempty"`
 	Spots    []int        `json:"spots,omitempty"`
+	// Gold is what the seat may pay to answer "pay" instead (X-21).
+	Gold     int          `json:"gold,omitempty"`
 	Knight   *KnightPiece `json:"knight,omitempty"`
 	// Sides is the places open to each neutral color (duel.go).
 	Sides    [][]int      `json:"sides,omitempty"`
@@ -97,7 +99,9 @@ func ( state *State ) proceed( rng *rand.Rand ) {
 		case StepActions:
 			state.beginActions()
 		case StepEndTurn:
-			state.passTurn()
+			// The progress cards over the limit went first: a wagon may
+			// still be waiting for its vote (X-19).
+			if !state.startVote() { state.passTurn() }
 		case StepCard:
 			state.drawnEvent( rng )
 		case StepGifts:

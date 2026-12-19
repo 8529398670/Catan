@@ -6,6 +6,7 @@ import (
 
 	fiber "github.com/gofiber/fiber/v3"
 
+	engine "settlers/server/engine"
 	models "settlers/server/models"
 )
 
@@ -187,6 +188,30 @@ func TestCitiesGame( t *testing.T ) {
 	if status , reply = send( t , mover , base + "/act" , fiber.Map{ "type": "improve" , "track": "science" } ); status != 200 { t.Fatalf( "improve: %d %v" , status , reply ) }
 	if levels := viewOf( reply )[ "players" ].([]any)[ first ].( map[ string ]any )[ "levels" ].([]any); levels[ 0 ] != float64( 1 ) { t.Errorf( "levels %v" , levels ) }
 	if status , _ = send( t , mover , base + "/act" , fiber.Map{ "type": "improve" , "track": "alchemy" } ); status != 400 { t.Errorf( "unknown track: %d" , status ) }
+}
+
+// Cities & Knights goes with some scenarios, to their own points; a pairing
+// that does not work is refused with the reason Clash gives.
+func TestCreateCombinations( t *testing.T ) {
+	fixture := newAuthFixture( t )
+	alice := fixture.signIn( t , fixture.alice.ID )
+	for id , points := range engine.CitiesScenarios {
+		for _ , seats := range []int{ 4 , 6 } {
+			status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": id , "scenario": id , "cities": true , "ports": true , "max_players": seats } )
+			if status != 201 { t.Fatalf( "%s: %d %v" , id , status , reply ) }
+			options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
+			if options[ "cities" ] != true || options[ "scenario" ] != id || options[ "win_points" ] != float64( points + 1 ) { t.Errorf( "%s for %d: %v" , id , seats , options ) }
+		}
+	}
+	for _ , body := range []fiber.Map{
+		{ "scenario": "land_ho" , "cities": true } , { "scenario": "explorers_and_pirates" , "cities": true } ,
+		{ "scenario": "rivers" , "cities": true , "fixed": true } , { "scenario": "rivers" , "cities": true , "sea": "islets" } ,
+		{ "scenario": "rivers" , "cities": true , "events": true } , { "scenario": "rivers" , "cities": true , "building": true , "max_players": 6 } ,
+		{ "scenario": "rivers" , "cities": true , "duel": true , "max_players": 2 } ,
+	} {
+		body[ "name" ] = "T"
+		if status , reply := send( t , alice , "/api/games" , body ); status != 400 { t.Errorf( "%v: %d %v" , body , status , reply ) }
+	}
 }
 
 // Catan for Two is for two seats, on the base island or one of its scenarios.

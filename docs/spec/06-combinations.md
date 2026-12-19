@@ -1186,9 +1186,39 @@ board data is not recoverable from text.
 
 ## X-26 Engine status
 
-The engine (`server/engine/`) implements none of the combinations above. It
-does play Cities & Knights with Seafarers (C-15) on two of its sea maps.
-Of their components it has Seafarers (S-13), Cities & Knights (C-18), the
+The engine (`server/engine/`) plays these combinations with Cities & Knights,
+for 3-6 players:
+
+| Combination | Options | Points |
+|---|---|---|
+| Seafarers (C-15) | `cities`, `sea` `islets` or `divide` | the map's and 2 more |
+| Caravans (X-19) | `cities`, `scenario` `trains` | 15 |
+| Fishermen (X-20) | `cities`, `scenario` `fishing` | 13 |
+| Rivers (X-21) | `cities`, `scenario` `rivers` | 13 |
+
+It plays none of the others yet. `combinations.go` has the one list of what
+does not go together: `Clash` gives the reason when a game is created, and
+`Normalize` drops what clashes. The form on the Games screen
+(`static/js/games.js`, `clashes`) greys the same choices out.
+
+Readings (interpretation where the sheets are silent):
+
+- X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
+  (X-0.1).
+- Five and six players use each scenario's own larger board (T-12).
+- The bandit waits for the fleet's first attack (C-14.1). With Rivers it then
+  lands on a swamp. Fishermen and Caravans have no desert, so it stays off the
+  island until the next 7 or a Taxation card.
+- X-20: a progress card bought with fish that is worth a point is laid open at
+  once, like a drawn one.
+- X-21: the 5 gold is offered for each city the fleet would take, also when
+  the player has only one that can fall. Diplomacy cannot remove a road at the
+  river for a player without the 1 gold.
+- X-19: the wagon vote at the end of a turn comes after the player has dropped
+  progress cards over the hand limit.
+- A city built with Medicine counts as a building: it earns a wagon.
+
+Of the components the engine has Seafarers (S-13), Cities & Knights (C-18), the
 Traders & Barbarians variants and scenarios (T-14) and the Explorers &
 Pirates scenarios (E-25). This
 file is a reference for future work on the combination layer.

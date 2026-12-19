@@ -111,6 +111,8 @@ type Legal struct {
 	// and the players the seat may hand the old boot to.
 	FishBuys       []string `json:"fish_buys"`
 	FishSteal      []int    `json:"fish_steal"`
+	// FishCards is the progress cards fish may buy now, in Cities & Knights.
+	FishCards      []string `json:"fish_cards,omitempty"`
 	// FishPrices is what each purchase costs this seat now, nil without fish.
 	FishPrices     map[ string ]int `json:"fish_prices,omitempty"`
 	FishRoads      []int    `json:"fish_roads"`
@@ -336,7 +338,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Costs: Costs{ Road: CostRoad , Settlement: CostSettlement , City: CostCity , Card: CostCard , Ship: CostShip , Wall: CostWall , Knight: CostKnight , Activate: CostActivate , Repair: CostRepair , Bridge: CostBridge , Port: CostPort , Settler: CostSettler , Boost: CostBoost , Crew: CostCrew } ,
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
-		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
+		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.trainsView() ,
 		Siege: state.siegeView() , Commerce: state.commerceView() , Duel: state.Duel , Explorers: state.explorersView() ,
 	}
 	if trade := state.Trade; trade != nil && trade.Until > 0 && !trade.Lapsed { view.TradeMs = max( 0 , trade.Until - time.Now().UnixMilli() ) }
@@ -416,6 +418,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		for _ , kind := range FishBuys {
 			if state.fishBuyable( seat , kind ) { legal.FishBuys = append( legal.FishBuys , kind ) }
 		}
+		if contains( legal.FishBuys , FishCard ) { legal.FishCards = state.fishCards() }
 		legal.FishSteal = state.fishVictims( seat )
 		if player.Roads > 0 { legal.FishRoads = state.roadSpots( seat , -1 ) }
 		legal.BootTo = state.bootTargets( seat )

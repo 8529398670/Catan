@@ -527,7 +527,7 @@ const Table = {
     }
     if ( view.phase === "choice" ) {
       const mine = view.legal && view.legal.choice;
-      if ( mine ) return this.fill( "game.status." + Duel.choiceKey( mine.kind ) + "_you" , { count: mine.count } );
+      if ( mine ) return this.fill( "game.status." + ( mine.gold ? mine.kind + "_pay" : Duel.choiceKey( mine.kind ) ) + "_you" , Object.assign( { count: mine.count , gold: mine.gold } , Traders.ballot() ) );
       const kind = view.choices[ 0 ].kind;
       const names = view.players.map( ( player , seat ) => ( view.choices.some( ( choice ) => choice.seat === seat && choice.kind === kind ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
       return this.fill( "game.status." + kind , { names: names.join( ", " ) } );

@@ -16,8 +16,9 @@ func citiesSound( state *State ) ( err error ) {
 	if len( state.Players ) >= 5 || ( state.mode() == nil && len( state.Board.Hexes ) > 19 ) { bank , commodities , tokens = 24 , 18 , 8 }
 	total , cards , roads , ships := state.Bank , 0 , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) )
 	settlements , cities , ruins , metros := make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , map[ string ]int{}
-	for _ , edge := range state.Board.Edges {
+	for i , edge := range state.Board.Edges {
 		if edge.Owner < 0 { continue }
+		if state.Board.bridgeSite( i ) { continue }
 		if edge.ship() { ships[ edge.Owner ]++ } else { roads[ edge.Owner ]++ }
 	}
 	for i , vertex := range state.Board.Vertices {
@@ -58,10 +59,35 @@ func citiesSound( state *State ) ( err error ) {
 	}
 	if cards != 54 { return fmt.Errorf( "%d progress cards in all" , cards ) }
 	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
-	if ( state.Board.Robber < 0 ) != ( state.Cities.Attacks == 0 ) && state.Phase != PhaseChoice { return fmt.Errorf( "bandit on %d after %d attacks" , state.Board.Robber , state.Cities.Attacks ) }
+	// Fishing on Catan and Merchant Trains have no desert for the bandit to land
+	// on, and fish send it off again (X-19, X-20).
+	landed := state.Options.Scenario == "" || state.rivers()
+	if ( state.Board.Robber >= 0 && state.Cities.Attacks == 0 ) || ( landed && state.Board.Robber < 0 && state.Cities.Attacks > 0 && state.Phase != PhaseChoice ) { return fmt.Errorf( "bandit on %d after %d attacks" , state.Board.Robber , state.Cities.Attacks ) }
 	if state.mode() != nil && ( state.Board.Pirate < 0 ) != ( state.Cities.Attacks == 0 ) { return fmt.Errorf( "pirate on %d after %d attacks" , state.Board.Pirate , state.Cities.Attacks ) }
 	if state.Cities.Chasing != "" && state.Phase != PhaseRobber { return fmt.Errorf( "still chasing the %s in %s" , state.Cities.Chasing , state.Phase ) }
 	if state.Cities.Rebuild != "" && state.Phase != PhaseRoadBuilding { return fmt.Errorf( "still rebuilding a %s in %s" , state.Cities.Rebuild , state.Phase ) }
+	if len( state.Deck ) > 0 { return fmt.Errorf( "%d development cards" , len( state.Deck ) ) }
+	for i , player := range state.Players {
+		if player.Gold < 0 { return fmt.Errorf( "seat %d has %d gold" , i , player.Gold ) }
+		if !state.rivers() { continue }
+		built := 0
+		for _ , edge := range state.Board.Bridges {
+			if state.Board.Edges[ edge ].Owner == i { built++ }
+		}
+		if built + player.Bridges != PiecesBridges { return fmt.Errorf( "seat %d has %d bridges in all" , i , built + player.Bridges ) }
+	}
+	if state.trains() {
+		laid := 0
+		for _ , train := range state.Trains.Trains { laid += len( train.Edges ) }
+		want := TrainsWagons
+		if len( state.Players ) > ScenarioSeats { want = TrainsWagonsLarge }
+		if laid + state.Trains.Supply != want { return fmt.Errorf( "%d wagons in all" , laid + state.Trains.Supply ) }
+	}
+	if state.fishing() {
+		pile := 30
+		if len( state.Players ) > ScenarioSeats { pile = 44 }
+		if held := len( fishTokensHeld( state ) ); held != pile { return fmt.Errorf( "%d fish tokens in all" , held ) }
+	}
 	if state.Phase == PhaseChoice && len( state.Choices ) == 0 { return fmt.Errorf( "waiting for a choice nobody has" ) }
 	if state.Phase == PhaseSteps { return fmt.Errorf( "left between steps" ) }
 	return

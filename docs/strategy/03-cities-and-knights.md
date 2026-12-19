@@ -67,3 +67,20 @@ each way against `simple`.
 | divide | 56.7% | 7.3% | 93 | default clearly better |
 
 No weights have been tuned for the combination.
+
+## With Fishing, Rivers and Merchant Trains, 2026-12-19
+
+The bots play the scenario's part as they do without Cities & Knights, and add
+four things: 7 fish take the progress card they value most, 5 gold saves a city
+from the fleet unless paying would cost them more than a point of wealth, wagon
+votes are bid in brick and wood, and a wagon earned with Medicine is bid for
+like any other. `scripts/arena.sh -cities -scenario <scenario>`, 4 seats, 150
+games each way against `simple`.
+
+| Scenario | Points | default alone | simple alone | Turns a game | Verdict |
+|---|---|---|---|---|---|
+| fishing | 13 | 44.0% | 14.0% | 76 | default clearly better |
+| rivers | 13 | 46.0% | 9.3% | 72 | default clearly better |
+| trains | 15 | 48.0% | 11.3% | 86 | default clearly better |
+
+No weights have been tuned for these either.

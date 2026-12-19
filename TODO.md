@@ -5,9 +5,17 @@ exists; this is the list of what does not.
 
 ## Other expansions
 
-- [ ] Combinations (docs/spec/06): the overlay layer, after its component
-      expansions. Cities & Knights with Seafarers (C-15) is done on two maps;
-      the other sea maps still refuse it.
+- [ ] Combinations (docs/spec/06, status in X-26). Cities & Knights is done
+      with Fishing, Rivers and Merchant Trains, and with Seafarers (C-15) on
+      two maps. Next, in this order:
+  - [ ] Cities & Knights with Traders & Barbarians (X-17)
+  - [ ] Cities & Knights with Barbarian Attack (X-18)
+  - [ ] Cities & Knights on the other sea maps
+  - [ ] Pairs of Traders & Barbarians scenarios (X-1 to X-10), and all five
+        together (X-11)
+  - [ ] Traders & Barbarians scenarios at sea (X-12 to X-16)
+  - [ ] Catan for Two with Cities & Knights (X-22)
+  - [ ] Explorers & Pirates with the others (X-24, X-25)
 
 ## Expansions and scenario packs not specced yet
 

@@ -4,32 +4,58 @@
 const Games = {
   me: null,
   source: null,
-  // The maps in the order the form lists them ("": the base game), each with
-  // the points it is usually played to (server/engine/sea_modes.go).
-  maps: { "": 10 , islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 , fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 , land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 , explorers_and_pirates: 17 },
-  // The sea maps Cities & Knights is played on, for 2 points more
-  // (ValidCitiesSea in server/engine/sea_modes.go).
+  // What the form's three lists hold, in order, each with the points it is
+  // usually played to: the sea maps (server/engine/sea_modes.go), the scenarios
+  // on the home island (rivers.go and the rest) and the Explorers & Pirates
+  // voyages (explorers.go). Each list starts with "", for none.
+  maps: {
+    sea: { islets: 14 , archipelago: 13 , mist: 12 , divide: 14 , castaways: 13 , weavers: 14 , corsairs: 10 , works: 10 , open: 12 },
+    scenario: { fishing: 10 , rivers: 10 , trains: 12 , barbarians: 12 , commerce: 13 },
+    voyage: { land_ho: 8 , pirate_lairs: 12 , fish_for_catan: 15 , spices_for_catan: 15 , explorers_and_pirates: 17 },
+  },
+  // What Cities & Knights goes with: sea maps, for 2 points more, and scenarios,
+  // with what the two are played to (CitiesScenarios in combinations.go).
   citiesMaps: [ "islets" , "divide" ],
-  // The entries of the map list that are scenarios on the base island rather
-  // than sea maps (server/engine/fishing.go, rivers.go), with the most seats
-  // each takes.
-  scenarios: { fishing: 6 , rivers: 6 , trains: 6 , barbarians: 6 , commerce: 6 , land_ho: 4 , pirate_lairs: 6 , fish_for_catan: 6 , spices_for_catan: 6 , explorers_and_pirates: 6 },
+  citiesScenarios: { fishing: 13 , rivers: 13 , trains: 15 },
+  // The voyages for at most four players.
+  smallVoyages: [ "land_ho" ],
+
+  // The form's controls, and what each is called in a pick and in a reason.
+  controls: {
+    players: "game-players" , board: "game-board" , sea: "game-sea" , scenario: "game-scenario" , voyage: "game-voyage" , turns: "game-turns" ,
+    cities: "game-cities" , ports: "game-ports" , events: "game-events" , duel: "game-duel" , friendly: "game-friendly",
+  },
+  // What does not go together, two controls at a time (clashes in
+  // server/engine/combinations.go).
+  clashes: [
+    [ "sea" , "cities" , ( pick , games ) => pick.sea && pick.cities && !games.citiesMaps.includes( pick.sea ) ],
+    [ "scenario" , "cities" , ( pick , games ) => pick.scenario && pick.cities && !games.citiesScenarios[ pick.scenario ] ],
+    [ "voyage" , "cities" , ( pick ) => pick.voyage && pick.cities ],
+    [ "sea" , "scenario" , ( pick ) => pick.sea && pick.scenario ],
+    [ "sea" , "voyage" , ( pick ) => pick.sea && pick.voyage ],
+    [ "scenario" , "voyage" , ( pick ) => pick.scenario && pick.voyage ],
+    [ "players" , "voyage" , ( pick , games ) => games.smallVoyages.includes( pick.voyage ) && pick.players > 4 ],
+    [ "players" , "duel" , ( pick ) => pick.duel && pick.players !== 2 ],
+    ...[ "sea" , "voyage" , "cities" ].map( ( other ) => [ "duel" , other , ( pick ) => pick.duel && pick[ other ] ] ),
+    ...[ "sea" , "scenario" , "voyage" , "cities" , "duel" ].map( ( other ) => [ "board" , other , ( pick ) => pick.board === "fixed" && pick[ other ] ] ),
+    ...[ "sea" , "voyage" , "cities" ].map( ( other ) => [ "events" , other , ( pick ) => pick.events && pick[ other ] ] ),
+    ...[ "sea" , "scenario" , "voyage" , "cities" ].map( ( other ) => [ "turns" , other , ( pick ) => pick.turns === "building" && pick[ other ] ] ),
+    ...[ "ports" , "friendly" ].map( ( one ) => [ one , "voyage" , ( pick ) => pick[ one ] && pick.voyage ] ),
+  ],
 
   async init( me ) {
     this.me = me;
     Dom.onSubmit( Dom.get( "create-game-form" ) , this.onCreate.bind( this ) );
+    Object.entries( this.maps ).forEach( ( [ list , maps ] ) => {
+      const option = ( id , key ) => Dom.el( "option" , { text: I18n.get( key ) , attrs: { value: id } } );
+      Dom.swap( Dom.get( this.controls[ list ] ) , option( "" , "games.no_" + list ) , ...Object.keys( maps ).map( ( id ) => option( id , "games.maps." + id ) ) );
+    } );
     // Five or six seats suggest the large board and allow paired turns; the
     // host can still pick any board.
-    Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged( true ) );
-    Dom.swap( Dom.get( "game-sea" ) , ...Object.keys( this.maps ).map( ( id ) =>
-      Dom.el( "option" , { text: I18n.get( "games.maps." + ( id || "base" ) ) , attrs: { value: id } } ) ) );
-    Dom.get( "game-sea" ).addEventListener( "change" , () => this.mapChanged( true ) );
-    Dom.get( "game-duel" ).addEventListener( "change" , () => this.mapChanged( false ) );
-    Dom.get( "game-board" ).addEventListener( "change" , () => this.duelChanged() );
-    Dom.get( "game-cities" ).addEventListener( "change" , () => this.mapChanged( true ) );
-    Dom.get( "game-ports" ).addEventListener( "change" , () => this.mapChanged( true ) );
-    this.seatsChanged( false );
-    this.mapChanged( false );
+    Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged() );
+    [ "sea" , "scenario" , "voyage" , "cities" , "ports" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( true ) ) );
+    [ "board" , "turns" , "events" , "duel" , "friendly" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( false ) ) );
+    this.formChanged( false );
     window.addEventListener( "nav" , () => {
       if ( Nav.current() === "games" ) this.refresh();
     } );
@@ -78,68 +104,113 @@ const Games = {
     } , wait );
   },
 
-  seatsChanged( suggest ) {
-    const seats = Number( Dom.get( "game-players" ).value );
-    const many = seats >= 5;
-    Dom.get( "game-turns" ).disabled = !many;
-    this.duelChanged();
-    // A scenario is for so many seats.
-    const sea = Dom.get( "game-sea" );
-    Object.entries( this.scenarios ).forEach( ( [ id , most ] ) => {
-      const option = sea.querySelector( `option[value="${id}"]` );
-      if ( option ) option.disabled = seats > most;
-      if ( sea.value === id && seats > most ) {
-        sea.value = "";
-        this.mapChanged( true );
-      }
-    } );
-    if ( !suggest ) return;
+  // What the form says now.
+  picked() {
+    const value = ( key ) => Dom.get( this.controls[ key ] ).value;
+    const checked = ( key ) => Dom.get( this.controls[ key ] ).checked;
+    return {
+      players: Number( value( "players" ) ) , board: value( "board" ) , sea: value( "sea" ) , scenario: value( "scenario" ) , voyage: value( "voyage" ) , turns: value( "turns" ) ,
+      cities: checked( "cities" ) , ports: checked( "ports" ) , events: checked( "events" ) , duel: checked( "duel" ) , friendly: checked( "friendly" ),
+    };
+  },
+
+  // The controls that stand in the way of setting key to value.
+  blockers( pick , key , value ) {
+    const trial = Object.assign( {} , pick , { [ key ]: value } );
+    return this.clashes.filter( ( [ a , b , bad ] ) => ( a === key || b === key ) && bad( trial , this ) )
+      .map( ( [ a , b ] ) => ( a === key ? b : a ) );
+  },
+
+  // What a control is set to, as a reason names it.
+  blockerName( pick , key ) {
+    if ( this.maps[ key ] ) return I18n.get( "games.maps." + pick[ key ] );
+    return I18n.get( "games.clash_names." + key );
+  },
+
+  // Says under a control why it, or some of its choices, cannot be picked; ""
+  // hides the line.
+  why( key , text ) {
+    const line = Dom.get( this.controls[ key ] + "-why" );
+    Dom.text( line , text );
+    Dom.show( line , text !== "" );
+  },
+
+  seatsChanged() {
+    const many = this.picked().players >= 5;
     const board = Dom.get( "game-board" );
     if ( many && board.value === "standard" ) board.value = "large";
     if ( !many && board.value === "large" ) board.value = "standard";
+    // Only five or six take turns any other way.
+    if ( !many ) Dom.get( "game-turns" ).value = "paired";
+    this.formChanged( false );
   },
 
-  // The duel is for two seats on the standard island, with the base game or one
-  // of its scenarios (DuelAllowed in server/engine/duel.go).
-  duelMaps: [ "" , "fishing" , "rivers" , "trains" , "barbarians" , "commerce" ],
-  duelChanged() {
-    const duel = Dom.get( "game-duel" );
+  // After any change: what clashes with it is greyed out, with the reason, so
+  // nothing already chosen is ever undone. suggest sets the usual points.
+  formChanged( suggest ) {
+    const own = this.picked();
+    // A scenario or a voyage has its own board: this is the size it will be.
     const board = Dom.get( "game-board" );
-    const map = Dom.get( "game-sea" ).value;
-    duel.disabled = Number( Dom.get( "game-players" ).value ) !== 2 || !this.duelMaps.includes( map ) || Dom.get( "game-cities" ).checked;
-    if ( duel.disabled ) duel.checked = false;
-    if ( duel.checked ) board.value = "standard";
-    board.disabled = map !== "" || duel.checked;
+    if ( own.scenario || own.voyage ) board.value = own.players >= 5 ? "large" : "standard";
+    if ( own.duel ) board.value = "standard";
+    const pick = this.picked();
+    const say = ( key , other ) => {
+      const text = Table.fill( "games.clash." + key , { what: this.blockerName( pick , other ) } );
+      return text.charAt( 0 ).toUpperCase() + text.slice( 1 );
+    };
+    [ "cities" , "ports" , "events" , "duel" , "friendly" ].forEach( ( key ) => {
+      const other = pick[ key ] ? undefined : this.blockers( pick , key , true )[ 0 ];
+      Dom.get( this.controls[ key ] ).disabled = Boolean( other );
+      this.why( key , !other ? "" : other === "players" ? I18n.get( "games.clash.two_players" ) : say( "not_with" , other ) );
+    } );
+    [ "players" , "board" , "sea" , "scenario" , "voyage" , "turns" ].forEach( ( key ) => {
+      const select = Dom.get( this.controls[ key ] );
+      // How many choices each control rules out; the reason names the one that
+      // rules out the most.
+      const counts = {};
+      const options = Array.from( select.options );
+      options.forEach( ( option ) => {
+        const found = option.selected ? [] : this.blockers( pick , key , key === "players" ? Number( option.value ) : option.value );
+        option.disabled = found.length > 0;
+        found.forEach( ( other ) => { counts[ other ] = ( counts[ other ] || 0 ) + 1; } );
+      } );
+      const others = Object.keys( counts ).sort( ( a , b ) => counts[ b ] - counts[ a ] );
+      const closed = options.filter( ( option ) => option.disabled ).length;
+      select.disabled = closed > 0 && closed === options.length - 1;
+      let text = others.length ? say( select.disabled ? "not_with" : "some" , others[ 0 ] ) : "";
+      if ( key === "players" && others.length ) text = say( "players" , others[ 0 ] );
+      this.why( key , text );
+    } );
+    const map = pick.sea ? "sea" : pick.scenario ? "scenario" : pick.voyage ? "voyage" : pick.duel ? "duel" : "";
+    if ( map ) {
+      board.disabled = true;
+      this.why( "board" , say( "own_board" , map ) );
+    }
+    if ( pick.players < 5 ) {
+      Dom.get( "game-turns" ).disabled = true;
+      this.why( "turns" , "" );
+    }
+    this.describe( pick );
+    if ( suggest ) Dom.get( "game-points" ).value = String( this.usualPoints( pick ) );
   },
 
-  // A sea map sets its own size from the seats, so it has no board to pick, and
-  // Cities & Knights is for the base board and some of the sea maps.
-  mapChanged( suggest ) {
-    const id = Dom.get( "game-sea" ).value;
-    const scenario = id in this.scenarios;
-    // A scenario has its own board: this is the size the form goes back to.
-    if ( scenario ) Dom.get( "game-board" ).value = Number( Dom.get( "game-players" ).value ) >= 5 ? "large" : "standard";
-    Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
-    const cities = Dom.get( "game-cities" );
-    cities.disabled = id !== "" && !this.citiesMaps.includes( id );
-    if ( cities.disabled ) cities.checked = false;
-    // The beginner board is the base game's, and the special building phase
-    // is not a Cities & Knights or a scenario rule.
-    const board = Dom.get( "game-board" );
-    board.querySelector( 'option[value="fixed"]' ).disabled = cities.checked;
-    if ( cities.checked && board.value === "fixed" ) board.value = "standard";
-    const turns = Dom.get( "game-turns" );
-    const pairs = cities.checked || scenario;
-    turns.querySelector( 'option[value="building"]' ).disabled = pairs;
-    if ( pairs && turns.value === "building" ) turns.value = "paired";
-    // The event deck replaces plain dice, so it is for the base island alone.
-    const events = Dom.get( "game-events" );
-    events.disabled = ( id !== "" && !scenario ) || cities.checked;
-    if ( events.disabled ) events.checked = false;
-    this.duelChanged();
-    // Harbor masters adds a point to whatever the game is played to.
-    const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
-    if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 17 , this.maps[ id ] + ( cities.checked ? ( id ? 2 : 3 ) : 0 ) + ports ) );
+  // The lines that say what the maps chosen change, and what they change in
+  // Cities & Knights.
+  describe( pick ) {
+    const id = pick.sea || pick.scenario || pick.voyage || "base";
+    const lines = [ I18n.get( "games.map_help." + id ) ];
+    if ( pick.cities && pick.scenario ) lines.push( I18n.get( "games.combo_help." + pick.scenario ) );
+    Dom.swap( Dom.get( "game-sea-help" ) , ...lines.map( ( text ) => Dom.el( "div" , { class: "mb-1" , text: text } ) ) );
+  },
+
+  // What these choices are usually played to (UsualPoints in combinations.go);
+  // harbor lord adds one.
+  usualPoints( pick ) {
+    let points = pick.cities ? 13 : 10;
+    if ( pick.sea ) points = this.maps.sea[ pick.sea ] + ( pick.cities ? 2 : 0 );
+    if ( pick.scenario ) points = pick.cities ? this.citiesScenarios[ pick.scenario ] : this.maps.scenario[ pick.scenario ];
+    if ( pick.voyage ) points = this.maps.voyage[ pick.voyage ];
+    return Math.min( 17 , points + ( pick.ports ? 1 : 0 ) );
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
@@ -269,27 +340,23 @@ const Games = {
     event.preventDefault();
     const form = Dom.get( "create-game-form" );
     const name = Dom.get( "game-name" ).value.trim();
-    const players = Number( Dom.get( "game-players" ).value );
-    const board = Dom.get( "game-board" ).value;
-    const turns = Dom.get( "game-turns" ).value;
-    // The base game leaves sea out: the API knows only the maps' ids. A
-    // scenario is sent as one, on the standard board.
-    const map = Dom.get( "game-sea" ).value;
-    const scenario = map in this.scenarios ? map : undefined;
+    const pick = this.picked();
+    const players = pick.players;
+    // The base game leaves sea and scenario out: the API knows only their ids.
     const options = {
-      sea: scenario ? undefined : map || undefined,
-      scenario: scenario,
-      board: board === "fixed" ? ( players >= 5 ? "large" : "standard" ) : board,
-      fixed: board === "fixed",
-      cities: Dom.get( "game-cities" ).checked,
+      sea: pick.sea || undefined,
+      scenario: pick.scenario || pick.voyage || undefined,
+      board: pick.board === "fixed" ? ( players >= 5 ? "large" : "standard" ) : pick.board,
+      fixed: pick.board === "fixed",
+      cities: pick.cities,
       win_points: Number( Dom.get( "game-points" ).value ),
       discard_limit: Number( Dom.get( "game-discard" ).value ),
-      friendly_robber: Dom.get( "game-friendly" ).checked,
-      ports: Dom.get( "game-ports" ).checked,
-      events: Dom.get( "game-events" ).checked,
-      duel: Dom.get( "game-duel" ).checked,
-      paired: turns === "paired",
-      building: turns === "building",
+      friendly_robber: pick.friendly,
+      ports: pick.ports,
+      events: pick.events,
+      duel: pick.duel,
+      paired: pick.turns === "paired",
+      building: pick.turns === "building",
       takebacks: Dom.get( "game-takebacks" ).value,
       same_dice: Dom.get( "game-same-dice" ).value === "same",
     };
@@ -308,8 +375,7 @@ const Games = {
       return;
     }
     form.reset();
-    this.seatsChanged( false );
-    this.mapChanged( false );
+    this.formChanged( false );
     Undo.saved( form );
     Dom.toast( I18n.get( "games.created_toast" ) , "ok" );
     await this.refresh();

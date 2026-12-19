@@ -22,7 +22,14 @@ const Cities = {
   // A text under game.cities that says something else where there are ships:
   // its own key with _sea on the end.
   atSea: [ "effect.city" , "effect.knight" , "effect.activate" , "hint.knight" , "hint.diplomacy" , "card_help.diplomacy" , "card_help.intrigue" , "card_help.merchant" , "no_robber" ],
-  text( key ) { return I18n.get( "game.cities." + key + ( Table.view.map && this.atSea.includes( key ) ? "_sea" : "" ) ); },
+  text( key ) {
+    const scenario = Table.view.options.scenario;
+    let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
+    if ( key === "card_help.diplomacy" && scenario === "rivers" ) more = "_river";
+    // No desert to land on: the bandit waits for a 7.
+    if ( key === "no_robber" && [ "fishing" , "trains" ].includes( scenario ) ) more = "_later";
+    return I18n.get( "game.cities." + key + more );
+  },
   trackName( track ) { return I18n.get( "game.cities.tracks." + track ); },
   levelName( track , level ) { return I18n.get( "game.cities.levels." + track + "." + level ); },
   trackOf( kind ) { return this.tracks.find( ( track ) => this.cards[ track ].includes( kind ) ); },
@@ -237,6 +244,9 @@ const Cities = {
     if ( choice.kind === "turncoat" ) {
       return [ Table.button( I18n.get( "game.cities.dock.no_knight" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => Table.move( { type: "choose" , choice: choice.id , answer: "decline" } ) } ) ];
     }
+    if ( choice.gold ) {
+      return [ Table.button( Table.fill( "game.cities.dock.pay_ransom" , { gold: choice.gold } ) , "bi-coin" , { tone: "btn-warning" , click: () => Table.move( { type: "choose" , choice: choice.id , answer: "pay" } ) } ) ];
+    }
     if ( this.onMap[ choice.kind ] ) return [];
     return [ Table.button( I18n.get( "game.cities.dock.choose" ) , "bi-hand-index" , { tone: "btn-warning" , click: () => this.choiceDialog() } ) ];
   },
@@ -293,7 +303,7 @@ const Cities = {
       Dom.el( "p" , { text: hint } ),
       Dom.el( "div" , { class: "d-flex flex-column gap-2" , children: list.map( ( one ) => {
         const button = Dom.el( "button" , { class: "btn btn-outline-primary d-flex align-items-center gap-2" , attrs: { type: "button" } ,
-          children: [ one.icon , Dom.el( "span" , { class: "me-auto text-start" , text: one.text } ) , one.more ].filter( Boolean ) ,
+          children: [ one.icon , Dom.el( "span" , { class: "me-auto text-start text-wrap" , text: one.text } ) , one.more ].filter( Boolean ) ,
           on: { click: async () => { if ( await one.click() && Table.dialogs === mine ) Table.close(); } } } );
         button.disabled = Boolean( one.disabled );
         return button;
@@ -556,6 +566,7 @@ const Cities = {
       case "knight_deserts":
       case "knight_joins": return say( entry.kind , { level: level } );
       case "displace_knight": return say( entry.kind , { target: target } );
+      case "city_ransom": return say( entry.kind , { gold: args.gold } );
       case "barbarians": return args.left > 0 ? say( args.left === 1 ? "barbarians_one" : "barbarians" , { n: args.left } ) : say( "barbarians_land" );
       case "attack": return say( args.won ? "attack_won" : "attack_lost" , { strength: args.strength , defense: args.defense } );
       case "draw_progress": return secret.card ? say( "draw_progress_private" , { card: I18n.get( "game.cards." + secret.card ) } ) : say( "draw_progress" , { track: track } );
@@ -563,7 +574,10 @@ const Cities = {
       case "drop_progress": return say( "drop_progress" , { track: track } );
       case "card_gain": return say( "card_gain" , { cards: Table.resText( args.got ) } );
       case "hand_over": return say( secret.cards ? "hand_over_private" : "hand_over" , { target: target , count: args.count , cards: Table.resText( secret.cards ) } );
-      case "remove_road": return say( args.target === entry.seat ? "remove_road_own" : "remove_road" , { target: target } );
+      case "remove_road": {
+        const line = say( args.target === entry.seat ? "remove_road_own" : "remove_road" , { target: target } );
+        return args.gold ? line + " " + say( "river_toll" , { gold: args.gold } ) : line;
+      }
       case "remove_ship": return say( args.target === entry.seat ? "remove_ship_own" : "remove_ship" , { target: target } );
       case "harbor_refused": return say( entry.kind , { target: target } );
       case "harbor_swap": return say( entry.kind , { target: target , give: Table.resText( args.give ) , want: Table.resText( args.want ) } );
