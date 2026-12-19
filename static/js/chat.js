@@ -187,7 +187,7 @@ class ChatPanel {
     const person = Avatar.person( group.author , group.name );
     const time = Dom.when( group.first.created_at );
     time.classList.add( "chat-group-time" , "text-body-secondary" );
-    return Dom.el( "div" , { class: "chat-group" , attrs: { role: "listitem" } , children: [
+    return Dom.el( "div" , { class: "chat-group" + ( Chat.me && group.author === Chat.me.id ? " chat-mine" : "" ) , attrs: { role: "listitem" } , children: [
       Avatar.el( person , "md" ),
       Dom.el( "div" , { class: "chat-group-body" , children: [
         Dom.el( "div" , { class: "chat-group-head" , children: [
@@ -418,7 +418,7 @@ const Chat = {
       Dom.text( navBadge , total > 99 ? "99+" : String( total ) );
       Dom.show( navBadge , total > 0 );
     }
-    const rows = [ this.listRow( "global" , Dom.el( "span" , { class: "avatar avatar-md avatar-color-7" , attrs: { "aria-hidden": "true" } ,
+    const rows = [ this.listRow( "global" , Dom.el( "span" , { class: "avatar avatar-md chat-room-icon" , attrs: { "aria-hidden": "true" } ,
       children: [ Dom.el( "i" , { class: "bi bi-globe2" } ) ] } ) , I18n.get( "chat.global" ) , I18n.get( "chat.global_hint" ) , this.globalUnread ) ];
     this.conversations.forEach( ( row ) => {
       const person = Avatar.people.get( row.with.id ) || row.with;

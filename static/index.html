@@ -283,123 +283,167 @@
           <section class="card" data-write>
             <div class="card-body">
               <h3 class="card-title" data-i18n="games.create_heading"></h3>
-              <form id="create-game-form" class="row g-3 align-items-start">
-                <div class="col-12 col-md-6">
-                  <label for="game-name" class="form-label" data-i18n="games.name_label"></label>
-                  <input id="game-name" class="form-control" type="text" maxlength="80" required data-i18n-attr="placeholder:games.name_placeholder" />
+              <!-- The map's kind, then that kind's maps, then everything that is
+                   usually left alone under More options. The hidden selects hold
+                   the choices; the buttons press them (Games.drawChoices). -->
+              <form id="create-game-form" class="new-game">
+                <div class="row g-3">
+                  <div class="col-12 col-md-6">
+                    <label for="game-name" class="form-label" data-i18n="games.name_label"></label>
+                    <input id="game-name" class="form-control" type="text" maxlength="80" autocomplete="off" />
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <div id="game-players-label" class="form-label" data-i18n="games.players_label"></div>
+                    <select id="game-players" hidden>
+                      <option value="2">2</option><option value="3">3</option>
+                      <option value="4" selected>4</option><option value="5">5</option><option value="6">6</option>
+                    </select>
+                    <div class="choice-row" data-choices="game-players" role="group" aria-labelledby="game-players-label" aria-describedby="game-players-why"></div>
+                    <div id="game-players-why" class="form-text" aria-live="polite" hidden></div>
+                  </div>
                 </div>
-                <div class="col-6 col-md-2">
-                  <label for="game-players" class="form-label" data-i18n="games.players_label"></label>
-                  <select id="game-players" class="form-select" aria-describedby="game-players-why">
-                    <option value="2">2</option><option value="3">3</option>
-                    <option value="4" selected>4</option><option value="5">5</option><option value="6">6</option>
-                  </select>
-                  <div id="game-players-why" class="form-text" aria-live="polite" hidden></div>
+                <div>
+                  <div id="game-kind-label" class="form-label" data-i18n="games.kind_label"></div>
+                  <div id="game-kinds" class="choice-tiles" role="group" aria-labelledby="game-kind-label" aria-describedby="game-kind-why">
+                    <button type="button" class="btn choice choice-tile" data-kind="classic" aria-pressed="false">
+                      <i class="bi bi-hexagon" aria-hidden="true"></i>
+                      <span class="fw-semibold" data-i18n="games.kind_classic"></span>
+                      <span class="choice-hint" data-i18n="games.kind_classic_hint"></span>
+                    </button>
+                    <button type="button" class="btn choice choice-tile" data-kind="sea" aria-pressed="false">
+                      <i class="bi bi-water" aria-hidden="true"></i>
+                      <span class="fw-semibold" data-i18n="games.kind_sea"></span>
+                      <span class="choice-hint" data-i18n="games.kind_sea_hint"></span>
+                    </button>
+                    <button type="button" class="btn choice choice-tile" data-kind="scenario" aria-pressed="false">
+                      <i class="bi bi-signpost-split" aria-hidden="true"></i>
+                      <span class="fw-semibold" data-i18n="games.kind_scenario"></span>
+                      <span class="choice-hint" data-i18n="games.kind_scenario_hint"></span>
+                    </button>
+                    <button type="button" class="btn choice choice-tile" data-kind="voyage" aria-pressed="false">
+                      <i class="bi bi-compass" aria-hidden="true"></i>
+                      <span class="fw-semibold" data-i18n="games.kind_voyage"></span>
+                      <span class="choice-hint" data-i18n="games.kind_voyage_hint"></span>
+                    </button>
+                  </div>
+                  <div id="game-kind-why" class="form-text" aria-live="polite" hidden></div>
                 </div>
-                <div class="col-6 col-md-4">
-                  <label for="game-board" class="form-label" data-i18n="games.board_label"></label>
-                  <select id="game-board" class="form-select" aria-describedby="game-board-why">
-                    <option value="standard" data-i18n="games.board_standard" selected></option>
-                    <option value="large" data-i18n="games.board_large"></option>
-                    <option value="huge" data-i18n="games.board_huge"></option>
-                    <option value="fixed" data-i18n="games.board_fixed"></option>
-                  </select>
-                  <div id="game-board-why" class="form-text" aria-live="polite" hidden></div>
-                </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-sea" class="form-label" data-i18n="games.sea_label"></label>
-                  <select id="game-sea" class="form-select" aria-describedby="game-sea-why game-sea-help"></select>
+                <div id="game-sea-field" hidden>
+                  <div id="game-sea-label" class="form-label" data-i18n="games.sea_label"></div>
+                  <select id="game-sea" hidden></select>
+                  <div class="choice-row" data-choices="game-sea" role="group" aria-labelledby="game-sea-label" aria-describedby="game-sea-why game-sea-help"></div>
                   <div id="game-sea-why" class="form-text" aria-live="polite" hidden></div>
                 </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-voyage" class="form-label" data-i18n="games.voyage_label"></label>
-                  <select id="game-voyage" class="form-select" aria-describedby="game-voyage-why game-sea-help"></select>
+                <div id="game-scenario-field" hidden>
+                  <div id="game-scenario-label" class="form-label" data-i18n="games.scenario_label"></div>
+                  <select id="game-scenario" hidden></select>
+                  <div class="choice-row" data-choices="game-scenario" role="group" aria-labelledby="game-scenario-label" aria-describedby="game-scenario-why game-sea-help"></div>
+                  <div id="game-scenario-why" class="form-text" aria-live="polite" hidden></div>
+                  <div class="mt-3">
+                    <label for="game-scenario2" class="form-label" data-i18n="games.scenario2_label"></label>
+                    <select id="game-scenario2" class="form-select new-game-second" aria-describedby="game-scenario2-why game-sea-help"></select>
+                    <div id="game-scenario2-why" class="form-text" aria-live="polite" hidden></div>
+                  </div>
+                </div>
+                <div id="game-voyage-field" hidden>
+                  <div id="game-voyage-label" class="form-label" data-i18n="games.voyage_label"></div>
+                  <select id="game-voyage" hidden></select>
+                  <div class="choice-row" data-choices="game-voyage" role="group" aria-labelledby="game-voyage-label" aria-describedby="game-voyage-why game-sea-help"></div>
                   <div id="game-voyage-why" class="form-text" aria-live="polite" hidden></div>
                 </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-scenario" class="form-label" data-i18n="games.scenario_label"></label>
-                  <select id="game-scenario" class="form-select" aria-describedby="game-scenario-why game-sea-help"></select>
-                  <div id="game-scenario-why" class="form-text" aria-live="polite" hidden></div>
+                <div id="game-sea-help" class="new-game-about" aria-live="polite"></div>
+                <div class="form-check form-switch new-game-cities" id="game-cities-field">
+                  <input id="game-cities" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-cities-why game-cities-help" />
+                  <label for="game-cities" class="form-check-label" data-i18n="games.cities_name"></label>
+                  <div id="game-cities-why" class="form-text" aria-live="polite" hidden></div>
+                  <div id="game-cities-help" class="form-text" data-i18n="games.cities_help"></div>
                 </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-scenario2" class="form-label" data-i18n="games.scenario2_label"></label>
-                  <select id="game-scenario2" class="form-select" aria-describedby="game-scenario2-why game-sea-help"></select>
-                  <div id="game-scenario2-why" class="form-text" aria-live="polite" hidden></div>
-                </div>
-                <div class="col-6">
-                  <label for="game-points" class="form-label" data-i18n="games.points_label"></label>
-                  <input id="game-points" class="form-control" type="number" min="8" max="17" step="1" value="10" required />
-                </div>
-                <div class="col-6">
-                  <label for="game-discard" class="form-label" data-i18n="games.discard_label"></label>
-                  <input id="game-discard" class="form-control" type="number" min="7" max="12" step="1" value="7" required
-                         aria-describedby="game-discard-help" />
-                </div>
-                <div class="col-12 col-md-6">
-                  <div class="form-check form-switch">
-                    <input id="game-cities" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-cities-why game-cities-help" />
-                    <label for="game-cities" class="form-check-label" data-i18n="games.cities_name"></label>
-                    <div id="game-cities-why" class="form-text" aria-live="polite" hidden></div>
+                <details id="game-options" class="new-game-options">
+                  <summary data-i18n="games.more_options"></summary>
+                  <div class="row g-4 pt-3">
+                    <div class="col-12 col-md-6 d-flex flex-column gap-3">
+                      <div>
+                        <label for="game-points" class="form-label" data-i18n="games.points_label"></label>
+                        <input id="game-points" class="form-control" type="number" min="8" max="17" step="1" value="10" required />
+                      </div>
+                      <div>
+                        <label for="game-discard" class="form-label" data-i18n="games.discard_label"></label>
+                        <input id="game-discard" class="form-control" type="number" min="7" max="12" step="1" value="7" required
+                               aria-describedby="game-discard-help" />
+                        <div id="game-discard-help" class="form-text" data-i18n="games.discard_help"></div>
+                      </div>
+                      <div id="game-board-field">
+                        <label for="game-board" class="form-label" data-i18n="games.board_label"></label>
+                        <select id="game-board" class="form-select" aria-describedby="game-board-why game-fixed-help">
+                          <option value="standard" data-i18n="games.board_standard" selected></option>
+                          <option value="large" data-i18n="games.board_large"></option>
+                          <option value="huge" data-i18n="games.board_huge"></option>
+                          <option value="fixed" data-i18n="games.board_fixed"></option>
+                        </select>
+                        <div id="game-board-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-fixed-help" class="form-text" data-i18n="games.fixed_help"></div>
+                      </div>
+                      <div id="game-turns-field" hidden>
+                        <label for="game-turns" class="form-label" data-i18n="games.turns_label"></label>
+                        <select id="game-turns" class="form-select" disabled aria-describedby="game-turns-why game-turns-help">
+                          <option value="paired" data-i18n="games.turns_paired" selected></option>
+                          <option value="building" data-i18n="games.turns_building"></option>
+                          <option value="single" data-i18n="games.turns_single"></option>
+                        </select>
+                        <div id="game-turns-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-turns-help" class="form-text" data-i18n="games.turns_help"></div>
+                      </div>
+                    </div>
+                    <div class="col-12 col-md-6 d-flex flex-column gap-3">
+                      <div class="form-check form-switch" id="game-friendly-field">
+                        <input id="game-friendly" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-friendly-why game-friendly-help" />
+                        <label for="game-friendly" class="form-check-label" data-i18n="games.friendly_label"></label>
+                        <div id="game-friendly-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-friendly-help" class="form-text" data-i18n="games.friendly_help"></div>
+                      </div>
+                      <div class="form-check form-switch" id="game-ports-field">
+                        <input id="game-ports" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-ports-why game-ports-help" />
+                        <label for="game-ports" class="form-check-label" data-i18n="games.ports_label"></label>
+                        <div id="game-ports-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-ports-help" class="form-text" data-i18n="games.ports_help"></div>
+                      </div>
+                      <div class="form-check form-switch" id="game-events-field">
+                        <input id="game-events" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-events-why game-events-help" />
+                        <label for="game-events" class="form-check-label" data-i18n="games.events_label"></label>
+                        <div id="game-events-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-events-help" class="form-text" data-i18n="games.events_help"></div>
+                      </div>
+                      <div class="form-check form-switch" id="game-duel-field">
+                        <input id="game-duel" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-duel-why game-duel-help" />
+                        <label for="game-duel" class="form-check-label" data-i18n="games.duel_label"></label>
+                        <div id="game-duel-why" class="form-text" aria-live="polite" hidden></div>
+                        <div id="game-duel-help" class="form-text" data-i18n="games.duel_help"></div>
+                      </div>
+                      <div>
+                        <label for="game-takebacks" class="form-label" data-i18n="games.takebacks_label"></label>
+                        <select id="game-takebacks" class="form-select" aria-describedby="game-takebacks-help">
+                          <option value="off" data-i18n="games.takebacks_off" selected></option>
+                          <option value="request" data-i18n="games.takebacks_request"></option>
+                          <option value="free" data-i18n="games.takebacks_free"></option>
+                        </select>
+                        <div id="game-takebacks-help" class="form-text" data-i18n="games.takebacks_help"></div>
+                      </div>
+                      <div>
+                        <label for="game-same-dice" class="form-label" data-i18n="games.same_dice_label"></label>
+                        <select id="game-same-dice" class="form-select">
+                          <option value="new" data-i18n="games.same_dice_new" selected></option>
+                          <option value="same" data-i18n="games.same_dice_same"></option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
-                  <div class="form-check form-switch">
-                    <input id="game-ports" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-ports-why game-ports-help" />
-                    <label for="game-ports" class="form-check-label" data-i18n="games.ports_label"></label>
-                    <div id="game-ports-why" class="form-text" aria-live="polite" hidden></div>
+                </details>
+                <div class="new-game-foot">
+                  <div id="game-summary" class="small text-body-secondary" aria-live="polite"></div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" id="game-repeat" class="btn btn-outline-secondary" data-i18n="games.repeat_button" hidden></button>
+                    <button type="submit" class="btn btn-primary px-4" data-i18n="games.create_button"></button>
                   </div>
-                  <div class="form-check form-switch">
-                    <input id="game-events" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-events-why game-events-help" />
-                    <label for="game-events" class="form-check-label" data-i18n="games.events_label"></label>
-                    <div id="game-events-why" class="form-text" aria-live="polite" hidden></div>
-                  </div>
-                  <div class="form-check form-switch">
-                    <input id="game-duel" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-duel-why game-duel-help" />
-                    <label for="game-duel" class="form-check-label" data-i18n="games.duel_label"></label>
-                    <div id="game-duel-why" class="form-text" aria-live="polite" hidden></div>
-                  </div>
-                  <div class="form-check form-switch">
-                    <input id="game-friendly" class="form-check-input" type="checkbox" role="switch" aria-describedby="game-friendly-why game-friendly-help" />
-                    <label for="game-friendly" class="form-check-label" data-i18n="games.friendly_label"></label>
-                    <div id="game-friendly-why" class="form-text" aria-live="polite" hidden></div>
-                  </div>
-                </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-turns" class="form-label" data-i18n="games.turns_label"></label>
-                  <select id="game-turns" class="form-select" disabled aria-describedby="game-turns-why game-turns-help">
-                    <option value="paired" data-i18n="games.turns_paired" selected></option>
-                    <option value="building" data-i18n="games.turns_building"></option>
-                    <option value="single" data-i18n="games.turns_single"></option>
-                  </select>
-                  <div id="game-turns-why" class="form-text" aria-live="polite" hidden></div>
-                </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-takebacks" class="form-label" data-i18n="games.takebacks_label"></label>
-                  <select id="game-takebacks" class="form-select" aria-describedby="game-takebacks-help">
-                    <option value="off" data-i18n="games.takebacks_off" selected></option>
-                    <option value="request" data-i18n="games.takebacks_request"></option>
-                    <option value="free" data-i18n="games.takebacks_free"></option>
-                  </select>
-                </div>
-                <div class="col-12 col-md-6">
-                  <label for="game-same-dice" class="form-label" data-i18n="games.same_dice_label"></label>
-                  <select id="game-same-dice" class="form-select" aria-describedby="game-takebacks-help">
-                    <option value="new" data-i18n="games.same_dice_new" selected></option>
-                    <option value="same" data-i18n="games.same_dice_same"></option>
-                  </select>
-                </div>
-                <div class="col-12 small text-body-secondary">
-                  <div id="game-sea-help" class="mb-1" aria-live="polite"></div>
-                  <div id="game-cities-help" class="mb-1" data-i18n="games.cities_help"></div>
-                  <div id="game-ports-help" class="mb-1" data-i18n="games.ports_help"></div>
-                  <div id="game-events-help" class="mb-1" data-i18n="games.events_help"></div>
-                  <div id="game-duel-help" class="mb-1" data-i18n="games.duel_help"></div>
-                  <div id="game-friendly-help" data-i18n="games.friendly_help"></div>
-                  <div id="game-discard-help" data-i18n="games.discard_help"></div>
-                  <div id="game-fixed-help" data-i18n="games.fixed_help"></div>
-                  <div id="game-turns-help" data-i18n="games.turns_help"></div>
-                  <div id="game-takebacks-help" data-i18n="games.takebacks_help"></div>
-                </div>
-                <div class="col-12 d-flex justify-content-center">
-                  <button type="submit" class="btn btn-primary px-5" data-i18n="games.create_button"></button>
                 </div>
               </form>
             </div>

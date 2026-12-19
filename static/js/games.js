@@ -80,12 +80,14 @@ const Games = {
     Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged() );
     [ "sea" , "scenario" , "scenario2" , "voyage" , "cities" , "ports" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( true ) ) );
     [ "board" , "turns" , "events" , "duel" , "friendly" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( false ) ) );
+    this.buildChoices();
     this.formChanged( false );
     window.addEventListener( "nav" , () => {
       if ( Nav.current() === "games" ) this.refresh();
     } );
     // Someone's avatar or name changed: the seats show it.
     window.addEventListener( "people-changed" , () => {
+      this.drawName();
       if ( Nav.current() === "games" ) this.refresh();
     } );
     this.listen();
@@ -137,6 +139,141 @@ const Games = {
       players: Number( value( "players" ) ) , board: value( "board" ) , sea: value( "sea" ) , scenario: value( "scenario" ) , scenario2: value( "scenario2" ) , voyage: value( "voyage" ) , turns: value( "turns" ) ,
       cities: checked( "cities" ) , ports: checked( "ports" ) , events: checked( "events" ) , duel: checked( "duel" ) , friendly: checked( "friendly" ),
     };
+  },
+
+  // The kinds of map: classic is none of the three lists. Which one a pick is
+  // follows from its maps, so it is never kept apart from them.
+  kinds: [ "sea" , "scenario" , "voyage" ],
+  kindOf( pick ) { return this.kinds.find( ( kind ) => pick[ kind ] ) || "classic"; },
+  // The map last picked of each kind, for coming back to it.
+  lastMap: {},
+
+  // The buttons that stand for a hidden select, one for each choice it has
+  // except none, and the kinds of map.
+  buildChoices() {
+    Dom.all( "#create-game-form [data-choices]" ).forEach( ( holder ) => {
+      const select = Dom.get( holder.dataset.choices );
+      Dom.swap( holder , ...Array.from( select.options ).filter( ( option ) => option.value ).map( ( option ) =>
+        Dom.el( "button" , { class: "btn choice" , text: option.textContent , attrs: { type: "button" , "data-value": option.value } ,
+          on: { click: () => {
+            if ( select.value === option.value ) return;
+            select.value = option.value;
+            select.dispatchEvent( new Event( "change" , { bubbles: true } ) );
+          } } } ) ) );
+    } );
+    Dom.all( "#game-kinds [data-kind]" ).forEach( ( button ) => button.addEventListener( "click" , () => this.chooseKind( button.dataset.kind ) ) );
+    const form = Dom.get( "create-game-form" );
+    [ "input" , "change" ].forEach( ( name ) => form.addEventListener( name , () => this.drawSummary() ) );
+    // A field refused while More options is closed could not be shown.
+    form.addEventListener( "invalid" , () => { Dom.get( "game-options" ).open = true; } , true );
+    Dom.get( "game-repeat" ).addEventListener( "click" , () => this.repeat() );
+    Dom.show( Dom.get( "game-repeat" ) , Boolean( this.lastMade() ) );
+    this.drawName();
+  },
+
+  // What stands in the way of each map of a kind, with no other map picked.
+  kindBlockers( pick , kind ) {
+    const bare = Object.assign( {} , pick , { sea: "" , scenario: "" , scenario2: "" , voyage: "" } );
+    // Harbor lord goes back to how it was when all five scenarios go.
+    if ( this.portsBefore !== null ) bare.ports = this.portsBefore;
+    return this.lists()[ kind ].map( ( id ) => ( { id: id , blockers: this.blockers( bare , kind , id ) } ) );
+  },
+
+  chooseKind( kind ) {
+    const pick = this.picked();
+    if ( this.kindOf( pick ) === kind ) return;
+    let map = "";
+    if ( kind !== "classic" ) {
+      const free = this.kindBlockers( pick , kind ).filter( ( one ) => !one.blockers.length ).map( ( one ) => one.id );
+      if ( !free.length ) return;
+      map = free.includes( this.lastMap[ kind ] ) ? this.lastMap[ kind ] : free[ 0 ];
+    }
+    this.kinds.concat( "scenario2" ).forEach( ( key ) => { Dom.get( this.controls[ key ] ).value = key === kind ? map : ""; } );
+    this.formChanged( true );
+  },
+
+  // Shows the pick on the buttons, and only the fields that matter to it.
+  drawChoices( pick ) {
+    Dom.all( "#create-game-form [data-choices]" ).forEach( ( holder ) => {
+      const select = Dom.get( holder.dataset.choices );
+      const options = new Map( Array.from( select.options ).map( ( option ) => [ option.value , option ] ) );
+      Array.from( holder.children ).forEach( ( button ) => {
+        button.disabled = options.get( button.dataset.value ).disabled;
+        button.setAttribute( "aria-pressed" , String( select.value === button.dataset.value ) );
+      } );
+    } );
+    const chosen = this.kindOf( pick );
+    if ( chosen !== "classic" ) this.lastMap[ chosen ] = pick[ chosen ];
+    const reasons = new Set();
+    Dom.all( "#game-kinds [data-kind]" ).forEach( ( button ) => {
+      const kind = button.dataset.kind;
+      button.setAttribute( "aria-pressed" , String( kind === chosen ) );
+      const found = kind === "classic" || kind === chosen ? [] : this.kindBlockers( pick , kind );
+      button.disabled = found.length > 0 && found.every( ( one ) => one.blockers.length > 0 );
+      if ( button.disabled ) {
+        reasons.add( Table.fill( "games.clash.kind" , { kind: I18n.get( "games.kind_" + kind ) , what: this.blockerName( pick , found[ 0 ].blockers[ 0 ] ) } ) );
+      }
+    } );
+    const why = Dom.get( "game-kind-why" );
+    Dom.text( why , Array.from( reasons ).join( " " ) );
+    Dom.show( why , reasons.size > 0 );
+    this.kinds.forEach( ( kind ) => Dom.show( Dom.get( this.controls[ kind ] + "-field" ) , kind === chosen ) );
+    Dom.show( Dom.get( "game-board-field" ) , chosen === "classic" );
+    Dom.show( Dom.get( "game-turns-field" ) , pick.players >= 5 );
+    Dom.show( Dom.get( "game-duel-field" ) , pick.duel || pick.players === this.setup.duel_players );
+    this.drawSummary();
+  },
+
+  // The name a game gets when none is typed.
+  defaultName() {
+    return I18n.get( "games.name_default" ).replace( "{name}" , () => Avatar.name( this.me.id , this.me.display_name ) ).slice( 0 , 80 );
+  },
+  drawName() { Dom.get( "game-name" ).placeholder = this.defaultName(); },
+
+  // The line beside the button that says what it will create.
+  drawSummary() {
+    const pick = this.picked();
+    Dom.text( Dom.get( "game-summary" ) , [ I18n.get( "games.summary_players" ).replace( "{n}" , String( pick.players ) ) ,
+      this.summary( { options: this.optionsOf( pick ) , max_players: pick.players } ) ].join( I18n.get( "games.summary_separator" ) ) );
+  },
+
+  // The settings of the last game created in this browser, and the fields
+  // they hold besides the controls.
+  lastKey: "new-game.last",
+  otherFields: [ "game-points" , "game-discard" , "game-takebacks" , "game-same-dice" ],
+  lastMade() {
+    try {
+      const last = JSON.parse( window.localStorage.getItem( this.lastKey ) || "null" );
+      return last && last.pick && last.fields ? last : null;
+    } catch ( error ) {
+      return null;
+    }
+  },
+  keepLast( pick ) {
+    const fields = {};
+    this.otherFields.forEach( ( id ) => { fields[ id ] = Dom.get( id ).value; } );
+    // Harbor lord as it was before all five scenarios turned it on.
+    const kept = Object.assign( {} , pick , this.portsBefore === null ? {} : { ports: this.portsBefore } );
+    try {
+      window.localStorage.setItem( this.lastKey , JSON.stringify( { pick: kept , fields: fields } ) );
+    } catch ( error ) {
+      return;
+    }
+    Dom.show( Dom.get( "game-repeat" ) , true );
+  },
+  repeat() {
+    const last = this.lastMade();
+    if ( !last ) return;
+    this.portsBefore = null;
+    Object.entries( this.controls ).forEach( ( [ key , id ] ) => {
+      const control = Dom.get( id );
+      const value = last.pick[ key ];
+      if ( control.type === "checkbox" ) control.checked = Boolean( value );
+      else if ( Array.from( control.options ).some( ( option ) => option.value === String( value ) ) ) control.value = String( value );
+    } );
+    this.formChanged( true );
+    this.otherFields.forEach( ( id ) => { if ( last.fields[ id ] ) Dom.get( id ).value = last.fields[ id ]; } );
+    this.drawSummary();
   },
 
   // The controls that stand in the way of setting key to value.
@@ -251,17 +388,27 @@ const Games = {
     }
     this.describe( pick );
     if ( suggest ) Dom.get( "game-points" ).value = String( this.usualPoints( pick ) );
+    this.drawChoices( pick );
   },
 
   // The lines that say what the maps chosen change, and what they change in
   // Cities & Knights.
   describe( pick ) {
-    const id = pick.sea || pick.scenario || pick.voyage || "base";
-    const lines = [ I18n.get( "games.map_help." + id ) ];
+    // The first sentence shows; the rest opens, and stays open between maps.
+    const holder = Dom.get( "game-sea-help" );
+    const before = holder.querySelector( "details" );
+    const open = Boolean( before && before.open );
+    const text = I18n.get( "games.map_help." + ( pick.sea || pick.scenario || pick.voyage || "base" ) );
+    const cut = text.indexOf( ". " ) + 1;
+    const lead = cut ? text.slice( 0 , cut ) : text;
+    const rest = cut ? [ text.slice( cut + 1 ) ] : [];
     const set = this.setOf( this.scenariosOf( pick ) );
-    if ( set && pick.scenario2 ) lines.push( I18n.get( "games.map_help." + pick.scenario2 ) , I18n.get( "games.pair_help." + set.scenarios.join( "_" ) ) );
-    if ( pick.cities && pick.scenario ) lines.push( I18n.get( "games.combo_help." + pick.scenario ) );
-    Dom.swap( Dom.get( "game-sea-help" ) , ...lines.map( ( text ) => Dom.el( "div" , { class: "mb-1" , text: text } ) ) );
+    if ( set && pick.scenario2 ) rest.push( I18n.get( "games.map_help." + pick.scenario2 ) , I18n.get( "games.pair_help." + set.scenarios.join( "_" ) ) );
+    if ( pick.cities && pick.scenario ) rest.push( I18n.get( "games.combo_help." + pick.scenario ) );
+    const more = Dom.el( "details" , { children: [ Dom.el( "summary" , { text: I18n.get( "games.more_about_map" ) } ) ,
+      ...rest.map( ( line ) => Dom.el( "p" , { class: "mt-2 mb-0" , text: line } ) ) ] } );
+    more.open = open;
+    Dom.swap( holder , Dom.el( "div" , { text: lead } ) , rest.length ? more : null );
   },
 
   // What these choices are usually played to (UsualPoints in combinations.go);
@@ -275,6 +422,28 @@ const Games = {
     else if ( set ) points = set.points;
     else if ( ids.length ) points = this.scenarioOf( ids[ 0 ] )[ pick.cities ? "cities_points" : "points" ];
     return Math.min( setup.max_points , points + ( pick.ports && !( set && set.ports ) ? setup.ports_points : 0 ) );
+  },
+
+  // What a pick is to the API.
+  optionsOf( pick ) {
+    // The base game leaves sea out: the API knows only the maps' ids.
+    return {
+      sea: pick.sea || undefined,
+      scenarios: this.scenariosOf( pick ),
+      board: pick.board === "fixed" ? ( pick.players >= 5 ? "large" : "standard" ) : pick.board,
+      fixed: pick.board === "fixed",
+      cities: pick.cities,
+      win_points: Number( Dom.get( "game-points" ).value ),
+      discard_limit: Number( Dom.get( "game-discard" ).value ),
+      friendly_robber: pick.friendly,
+      ports: pick.ports,
+      events: pick.events,
+      duel: pick.duel,
+      paired: pick.turns === "paired",
+      building: pick.turns === "building",
+      takebacks: Dom.get( "game-takebacks" ).value,
+      same_dice: Dom.get( "game-same-dice" ).value === "same",
+    };
   },
 
   // A short line of a game's settings: "Huge board · 12 points · friendly bandit".
@@ -404,27 +573,10 @@ const Games = {
   async onCreate( event ) {
     event.preventDefault();
     const form = Dom.get( "create-game-form" );
-    const name = Dom.get( "game-name" ).value.trim();
+    const name = Dom.get( "game-name" ).value.trim() || this.defaultName();
     const pick = this.picked();
     const players = pick.players;
-    // The base game leaves sea out: the API knows only the maps' ids.
-    const options = {
-      sea: pick.sea || undefined,
-      scenarios: this.scenariosOf( pick ),
-      board: pick.board === "fixed" ? ( players >= 5 ? "large" : "standard" ) : pick.board,
-      fixed: pick.board === "fixed",
-      cities: pick.cities,
-      win_points: Number( Dom.get( "game-points" ).value ),
-      discard_limit: Number( Dom.get( "game-discard" ).value ),
-      friendly_robber: pick.friendly,
-      ports: pick.ports,
-      events: pick.events,
-      duel: pick.duel,
-      paired: pick.turns === "paired",
-      building: pick.turns === "building",
-      takebacks: Dom.get( "game-takebacks" ).value,
-      same_dice: Dom.get( "game-same-dice" ).value === "same",
-    };
+    const options = this.optionsOf( pick );
     let game = null;
     try {
       await Undo.run( {
@@ -439,7 +591,10 @@ const Games = {
       App.showError( error.message );
       return;
     }
+    this.keepLast( pick );
     form.reset();
+    this.portsBefore = null;
+    Dom.get( "game-options" ).open = false;
     this.formChanged( false );
     Undo.saved( form );
     Dom.toast( I18n.get( "games.created_toast" ) , "ok" );
