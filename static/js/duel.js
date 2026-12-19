@@ -5,7 +5,7 @@
 // each part; without the variant view.duel is missing and nothing here shows.
 const Duel = {
   // The choices this file answers on the map, and the one in a dialog.
-  onMap: [ "neutral_road" , "neutral_settlement" , "neutral_knight" ],
+  onMap: [ "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" ],
 
   on() { return Boolean( Table.view && Table.view.duel ); },
   // The trade tokens are gone in Fishing Grounds, where fish take their place.
@@ -30,11 +30,14 @@ const Duel = {
 
   // ---- picking on the map ----------------------------------------------------
 
+  // What a neutral's piece stands on.
+  field( choice ) { return choice.kind === "neutral_settlement" ? "vertex" : "edge"; },
+
   // A neutral's piece: the places only one color can take, and those both can.
   choicePicks( choice ) {
     if ( choice.kind === "neutral_knight" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
     if ( !this.onMap.includes( choice.kind ) ) return null;
-    const kind = choice.kind === "neutral_road" ? "edge" : "vertex";
+    const kind = this.field( choice );
     const [ first , second ] = choice.sides;
     const both = first.filter( ( spot ) => second.includes( spot ) );
     return [
@@ -52,7 +55,7 @@ const Duel = {
 
   pick( act , index ) {
     const choice = Table.view.legal && Table.view.legal.choice;
-    const place = ( side ) => Table.move( { type: "choose" , choice: choice.id , target: side , [ choice.kind === "neutral_road" ? "edge" : "vertex" ]: index } );
+    const place = ( side ) => Table.move( { type: "choose" , choice: choice.id , target: side , [ this.field( choice ) ]: index } );
     switch ( act ) {
       case "neutral_0": place( 0 ); return true;
       case "neutral_1": place( 1 ); return true;
@@ -134,7 +137,7 @@ const Duel = {
     return duel.neutrals.map( ( neutral , side ) => Dom.el( "li" , { class: "list-group-item d-flex flex-wrap align-items-center gap-2 small" , attrs: { "data-key": "neutral-" + side } , children: [
       this.swatch( side ),
       Dom.el( "span" , { class: "fw-semibold" , text: this.name( side ) } ),
-      Dom.el( "span" , { class: "text-body-secondary" , text: Table.fill( "game.duel.left" , { roads: neutral.roads , settlements: neutral.settlements } ) } ),
+      Dom.el( "span" , { class: "text-body-secondary" , text: Table.fill( "game.duel.left" + ( Traders.rivers() ? "_rivers" : "" ) , { roads: neutral.roads , bridges: neutral.bridges || 0 , settlements: neutral.settlements } ) } ),
       Traders.commerce() ? null : Dom.el( "span" , { class: "text-body-secondary" , text: Table.fill( "game.players.road" , { n: neutral.road_length } ) } ),
       duel.route === side ? Dom.badge( I18n.get( "game.awards.longest_road" ) , "warning" ) : null,
     ].filter( Boolean ) } ) );
@@ -150,6 +153,7 @@ const Duel = {
     switch ( entry.kind ) {
       case "tokens": return many( "tokens" , args.count );
       case "neutral_road":
+      case "neutral_bridge":
       case "neutral_settlement": return say( entry.kind , { color: this.name( args.side ) } );
       case "neutral_route": return say( "neutral_route" , { color: this.name( args.side ) , length: args.length } );
       case "neutral_knight": return say( "neutral_knight" );

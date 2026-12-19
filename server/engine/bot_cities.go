@@ -251,7 +251,7 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 		ok = true
 	case RoadBuilding:
 		way := state.botRoute( p , seat , -1 )
-		ok = way.edge >= 0 && state.fits( seat , way , -1 )
+		ok = state.cracked( seat ) || ( way.edge >= 0 && state.fits( seat , way , -1 ) )
 	case Merchant:
 		best := -1
 		for _ , hex := range play.Spots {

@@ -23,8 +23,8 @@ func ( state *State ) blocks( vertex int , seat int ) ( result bool ) {
 }
 
 // settlementSpot is whether seat may put a settlement on vertex: empty, no
-// building on a neighboring corner, and (after setup) touching their road or
-// ship.
+// building on a neighboring corner, and (after setup) touching their ship or a
+// road of theirs that is not damaged (T-4.3.1).
 func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( result bool ) {
 	board := &state.Board
 	if !board.clearSpot( vertex ) || board.closedCorner( vertex ) { return }
@@ -32,9 +32,9 @@ func ( state *State ) settlementSpot( seat int , vertex int , setup bool ) ( res
 	if state.explorers() && ( !board.dry( vertex ) || board.touches( vertex , Fog ) || state.lockedCorner( seat , vertex ) ) { return }
 	connected := setup
 	for _ , edge := range board.Vertices[ vertex ].Edges {
-		if board.Edges[ edge ].Owner == seat { connected = true }
+		if side := board.Edges[ edge ]; side.Owner == seat && !side.Damaged { connected = true }
 	}
-	result = connected && !state.shaken( vertex ) && !state.overrun( vertex ) && state.settleable( seat , vertex , setup )
+	result = connected && !state.overrun( vertex ) && state.settleable( seat , vertex , setup )
 	return
 }
 
@@ -56,8 +56,8 @@ func ( state *State ) roadSpot( seat int , edge_index int , setup_vertex int ) (
 
 // joins is whether a road (or, with ship, a ship) on edge would be connected:
 // to the settlement just placed during setup, or else to seat's own building
-// or a piece of the same kind through a corner no rival holds. A road and a
-// ship meet only at a building.
+// or a sound piece of the same kind through a corner no rival holds. A road and
+// a ship meet only at a building.
 func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship bool ) ( result bool ) {
 	board := &state.Board
 	edge := board.Edges[ edge_index ]
@@ -73,7 +73,7 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 		}
 		if state.blocks( end , seat ) { continue }
 		for _ , next := range vertex.Edges {
-			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].ship() == ship {
+			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].ship() == ship && !board.Edges[ next ].Damaged {
 				result = true
 				return
 			}
@@ -238,7 +238,7 @@ func ( state *State ) robberSpot( hex int ) ( result bool ) {
 // playable is the development card kinds seat may play right now.
 func ( state *State ) playable( seat int ) ( kinds []string ) {
 	kinds = []string{}
-	if seat != state.Actor || state.DevPlayed || state.Building || ( state.Phase == PhaseRoll && state.betweenRolls() ) { return }
+	if seat != state.Actor || state.DevPlayed || state.Building { return }
 	if state.Phase != PhaseMain && !( state.Phase == PhaseRoll && !state.Paired ) { return }
 	seen := map[ string ]bool{}
 	for _ , card := range state.Players[ seat ].Dev {

@@ -556,6 +556,7 @@ const Table = {
     key = Duel.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
+    else if ( youAct && view.phase === "road_building" && view.legal.repairs.length ) text += " " + I18n.get( "game.traders.hint.repair_free" );
     else if ( youAct && view.phase === "main" ) text += Traders.voteHint() || Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;

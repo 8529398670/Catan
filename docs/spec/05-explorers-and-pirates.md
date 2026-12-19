@@ -5,7 +5,8 @@ extension, and all five scenarios), written in our own words for the engine.
 Sources: the 2025 rulebook, mission guide and 5-6 booklet
 (`local/rulebooks/05-explorers-and-pirates/`). The 2020 rules and the 2022/2023 5-6
 booklet are used for the "Edition differences" section and to settle a few
-points the 2025 text leaves open.
+points the 2025 text leaves open. Rulings from the publisher's FAQ
+(`local/rulebooks/08-faq/md/Explorers-and-Pirates-FAQ.md`) are marked "(FAQ)".
 
 Rule ids (`E-7.2`) can be cited from code comments and tests. Base
 rules are cited as `B-x.y` (see `docs/spec/01-base.md`). Statements marked
@@ -186,19 +187,14 @@ Gold fields produce only after their lair is captured (E-12.4), and then pay
 
 ### E-5.2 Gold compensation
 
-If the active player ends production without having received anything from
-the roll, they take 1 gold from the supply.
+If the active player ends production without having received a resource card
+from the roll, they take 1 gold from the supply. Gold from a captured gold field
+(E-12.4) does not count as one, so the 1 gold comes on top of it (FAQ).
 
 Interpretation: this applies to the roller only, and not on a 7. The 2020
 text excludes the 7 explicitly; the roller-only reading follows the worked
 example in both 2025 books, where only the roller is paid and the fourth
 player, who also got nothing, is not mentioned.
-
-Open point (E-24 item 1): the 2025 condition is receiving no resources "from
-producing hexes". If the roller's only income is gold from a captured gold
-field, one reading says gold is not a resource, so they also take the 1 gold;
-the other says they did receive production. This spec picks the second: gold
-from a gold field counts as receiving something, so no compensation.
 
 ### E-5.3 Rolling a 7
 
@@ -252,7 +248,8 @@ roads, and for blocking opposing roads (B-5.1).
 Normal base-game connection rules. Roads cannot cross water, so a player's
 first settlement in each unexplored region must come from a settler (E-8.5);
 after that, roads and settlements may grow from it as usual (2020 p9 says
-this outright).
+this outright). A coast edge can hold a road and ships at the same time: one road
+and up to two ships (E-8.2, FAQ).
 
 ### E-7.3 Harbor settlement
 
@@ -489,7 +486,10 @@ roll matching an unexplored or absent shoal does nothing.
 A haul is a large piece. A ship with both slots free touching a shoal that
 has a haul may load it. A ship carrying a haul and touching a dock of the
 Council hex may deliver: the haul returns to the supply and the owner makes 1
-progress. After loading or delivering, the ship may keep moving.
+progress. After loading or delivering, the ship may keep moving. Loading needs no
+movement points, so a ship that has used all of its own may still take a haul
+aboard (FAQ). Interpretation: so may the ship whose move ended with the cast
+(E-13.2).
 
 A pirate arriving on a shoal removes any haul sitting there (E-10.2). It never
 takes hauls already in ships.
@@ -986,8 +986,8 @@ described in E-22.2.
 
 ## E-24 Ambiguities and interpretations
 
-1. Gold compensation on a 7, for non-rollers, and when the roller's only
-   income is gold-field gold: E-5.2 (both readings stated there).
+1. Gold compensation on a 7 and for non-rollers: E-5.2. When the roller's only
+   income is gold-field gold they still get it: settled by the FAQ, E-5.2.
 2. Pirate's "different hex" when replacing an opponent's: E-10.2.
 3. Whether further dice are rolled once a chase succeeds: E-10.4.
 4. "Ship on the hex" for stealing: edge of the hex itself, E-10.2.

@@ -426,7 +426,7 @@ func ( state *State ) banditCorners() ( corners []int ) {
 // banditBeside is whether seat's wagon may try to drive the bandit off: it
 // stands at the bandit's hex, past level 1, and has not tried this turn.
 func ( state *State ) banditBeside( seat int ) ( result bool ) {
-	if !state.ultimate() || state.Board.Robber < 0 || !state.cartTime( seat ) || state.wagonHeld( seat ) != nil { return }
+	if !state.ultimate() || state.Board.Robber < 0 || !state.cartTime( seat ) || state.wagonDone() || state.wagonHeld( seat ) != nil { return }
 	cart := state.Commerce.Carts[ seat ]
 	if cart.Vertex < 0 || cartDrive[ cart.Level - 1 ] == 0 || has( state.Commerce.Tried , BanditEdge ) { return }
 	result = has( state.Board.Vertices[ cart.Vertex ].Hexes , state.Board.Robber ) && len( state.exileSpots() ) > 0

@@ -39,8 +39,8 @@ func ( state *State ) neutralWorth( p *BotProfile , seat int , kind string , sid
 		return
 	}
 	if spot == aim { worth -= 60 }
-	if state.roadSpot( rival , spot , -1 ) { worth += 12 }
-	if state.roadSpot( seat , spot , -1 ) { worth -= 12 }
+	if state.roadSpot( rival , spot , -1 ) || state.bridgeSpot( rival , spot ) { worth += 12 }
+	if state.roadSpot( seat , spot , -1 ) || state.bridgeSpot( seat , spot ) { worth -= 12 }
 	// A settlement the neutral could build from here would close these corners.
 	for _ , end := range []int{ board.Edges[ spot ].A , board.Edges[ spot ].B } { worth += state.cornerStake( seat , end ) / 2 }
 	// A neutral about to take the route helps against a rival who has it, and
@@ -63,7 +63,7 @@ func ( state *State ) botDuelChoice( p *BotProfile , choice Choice , action *Act
 	seat := choice.Seat
 	found , best := false , 0
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
 		aim := state.botRoute( p , seat , -1 ).edge
 		for side , spots := range choice.Sides {
 			for _ , spot := range spots {

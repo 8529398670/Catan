@@ -60,11 +60,12 @@ const (
 	ActCashKnight  = "cash_knight"
 )
 
-// Kinds of choice. For the first three Sides is the places open to each
+// Kinds of choice. For the neutral colors' pieces Sides is the places open to each
 // neutral, and the answer names the neutral as target, 0 or 1; a neutral knight
 // belongs to neither and takes edge alone.
 const (
 	ChoiceNeutralRoad       = "neutral_road"       // edge and target
+	ChoiceNeutralBridge     = "neutral_bridge"     // edge and target
 	ChoiceNeutralSettlement = "neutral_settlement" // vertex and target
 	ChoiceNeutralKnight     = "neutral_knight"     // edge: a castle side
 	ChoiceHandOver          = "hand_over"          // give: Count cards for the rival
@@ -87,6 +88,7 @@ var duelCorners = [ DuelNeutrals ][ 2 ]int{ { 1 , 3 } , { 17 , 0 } }
 type Neutral struct {
 	Color       int `json:"color"`
 	Roads       int `json:"roads"`
+	Bridges     int `json:"bridges,omitempty"`
 	Settlements int `json:"settlements"`
 	RoadLength  int `json:"road_length"`
 }
@@ -131,7 +133,9 @@ func ( state *State ) startDuel() {
 		color := 0
 		for has( taken , color ) { color++ }
 		taken = append( taken , color )
-		duel.Neutrals = append( duel.Neutrals , Neutral{ Color: color , Roads: PiecesRoads , Settlements: PiecesSettlements - 1 } )
+		neutral := Neutral{ Color: color , Roads: PiecesRoads , Settlements: PiecesSettlements - 1 }
+		if state.rivers() { neutral.Bridges = PiecesBridges }
+		duel.Neutrals = append( duel.Neutrals , neutral )
 		corner := &state.Board.Vertices[ state.Board.Hexes[ place[ 0 ] ].Vertices[ place[ 1 ] ] ]
 		corner.Neutral , corner.Side = true , side + 1
 	}
@@ -165,7 +169,7 @@ func ( state *State ) clearDuel() {
 // ---- production --------------------------------------------------------------
 
 // betweenRolls is the gap between the two production phases of a turn, where
-// nothing may be done but roll again.
+// a development card may be played and nothing else done but roll again.
 func ( state *State ) betweenRolls() ( result bool ) {
 	result = state.Duel != nil && state.Duel.Rolls > 0 && state.Duel.Rolls < DuelRolls
 	return
@@ -217,6 +221,7 @@ func ( state *State ) neutralSpots( kind string ) ( sides [][]int , any bool ) {
 	for side , neutral := range state.Duel.Neutrals {
 		spots := []int{}
 		if kind == ChoiceNeutralRoad && neutral.Roads > 0 { spots = shadow.roadSpots( state.neutralOwner( side ) , -1 ) }
+		if kind == ChoiceNeutralBridge && neutral.Bridges > 0 { spots = shadow.bridgeSpots( state.neutralOwner( side ) ) }
 		if kind == ChoiceNeutralSettlement && neutral.Settlements > 0 { spots = shadow.settlementSpots( state.neutralOwner( side ) , false ) }
 		sides = append( sides , spots )
 		any = any || len( spots ) > 0
@@ -230,6 +235,18 @@ func ( state *State ) neutralRoad( seat int ) {
 	if state.Duel == nil { return }
 	sides , any := state.neutralSpots( ChoiceNeutralRoad )
 	if any { state.askNeutral( Choice{ Kind: ChoiceNeutralRoad , Seat: seat , Count: 1 , Sides: sides } ) }
+}
+
+// neutralBridge is neutralRoad for a bridge, or for a road when no neutral bridge
+// has a place.
+func ( state *State ) neutralBridge( seat int ) {
+	if state.Duel == nil { return }
+	sides , any := state.neutralSpots( ChoiceNeutralBridge )
+	if !any {
+		state.neutralRoad( seat )
+		return
+	}
+	state.askNeutral( Choice{ Kind: ChoiceNeutralBridge , Seat: seat , Count: 1 , Sides: sides } )
 }
 
 // neutralSettlement is neutralRoad for a settlement, or for a road when no
@@ -261,7 +278,7 @@ func ( state *State ) askNeutral( choice Choice ) {
 	state.ask( choice )
 }
 
-// placeNeutral puts up a neutral's road or settlement.
+// placeNeutral puts up a neutral's road, bridge or settlement.
 func ( state *State ) placeNeutral( seat int , kind string , side int , spot int ) {
 	neutral := &state.Duel.Neutrals[ side ]
 	if kind == ChoiceNeutralSettlement {
@@ -277,8 +294,13 @@ func ( state *State ) placeNeutral( seat int , kind string , side int , spot int
 	} else {
 		edge := &state.Board.Edges[ spot ]
 		edge.Neutral , edge.Side = true , side + 1
-		neutral.Roads--
-		state.log( seat , "neutral_road" , map[ string ]any{ "edge": spot , "side": side } )
+		if kind == ChoiceNeutralBridge {
+			edge.Kind = KindBridge
+			neutral.Bridges--
+		} else {
+			neutral.Roads--
+		}
+		state.log( seat , kind , map[ string ]any{ "edge": spot , "side": side } )
 	}
 	state.updateLongestRoad()
 	state.dropFreeRoads()
@@ -545,7 +567,7 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 	seat := choice.Seat
 	handled = true
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
 		spot := action.Edge
 		if choice.Kind == ChoiceNeutralSettlement { spot = action.Vertex }
 		if action.Target < 0 || action.Target >= len( choice.Sides ) || !has( choice.Sides[ action.Target ] , spot ) {
@@ -581,7 +603,7 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 func ( state *State ) anyDuel( choice Choice , action *Action ) ( handled bool ) {
 	handled = true
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
 		for side , spots := range choice.Sides {
 			if len( spots ) == 0 { continue }
 			action.Target , action.Edge , action.Vertex = side , spots[ 0 ] , spots[ 0 ]

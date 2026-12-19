@@ -4,7 +4,8 @@ Rules spec for the base game and its 5-6 player extension, written in our own
 words for the engine. Source: the 2025 base rulebook and 2025 5-6 rulebook
 (`local/rulebooks/01-base/`, fetched by `scripts/rulebooks/fetch-rulebooks.sh`). Where the 2020-2022
 editions differ, the difference is noted under "Edition differences". Rulings
-taken from the 2020 almanac are marked "(almanac)". Points where the books
+taken from the 2020 almanac are marked "(almanac)", and those from the
+publisher's FAQ (`local/rulebooks/08-faq/md/CATAN-FAQ.md`) "(FAQ)". Points where the books
 are silent or disagree are collected in B-12.
 
 Rule ids (`B-3.2`) can be cited from code comments and tests.
@@ -431,6 +432,11 @@ ends their turn, every other player in turn order may build (and buy
 development cards) but may not trade at all, including with the supply or
 harbors, and may not play development cards.
 
+- A card bought in this phase counts as bought before the buyer's next own
+  turn, so it can be played there, even when that turn comes right after (FAQ).
+- Nobody wins in this phase. A player who reaches the target waits for their
+  own turn (FAQ).
+
 ### B-9.3 Five players on the fixed board
 
 Draw the unused color at random (one road of each color, players draw one
@@ -502,7 +508,7 @@ Where the rulebooks are silent or can be read two ways, the spec picks one:
 - **Longest Route after a break.** 2025 (p.8) only says the tile leaves when
   the holder "no longer meets the requirements", which could mean any tie
   loses it. The 2020 almanac (p.9) says a tied holder keeps it. The spec
-  follows the almanac (B-5.2).
+  follows the almanac (B-5.2), and the FAQ agrees.
 - **Same resource on both sides of a domestic trade.** The books forbid giving
   a resource for the same resource (3 ore for 1 ore). The spec reads it as: no
   resource type may appear on both sides of one trade.

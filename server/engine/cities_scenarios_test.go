@@ -560,7 +560,7 @@ func TestCoastCards( t *testing.T ) {
 	side := outerSides( state , hex )[ 0 ]
 	lance( state , 1 , side , 2 , true )
 	apply( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Treason , Target: 1 } )
-	if knight := state.knightOn( side ); knight == nil || knight.Seat != 0 || knight.Level != 2 || !knight.Active || len( state.Siege.Knights ) != 1 { t.Errorf( "Treason: %+v" , state.Siege.Knights ) }
+	if knight := state.knightOn( side ); knight == nil || knight.Seat != 0 || knight.Level != 2 || !knight.Active || !knight.Ready || len( state.Siege.Knights ) != 1 { t.Errorf( "Treason: %+v" , state.Siege.Knights ) }
 	// The merchant goes when its hex falls, and cannot go to one that has.
 	state.Cities.Merchant , state.Cities.Trader = hex , 1
 	for _ , other := range state.coastal( state.Board.Hexes[ hex ].Number ) { camp( state , other , 2 ) }

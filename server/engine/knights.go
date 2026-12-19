@@ -319,11 +319,11 @@ func ( state *State ) moveKnight( seat int , from int , to int ) ( err error ) {
 }
 
 // rehome finds a place for a knight driven off a spot: its owner chooses, and
-// with nowhere to go it leaves the board. In Barbarian Attack it goes to a
-// free side no further than a march (X-18).
+// with nowhere to go it leaves the board. In Barbarian Attack it goes to the
+// nearest free side, no further than a march (X-18).
 func ( state *State ) rehome( spot int , piece KnightPiece ) {
 	var open []int
-	if state.lances() { open , _ = state.marchSpots( spot ) } else { open , _ = state.reach( piece.Seat , spot ) }
+	if state.lances() { open = state.nearestSides( spot ) } else { open , _ = state.reach( piece.Seat , spot ) }
 	switch len( open ) {
 	case 0:
 		args := state.spotArgs( spot )
@@ -382,7 +382,7 @@ func ( state *State ) chased( what string ) ( result bool ) {
 }
 
 // strands is whether a knight of seat's would stand on no road or ship of its
-// own without this ship, which therefore may not move (C-15).
+// own without this one, which therefore stays (C-11.3.1, C-15).
 func ( state *State ) strands( seat int , edge_index int ) ( result bool ) {
 	edge := state.Board.Edges[ edge_index ]
 	for _ , end := range []int{ edge.A , edge.B } {

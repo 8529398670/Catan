@@ -4,7 +4,9 @@ Rules spec for the Traders & Barbarians expansion (3-4 players, plus its 5-6
 player companion), written in our own words for the engine. Source: the 2025
 expansion rulebook and the 2025 5-6 rulebook (`local/rulebooks/04-traders-and-barbarians/`).
 The 2020 editions (and the 2023 5-6 booklet) are used only for the "Edition
-differences" section and to fill gaps, and every such use is marked.
+differences" section and to fill gaps, and every such use is marked. Rulings
+from the publisher's FAQ
+(`local/rulebooks/08-faq/md/Traders-and-Barbarians-FAQ.md`) are marked "(FAQ)".
 
 Rule ids (`T-7.3`) can be cited from code comments and tests. Base-game
 rules are cited as `B-x.y` (see `docs/spec/01-base.md`) and are not restated.
@@ -93,11 +95,15 @@ Players: any. No new components. Applies to every robber placement caused by a
    The mover may then steal only from a player with a building next to the
    desert who has more than 2 VP.
 3. The discard step of a 7 is unchanged.
+4. The mover's own buildings do not keep the robber off a hex. If every other hex
+   is protected, it goes beside one of theirs (FAQ). Interpretation: a mover who
+   has 2 VP or fewer is a protected player like any other.
+5. With Seafarers the same protection covers ships against the pirate (FAQ).
 
 Open point: the rulebooks say a player "with only 2 VP" without saying (a)
 whether that means exactly 2 or at most 2, or (b) whether hidden Victory Point
 cards count. The 2020 introduction settles (a): protection lasts until a
-player has more than 2 VP. This spec protects a player with **2 VP or fewer**, counting
+player has more than 2 VP. The FAQ speaks of 2 or fewer as well. This spec protects a player with **2 VP or fewer**, counting
 **public VP only** (hidden Victory Point cards excluded). Reasons: a player can
 drop below 2 (a Poor tile in T-8 can leave a player at 0 VP), and leaving such
 a player unprotected defeats the variant's purpose; and the mover must be able
@@ -119,6 +125,8 @@ Players: any. Adds one 2 VP tile, placed beside the board at setup.
 
 - **Port VP** of a player = 1 for each of their settlements and 2 for each of
   their cities standing on a harbor corner (the VP those buildings are worth).
+  With Cities & Knights a metropolis counts 2, like any city (FAQ).
+  A harbor won on The Forgotten Tribe (S-9.1) counts only once it is placed (FAQ).
 - The first player with 3 or more port VP takes the tile (2 VP).
 - Whenever another player's port VP becomes strictly greater than the holder's,
   the tile moves to that player at once. Ties leave it where it is.
@@ -193,9 +201,25 @@ simultaneously, chosen before any card moves. VP comparison uses total VP.
 
 Each player turns one of their own undamaged roads sideways, if they have one.
 A damaged road still counts for Longest Route. While a player has any damaged
-road they cannot build roads, and no settlement may be built on a corner
-touching a damaged road. Repair costs 1 brick + 1 wood per road, paid in the
+road they cannot build roads. Repair costs 1 brick + 1 wood per road, paid in the
 action phase.
+
+- **Settlements.** A damaged road gives no right to settle at its ends. A player
+  may settle on such a corner if an undamaged road or a ship of theirs reaches it
+  too (FAQ).
+- **Bridges** (T-8.3) may be built while a road is damaged, but only from a
+  building, a bridge or an undamaged road (FAQ; counting a bridge is our
+  reading, since the event never damages one).
+- **Ships** may be built while a road is damaged (FAQ).
+- **Road Building** may repair a damaged road (FAQ). Interpretation: each repair
+  takes the place of one of the card's two roads, and as no road can be built
+  until all are repaired, repairs come first.
+- **Diplomacy** (C-11.3.1) cannot turn a player's own damaged road into a new one
+  (FAQ). Interpretation: they cannot pick it at all; a rival's may be removed.
+
+Open point: the 2025 card bars every settlement beside a damaged road, whoever
+builds it. The FAQ asks only whether the builder has another sound way there.
+This spec follows the FAQ.
 
 Interpretation: damage is cumulative if a player is hit again before repairing.
 
@@ -231,14 +255,19 @@ variable board (B-3.1). Components: 20 trade tokens.
 
 **Production.** Each turn performs two production phases in a row before the
 action phase. The second roll must differ from the first; reroll until it
-does. Each is resolved fully, including any 7, before the next. Neutral
+does. Each is resolved fully, including any 7, before the next. The turn's one
+development card may be played between the two, for example a Knight to move the
+robber (FAQ). Neutral
 settlements never receive resources.
 
 **Neutral building.** Each time the active player builds a road, they also
 build one free neutral road, and each time they build a settlement they also
 build one free neutral settlement, in each case for a neutral of their choice
 and obeying the usual placement rules. If no neutral settlement can be placed
-legally, they place a neutral road instead. Cities and development cards do not
+legally, they place a neutral road instead. In Rivers of Catan a bridge calls for
+a neutral bridge in the same way, or a neutral road if no neutral bridge fits
+(FAQ); each neutral has 3 bridges. A road built with a card or with fish counts
+too (FAQ). Neutrals never receive gold (FAQ). Cities and development cards do not
 trigger neutral building (explicit in 2020). A neutral may take Longest Route.
 
 Interpretation: a neutral road must touch that neutral's own road or building.
@@ -438,7 +467,8 @@ Normal starting placement with these changes:
 - Cost: 2 brick + 1 wood. Worth 0 VP. Each player has 3.
 - Placed on an empty bridge site (an edge the river crosses or meets).
 - Must connect to the player's own road, settlement or city, and may not pass
-  an opponent's building (like B-5.1).
+  an opponent's building (like B-5.1). A damaged road does not connect it
+  (T-4.3.1).
 - A bridge counts as a road for Longest Route (B-5.2). 2020 also treats it as a
   road for settlement building; this spec therefore lets a bridge carry road
   connection both ways (roads, bridges and settlements may attach to it).
@@ -477,7 +507,7 @@ Wealthiest tile. The 2025 set has 4 Poor tiles, which covers 4 players.
 
 | With | Change |
 |---|---|
-| T-4.4 Catan for Two | A settlement on a swamp corner earns 2 trade tokens besides its gold. Effects that move the robber to the desert use a swamp instead. |
+| T-4.4 Catan for Two | A settlement on a swamp corner earns 2 trade tokens besides its gold. Effects that move the robber to the desert use a swamp instead. Building a bridge means building one for a neutral too (T-4.4). |
 | T-4.3 Event cards | Robber Flees removes the robber from the board. |
 | 5-6 players | T-12.4. |
 
@@ -805,25 +835,34 @@ Optional. Move from corner to adjacent corner. Spend MPs for each edge:
 
 - You cannot cross an edge you cannot pay for in full.
 - Buildings and other wagons do not block.
-- Once per turn spend 1 wheat for +2 MP, usable at any time during the move,
-  even after the regular MPs are used up (2020).
+- Once per move spend 1 wheat for +2 MP, usable at any time during the move,
+  even after the regular MPs are used up (2020). Points cannot be bought ahead
+  for a later turn (FAQ).
 - You may stop at any corner. Unused MPs are lost. Entering a plaza ends the
   move.
 - **Drive off:** at a corner touching a barbarian, roll a die; if it is in the
   level's range, move that barbarian to any edge without one (no steal). You may
-  keep moving. Each barbarian can be tried once per turn.
+  keep moving. Each barbarian can be tried once per turn. Once the wagon's
+  movement has ended none can be (FAQ).
 
 Interpretation: a barbarian may stand on any side a road could go on,
 interior paths included, never on a side with an X marker. A wagon never
 takes a side with an X marker either: it would lead only to a corner
 nothing can use.
-Interpretation: a drive-off may be tried at any point of the wagon phase,
-before the first step too, and starting one ends the action phase as a
-step does.
+Interpretation: a drive-off may be tried before the first step too, and starting
+one ends the action phase as a step does. The movement has ended when the wagon
+is in a plaza or has no points left, and no further move from Swift Journey is
+to come. Buying points with wheat takes it up again.
+
+Open point: the FAQ says a barbarian may not be driven off unless the wagon then
+uses the path. The 2025 book says only that the wagon may keep moving. This spec
+follows the book, as a player cannot be held to a step they may no longer be able
+to pay for.
 
 Open point: the 2025 rule text and 2020 allow the wheat boost once per turn,
 but the 2025 Traders & Barbarians player aid prints it as usable up to twice
-per turn. This spec follows the rule text: once per turn.
+per turn. The FAQ explains the second: a Swift Journey move has to be paid for
+again. This spec follows it: once per move.
 
 ### T-11.7 Commodities
 
@@ -857,7 +896,8 @@ Interpretation: Largest Army is not removed by the rulebook, so these Knights
 count toward it as played cards (B-7.2) and can be discarded in T-4.4. The
 2025 text does not say either way.
 Interpretation: a second wagon move from Swift Journey restores the full MP
-budget; the wheat bonus remains once per turn. The second move begins when
+budget, and wheat may be spent again for it (FAQ). The card may also be
+played after the first move has reached a plaza (FAQ). The second move begins when
 the first has ended in a plaza or cannot pay for the next side; the first
 move's unused points are then lost.
 
@@ -1070,10 +1110,11 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
     it owns its pieces (`neutralBoard`), with the players' own rules.
   - A road (bought, or free from a card or fish) asks `neutral_road`, a
     settlement `neutral_settlement` (or `neutral_road`); the answer names the
-    neutral as `target`. A single legal place is filled without asking. Bridges
-    and setup pieces bring nothing.
+    neutral as `target`. A bridge asks `neutral_bridge` (or `neutral_road`). A
+    single legal place is filled without asking. Setup pieces bring nothing.
   - Both productions are the move `roll`: after the first is resolved the phase
-    is `roll` again, with nothing else to do but roll.
+    is `roll` again, with nothing to do but play a development card or roll.
+    Trade tokens wait for the action phase.
   - Moves `forced_trade`, `send_robber`, `cash_knight`; `legal.duel` says which
     are open and the price. With two swamps the player picks one.
   - Fishing: `legal.fish_prices` has each seat's own prices.
@@ -1110,8 +1151,10 @@ them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
   only (refused with sea maps and with Cities & Knights). The roll draws a
   card; the page shows a pair of dice adding up to its number. Simultaneous
   hand-overs (Good Neighbors, Helpful Neighbor) are held aside until every
-  giver has chosen. A damaged road stops its owner's road building, and any
-  settlement on a corner it touches, until repaired.
+  giver has chosen. A damaged road stops its owner's road building until
+  repaired, and neither a settlement nor a bridge can start from it (`joins`,
+  `settlementSpot`). Move `repair_road` is paid for in the action phase, and free
+  while a Road Building card is being used (`freeRepair`).
 - Gold (T-6): `gold.go`, off unless `State.GoldOn` is set, which Rivers of
   Catan does; there is no table option of its own. `Player.Gold` is public. Move `buy_resource` (2 gold,
   `GoldBuys` a turn, counted in `GoldBought`); `give_gold` / `want_gold` on

@@ -91,6 +91,8 @@ func citiesSound( state *State ) ( err error ) {
 		if hex := state.Cities.Merchant; hex >= 0 && state.conquered( hex ) { return fmt.Errorf( "the merchant is on conquered hex %d" , hex ) }
 		if state.Cities.Ship != 0 || state.Cities.Attacks != 0 { return fmt.Errorf( "a fleet at %d after %d attacks" , state.Cities.Ship , state.Cities.Attacks ) }
 	}
+	// Points are awarded past the supply (C-9.3).
+	tokens = max( 0 , tokens )
 	if state.Cities.Tokens != tokens { return fmt.Errorf( "%d defender tokens left, want %d" , state.Cities.Tokens , tokens ) }
 	// Fishing on Catan and Merchant Trains have no desert for the bandit to land
 	// on, and fish send it off again (X-19, X-20).

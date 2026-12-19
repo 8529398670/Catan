@@ -20,14 +20,6 @@ exists; this is the list of what does not.
       points; 5-6 parts included. Decide first whether 5-6 players use the
       special building phase or paired turns (OS-13).
 
-## Check the built rules against the official FAQs
-
-- [ ] Compare each spec and the engine with the publisher's FAQ
-      (local/rulebooks/08-faq/md/, downloaded 2026-12-19): base game 77
-      questions, Cities & Knights 122, Traders & Barbarians 70, Seafarers 18,
-      Explorers & Pirates 12. The last one corrects a rulebook error about
-      "Fast Gold".
-
 ## Expansions and scenario packs not specced yet
 
 Played on the base game board. Taken from Wikipedia's "List of Catan

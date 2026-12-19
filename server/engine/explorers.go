@@ -638,12 +638,12 @@ func ( state *State ) clearExplorers() {
 }
 
 // compensate is the gold a roller takes who got nothing from the dice
-// (E-5.2); had and gold are what their hand and purse held before the
-// payout. Gold from a captured gold field counts as something.
-func ( state *State ) compensate( had Res , gold int ) {
+// (E-5.2); had is their hand before the payout. Gold from a captured gold field
+// does not take its place.
+func ( state *State ) compensate( had Res ) {
 	if !state.explorers() { return }
 	seat := state.Actor
-	if state.Players[ seat ].Hand != had || state.Players[ seat ].Gold != gold { return }
+	if state.Players[ seat ].Hand != had { return }
 	state.Players[ seat ].Gold++
 	state.log( seat , "compensation" , map[ string ]any{ "gold": 1 } )
 }

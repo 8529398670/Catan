@@ -12,6 +12,9 @@ Cities & Knights is played on top of the base game. This file only describes
 what is added or changed; unless stated otherwise, every base rule in
 `docs/spec/01-base.md` (ids `B-n`) still holds. Rule ids (`C-3.2`) can be cited from code comments and tests.
 
+Rulings from the publisher's FAQ
+(`local/rulebooks/08-faq/md/Cities-and-Knights-FAQ.md`) are marked "(FAQ)".
+
 Convention: text marked **Interpretation** is not stated by the rulebooks. It
 is the usual reading, chosen to make the engine deterministic, and should be
 revisited if an official ruling appears. Text marked **Silent** names a gap
@@ -442,7 +445,9 @@ given action phase cannot take a knight action in that same phase. Therefore:
   the same turn, but it cannot act again that turn.
 
 Formally: a knight may act in an action phase only if it was active when that
-phase began and it has not acted in it yet.
+phase began and it has not acted in it yet. The one exception is a knight gained
+with Treason (C-11.3): if it was active when it changed sides, it may act at once
+(FAQ).
 
 ## C-8 Knight actions
 
@@ -509,13 +514,14 @@ Every player's contribution (C-1) is computed. Pillage proceeds as follows.
 Players with no cities, or only metropolises, are skipped in step 1; the
 rulebook describes this as moving on to the next lowest contributor.
 
-**Interpretation:** the owner chooses which of their cities is pillaged. The
-rulebook does not say who decides.
+The owner chooses which of their cities is pillaged (FAQ; the rulebook does not
+say who decides).
 
 ### C-9.3 Defenders win (defender strength >= barbarian strength)
 
 1. If one player has the strictly highest contribution, they take a Defender
-   token (1 VP). If no token remains, nothing is awarded (**interpretation**).
+   token (1 VP). The point is earned even when no token remains: the tokens are
+   only a way to keep count (FAQ).
 2. If several players tie for the highest contribution, nobody gets a token.
    Instead each tied player, in turn order starting with the active player,
    draws the top card of a progress deck of their own choice. VP cards and
@@ -624,7 +630,7 @@ A player with no resource cards makes no offers.
 | Intrigue (2) | Displace an opponent's knight as in C-8.2 without using a knight of yours. The target must stand on a corner reachable by your routes. Playable even if you have no knights on the board (2020 almanac, p16). |
 | Sabotage (2) | Every other player with VP greater than or equal to yours discards half their hand (resources and commodities, rounded down), their choice. |
 | Taxation (2) | Playable only after the first attack. Move the robber to a different hex and take 1 random hand card from each player (not progress cards) with a building on it. One card per player however many buildings they have there. |
-| Treason (2) | Pick another player. They choose and remove one of their knights from the board. Afterwards you may put one of your own knights on the board, of strength no greater than the removed knight's, using the usual recruit placement rules; it copies the removed knight's active or inactive state. Replacing a mighty knight with a mighty knight is allowed even without politics level 3. The target loses a knight even if you cannot place one. |
+| Treason (2) | Pick another player. They choose and remove one of their knights from the board. Afterwards you may put one of your own knights on the board, of strength no greater than the removed knight's, using the usual recruit placement rules; it copies the removed knight's active or inactive state, and an active one may act this same turn (FAQ). Replacing a mighty knight with a mighty knight is allowed even without politics level 3. The target loses a knight even if you cannot place one. |
 | Wedding (2) | Every player with more VP than you gives you 2 hand cards of their choice (all of them if they have fewer). |
 
 **Interpretation (Intrigue):** "reachable" means the target's corner is touched
@@ -642,7 +648,16 @@ first attack (C-9.6). The robber must move to a different hex.
 A road is **open** when at least one of its two end corners is a dead end for
 the road's owner: no other road, building or knight of that owner touches the
 corner. A road that forms part of an unbroken route linking two of the owner's
-pieces (buildings or knights) is not open.
+pieces (buildings or knights) is not open, and a rival's building or knight that
+interrupts that route does not open it (FAQ). Roads that form a loop are open as
+ships are in S-6.3 (FAQ).
+
+- A road may not be removed if one of its owner's knights would then touch no
+  road of theirs. A settlement or city may be left without one (FAQ).
+- A player who takes up a road of their own keeps Longest Route while it is in
+  hand. Who holds the tile is decided when the road is down again, so a route at
+  least as long as before keeps it (FAQ). If no road can be built, it is decided
+  at once.
 
 **Open point (perspective):** the 2025 card text says the end must not touch
 "your" roads or buildings, which can be read as the card player's pieces. The
@@ -650,8 +665,8 @@ pieces (buildings or knights) is not open.
 the owner of the road (so a road can be open even though the card player's
 pieces are elsewhere). The 2025 end test names only roads and buildings;
 the spec follows the 2020 almanac and also counts the owner's knight at that
-corner as closing the end. Removing roads can change
-Longest Route (B-5.2) and may disconnect knights; knights stay where they are.
+corner as closing the end, as does the FAQ. Removing a rival's road can change
+Longest Route at once (B-5.2).
 
 ## C-12 The merchant
 
@@ -764,7 +779,8 @@ agree with them and add the points marked 3D.
 - Gold fields produce only resources, never commodities; the merchant cannot
   be placed there.
 - Taxation moves only the robber. Diplomacy: removing your own road allows only
-  a road, removing your own ship allows only a ship.
+  a road, removing your own ship allows only a ship. It may take an open ship
+  beside the pirate (FAQ).
 - Raise the scenario's victory target by 2.
 
 ## C-16 Optional variants (2020 booklet only)
@@ -867,6 +883,8 @@ Readings and limits:
 - A seat that a roll pays gold has received something: the level 3 science
   ability gives it nothing more.
 - A progress card that would change nothing cannot be played.
+- `State.Cities.Tokens` counts the Defender tokens left and stops at 0; points go
+  on being awarded (C-9.3).
 - Treason places the strongest knight the player may have; the player picks
   only the corner, or takes none.
 - In paired turns (B-9.1) the second player has until the end of their own

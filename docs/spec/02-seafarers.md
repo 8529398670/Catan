@@ -7,6 +7,8 @@ Source: the 2025 Seafarers rulebook and the 2025 Seafarers 5-6 rulebook
 scenarios and the 2023 5-6 rules and scenarios were used for "Edition
 differences" (S-11), for rulings the 2025 books shortened, and for data the
 2025 transcriptions lack (wonder costs, S-2.3); each such use is marked.
+Rulings from the publisher's FAQ (`local/rulebooks/08-faq/md/Seafarers-FAQ.md`)
+are marked "(FAQ)".
 
 This file builds on `01-base.md`. Base rules are cited by id (`B-5.1`) and are
 not repeated; only changes and additions are listed. Rule ids (`S-3.2`) can be cited from code comments and tests.
@@ -217,6 +219,8 @@ happens first.
   has no cards, no steal happens (**Interpretation**, as B-4.2).
 - Buildings adjacent to the pirate's hex are irrelevant to the pirate; only
   ships matter. The robber keeps its base rules.
+- The Friendly Robber variant (T-4.1) holds for the pirate too: it keeps off the
+  ships of a protected player (FAQ).
 
 ### S-5.3 Effect on ships
 
@@ -257,13 +261,26 @@ attach to (2 above) and what the Longest Route follows (S-7).
 One ship per turn, in the action phase, in addition to any building. Conditions:
 
 1. It was not built this turn.
-2. At least one of its two end corners is open: that corner holds none of the
-   player's other ships or buildings.
+2. It is open. A ship is open when one of its end corners holds none of the
+   player's other ships or buildings (nor, with Cities & Knights, a knight of
+   theirs), or when it is part of a loop as below.
 3. It is not part of a continuous chain of the player's ships joining two of
    the player's buildings, even if an opponent's building now sits on that
    chain and cuts the connection. (Where several ships form such a line, none
    of them can move.)
 4. Neither its old nor its new edge borders the pirate's hex.
+
+**Loops** (FAQ). A chain that comes back on itself has no loose end, yet some of
+its ships are open as long as it joins no more than one building (or knight) of
+the player's:
+
+- When the loop runs through that building, the two ships beside the building
+  are open, and the rest are not.
+- When the loop runs through no building, every ship of the loop is open. A ship
+  that only ties the loop to a building is not.
+
+Once one of them has been taken away, the ordinary test applies to what is left.
+The same definition decides which roads are open (C-11.3.1).
 
 Moving means picking the ship up and re-placing it on any edge that satisfies
 S-6.1 as a fresh placement. A ship moved to a new location may immediately
@@ -1340,7 +1357,7 @@ through a building; the 2025 text states the same.
    5-6 books say the 3-4 rules apply, so the 3-4 targets are used (S-10.3).
 7. Fog discovery at setup, with moved ships, and for multiple empty spaces at
    a corner: assumed to discover all (S-9.2).
-8. Ship edges against the frame: assumed legal (S-6.1).
+8. Ship edges against the frame: legal (S-6.1), confirmed by the FAQ.
 9. Gold at setup and gold shortage handling: see S-3.2 and S-4.1.
 10. Forgotten Tribe port tokens: the exact edge the token occupies is assumed
     to be one coastal edge (S-9.1).
@@ -1389,6 +1406,8 @@ layout tables in S-8 to S-10 are not used, only their rules.
 | `corsairs` | Corsair Coast | S-9.4 | 10 and the own stronghold |
 | `works` | Great Works | S-9.5 | 10 and the highest work, or a finished work |
 | `open` | Open Sea | S-9.6 | 12 |
+
+Open ships and roads, loops included (S-6.3), are `openPiece` (`sea.go`).
 
 What all maps share is in `sea.go`, the table of maps and their hooks in
 `sea_modes.go`, and the larger modes in `mist.go`, `castaways.go`,

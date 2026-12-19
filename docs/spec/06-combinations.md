@@ -638,6 +638,8 @@ unequal.
 1. Building a ship at the river earns 1 gold (like a road). Moving a ship
    away from a river site costs 1 gold.
 2. No ship may be built at a river mouth; those two sites are for bridges.
+   (Open point: the publisher's FAQ allows ships there. This spec follows the
+   combination sheet.)
 
 **Per scenario.**
 
@@ -716,7 +718,8 @@ between defense and expansion makes the extra VP harder to earn.
 2. A ship route may be extended only if one of your ships touches an
    unconquered settlement of yours. A route starting at a conquered
    settlement, or cut off from an unconquered own settlement, cannot grow or
-   be changed.
+   be changed. A conquered settlement between roads and ships interrupts Longest
+   Route, but the pieces beside it do not become open (FAQ).
 3. No Robber, no Pirate.
 
 **Per scenario.**
@@ -888,6 +891,12 @@ from defense into evasion.
    knight.
 5. Alchemist (Alchemy, C-11.1): may fix the production roll before the turn
    only; it cannot fix the roll used to drive off barbarians.
+6. A wagon may drive off barbarians from the start, before the fleet's first
+   attack (FAQ).
+7. When a 2 or a 12 is rolled again (T-11.4), only the two production dice are;
+   the event die stands (FAQ).
+8. Diplomacy may remove an open road with a barbarian on it (FAQ). The barbarian
+   stays.
 
 ### X-18 Barbarian Attack + Cities & Knights
 
@@ -921,7 +930,8 @@ from defense into evasion.
    more paths before deactivating (interpretation of the sheet's phrasing:
    total up to 5 for an active knight).
 9. Displacement: an active knight can displace a weaker one, deactivating it.
-   A knight cannot both move more than 3 paths and displace.
+   A knight cannot both move more than 3 paths and displace. The displaced
+   knight's owner puts it on the nearest free path (FAQ).
 10. Battle: each active knight contributes its strength; participating
     deactivates it. To win, total committed strength must exceed the number of
     barbarians. (Open point: the sheet compares against the barbarians "on the
@@ -949,6 +959,8 @@ from defense into evasion.
     - Intrigue [C-11.3]: remove any one barbarian and keep it as a prisoner.
     - Deserter [Treason, C-11.3]: the replacement knight stands where the
       deserted one stood.
+    - Diplomat [Diplomacy, C-11.3.1]: may remove an open road with a knight on
+      it (FAQ); the knight stays.
     - Merchant [C-12]: if the merchant's terrain hex is conquered, the
       merchant is lost.
 
@@ -986,6 +998,8 @@ random card from an opponent; take a resource from the supply), clarified for
 commodities: the steal may hit a commodity, the supply pick may not.
 Interpretation: the 7 fish card is chosen from any of the three progress
 decks.
+The 3 fish steal is open from the first turn, before the fleet's first attack
+(FAQ).
 
 ### X-21 Rivers + Cities & Knights
 
@@ -1352,9 +1366,9 @@ Readings (interpretation where the sheets are silent):
   the turn began may go further than 3 sides or displace. Going further puts it
   to sleep, so it does not fight that turn, and no longer costs a grain.
 - X-18: the sheet's "deactivating it" is the knight that displaces, as in C-8.2.
-  The displaced knight keeps its state and goes to a free side within 3
-  that is not the castle's, of its owner's choosing. With none it leaves the
-  board, without the 3 gold.
+  The displaced knight keeps its state and goes to the nearest free side that is
+  not the castle's, of its owner's choosing among equals (`nearestSides`). With
+  none within 3 it leaves the board, without the 3 gold.
 - X-18: the active knights round a hex fight for it whenever their strength is
   enough, in the fixed order of the hexes, and then sleep, so each fights for
   one hex a turn. Only those that fought can be hit. The weakest are dealt with

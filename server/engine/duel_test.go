@@ -15,10 +15,12 @@ func duelSound( state *State ) ( err error ) {
 		err = fmt.Errorf( "%d trade tokens in the game" , tokens )
 		return
 	}
-	roads , settlements := [ 3 ]int{} , [ 3 ]int{}
+	roads , bridges , settlements := [ 3 ]int{} , [ 3 ]int{} , [ 3 ]int{}
+	supply := 0
+	if state.rivers() { supply = PiecesBridges }
 	for i , edge := range state.Board.Edges {
 		if edge.Neutral != ( edge.Side > 0 ) || ( edge.Neutral && edge.Owner >= 0 ) { err = fmt.Errorf( "edge %d: %+v" , i , edge ); return }
-		roads[ edge.Side ]++
+		if edge.Kind == KindBridge { bridges[ edge.Side ]++ } else { roads[ edge.Side ]++ }
 	}
 	for i , vertex := range state.Board.Vertices {
 		if vertex.Neutral != ( vertex.Side > 0 ) || ( vertex.Neutral && vertex.Owner >= 0 ) { err = fmt.Errorf( "vertex %d: %+v" , i , vertex ); return }
@@ -29,6 +31,9 @@ func duelSound( state *State ) ( err error ) {
 			err = fmt.Errorf( "neutral %d: %+v with %d roads and %d settlements on the board" , side , neutral , roads[ side + 1 ] , settlements[ side + 1 ] )
 			return
 		}
+	}
+	for side , neutral := range duel.Neutrals {
+		if neutral.Bridges + bridges[ side + 1 ] != supply || neutral.Bridges < 0 { return fmt.Errorf( "neutral %d: %+v with %d bridges on the board" , side , neutral , bridges[ side + 1 ] ) }
 	}
 	if state.LongestRoad >= 0 && duel.Route >= 0 { err = fmt.Errorf( "two holders of the longest route" ) }
 	return
@@ -153,8 +158,8 @@ func TestDuelTokenSpots( t *testing.T ) {
 	if got := state.gainTokens( 0 , 3 ); got != 1 || state.Duel.Supply != 0 { t.Errorf( "got %d from a supply of one" , got ) }
 }
 
-// Two rolls a turn with different totals, nothing between them, and then the
-// action phase.
+// Two rolls a turn with different totals, nothing but a card between them, and
+// then the action phase.
 func TestDuelRolls( t *testing.T ) {
 	for seed := uint64( 1 ); seed <= 60; seed++ {
 		state , _ := duelMain( "" )
@@ -169,8 +174,7 @@ func TestDuelRolls( t *testing.T ) {
 		for state.Phase != PhaseMain {
 			if state.Phase == PhaseRoll {
 				if len( sums ) == 1 {
-					if legal := state.ViewFor( 0 ).Legal; legal.Duel.CanSend || legal.Duel.CanCash || len( legal.Playable ) != 0 { t.Fatalf( "between the rolls %+v" , legal ) }
-					refused( t , state , rng , 0 , Action{ Type: ActPlayCard , Card: Knight } )
+					if legal := state.ViewFor( 0 ).Legal; legal.Duel.CanSend || legal.Duel.CanCash || !contains( legal.Playable , Knight ) { t.Fatalf( "between the rolls %+v" , legal ) }
 					refused( t , state , rng , 0 , Action{ Type: ActCashKnight } )
 					refused( t , state , rng , 0 , Action{ Type: ActEndTurn } )
 				}

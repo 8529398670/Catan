@@ -263,9 +263,10 @@ const Board = {
     ( board.grounds || [] ).forEach( ( ground ) => layers.harbors.appendChild( this.drawGround( board , ground ) ) );
     board.edges.forEach( ( edge , index ) => {
       // The road of a color nobody plays: a start of Landfall with 2 players, or
-      // a neutral's in a duel, in its own color.
+      // a neutral's in a duel, in its own color, where it may be a bridge too.
       if ( edge.neutral ) {
-        const road = this.titled( this.drawRoad( board , edge , Duel.color( view , edge.side ) ) , I18n.get( "game.pieces.neutral_road" ) );
+        const road = edge.kind === "bridge" ? this.drawBridge( board , edge , Duel.color( view , edge.side ) )
+          : this.titled( this.drawRoad( board , edge , Duel.color( view , edge.side ) ) , I18n.get( "game.pieces.neutral_road" ) );
         road.classList.add( "neutral-piece" );
         layers.roads.appendChild( mark( road , same && before.edges[ index ] !== now.edges[ index ] ) );
       }

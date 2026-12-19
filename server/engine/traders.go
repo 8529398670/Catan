@@ -396,24 +396,30 @@ func ( state *State ) cracked( seat int ) ( result bool ) {
 	return
 }
 
-// shaken is whether a damaged road touches vertex, which bars a settlement there.
-func ( state *State ) shaken( vertex int ) ( result bool ) {
-	for _ , edge := range state.Board.Vertices[ vertex ].Edges {
-		if state.Board.Edges[ edge ].Damaged { return true }
-	}
+// freeRepair is whether seat may mend a road in place of building one of a
+// Road Building card's. The road a Diplomacy card gives back must be built.
+func ( state *State ) freeRepair( seat int ) ( result bool ) {
+	result = ( state.Cities == nil || state.Cities.Rebuild == "" ) && state.cracked( seat )
 	return
 }
 
-// repairRoad mends one of seat's damaged roads.
+// repairRoad mends one of seat's damaged roads, for its price or as one of the
+// roads of a Road Building card.
 func ( state *State ) repairRoad( seat int , edge int ) ( err error ) {
-	if err = state.mainPhase(); err != nil { return }
+	free := state.Phase == PhaseRoadBuilding && state.freeRepair( seat )
+	if !free {
+		if err = state.mainPhase(); err != nil { return }
+	}
 	if !has( state.damaged( seat ) , edge ) {
 		err = refuse( "choose one of your damaged roads" )
 		return
 	}
-	if err = state.pay( seat , CostRepair ); err != nil { return }
+	if !free {
+		if err = state.pay( seat , CostRepair ); err != nil { return }
+	}
 	state.Board.Edges[ edge ].Damaged = false
 	state.log( seat , "repair_road" , map[ string ]any{ "edge": edge } )
+	if free { state.spendFree( seat ) }
 	return
 }
 

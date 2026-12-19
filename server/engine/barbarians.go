@@ -170,8 +170,8 @@ func ( state *State ) reward( given []int ) {
 		if given[ seat ] == most && most > 0 { leaders = append( leaders , seat ) }
 	}
 	if len( leaders ) == 1 {
-		if state.Cities.Tokens == 0 { return }
-		state.Cities.Tokens--
+		// The point is earned even when the pieces have run out.
+		if state.Cities.Tokens > 0 { state.Cities.Tokens-- }
 		state.Players[ leaders[ 0 ] ].Tokens++
 		state.log( leaders[ 0 ] , "defender" , nil )
 		return

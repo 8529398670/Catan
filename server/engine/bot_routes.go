@@ -39,6 +39,10 @@ func ( state *State ) anyRoute( seat int , setup_vertex int ) ( action Action ) 
 		action = Action{ Type: ActBuildRoad , Edge: spots[ 0 ] }
 		return
 	}
+	if state.Phase == PhaseRoadBuilding && state.freeRepair( seat ) {
+		action = Action{ Type: ActRepairRoad , Edge: state.damaged( seat )[ 0 ] }
+		return
+	}
 	action = Action{ Type: ActBuildShip , Edge: first( state.shipSpots( seat , setup_vertex ) ) }
 	return
 }
@@ -138,6 +142,10 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 // botFreeRoad spends a road building card's piece: toward the best spot, or
 // else where it makes the route longest.
 func ( state *State ) botFreeRoad( p *BotProfile , seat int ) ( action Action ) {
+	if state.freeRepair( seat ) {
+		action = state.anyRoute( seat , -1 )
+		return
+	}
 	way := state.botRoute( p , seat , -1 )
 	if way.edge >= 0 && state.fits( seat , way , -1 ) {
 		action = way.action()

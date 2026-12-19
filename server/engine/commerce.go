@@ -230,7 +230,7 @@ type Raid struct {
 // The rest is the turn of the player moving their wagon: Moving once the
 // wagon has started, which ends the action phase; Legs the moves not yet
 // begun (one a turn, and one more for each Swift Journey), Leg whether one
-// is under way and MP what it has left, Begun how many have started; Boosted once the grain is spent; and
+// is under way and MP what it has left, Begun how many have started; Boosted once that move has had its grain; and
 // Tried the barbarians the wagon has tried to drive off.
 type Commerce struct {
 	Raiders []int      `json:"raiders"`
@@ -677,7 +677,7 @@ func ( state *State ) beginLeg( seat int ) {
 	commerce := state.Commerce
 	commerce.Legs--
 	commerce.Begun++
-	commerce.Leg = true
+	commerce.Leg , commerce.Boosted = true , false
 	commerce.Tolls = 0
 	commerce.MP = state.cartMP( seat )
 }
@@ -743,12 +743,12 @@ func ( state *State ) arrive( seat int , plaza int ) {
 	state.log( seat , "pick_up" , map[ string ]any{ "good": cart.Load , "hex": hex } )
 }
 
-// boostable is whether seat's wagon may have BoostMP now: once a turn, with a
-// move under way or one still to begin. All five scenarios have no boost
+// boostable is whether seat's wagon may have BoostMP now: once a move, in the
+// one under way or one still to begin. All five scenarios have no boost
 // (X-11).
 func ( state *State ) boostable( seat int ) ( result bool ) {
 	commerce := state.Commerce
-	result = state.cartTime( seat ) && !state.ultimate() && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 )
+	result = state.cartTime( seat ) && !state.ultimate() && ( ( commerce.Leg && !commerce.Boosted ) || ( !commerce.Leg && commerce.Legs > 0 ) )
 	return
 }
 
@@ -780,11 +780,20 @@ func ( state *State ) boost( seat int ) {
 	state.log( seat , "wagon_boost" , map[ string ]any{ "mp": BoostMP } )
 }
 
-// drives is the barbarians beside seat's wagon it may try to drive off: on a
-// side of its corner, not tried this turn, with the wagon past level 1.
+// wagonDone is whether the wagon has moved for this turn, in a plaza or out of
+// points, with no further move to come.
+func ( state *State ) wagonDone() ( result bool ) {
+	commerce := state.Commerce
+	result = commerce.Legs == 0 && ( !commerce.Leg || commerce.MP == 0 )
+	return
+}
+
+// drives is the barbarians beside seat's wagon it may try to drive off before
+// its move has ended: on a side of its corner, not tried this turn, with the
+// wagon past level 1.
 func ( state *State ) drives( seat int ) ( edges []int ) {
 	edges = []int{}
-	if !state.cartTime( seat ) || state.wagonHeld( seat ) != nil { return }
+	if !state.cartTime( seat ) || state.wagonDone() || state.wagonHeld( seat ) != nil { return }
 	commerce := state.Commerce
 	cart := commerce.Carts[ seat ]
 	if cart.Vertex < 0 || cartDrive[ cart.Level - 1 ] == 0 { return }

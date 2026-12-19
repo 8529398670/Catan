@@ -156,8 +156,7 @@ func ( state *State ) buildShip( seat int , edge int ) ( err error ) {
 }
 
 // movable is whether seat's ship on edge may be picked up (S-6.3): not new
-// this turn, clear of the pirate, and with an end that joins nothing else of
-// theirs. A ship inside a chain between two buildings has no such end.
+// this turn, clear of the pirate, and open.
 func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 	board := &state.Board
 	if edge_index < 0 || edge_index >= len( board.Edges ) { return }
@@ -167,14 +166,49 @@ func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 	if state.strands( seat , edge_index ) { return }
 	// A rival's knight holds the ships beside it where they are (C-15).
 	if state.rivalKnight( edge.A , seat ) || state.rivalKnight( edge.B , seat ) { return }
-	for _ , end := range []int{ edge.A , edge.B } {
-		vertex := board.Vertices[ end ]
-		open := vertex.Owner != seat
-		for _ , next := range vertex.Edges {
-			if next != edge_index && board.Edges[ next ].Owner == seat && board.Edges[ next ].ship() { open = false }
+	result = state.openPiece( edge_index )
+	return
+}
+
+// openPiece is whether the road or ship on an edge is open (S-6.3): it has an
+// end at which its owner has no building, knight or other piece of its kind. A
+// route that comes back on itself has no such end, so while it joins one
+// building or knight at most, it is open in the pieces of the loop: those beside
+// that building when the loop runs through it, and otherwise all of them. Rivals'
+// buildings change nothing.
+func ( state *State ) openPiece( edge_index int ) ( result bool ) {
+	board := &state.Board
+	edge := board.Edges[ edge_index ]
+	stop := func( vertex int ) bool { return board.Vertices[ vertex ].Owner == edge.Owner || state.knightAt( edge.Owner , vertex ) != nil }
+	onward := func( vertex int ) ( ends []int ) {
+		for _ , next := range board.Vertices[ vertex ].Edges {
+			if side := board.Edges[ next ]; next != edge_index && side.Owner == edge.Owner && side.ship() == edge.ship() { ends = append( ends , side.other( vertex ) ) }
 		}
-		if open { result = true }
+		return
 	}
+	for _ , end := range []int{ edge.A , edge.B } {
+		if !stop( end ) && len( onward( end ) ) == 0 { return true }
+	}
+	from , back := edge.A , edge.B
+	if stop( from ) { from , back = back , from }
+	if stop( from ) { return }
+	// Everything the route reaches from here without this piece. It goes no
+	// further than a building or a knight.
+	seen , waiting := map[ int ]bool{ from: true } , []int{ from }
+	for len( waiting ) > 0 {
+		at := waiting[ 0 ]
+		waiting = waiting[ 1: ]
+		for _ , end := range onward( at ) {
+			if seen[ end ] { continue }
+			seen[ end ] = true
+			if !stop( end ) { waiting = append( waiting , end ) }
+		}
+	}
+	stops := 0
+	for end := range seen {
+		if stop( end ) { stops++ }
+	}
+	result = seen[ back ] && stops <= 1
 	return
 }
 

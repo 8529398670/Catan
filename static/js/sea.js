@@ -27,6 +27,8 @@ const Sea = {
       { kind: "edge" , act: "build_road" , spots: only( legal.roads ) },
       { kind: "edge" , act: "build_ship" , spots: only( legal.ships ) },
       { kind: "edge" , act: "build_route" , spots: both },
+      // A free road may mend a damaged one instead.
+      { kind: "edge" , act: "repair_road" , spots: legal.repairs || [] },
     ];
   },
 

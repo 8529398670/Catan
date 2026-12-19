@@ -590,7 +590,8 @@ func TestPoliticsCards( t *testing.T ) {
 	apply( t , state , rng , 0 , tax )
 	if state.Board.Robber != tax.Hex || state.Players[ 1 ].Hand.Total() != before - 1 { t.Error( "no tax was paid" ) }
 
-	// Treason: the target picks, the traitor is no stronger and as awake.
+	// Treason: the target picks, the traitor is no stronger and as awake,
+	// and may act at once (C-11.3).
 	path := findPath( state , 2 , map[ int ]bool{ spots[ 0 ]: true , spots[ 1 ]: true , spots[ 2 ]: true } , nil )
 	roadAlong( state , 0 , path )
 	far := posts( t , state , 2 )
@@ -602,9 +603,9 @@ func TestPoliticsCards( t *testing.T ) {
 	choose( t , state , rng , 1 , ChoiceDesertion , Action{ Vertex: far[ 0 ] } )
 	spot := state.choiceOf( 0 ).Spots[ 0 ]
 	choose( t , state , rng , 0 , ChoiceTurncoat , Action{ Vertex: spot } )
-	if piece := state.Board.Vertices[ spot ].Knight; piece == nil || piece.Seat != 0 || piece.Level != 3 || !piece.Active || piece.Ready { t.Errorf( "the turncoat is %+v" , piece ) }
+	if piece := state.Board.Vertices[ spot ].Knight; piece == nil || piece.Seat != 0 || piece.Level != 3 || !piece.Active || !piece.Ready { t.Errorf( "the turncoat is %+v" , piece ) }
 
-	state.Board.Vertices[ spot ].Knight.Active = false
+	state.Board.Vertices[ spot ].Knight.Active , state.Board.Vertices[ spot ].Knight.Ready = false , false
 	apply( t , state , rng , 0 , play( Encouragement ) )
 	if piece := state.Board.Vertices[ spot ].Knight; !piece.Active || piece.Ready { t.Errorf( "encouraged into %+v" , piece ) }
 }

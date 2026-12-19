@@ -14,7 +14,7 @@
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
   onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , ...Duel.onMap ],
   // Raider Coast's own cards, each with its picture.
   siegeIcons: { capture: "capture" , muster: "knighthood" , rider: "swift_knight" , bribe: "treason_attack" },

@@ -245,10 +245,10 @@ func ( state *State ) riverSettlement( seat int , vertex int ) {
 
 // bridgeSpot is whether seat may build a bridge on edge: an empty bridge
 // site joined to seat's own road, bridge or building, not through a rival's
-// building.
+// building nor by a damaged road (T-4.3.1).
 func ( state *State ) bridgeSpot( seat int , edge int ) ( result bool ) {
 	board := &state.Board
-	if !state.rivers() || edge < 0 || edge >= len( board.Edges ) || board.Edges[ edge ].Owner >= 0 || !board.bridgeSite( edge ) || state.overrunEdge( edge ) { return }
+	if !state.rivers() || edge < 0 || edge >= len( board.Edges ) || board.Edges[ edge ].Owner >= 0 || board.Edges[ edge ].Neutral || !board.bridgeSite( edge ) || state.overrunEdge( edge ) { return }
 	result = state.joins( seat , edge , -1 , false )
 	return
 }
@@ -294,6 +294,7 @@ func ( state *State ) layBridge( seat int , edge int ) {
 	if state.commerce() && !state.ultimate() { gold = BridgeGoldTrade }
 	state.earn( seat , gold )
 	state.updateLongestRoad()
+	state.neutralBridge( seat )
 }
 
 // wealth is whether seat holds the Wealthiest tile (strictly the most gold)

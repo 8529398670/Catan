@@ -460,6 +460,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			if state.StealBy == StealPirate && state.Players[ rival ].Cloth > 0 { legal.StealCloth = append( legal.StealCloth , rival ) }
 		}
 	case PhaseRoadBuilding:
+		if state.freeRepair( seat ) { legal.Repairs , legal.CanRepair = state.damaged( seat ) , true }
 		if player.Roads > 0 && state.freeKind( RebuildRoad ) { legal.Roads = state.roadSpots( seat , -1 ) }
 		if player.Ships > 0 && state.freeKind( RebuildShip ) { legal.Ships = state.shipSpots( seat , -1 ) }
 	case PhaseMain:

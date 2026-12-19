@@ -658,7 +658,7 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 		}
 	}
 	if contains( playable , RoadBuilding ) {
-		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) {
+		if way := state.botRoute( p , seat , -1 ); state.cracked( seat ) || ( way.edge >= 0 && state.fits( seat , way , -1 ) ) {
 			action , ok = Action{ Type: ActPlayCard , Card: RoadBuilding } , true
 			return
 		}

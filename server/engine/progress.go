@@ -270,33 +270,24 @@ func ( state *State ) harvest( seat int , kind string ) ( got Res ) {
 	return
 }
 
-// openRoads is every road or ship with an end that touches nothing else of its
-// owner's (C-11.3.1).
+// openRoads is every open road or ship, whoever owns it (C-11.3.1).
 func ( state *State ) openRoads() ( edges []int ) {
 	edges = []int{}
 	for i , edge := range state.Board.Edges {
-		if edge.Owner < 0 { continue }
-		for _ , end := range []int{ edge.A , edge.B } {
-			vertex := state.Board.Vertices[ end ]
-			open := vertex.Owner != edge.Owner && state.knightAt( edge.Owner , end ) == nil
-			for _ , next := range vertex.Edges {
-				if next != i && state.Board.Edges[ next ].Owner == edge.Owner { open = false }
-			}
-			if open {
-				edges = append( edges , i )
-				break
-			}
-		}
+		if edge.Owner >= 0 && state.openPiece( i ) { edges = append( edges , i ) }
 	}
 	return
 }
 
-// removable is the open roads a Diplomacy card of seat's may take up. In
+// removable is the open roads a Diplomacy card of seat's may take up: not one a
+// knight needs to stand on, nor a damaged one of seat's own (X-17). In
 // Rivers of Catan it never touches a bridge, and a road at the river costs a
 // gold (X-21). At sea it leaves the ships a map holds in place (C-15).
 func ( state *State ) removable( seat int ) ( edges []int ) {
 	edges = []int{}
 	for _ , edge := range state.openRoads() {
+		side := state.Board.Edges[ edge ]
+		if state.strands( side.Owner , edge ) || ( side.Owner == seat && side.Damaged ) { continue }
 		if state.Board.bridgeSite( edge ) || state.Players[ seat ].Gold < state.riverToll( edge ) { continue }
 		if mode := state.mode(); mode != nil && mode.moored != nil && state.Board.Edges[ edge ].ship() && mode.moored( state , state.Board.Edges[ edge ].Owner , edge ) { continue }
 		edges = append( edges , edge )
@@ -372,7 +363,7 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		state.raiseCity( seat , action.Vertex )
 		state.buildingRaised()
 	case RoadBuilding:
-		state.FreeRoads = min( 2 , player.Roads + player.Ships )
+		state.FreeRoads = state.freePieces( seat )
 		state.interrupt( PhaseRoadBuilding )
 	case Smithing:
 		cities.Promotions += 2
@@ -415,15 +406,19 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			removal[ "gold" ] = toll
 		}
 		state.log( seat , "remove_" + removed , removal )
-		state.updateLongestRoad()
-		if owner != seat { break }
+		if owner != seat {
+			state.updateLongestRoad()
+			break
+		}
 		// Its own player builds another of the same kind (C-11.3.1, C-15).
 		cities.Rebuild = removed
 		if state.freePieceFits( seat ) {
+			// The longest route is settled once the piece is down again.
 			state.FreeRoads = 1
 			state.interrupt( PhaseRoadBuilding )
 		} else {
 			cities.Rebuild = ""
+			state.updateLongestRoad()
 		}
 	case Encouragement:
 		for _ , vertex := range state.knightSpots( seat , anyKnight ) { state.knightOn( vertex ).Active = true }
@@ -525,7 +520,7 @@ func ( state *State ) takeRandom( rng *rand.Rand , seat int , rival int ) {
 }
 
 // desert takes seat's knight off the board and lets by place one no stronger
-// in the same state (Treason).
+// in the same state, free to act at once if it is active (Treason).
 func ( state *State ) desert( seat int , by int , spot int ) {
 	gone := state.liftKnight( spot )
 	args := state.spotArgs( spot )
@@ -540,12 +535,12 @@ func ( state *State ) desert( seat int , by int , spot int ) {
 		joins := state.spotArgs( spot )
 		joins[ "level" ] = level
 		state.log( by , "knight_joins" , joins )
-		state.placeKnight( spot , KnightPiece{ Seat: by , Level: level , Active: gone.Active } )
+		state.placeKnight( spot , KnightPiece{ Seat: by , Level: level , Active: gone.Active , Ready: gone.Active } )
 		return
 	}
 	spots := state.recruitSpots( by )
 	if level == 0 || len( spots ) == 0 { return }
-	state.ask( Choice{ Kind: ChoiceTurncoat , Seat: by , Count: 1 , Other: seat , Spots: spots , Knight: &KnightPiece{ Seat: by , Level: level , Active: gone.Active } } )
+	state.ask( Choice{ Kind: ChoiceTurncoat , Seat: by , Count: 1 , Other: seat , Spots: spots , Knight: &KnightPiece{ Seat: by , Level: level , Active: gone.Active , Ready: gone.Active } } )
 }
 
 // offerHarbor is one Commercial Harbor exchange: a resource of seat's for a

@@ -531,6 +531,17 @@ func ( state *State ) marchSpots( from int ) ( near []int , far []int ) {
 	return
 }
 
+// nearestSides is the free sides closest to from, within MarchNear.
+func ( state *State ) nearestSides( from int ) ( edges []int ) {
+	near , _ := state.marchSpots( from )
+	steps , least := state.marchDistances( from ) , MarchNear
+	for _ , edge := range near { least = min( least , steps[ edge ] ) }
+	for _ , edge := range near {
+		if steps[ edge ] == least { edges = append( edges , edge ) }
+	}
+	return
+}
+
 // rides is where seat's knight on from may go now: near and far as marchSpots
 // has them, far only for a grain, or with Cities & Knights for a ready knight,
 // and the sides no further than near with a weaker rival it may drive off

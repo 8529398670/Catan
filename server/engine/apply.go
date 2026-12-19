@@ -352,12 +352,12 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 func ( state *State ) resolveRoll( rng *rand.Rand ) {
 	sum := state.Dice[ 0 ] + state.Dice[ 1 ]
 	if sum != 7 {
-		had , gold := state.Players[ state.Actor ].Hand , state.Players[ state.Actor ].Gold
+		had := state.Players[ state.Actor ].Hand
 		state.produce( sum )
 		// Explorers & Pirates: captured gold fields pay gold (E-12.4), and a
-		// roller who got nothing takes a coin (E-5.2).
+		// roller who got no card takes a coin (E-5.2).
 		state.fieldGold( sum )
-		state.compensate( had , gold )
+		state.compensate( had )
 		state.produceFish( rng , sum )
 		if mode := state.mode(); mode != nil && mode.produced != nil { mode.produced( state , sum ) }
 		return
@@ -508,19 +508,33 @@ func ( state *State ) piecePlaced( seat int , edge int ) {
 	case PhaseSetupRoad:
 		state.nextSetup()
 	case PhaseRoadBuilding:
-		state.FreeRoads--
-		if state.FreeRoads <= 0 || !state.freePieceFits( seat ) {
-			state.FreeRoads = 0
-			if state.Cities != nil { state.Cities.Rebuild = "" }
-			state.resume()
-		}
+		state.spendFree( seat )
 	}
 }
 
-// freePieceFits is whether seat has a road or a ship it could place now.
+// spendFree uses up one free road, and goes on with the turn after the last one
+// seat can use.
+func ( state *State ) spendFree( seat int ) {
+	state.FreeRoads--
+	if state.FreeRoads <= 0 || !state.freePieceFits( seat ) {
+		state.FreeRoads = 0
+		if state.Cities != nil { state.Cities.Rebuild = "" }
+		state.resume()
+	}
+}
+
+// freePieces is how many roads a Road Building card is worth to seat: two, or
+// what it has left to place and to mend (T-4.3.1).
+func ( state *State ) freePieces( seat int ) ( count int ) {
+	count = min( 2 , state.Players[ seat ].Roads + state.Players[ seat ].Ships + len( state.damaged( seat ) ) )
+	return
+}
+
+// freePieceFits is whether seat has a road or a ship it could place now, or a
+// road to mend in its place.
 func ( state *State ) freePieceFits( seat int ) ( result bool ) {
 	player := state.Players[ seat ]
-	result = ( player.Roads > 0 && state.freeKind( RebuildRoad ) && len( state.roadSpots( seat , -1 ) ) > 0 ) || ( player.Ships > 0 && state.freeKind( RebuildShip ) && len( state.shipSpots( seat , -1 ) ) > 0 )
+	result = state.freeRepair( seat ) || ( player.Roads > 0 && state.freeKind( RebuildRoad ) && len( state.roadSpots( seat , -1 ) ) > 0 ) || ( player.Ships > 0 && state.freeKind( RebuildShip ) && len( state.shipSpots( seat , -1 ) ) > 0 )
 	return
 }
 
@@ -738,8 +752,7 @@ func ( state *State ) playCard( seat int , action Action ) ( err error ) {
 	case CardJourney:
 		state.journey( seat )
 	case RoadBuilding:
-		state.FreeRoads = 2
-		if left := player.Roads + player.Ships; left < 2 { state.FreeRoads = left }
+		state.FreeRoads = state.freePieces( seat )
 		state.interrupt( PhaseRoadBuilding )
 	}
 	return
