@@ -62,6 +62,11 @@ const (
 	RaiderMP = 2
 	TollGold = 1
 	BoostMP  = 2
+	// With Rivers of Catan (X-10): a river with no bridge, the toll for a
+	// rival's bridge, and the gold at the start.
+	RiverMP            = 3
+	BridgeToll         = 2
+	CommerceGoldRivers = 3
 	// StackGoods is how many of each commodity a stack holds, and
 	// StackGoodsLarge with five or six seats. The hexes of a kind share one.
 	StackGoods      = 6
@@ -229,6 +234,11 @@ type Raid struct {
 // Tried the barbarians the wagon has tried to drive off.
 type Commerce struct {
 	Raiders []int      `json:"raiders"`
+	// With Barbarian Attack (X-1, pairs.go) a barbarian in the middle of its
+	// hex has edge -1; Homes is the hex of each, and Posts those waiting for
+	// a path, as indexes in Raiders.
+	Homes   []int      `json:"homes,omitempty"`
+	Posts   []int      `json:"posts,omitempty"`
 	Stacks  [][]string `json:"stacks,omitempty"`
 	Piles   []int      `json:"piles,omitempty"`
 	Carts   []Cart     `json:"carts"`
@@ -378,7 +388,7 @@ func ( board *Board ) stackOf( plaza int ) ( index int ) {
 
 // commerce is whether the game is the Traders & Barbarians scenario.
 func ( state *State ) commerce() ( result bool ) {
-	result = state.Options.Scenario == ScenarioCommerce && state.Commerce != nil
+	result = state.Options.Plays( ScenarioCommerce ) && state.Commerce != nil
 	return
 }
 
@@ -390,6 +400,8 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 	plan := commerceFor( len( state.Players ) )
 	commerce := &Commerce{ Raiders: []int{} , Carts: make( []Cart , len( state.Players ) ) , Legs: 1 }
 	for _ , pair := range plan.raiders {
+		// Barbarian Attack brings its own (X-1).
+		if state.siege() { break }
 		for i , edge := range board.Edges {
 			if len( edge.Hexes ) == 2 && has( edge.Hexes , pair[ 0 ] ) && has( edge.Hexes , pair[ 1 ] ) { commerce.Raiders = append( commerce.Raiders , i ) }
 		}
@@ -404,6 +416,17 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 		commerce.Stacks = append( commerce.Stacks , stack )
 	}
 	for i := range commerce.Carts { commerce.Carts[ i ] = Cart{ Vertex: -1 , Level: 1 } }
+	gold := CommerceGold
+	if state.rivers() { gold = CommerceGoldRivers }
+	for i := range state.Players { state.Players[ i ].Gold = gold }
+	state.GoldOn = true
+	state.Commerce = commerce
+	// With Barbarian Attack its barbarians and its deck are the ones used
+	// (X-1).
+	if state.siege() {
+		state.postedStart()
+		return
+	}
 	state.Deck = []string{}
 	for _ , kind := range []string{ Knight , RoadBuilding , CardJourney , VictoryPoint } {
 		// Cities & Knights has its progress cards instead (X-17).
@@ -411,9 +434,6 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 		for i := 0; i < plan.cards[ kind ]; i++ { state.Deck = append( state.Deck , kind ) }
 	}
 	rng.Shuffle( len( state.Deck ) , func( i int , j int ) { state.Deck[ i ] , state.Deck[ j ] = state.Deck[ j ] , state.Deck[ i ] } )
-	for i := range state.Players { state.Players[ i ].Gold = CommerceGold }
-	state.GoldOn = true
-	state.Commerce = commerce
 }
 
 // parkCart puts seat's wagon on the corner of its starting city (T-11.3).
@@ -466,11 +486,11 @@ func ( state *State ) raiderAt( edge int ) ( index int ) {
 }
 
 // raiderSpots is the sides a barbarian may be moved to: a land side, not a
-// closed one, with no barbarian.
+// closed one, or a bridge site (X-10), with no barbarian.
 func ( state *State ) raiderSpots() ( edges []int ) {
 	edges = []int{}
 	for i := range state.Board.Edges {
-		if state.Board.roadSide( i ) && state.raiderAt( i ) < 0 { edges = append( edges , i ) }
+		if ( state.Board.roadSide( i ) || state.Board.bridgeSite( i ) ) && state.raiderAt( i ) < 0 { edges = append( edges , i ) }
 	}
 	return
 }
@@ -591,14 +611,16 @@ func ( state *State ) startCart() {
 }
 
 // sideCost is what taking edge costs seat's wagon: movement points, and the
-// gold owed to payee (-1 for nobody) for another player's road. A damaged
-// road counts as none (T-4.3.1).
+// gold owed to payee (-1 for nobody) for another player's road or bridge. A
+// damaged road counts as none (T-4.3.1).
 func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , payee int ) {
 	side := state.Board.Edges[ edge ]
 	mp , payee = OpenMP , -1
+	toll := TollGold
+	if state.Board.bridgeSite( edge ) { mp , toll = RiverMP , BridgeToll }
 	if side.Owner >= 0 && !side.ship() && !side.Damaged {
 		mp = RoadMP
-		if side.Owner != seat { gold , payee = TollGold , side.Owner }
+		if side.Owner != seat { gold , payee = toll , side.Owner }
 	}
 	// A neutral's road takes a coin too, half of them for the other player
 	// (T-11.9).
@@ -710,11 +732,17 @@ func ( state *State ) arrive( seat int , plaza int ) {
 	state.log( seat , "pick_up" , map[ string ]any{ "good": cart.Load , "hex": hex } )
 }
 
-// canBoost is whether seat may spend a grain on BoostMP now: once a turn,
-// with a move under way or one still to begin.
-func ( state *State ) canBoost( seat int ) ( result bool ) {
+// boostable is whether seat's wagon may have BoostMP now: once a turn, with a
+// move under way or one still to begin.
+func ( state *State ) boostable( seat int ) ( result bool ) {
 	commerce := state.Commerce
-	result = state.cartTime( seat ) && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 ) && state.Players[ seat ].Hand.Has( BoostCost )
+	result = state.cartTime( seat ) && !commerce.Boosted && ( commerce.Leg || commerce.Legs > 0 )
+	return
+}
+
+// canBoost is whether seat may spend a grain on it.
+func ( state *State ) canBoost( seat int ) ( result bool ) {
+	result = state.boostable( seat ) && state.Players[ seat ].Hand.Has( BoostCost )
 	return
 }
 
@@ -726,13 +754,18 @@ func ( state *State ) boostWagon( seat int ) ( err error ) {
 		return
 	}
 	if err = state.pay( seat , BoostCost ); err != nil { return }
+	state.boost( seat )
+	return
+}
+
+// boost gives seat's wagon BoostMP, paid for.
+func ( state *State ) boost( seat int ) {
 	commerce := state.Commerce
 	if !commerce.Moving { state.startCart() }
 	if !commerce.Leg { state.beginLeg( seat ) }
 	commerce.MP += BoostMP
 	commerce.Boosted = true
 	state.log( seat , "wagon_boost" , map[ string ]any{ "mp": BoostMP } )
-	return
 }
 
 // drives is the barbarians beside seat's wagon it may try to drive off: on a
@@ -744,6 +777,7 @@ func ( state *State ) drives( seat int ) ( edges []int ) {
 	cart := commerce.Carts[ seat ]
 	if cart.Vertex < 0 || cartDrive[ cart.Level - 1 ] == 0 { return }
 	for i , edge := range commerce.Raiders {
+		if edge < 0 { continue }
 		side := state.Board.Edges[ edge ]
 		if ( side.A == cart.Vertex || side.B == cart.Vertex ) && !has( commerce.Tried , i ) { edges = append( edges , edge ) }
 	}
@@ -766,6 +800,10 @@ func ( state *State ) driveOff( rng *rand.Rand , seat int , edge int ) ( err err
 	won := face >= cartDrive[ commerce.Carts[ seat ].Level - 1 ]
 	state.log( seat , "drive_off" , map[ string ]any{ "edge": edge , "face": face , "driven": won } )
 	if !won { return }
+	if state.posted() {
+		state.pushRaider( seat , edge )
+		return
+	}
 	commerce.Raid = &Raid{ Seat: seat , From: index }
 	state.ask( Choice{ Kind: ChoiceDrive , Seat: seat , Other: edge , Spots: state.raiderSpots() } )
 	return

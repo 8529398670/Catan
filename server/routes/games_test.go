@@ -215,6 +215,38 @@ func TestCreateCombinations( t *testing.T ) {
 	}
 }
 
+// Two scenarios together, whichever is named first, to the pair's own points;
+// and a game of every pair starts.
+func TestCreateScenarioPairs( t *testing.T ) {
+	fixture := newAuthFixture( t )
+	alice := fixture.signIn( t , fixture.alice.ID )
+	for pair , points := range engine.ScenarioPairs {
+		for _ , body := range []fiber.Map{ { "scenario": pair[ 0 ] , "scenario2": pair[ 1 ] } , { "scenario": pair[ 1 ] , "scenario2": pair[ 0 ] , "ports": true , "board": "huge" } } {
+			body[ "name" ] = "Pair"
+			status , reply := send( t , alice , "/api/games" , body )
+			if status != 201 { t.Fatalf( "%v: %d %v" , body , status , reply ) }
+			options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
+			want := points
+			if body[ "ports" ] == true { want++ }
+			if options[ "scenario" ] != pair[ 0 ] || options[ "scenario2" ] != pair[ 1 ] || options[ "board" ] != "standard" || options[ "win_points" ] != float64( want ) { t.Errorf( "%v: %v" , body , options ) }
+			base := "/api/games/" + gameIDOf( reply )
+			for i := 0; i < 3; i++ {
+				if status , reply = send( t , alice , base + "/bots/add" , fiber.Map{} ); status != 200 && status != 201 { t.Fatalf( "bot: %d %v" , status , reply ) }
+			}
+			if status , reply = send( t , alice , base + "/start" , fiber.Map{} ); status != 200 { t.Fatalf( "%v start: %d %v" , body , status , reply ) }
+		}
+	}
+	for _ , body := range []fiber.Map{
+		{ "scenario": "rivers" , "scenario2": "rivers" } , { "scenario": "rivers" , "scenario2": "islands" } , { "scenario": "rivers" , "scenario2": "land_ho" } ,
+		{ "scenario": "rivers" , "scenario2": "trains" , "max_players": 5 } , { "scenario": "rivers" , "scenario2": "trains" , "cities": true } ,
+		{ "scenario": "rivers" , "scenario2": "trains" , "duel": true , "max_players": 2 } , { "scenario": "rivers" , "scenario2": "trains" , "sea": "islets" } ,
+		{ "scenario": "rivers" , "scenario2": "trains" , "fixed": true } ,
+	} {
+		body[ "name" ] = "T"
+		if status , reply := send( t , alice , "/api/games" , body ); status != 400 { t.Errorf( "%v: %d %v" , body , status , reply ) }
+	}
+}
+
 // Catan for Two is for two seats, on the base island or one of its scenarios.
 func TestCreateDuel( t *testing.T ) {
 	fixture := newAuthFixture( t )

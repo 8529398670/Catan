@@ -136,7 +136,7 @@ func ( state *State ) scarcity( p *BotProfile ) ( weight Res ) {
 	total := Res{}
 	all := 0
 	for _ , hex := range state.Board.Hexes {
-		resource , produces := terrainResource[ hex.Terrain ]
+		resource , produces := terrainResource[ hex.source() ]
 		if !produces { continue }
 		total[ resource ] += hex.pips()
 		all += hex.pips()
@@ -164,7 +164,7 @@ func ( state *State ) production( seat int ) ( made Res ) {
 		for _ , vertex_index := range hex.Vertices {
 			vertex := state.Board.Vertices[ vertex_index ]
 			if vertex.Owner != seat { continue }
-			for r , count := range state.hexYield( hex.Terrain , vertex.City ) { made[ r ] += hex.pips() * count }
+			for r , count := range state.hexYield( hex.source() , vertex.City ) { made[ r ] += hex.pips() * count }
 		}
 	}
 	return
@@ -175,7 +175,7 @@ func ( state *State ) vertexYield( vertex int ) ( made Res ) {
 	for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ hex_index ]
 		if state.conquered( hex_index ) { continue }
-		for r , count := range state.hexYield( hex.Terrain , false ) { made[ r ] += hex.pips() * count }
+		for r , count := range state.hexYield( hex.source() , false ) { made[ r ] += hex.pips() * count }
 	}
 	return
 }
@@ -306,7 +306,7 @@ func ( state *State ) botRobberHex( p *BotProfile , seat int ) ( hex int , best 
 func ( state *State ) blockValue( p *BotProfile , seat int , hex int ) ( value int ) {
 	if hex < 0 { return }
 	h := state.Board.Hexes[ hex ]
-	if _ , produces := terrainResource[ h.Terrain ]; !produces && h.Terrain != GoldField { return }
+	if _ , produces := terrainResource[ h.source() ]; !produces && h.Terrain != GoldField { return }
 	for _ , vertex_index := range h.Vertices {
 		vertex := state.Board.Vertices[ vertex_index ]
 		if vertex.Owner < 0 { continue }

@@ -257,8 +257,11 @@ coastal hex (the swamp) is safe and has no token.
   description, which puts that estuary opposite the castle. Reading
   B: the 3-hex river's, since on the 2025 map (T-10.1) the 2 hex sits at the
   lower right, on the east coast, near the castle rather than opposite it.
-  This spec picks reading A, per X-0.5; the removed desert's position is then
-  free for the other river hexes.
+  This spec picks reading B. It fits the hex count and the numbers exactly: the
+  long river ends in a swamp where the desert was, opposite the castle, the
+  short one runs down the east coast to the 2, and every hex without a swamp
+  keeps its token. With reading A the swamp opposite the castle would have to
+  hold the 2, which lies elsewhere.
 - Token 2 is moved to the hex holding 12. That hex produces on either number,
   and receives a barbarian on either number.
 
@@ -1186,8 +1189,24 @@ board data is not recoverable from text.
 
 ## X-26 Engine status
 
-The engine (`server/engine/`) plays these combinations with Cities & Knights,
-for 3-6 players:
+The engine (`server/engine/`) plays the pairs of Traders & Barbarians scenarios
+(`pairs.go`), for up to 4 players. The options are `scenario` and `scenario2`,
+either way round:
+
+| Pair | Points |
+|---|---|
+| X-1 Barbarian Attack + Traders & Barbarians | 14 |
+| X-2 Caravans + Barbarian Attack | 12 |
+| X-3 Caravans + Traders & Barbarians | 15 |
+| X-4 Fishermen + Barbarian Attack | 12 |
+| X-5 Fishermen + Caravans | 12 |
+| X-6 Fishermen + Rivers | 10 |
+| X-7 Fishermen + Traders & Barbarians | 13 |
+| X-8 Rivers + Barbarian Attack | 12 |
+| X-9 Rivers + Caravans | 12 |
+| X-10 Rivers + Traders & Barbarians | 13 |
+
+And these with Cities & Knights, for 3-6 players:
 
 | Combination | Options | Points |
 |---|---|---|
@@ -1198,13 +1217,45 @@ for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenario` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenario` `rivers` | 13 |
 
-It plays none of the others yet. `combinations.go` has the one list of what
+It plays none of the others yet, X-11 included. `combinations.go` has the one list of what
 does not go together: `Clash` gives the reason when a game is created, and
 `Normalize` drops what clashes. The form on the Games screen
 (`static/js/games.js`, `clashes`) greys the same choices out.
 
 Readings (interpretation where the sheets are silent):
 
+- X-1 to X-10: where a sheet gives no target, the pair is played to the higher
+  of its two scenarios' own. The sheets have no board for five or six, so
+  neither have the pairs. Nor do they go with Cities & Knights, Catan for Two,
+  a sea map or the beginner board. The event deck, harbor masters and Friendly
+  Robber work as with one scenario.
+- X-1: every barbarian is counted on its hex (`Siege.Camps`) and has an entry
+  with the path it stands beside (`Commerce.Raiders`, -1 in the middle, and its
+  hex in `Commerce.Homes`). The player whose building, card or wagon brought it
+  picks the path (choice `post`).
+- X-1: a barbarian the wagon drives off goes to any hex with a number and room,
+  its own included (choice `push`), then beside a path. It may not go to the
+  quarry or the castle, which have no number. The hexes Treason and Capture
+  can name are the same ones.
+- X-1: Capture and Treason take from a hex the barbarian on the player's own
+  road first, then one beside another path, then one in the middle.
+- X-1: players start with the 5 gold of T-11. Knights and wagon move at the end
+  of the turn in any order.
+- X-2: the oasis is on the coast, where the desert was. That gives the two
+  start sides the sheet speaks of.
+- X-4: the knight that 2 fish move may be one that has marched or will march
+  this turn. It can move at any time in the owner's turn, after marching began
+  too, but not onto a castle side. A card bought with fish is played at once, as
+  that scenario's cards are.
+- X-4: a conquered building catches no fish. That is how a harbor is treated.
+- X-6: the bridge bought with fish pays its 3 gold, and a road bought with fish
+  on a river hex its 1.
+- X-7: the fish and the grain share the one boost a turn. One fishing ground
+  lies a hex over from its usual place, clear of the quarry's closed coast.
+- X-8: the swamp on the old 2 is not attacked. The hex with the 12 starts with
+  one barbarian and gets one on a 2 or a 12.
+- X-10: a barbarian may stand on a bridge site. The 3 points to cross a river
+  replace the 2 of a side with no road.
 - C-15: the rulebooks have no rules for single Seafarers scenarios. The points
   below that name a sea map (S-13) are ours; a map not named needs nothing
   beyond C-15.
@@ -1299,7 +1350,7 @@ Design notes for that future layer (interpretation, not from the sheets):
   scenarios, a victory target, a setup recipe, and a set of rule overrides.
 - Keep unsupported pairings (for example E&P with Seafarers) as explicit
   "rejected" entries so the UI can explain why they are unavailable.
-- Board layouts that the sheets give only as pictures (X-8, the fixed 5-6
+- Board layouts that the sheets give only as pictures (the fixed 5-6
   board of X-11, the old-map edits of X-0.5) need to be authored as data from
   the physical sheets and maps. The 36 dice-selected boards of X-11 are
   tabulated above but were read from small art; check them before use.

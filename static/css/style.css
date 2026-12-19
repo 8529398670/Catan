@@ -1350,8 +1350,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .lair { pointer-events: auto; }
 .lance-moved { opacity: 0.7; }
 /* Trade Wagons: the count of commodities left at a plaza, and the pieces drawn over the board. */
-.pile-disc { fill: #fff4d6; stroke: #3f2d2a; stroke-width: 1.2; }
-.pile-count { fill: #3f2d2a; font-size: 11px; font-weight: 700; pointer-events: none; }
+.pile-disc { fill: #6b4a2f; stroke: #3f2d2a; stroke-width: 1.2; }
+.pile-count { fill: #fff4d6; font-size: 11px; font-weight: 700; pointer-events: none; }
 /* Caravan Trails: a start side no trail has used yet. */
 .trail-start { stroke: #b07a3c; stroke-opacity: 0.75; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 8; }
 .fleet-course { fill: none; stroke: #fff4d6; stroke-opacity: 0.55; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 2 10; stroke-linecap: round; }
@@ -1387,14 +1387,14 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* A corner a knight would drive a rival off, or a city about to be lost. */
 .pick-march_select { stroke: #fff4d6; stroke-opacity: 0.7; }
 .pick-march_unselect { stroke: #ffd36a; stroke-opacity: 0.9; animation: none; }
-.pick-march_to { stroke: #b6f0b0; stroke-opacity: 0.75; }
+.pick-march_to, .pick-fish_march { stroke: #b6f0b0; stroke-opacity: 0.75; }
 .pick-march_far { stroke: #ffb27a; stroke-opacity: 0.8; stroke-dasharray: 2 12; }
 .pick-march_foe { stroke: #ff8d7a; stroke-opacity: 0.9; }
 .pick-edge.pick-choose_spot, .pick-edge.pick-recruit_knight { stroke: #b6f0b0; stroke-opacity: 0.9; }
 .pick-edge.pick-activate_knight, .pick-edge.pick-promote_knight { stroke: #ffd36a; stroke-opacity: 0.9; }
 .pick-choose_hex { fill: #ffe9a8; fill-opacity: 0.2; stroke: #ffe9a8; animation: pick-pulse 1.4s ease-in-out infinite; }
 .pick-wagon_step { fill: #fff4d6; fill-opacity: 0.6; stroke: #7e5a1a; }
-.pick-drive_off { stroke: #ff8d7a; stroke-opacity: 0.8; }
+.pick-drive_off { fill: #ff8d7a; fill-opacity: 0.35; stroke: #ff8d7a; stroke-opacity: 0.9; }
 .pick-tinted { stroke-opacity: 0.85; }
 .pick-tinted.seat-stroke-0 { stroke: var(--seat-0); }
 .pick-tinted.seat-stroke-1 { stroke: var(--seat-1); }

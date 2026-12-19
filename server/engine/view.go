@@ -116,6 +116,10 @@ type Legal struct {
 	// FishPrices is what each purchase costs this seat now, nil without fish.
 	FishPrices     map[ string ]int `json:"fish_prices,omitempty"`
 	FishRoads      []int    `json:"fish_roads"`
+	// In pairs of scenarios (pairs.go): the knights fish may move and where,
+	// and the bridge sites fish may build on.
+	FishMarches    []LanceMove `json:"fish_marches,omitempty"`
+	FishBridges    []int    `json:"fish_bridges,omitempty"`
 	BootTo         []int    `json:"boot_to"`
 
 	// Choice is what this seat must choose next, if anything.
@@ -420,9 +424,11 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	if state.fishing() { legal.FishPrices = state.fishPrices( seat ) }
 	if seat != state.Actor { return }
 	if state.fishing() && state.fishTime() == nil {
-		for _ , kind := range FishBuys {
+		for _ , kind := range state.fishKinds() {
 			if state.fishBuyable( seat , kind ) { legal.FishBuys = append( legal.FishBuys , kind ) }
 		}
+		if contains( legal.FishBuys , FishMarch ) { legal.FishMarches = state.fishMarches( seat ) }
+		if contains( legal.FishBuys , FishBridge ) { legal.FishBridges = state.bridgeSpots( seat ) }
 		if contains( legal.FishBuys , FishCard ) { legal.FishCards = state.fishCards() }
 		legal.FishSteal = state.fishVictims( seat )
 		if player.Roads > 0 { legal.FishRoads = state.roadSpots( seat , -1 ) }

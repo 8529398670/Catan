@@ -291,6 +291,7 @@ func ( state *State ) mainPhase() ( err error ) {
 	if state.marching() {
 		err = refuse( "your knights are on the march: you may only move knights and end your turn" )
 		if state.commerce() { err = refuse( "your wagon is on its way: you may only move it and end your turn" ) }
+		if state.posted() { err = refuse( "your knights or your wagon are on the move: you may only move them and end your turn" ) }
 		if state.explorers() { err = refuse( "your ships are under way: you may only move them and end your turn" ) }
 	}
 	return
@@ -417,7 +418,7 @@ func ( state *State ) produce( sum int ) {
 				gold[ vertex.Owner ] = true
 				continue
 			}
-			owed[ vertex.Owner ] = owed[ vertex.Owner ].Plus( state.hexYield( hex.Terrain , vertex.City ) )
+			owed[ vertex.Owner ] = owed[ vertex.Owner ].Plus( state.hexYield( hex.source() , vertex.City ) )
 		}
 	}
 	for resource := 0; resource < state.kinds(); resource++ {
@@ -562,7 +563,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		if last {
 			got := Res{}
 			for _ , hex_index := range state.Board.Vertices[ vertex ].Hexes {
-				terrain := state.Board.Hexes[ hex_index ].Terrain
+				terrain := state.Board.Hexes[ hex_index ].source()
 				if terrain == GoldField { state.owe( seat , ChoiceGold , 1 ) }
 				if made := got.Plus( state.hexYield( terrain , false ) ); state.Bank.Has( made ) { got = made }
 			}

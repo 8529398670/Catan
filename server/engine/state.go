@@ -165,6 +165,9 @@ type Options struct {
 	// than it takes (ScenarioMaxSeats); CitiesScenarios says which go with
 	// Cities & Knights.
 	Scenario       string `json:"scenario,omitempty"`
+	// Scenario2 is a second Traders & Barbarians scenario played with it
+	// (ScenarioPairs), in the order of Scenarios; empty for none.
+	Scenario2      string `json:"scenario2,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each
 	// one) or TakebacksFree. SameDice keeps a roll or a draw made again after
@@ -219,7 +222,7 @@ func ValidBoard( size string ) ( result bool ) {
 func ( options Options ) Normalize( seats int ) ( result Options ) {
 	if options.Board == "" {
 		result = DefaultOptions( seats )
-		result.Sea , result.Cities , result.Scenario , result.Duel = options.Sea , options.Cities , options.Scenario , options.Duel
+		result.Sea , result.Cities , result.Scenario , result.Scenario2 , result.Duel = options.Sea , options.Cities , options.Scenario , options.Scenario2 , options.Duel
 		result.Ports , result.Events = options.Ports , options.Events
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		result.WinPoints = 0
@@ -464,6 +467,8 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	}
 	if mode == nil && options.Fixed {
 		state.Board = NewFixedBoard( len( seats ) )
+	} else if mode == nil && options.Scenario2 != "" {
+		state.Board = NewPairBoard( rng , options.pair() )
 	} else if mode == nil && options.Scenario == ScenarioRivers {
 		state.Board = NewRiversBoard( rng , len( seats ) )
 	} else if mode == nil && options.Scenario == ScenarioFishing {
@@ -510,11 +515,11 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	}
 	if options.Cities { state.startCities( rng , large ) }
 	if options.Events { state.Events = &Events{ Deck: eventDeck( rng ) } }
-	if options.Scenario == ScenarioRivers { state.startRivers() }
-	if options.Scenario == ScenarioFishing { state.startFishing( rng ) }
-	if options.Scenario == ScenarioTrains { state.startTrains() }
-	if options.Scenario == ScenarioBarbarians { state.startSiege( rng ) }
-	if options.Scenario == ScenarioCommerce { state.startCommerce( rng ) }
+	if options.Plays( ScenarioRivers ) { state.startRivers() }
+	if options.Plays( ScenarioFishing ) { state.startFishing( rng ) }
+	if options.Plays( ScenarioTrains ) { state.startTrains() }
+	if options.Plays( ScenarioBarbarians ) { state.startSiege( rng ) }
+	if options.Plays( ScenarioCommerce ) { state.startCommerce( rng ) }
 	state.startDuel()
 	count := len( seats )
 	state.First = rng.IntN( count )
@@ -639,6 +644,14 @@ func ( state *State ) dealt( cards Res ) ( result bool ) {
 		if n != 0 { return }
 	}
 	result = cards.valid()
+	return
+}
+
+// source is the terrain hex produces as: its own, but for a commodity hex that
+// has a number (X-3, X-10).
+func ( hex Hex ) source() ( terrain string ) {
+	terrain = hex.Terrain
+	if hex.Yields != "" { terrain = hex.Yields }
 	return
 }
 

@@ -89,6 +89,9 @@ type Hex struct {
 	// number the hex also produces on.
 	River    bool   `json:"river,omitempty"`
 	Second   int    `json:"second,omitempty"`
+	// The terrain a commodity hex with a number produces as, in some pairs of
+	// scenarios (pairs.go).
+	Yields   string `json:"yields,omitempty"`
 	// Fishing on Catan (fishing.go): the sums a lake produces fish on.
 	Lake     []int  `json:"lake,omitempty"`
 	// Explorers & Pirates' Fish for Catan (fish.go): a sea hex that is a
@@ -341,7 +344,7 @@ func ( board *Board ) neighbors() ( result [][]int ) {
 func placeNumbers( board *Board , rng *rand.Rand , numbers []int ) {
 	land := []int{}
 	for i , hex := range board.Hexes {
-		if _ , produces := terrainResource[ hex.Terrain ]; produces { land = append( land , i ) }
+		if _ , produces := terrainResource[ hex.source() ]; produces { land = append( land , i ) }
 	}
 	near := board.neighbors()
 	discs := append( []int{} , numbers... )

@@ -88,7 +88,11 @@ func ( state *State ) botWagon( seat int ) ( action Action , ok bool ) {
 	commerce := state.Commerce
 	have := commerce.MP
 	if !commerce.Leg { have = state.cartMP( seat ) }
-	if state.canBoost( seat ) && total <= have + BoostMP {
+	if total > have + BoostMP { return }
+	if state.fishing() && state.fishBuyable( seat , FishBoost ) {
+		// Fish before grain (X-7).
+		action , ok = Action{ Type: ActSpendFish , Fish: FishBoost } , true
+	} else if state.canBoost( seat ) {
 		action , ok = Action{ Type: ActBoostWagon } , true
 	}
 	return

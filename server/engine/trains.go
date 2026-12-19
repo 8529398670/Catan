@@ -122,7 +122,7 @@ func NewTrainsBoard( rng *rand.Rand , seats int ) ( board Board ) {
 
 // trains is whether the game is Merchant Trains.
 func ( state *State ) trains() ( result bool ) {
-	result = state.Options.Scenario == ScenarioTrains && state.Trains != nil
+	result = state.Options.Plays( ScenarioTrains ) && state.Trains != nil
 	return
 }
 
@@ -163,12 +163,12 @@ func ( state *State ) wagonCorner( on []bool , vertex int ) ( count int ) {
 }
 
 // trainPoints is what seat's buildings earn from the trains (T-9.5): a point
-// for each that stands where two wagons meet.
+// for each that stands where two wagons meet, unless it is conquered (X-2).
 func ( state *State ) trainPoints( seat int ) ( points int ) {
 	on := state.wagons()
 	if on == nil { return }
 	for i , vertex := range state.Board.Vertices {
-		if vertex.Owner == seat && state.wagonCorner( on , i ) >= WagonCorner { points += WagonBonus }
+		if vertex.Owner == seat && !state.fallen( i ) && state.wagonCorner( on , i ) >= WagonCorner { points += WagonBonus }
 	}
 	return
 }
@@ -186,7 +186,7 @@ func routeWorth( on []bool , edge int ) ( worth int ) {
 func ( state *State ) trainEnds( on []bool , train Train ) ( edges []int ) {
 	edges = []int{}
 	for _ , edge := range state.Board.Vertices[ train.Front ].Edges {
-		if !on[ edge ] { edges = append( edges , edge ) }
+		if !on[ edge ] && !state.Board.closedSide( edge ) { edges = append( edges , edge ) }
 	}
 	return
 }
@@ -502,7 +502,8 @@ func ( state *State ) anyTrains( choice Choice , action *Action ) ( handled bool
 // lies on one of its roads. on is wagons().
 func ( state *State ) wagonValue( on []bool , seat int , edge int ) ( value int ) {
 	board := &state.Board
-	if board.Edges[ edge ].Owner == seat { value += 3 }
+	// Without a longest road a road gains nothing from it (X-3).
+	if board.Edges[ edge ].Owner == seat && !state.commerce() { value += 3 }
 	for _ , end := range []int{ board.Edges[ edge ].A , board.Edges[ edge ].B } {
 		if board.Vertices[ end ].Owner == seat && state.wagonCorner( on , end ) == WagonCorner - 1 { value += 10 }
 	}

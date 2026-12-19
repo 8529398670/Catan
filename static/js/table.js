@@ -58,6 +58,7 @@ const Table = {
   icon( name ) {
     // Trade Wagons: its own pictures for the cards that differ.
     if ( this.view && this.view.commerce && [ "journey" , "knight" ].includes( name ) ) return ArtTradersCards.icon( name === "journey" ? "swift_journey" : "wagon_knight" );
+    if ( this.view && this.view.siege && Traders.siegeIcons[ name ] ) return ArtTradersCards.icon( Traders.siegeIcons[ name ] );
     return this.view && this.view.cities && Cities.icon( name ) || Art.icon( name );
   },
   word( name ) { return I18n.get( "game.resources." + name ); },
@@ -482,10 +483,10 @@ const Table = {
         if ( this.mode === "road" ) return [ { kind: "edge" , act: "build_road" , spots: legal.roads } ];
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
-        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Explorers.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks() || Traders.wagonPicks() || Explorers.fleetPicks();
-      // Fish may buy a road before the roll (Fishing Grounds), and tokens may
-      // send the bandit away (a duel).
-      case "roll": return [ "fish_road" , "send_robber" ].includes( this.mode ) ? Traders.picks( this.mode ) : null;
+        return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Explorers.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.movePicks() || Explorers.fleetPicks();
+      // Fish may buy a road or a bridge, or move a knight, before the roll
+      // (Fishing Grounds), and tokens may send the bandit away (a duel).
+      case "roll": return [ "fish_road" , "fish_bridge" , "fish_march" , "send_robber" ].includes( this.mode ) ? Traders.picks( this.mode ) : null;
       default: return null;
     }
   },
@@ -507,6 +508,7 @@ const Table = {
     Sea.from = -1;
     Cities.from = -1;
     Cities.card = null;
+    Traders.marching = -1;
     Explorers.reset();
     this.render();
   },
@@ -850,6 +852,7 @@ const Table = {
     let key = kind;
     if ( map && kind === "knight" ) key = map.army ? ( map.pirate ? "knight_pirate" : kind ) : "knight_warship";
     if ( map && kind === "road_building" ) key = "road_building_sea";
+    if ( Traders.siegeIcons[ kind ] ) return I18n.get( "game.siege.card_help." + kind );
     if ( this.view.commerce && kind === "knight" ) key = "knight_raider";
     if ( this.view.cities && kind !== "road_building" ) return Cities.text( "card_help." + kind );
     return I18n.get( "game.card_help." + key );
@@ -860,6 +863,7 @@ const Table = {
   guideEffect( item ) {
     const map = this.view.map;
     if ( item.key === "road" && this.view.commerce ) return I18n.get( "game.guide.effect.road_plain" );
+    if ( item.key === "bridge" && this.view.commerce ) return I18n.get( "game.guide.effect.bridge_trade" );
     if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
     if ( this.view.cities && ( item.cities || item.key === "city" ) ) return Cities.text( "effect." + item.key );
     return I18n.get( "game.guide.effect." + item.key );
@@ -978,10 +982,10 @@ const Table = {
     const held = {};
     ( me.dev || [] ).forEach( ( card ) => { held[ card.kind ] = ( held[ card.kind ] || 0 ) + 1; } );
     if ( this.view.cities ) Cities.hand( me ).forEach( ( card ) => { held[ card.kind ] = card.count; } );
-    const cards = ( this.view.cities ? Cities.guideCards() : this.view.commerce ? [ "knight" , "road_building" , "journey" , "victory_point" ] : this.guideCards ).map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
+    const cards = ( this.view.cities ? Cities.guideCards() : Traders.siege() ? Object.keys( Traders.siegeIcons ) : this.view.commerce ? [ "knight" , "road_building" , "journey" , "victory_point" ] : this.guideCards ).map( ( kind ) => Dom.el( "li" , { class: "list-group-item guide-card" , children: [
       Dom.el( "div" , { class: "guide-picture" , children: [ this.icon( kind ) ] } ),
       Dom.el( "div" , { class: "guide-head" , children: [
-        Dom.el( "strong" , { text: I18n.get( "game.cards." + kind ) } ),
+        Dom.el( "strong" , { text: I18n.get( ( Traders.siegeIcons[ kind ] ? "game.siege.cards." : "game.cards." ) + kind ) } ),
         held[ kind ] ? Dom.el( "span" , { class: "badge text-bg-warning" , text: this.fill( "game.guide.held" , { count: held[ kind ] } ) } ) : null,
       ].filter( Boolean ) } ),
       Dom.el( "div" , { class: "small text-body-secondary" , text: this.cardHelp( kind ) } ),

@@ -9,12 +9,15 @@
 // Coast scenario's cards answered on the map, knights marched along the sides,
 // captives and log lines (options.scenario "barbarians", view.siege); and the
 // Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenario
-// "commerce", view.commerce). The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
+// "commerce", view.commerce). Two scenarios can be played together
+// (options.scenario2), and then both show. The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
-  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , ...Duel.onMap ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , ...Duel.onMap ],
+  // Raider Coast's own cards, each with its picture.
+  siegeIcons: { capture: "capture" , muster: "knighthood" , rider: "swift_knight" , bribe: "treason_attack" },
   // The side of the knight picked up to march, or -1.
   marching: -1,
 
@@ -54,10 +57,31 @@ const Traders = {
     if ( choice.kind === "bid" && Duel.on() ) return null;
     if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
-    if ( [ "capture" , "bribe_from" , "bribe_to" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
+    if ( [ "capture" , "bribe_from" , "bribe_to" , "push" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
     if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
-    if ( [ "raid_from" , "raid_to" , "drive" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
+    if ( [ "raid_from" , "raid_to" , "drive" , "post" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
     return Duel.choicePicks( choice );
+  },
+
+  // What may move at the end of a turn: knights, the wagon, or with both
+  // scenarios either, until a knight is picked up.
+  movePicks() {
+    const knights = this.marchPicks();
+    if ( knights && this.marching >= 0 ) return knights;
+    const list = ( knights || [] ).concat( this.wagonPicks() || [] );
+    return list.length ? list : null;
+  },
+
+  // The knights fish can move, then where the one picked up can go.
+  fishMarchPicks() {
+    const moves = Table.view.legal.fish_marches || [];
+    const chosen = moves.find( ( move ) => move.from === this.marching );
+    const list = [ { kind: "edge" , act: "march_select" , spots: moves.filter( ( move ) => move !== chosen ).map( ( move ) => move.from ) , title: I18n.get( "game.siege.march_pick" ) } ];
+    if ( !chosen ) return list;
+    return list.concat( [
+      { kind: "edge" , act: "march_unselect" , spots: [ chosen.from ] , title: I18n.get( "game.siege.march_drop" ) },
+      { kind: "edge" , act: "fish_march" , spots: chosen.near.concat( chosen.far ) , title: I18n.get( "game.siege.march_near" ) },
+    ] );
   },
 
   // Raider Coast: in the main phase the knights that can march are lit; one
@@ -101,7 +125,7 @@ const Traders = {
       ( groups[ title ] = groups[ title ] || [] ).push( step.to );
     } );
     const list = Object.entries( groups ).map( ( [ title , spots ] ) => ( { kind: "vertex" , act: "wagon_step" , spots: spots , title: title } ) );
-    if ( ( wagon.drives || [] ).length ) list.push( { kind: "edge" , act: "drive_off" , spots: wagon.drives , title: I18n.get( "game.commerce.title.drive_off" ) } );
+    if ( ( wagon.drives || [] ).length ) list.push( { kind: "raider" , act: "drive_off" , spots: wagon.drives , title: I18n.get( "game.commerce.title.drive_off" ) } );
     return list.length ? list : null;
   },
 
@@ -111,6 +135,8 @@ const Traders = {
     if ( mode === "repair" ) return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
     if ( mode === "bridge" ) return [ { kind: "edge" , act: "build_bridge" , spots: legal.bridges || [] } ];
     if ( mode === "fish_road" ) return [ { kind: "edge" , act: "fish_road" , spots: legal.fish_roads || [] } ];
+    if ( mode === "fish_bridge" ) return [ { kind: "edge" , act: "fish_bridge" , spots: legal.fish_bridges || [] } ];
+    if ( mode === "fish_march" ) return this.fishMarchPicks();
     return Duel.picks( mode );
   },
 
@@ -137,25 +163,37 @@ const Traders = {
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
+      case "fish_bridge": Table.setMode( "fish_bridge" ); Table.move( { type: "spend_fish" , fish: "bridge" , edge: index } ); return true;
+      case "fish_march": {
+        const from = this.marching;
+        Table.setMode( "fish_march" );
+        Table.move( { type: "spend_fish" , fish: "march" , from: from , edge: index } );
+        return true;
+      }
       default: return Duel.pick( act , index );
     }
   },
 
   modeHint( mode ) {
     if ( mode === "send_robber" ) return I18n.get( "game.duel.send_hint" );
-    return [ "repair" , "bridge" , "fish_road" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: this.fishPrice( "road" ) } ) : "";
+    const fish = mode.startsWith( "fish_" ) ? this.fishPrice( mode.slice( 5 ) ) : 0;
+    return [ "repair" , "bridge" , "fish_road" , "fish_bridge" , "fish_march" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: fish } ) : "";
   },
 
-  // Whether the game is River Crossings, or Fishing Grounds.
-  rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
+  // Whether the game is, or is a pair with, this scenario.
+  plays( id ) { return Boolean( Table.view && Table.view.options ) && [ Table.view.options.scenario , Table.view.options.scenario2 ].includes( id ); },
+  rivers() { return this.plays( "rivers" ); },
   trains() { return Boolean( Table.view && Table.view.trains ); },
   siege() { return Boolean( Table.view && Table.view.siege ); },
   commerce() { return Boolean( Table.view && Table.view.commerce ); },
 
   // Trade Wagons: what a commodity hex takes and gives, "" for any other hex.
-  hexTrade( terrain ) {
-    if ( ![ "quarry" , "glassworks" , "palace" ].includes( terrain ) ) return "";
-    return I18n.get( "game.commerce.trade." + terrain );
+  // With a second scenario it can also make what another terrain does.
+  hexTrade( hex ) {
+    if ( ![ "quarry" , "glassworks" , "palace" ].includes( hex.terrain ) ) return "";
+    const trade = I18n.get( "game.commerce.trade." + hex.terrain );
+    const resource = { pasture: "wool" , hills: "brick" , forest: "wood" }[ hex.yields ];
+    return resource && hex.number ? trade + ", " + Table.fill( "game.commerce.makes" , { resource: Table.word( resource ).toLowerCase() } ) : trade;
   },
 
   // A commodity hex by its name alone, in the log.
@@ -190,6 +228,8 @@ const Traders = {
     if ( !view.siege || !legal || !legal.siege ) return "";
     // The status line already says the knights are marching.
     let text = view.siege.marching ? "" : " " + I18n.get( "game.siege.hint" );
+    // With Trade Wagons the wagon may have set out first.
+    if ( view.commerce && view.commerce.moving ) text = legal.siege.marches.length ? " " + I18n.get( "game.siege.hint_wagon" ) : "";
     if ( legal.siege.bound.length ) text += " " + I18n.get( "game.siege.bound" );
     return text;
   },
@@ -200,9 +240,9 @@ const Traders = {
   // A coastal hex by its number: "Pasture 9".
   hexText( index ) {
     const board = Table.view.board;
-    return board.hexes[ index ] ? Board.hexLabel( board.hexes[ index ] ) : String( index );
+    return board.hexes[ index ] ? Board.hexLabel( board.hexes[ index ] , true ) : String( index );
   },
-  fishing() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "fishing" ); },
+  fishing() { return this.plays( "fishing" ); },
 
   // ---- the dock ------------------------------------------------------------
 
@@ -239,7 +279,14 @@ const Traders = {
   // ---- fish (T-7) ------------------------------------------------------------
 
   // What fish buy, cheapest first, and the price of each (server/engine/fishing.go).
-  fishPrices: { robber: 2 , steal: 3 , resource: 4 , road: 5 , card: 7 },
+  fishPrices: { robber: 2 , march: 2 , boost: 2 , steal: 3 , resource: 4 , road: 5 , bridge: 6 , card: 7 },
+  // Those this game has: each scenario played beside this one changes the list.
+  fishKinds() {
+    const prices = Table.view.legal.fish_prices || {};
+    return Object.keys( this.fishPrices ).filter( ( kind ) => kind in prices );
+  },
+  // Those that are finished on the map, in a mode of their own.
+  fishOnMap: [ "road" , "bridge" , "march" ],
 
   // What a purchase costs you now: in a duel the player behind pays a fish less.
   fishPrice( kind ) {
@@ -263,7 +310,7 @@ const Traders = {
     const total = ( me.fish || [] ).reduce( ( sum , n ) => sum + n , 0 );
     const open = legal && ( ( legal.fish_buys || [] ).length > 0 || ( legal.boot_to || [] ).length > 0 );
     return Table.button( I18n.get( "game.traders.fish.button" ) , this.fishIcon( 0 ) ,
-      { disabled: !open , active: Table.mode === "fish_road" , title: Table.fill( "game.traders.fish.total" , { n: total } ) , click: () => this.fishDialog() } );
+      { disabled: !open , active: String( Table.mode ).startsWith( "fish_" ) , title: Table.fill( "game.traders.fish.total" , { n: total } ) , click: () => this.fishDialog() } );
   },
 
   // Your tokens, and a button for each purchase and for the boot.
@@ -278,17 +325,21 @@ const Traders = {
     const send = ( more ) => Table.move( Object.assign( { type: "spend_fish" } , more ) );
     const tokens = Dom.el( "div" , { class: "d-flex flex-wrap gap-1 align-items-center fish-tokens" , children: fish.map( ( worth ) => this.fishIcon( worth ) ) } );
     if ( me.boot ) tokens.appendChild( this.fishIcon( "boot" ) );
+    const onMap = ( kind ) => () => {
+      if ( Table.mode !== "fish_" + kind ) Table.setMode( "fish_" + kind );
+      return true;
+    };
     const pick = {
       robber: () => send( { fish: "robber" } ),
+      boost: () => send( { fish: "boost" } ),
+      road: onMap( "road" ),
+      bridge: onMap( "bridge" ),
+      march: onMap( "march" ),
       card: () => {
         if ( !Cities.on() ) return send( { fish: "card" } );
         Cities.buttonsDialog( I18n.get( "game.traders.fish.progress_heading" ) , I18n.get( "game.traders.fish.progress_hint" ) ,
           Cities.cardChoices( legal.fish_cards || [] , ( kind ) => send( { fish: "card" , card: kind } ) ) );
         return false;
-      },
-      road: () => {
-        if ( Table.mode !== "fish_road" ) Table.setMode( "fish_road" );
-        return true;
       },
       steal: () => {
         Cities.buttonsDialog( I18n.get( "game.traders.fish.steal_heading" ) , I18n.get( "game.traders.fish.steal_hint" ) ,
@@ -302,10 +353,10 @@ const Traders = {
         return false;
       },
     };
-    const list = Object.keys( this.fishPrices ).map( ( kind ) => ( {
+    const list = this.fishKinds().map( ( kind ) => ( {
       icon: Dom.el( "span" , { class: "badge text-bg-info" , text: Table.fill( "game.traders.fish.price" , { n: this.fishPrice( kind ) } ) } ),
       text: I18n.get( "game.traders.fish.buy." + ( kind === "card" && Cities.on() ? "progress" : kind ) ),
-      disabled: !buys.includes( kind ) || ( kind === "road" && view.phase !== "main" && view.phase !== "roll" ),
+      disabled: !buys.includes( kind ) || ( this.fishOnMap.includes( kind ) && view.phase !== "main" && view.phase !== "roll" ),
       click: pick[ kind ],
     } ) );
     if ( ( legal.boot_to || [] ).length ) {
@@ -593,6 +644,9 @@ const Traders = {
       case "knight_lost": return args.gold === undefined ? null : say( "knight_lost" , { edge: args.edge , gold: args.gold } );
       case "knight_losses": return args.demoted ? say( "knight_losses_demoted" , { face: args.face , lost: args.lost , demoted: args.demoted , hex: this.hexText( args.hex ) } ) : say( args.lost === 1 ? "knight_losses_one" : "knight_losses" , { face: args.face , lost: args.lost , hex: this.hexText( args.hex ) } );
       case "reshuffle": return say( "reshuffle" );
+      // With Trade Wagons: where raiders stand.
+      case "post": return say( "post" , { hex: this.hexText( args.hex ) , edge: args.edge } );
+      case "push": return say( args.conquered ? "push_conquered" : "push" , { hex: this.hexText( args.hex ) } );
       default: return null;
     }
   },
@@ -648,6 +702,7 @@ const Traders = {
         if ( args.buy === "steal" ) return say( "spend_fish_steal" , Object.assign( more , { target: Table.nameOf( args.target ) } ) );
         if ( args.buy === "resource" ) return say( "spend_fish_resource" , Object.assign( more , { resource: Table.word( args.resource ) } ) );
         if ( args.buy === "card" && entry.private && entry.private.card ) return say( "spend_fish_card" , Object.assign( more , { card: I18n.get( "game.cards." + entry.private.card ) } ) );
+        if ( args.buy === "march" ) return say( "spend_fish_march" , Object.assign( more , { from: args.from , to: args.to } ) );
         return say( "spend_fish" , more );
       }
       case "pass_boot": return say( "pass_boot" , { target: Table.nameOf( args.target ) } );

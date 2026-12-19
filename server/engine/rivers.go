@@ -72,6 +72,8 @@ const (
 	// What a piece on a river hex pays, and a bridge.
 	RiverGold  = 1
 	BridgeGold = 3
+	// BridgeGoldTrade is BridgeGold with Traders & Barbarians (X-10).
+	BridgeGoldTrade = 2
 	// What the wealth tiles are worth.
 	WealthiestWorth = 1
 	PoorWorth       = 2
@@ -135,17 +137,7 @@ func NewRiversBoard( rng *rand.Rand , seats int ) ( board Board ) {
 	if seats > ScenarioSeats { plan = riversLarge }
 	board = buildGrid( plan.size.rows )
 	board.Robber , board.Pirate = -1 , -1
-	at := map[ [ 2 ]int ]int{}
-	for i , hex := range board.Hexes { at[ [ 2 ]int{ hex.X , hex.Y } ] = i }
-	for _ , strip := range plan.strips {
-		for _ , place := range strip {
-			index := at[ [ 2 ]int{ place.x , place.y } ]
-			hex := &board.Hexes[ index ]
-			hex.Terrain , hex.River = place.terrain , true
-			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ place.out ] , hex.Vertices[ ( place.out + 1 ) % 6 ] ) )
-			if place.terrain == Swamp { board.Robber = index }
-		}
-	}
+	board.Robber = board.layRivers( plan.strips )
 	terrains := []string{}
 	for _ , name := range []string{ Forest , Pasture , Fields , Hills , Mountains } {
 		for i := 0; i < plan.open[ name ]; i++ { terrains = append( terrains , name ) }
@@ -165,6 +157,24 @@ func NewRiversBoard( rng *rand.Rand , seats int ) ( board Board ) {
 		if plan.shared && board.Hexes[ i ].Number == 12 { board.Hexes[ i ].Second = 2 }
 	}
 	placeHarbors( &board , rng , plan.size.harbors )
+	return
+}
+
+// layRivers puts the river strips on the board with their bridge sites, and
+// returns the last strip's swamp, -1 without any.
+func ( board *Board ) layRivers( strips [][]riverHex ) ( swamp int ) {
+	swamp = -1
+	at := map[ [ 2 ]int ]int{}
+	for i , hex := range board.Hexes { at[ [ 2 ]int{ hex.X , hex.Y } ] = i }
+	for _ , strip := range strips {
+		for _ , place := range strip {
+			index := at[ [ 2 ]int{ place.x , place.y } ]
+			hex := &board.Hexes[ index ]
+			hex.Terrain , hex.River = place.terrain , true
+			board.Bridges = append( board.Bridges , board.edgeBetween( hex.Vertices[ place.out ] , hex.Vertices[ ( place.out + 1 ) % 6 ] ) )
+			if place.terrain == Swamp { swamp = index }
+		}
+	}
 	return
 }
 
@@ -193,7 +203,7 @@ func ( board *Board ) onRiver( hexes []int ) ( result bool ) {
 
 // rivers is whether the game is Rivers of Catan.
 func ( state *State ) rivers() ( result bool ) {
-	result = state.Options.Scenario == ScenarioRivers
+	result = state.Options.Plays( ScenarioRivers )
 	return
 }
 
@@ -231,7 +241,7 @@ func ( state *State ) riverSettlement( seat int , vertex int ) {
 // building.
 func ( state *State ) bridgeSpot( seat int , edge int ) ( result bool ) {
 	board := &state.Board
-	if !state.rivers() || edge < 0 || edge >= len( board.Edges ) || board.Edges[ edge ].Owner >= 0 || !board.bridgeSite( edge ) { return }
+	if !state.rivers() || edge < 0 || edge >= len( board.Edges ) || board.Edges[ edge ].Owner >= 0 || !board.bridgeSite( edge ) || state.overrunEdge( edge ) { return }
 	result = state.joins( seat , edge , -1 , false )
 	return
 }
@@ -263,16 +273,26 @@ func ( state *State ) buildBridge( seat int , edge int ) ( err error ) {
 		return
 	}
 	if err = state.pay( seat , CostBridge ); err != nil { return }
-	state.Board.Edges[ edge ].lay( seat , KindBridge )
-	player.Bridges--
 	state.log( seat , "build_bridge" , map[ string ]any{ "edge": edge } )
-	state.earn( seat , BridgeGold )
-	state.updateLongestRoad()
+	state.layBridge( seat , edge )
 	return
 }
 
+// layBridge is a bridge of seat's, paid for, going up on edge, and the gold it
+// earns.
+func ( state *State ) layBridge( seat int , edge int ) {
+	state.Board.Edges[ edge ].lay( seat , KindBridge )
+	state.Players[ seat ].Bridges--
+	gold := BridgeGold
+	if state.commerce() { gold = BridgeGoldTrade }
+	state.earn( seat , gold )
+	state.updateLongestRoad()
+}
+
 // wealth is whether seat holds the Wealthiest tile (strictly the most gold)
-// and a Poor tile (tied for the least, everyone at 0 included) (T-8.5).
+// and a Poor tile (tied for the least, everyone at 0 included) (T-8.5). There
+// are no Poor tiles with a scenario that spends or pays gold of its own (X-8,
+// X-10).
 func ( state *State ) wealth( seat int ) ( wealthiest bool , poor bool ) {
 	if !state.rivers() { return }
 	gold := state.Players[ seat ].Gold
@@ -282,6 +302,7 @@ func ( state *State ) wealth( seat int ) ( wealthiest bool , poor bool ) {
 		if player.Gold >= gold { wealthiest = false }
 		if player.Gold < gold { poor = false }
 	}
+	if state.siege() || state.commerce() { poor = false }
 	return
 }
 

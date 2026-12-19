@@ -285,7 +285,7 @@ const Board = {
     if ( view.trains ) this.drawTrains( board , view.trains , layers.marks );
     if ( siege ) this.drawSiege( board , view , siege , layers.marks );
     if ( ( board.plazas || [] ).length ) this.drawPlazas( board , view , layers.course , layers.marks );
-    if ( view.commerce ) this.drawRaiders( board , view.commerce , layers.marks );
+    if ( view.commerce ) this.drawRaiders( board , view , layers.marks );
     board.vertices.forEach( ( vertex , index ) => {
       const changed = same && before.vertices[ index ] !== now.vertices[ index ];
       if ( vertex.owner >= 0 ) {
@@ -334,14 +334,15 @@ const Board = {
     Object.values( layers ).forEach( ( layer ) => this.svg.appendChild( layer ) );
   },
 
-  hexLabel( hex ) {
+  // plain leaves out what a commodity hex trades.
+  hexLabel( hex , plain ) {
     // A lake has no token but pays on numbers of its own.
     const lake = hex.terrain === "lake" ? "(" + ( hex.lake || ArtTraders.lakeNumbers ).join( ", " ) + ")" : "";
     const label = I18n.get( "game.board.hex" )
       .replace( "{terrain}" , () => I18n.get( "game.terrain." + hex.terrain ) )
       .replace( "{number}" , hex.number ? String( hex.number ) + ( hex.second ? " " + I18n.get( "game.board.and" ) + " " + hex.second : "" ) : lake ).trim();
     // Trade Wagons: what a commodity hex takes and gives.
-    const trade = Traders.hexTrade( hex.terrain );
+    const trade = plain ? "" : Traders.hexTrade( hex );
     return trade ? label + ": " + trade : label;
   },
 
@@ -374,10 +375,16 @@ const Board = {
     const turns = plaza ? ArtTraders.turnsFor( plaza.kind , this.plazaCorners( board , plaza ) ) : 0;
     if ( turns ) picture = `<g transform="rotate(${60 * turns})">${picture}</g>`;
     if ( hex.lake && hex.lake.join() !== ArtTraders.lakeNumbers.join() ) picture += ArtTraders.lakeBoard( hex.lake );
-    const token = hex.number ? ( conquered ? this.faceDownToken() : Art.token( hex.number ) ) : "";
-    const group = this.place( picture + token + ( hex.second ? this.secondToken( hex.second ) : "" ) ,
+    // A plaza has the middle: its hex's number goes beside it (drawPlazas).
+    const group = this.place( picture + ( plaza ? "" : this.numberToken( hex , conquered ) ) ,
       this.px( hex.x ) , this.py( hex.y ) , { class: "hex" + ( conquered ? " hex-taken" : "" ) , "data-hex": index } );
     return this.titled( group , this.hexLabel( hex ) + ( conquered ? ". " + I18n.get( "game.siege.conquered" ) : "" ) );
+  },
+
+  // A hex's number, with a second one on a small disc; "" for none.
+  numberToken( hex , conquered ) {
+    const token = hex.number ? ( conquered ? this.faceDownToken() : Art.token( hex.number ) ) : "";
+    return token + ( hex.second ? this.secondToken( hex.second ) : "" );
   },
 
   // Raider Coast: the number token of a conquered hex, turned face down.
@@ -407,9 +414,14 @@ const Board = {
     ( siege.camps || [] ).forEach( ( count , index ) => {
       if ( !count ) return;
       const hex = board.hexes[ index ];
-      for ( let i = 0; i < count; i++ ) {
-        const x = this.px( hex.x ) + ( i - ( count - 1 ) / 2 ) * 17;
-        const y = this.py( hex.y ) + 31;
+      // With Trade Wagons most stand beside a path (drawRaiders).
+      const here = view.commerce && view.commerce.homes ? view.commerce.homes.filter( ( home , i ) => home === index && view.commerce.raiders[ i ] < 0 ).length : count;
+      // On a commodity hex they stand between its tracks, away from the coast.
+      const plaza = ( board.plazas || [] ).find( ( candidate ) => candidate.hex === index );
+      const [ ox , oy ] = plaza ? this.plazaInland( board , plaza ) : [ 0 , 31 ];
+      for ( let i = 0; i < here; i++ ) {
+        const x = this.px( hex.x ) + ox + ( i - ( here - 1 ) / 2 ) * ( plaza ? 13 : 17 );
+        const y = this.py( hex.y ) + oy;
         const group = this.place( this.raider() , x , y , { class: "raider" } );
         layer.appendChild( this.titled( group , Table.fill( "game.siege.raiders_on" , { n: count } ) ) );
       }
@@ -435,6 +447,20 @@ const Board = {
   plazaCorners( board , plaza ) {
     const ends = new Set( plaza.paths.map( ( path ) => board.edges[ path ].a === plaza.vertex ? board.edges[ path ].b : board.edges[ path ].a ) );
     return [ 0 , 1 , 2 , 3 , 4 , 5 ].filter( ( i ) => ends.has( board.hexes[ plaza.hex ].vertices[ i ] ) );
+  },
+
+  // Trade Wagons: from the middle of a commodity hex to between its tracks on
+  // the side away from the closed ones.
+  plazaInland( board , plaza ) {
+    const hex = board.hexes[ plaza.hex ];
+    let [ x , y ] = [ 0 , 0 ];
+    this.plazaCorners( board , plaza ).forEach( ( i ) => {
+      const [ vx , vy ] = this.vertexPoint( board , hex.vertices[ i ] );
+      x += vx - this.px( hex.x );
+      y += vy - this.py( hex.y );
+    } );
+    const length = Math.hypot( x , y );
+    return length < 1 ? [ 0 , 31 ] : [ x / length * 34 , y / length * 34 ];
   },
 
   // Trade Wagons: the sides of a commodity hex on the coast, which no road or
@@ -477,10 +503,19 @@ const Board = {
         fx += Math.cos( angles[ i ] * Math.PI / 180 );
         fy += Math.sin( angles[ i ] * Math.PI / 180 );
       } );
-      const length = Math.hypot( fx , fy ) || 1;
+      // With a number on the hex (a second scenario) the two share that space.
+      const side = Math.atan2( fy , fx );
+      const spread = !hex.number ? 0 : open.size < 6 ? 0.66 : Math.PI / 2;
+      const at = ( angle , far ) => [ cx + Math.cos( angle ) * far , cy + Math.sin( angle ) * far ];
+      if ( hex.number ) {
+        const [ tx , ty ] = at( side - spread , 30 );
+        const taken = Boolean( view.siege ) && ( view.siege.taken || [] ).includes( plaza.hex );
+        marks.appendChild( this.titled( this.place( this.numberToken( hex , taken ) , tx , ty , { class: "plaza-number" } , " scale(0.78)" ) , this.hexLabel( hex ) ) );
+      }
+      const [ bx , by ] = at( side + spread , hex.number ? 32 : 27 );
       const left = view.commerce && view.commerce.piles ? view.commerce.piles[ index ] : 0;
-      const badge = this.node( "g" , { class: "pile" , transform: `translate(${( cx + fx / length * 27 ).toFixed( 1 )} ${( cy + fy / length * 27 ).toFixed( 1 )})` } );
-      badge.appendChild( this.node( "circle" , { r: 9 , class: "pile-disc" } ) );
+      const badge = this.node( "g" , { class: "pile" , transform: `translate(${bx.toFixed( 1 )} ${by.toFixed( 1 )})` } );
+      badge.appendChild( this.node( "rect" , { x: -10 , y: -7.5 , width: 20 , height: 15 , rx: 3 , class: "pile-disc" } ) );
       badge.appendChild( this.text( 0 , 3.6 , String( left ) , { class: "pile-count" , "text-anchor": "middle" } ) );
       marks.appendChild( this.titled( badge , Table.fill( "game.commerce.pile" , { hex: I18n.get( "game.terrain." + plaza.kind ) , n: left } ) ) );
     } );
@@ -492,13 +527,31 @@ const Board = {
     } );
   },
 
-  // Trade Wagons: a raider on the middle of its side.
-  drawRaiders( board , commerce , layer ) {
-    commerce.raiders.forEach( ( index ) => {
-      const edge = board.edges[ index ];
-      const [ ax , ay ] = this.vertexPoint( board , edge.a );
-      const [ bx , by ] = this.vertexPoint( board , edge.b );
-      layer.appendChild( this.titled( this.place( ArtTraders.barbarian() , ( ax + bx ) / 2 , ( ay + by ) / 2 , { class: "raider" } ) , I18n.get( "game.commerce.raider" ) ) );
+  // Trade Wagons: the middle of a raider's side. With Raider Coast it stands
+  // a little onto its own hex, as a knight may stand on the same side.
+  raiderPoint( board , view , index ) {
+    const edge = board.edges[ index ];
+    const [ ax , ay ] = this.vertexPoint( board , edge.a );
+    const [ bx , by ] = this.vertexPoint( board , edge.b );
+    const [ x , y ] = [ ( ax + bx ) / 2 , ( ay + by ) / 2 ];
+    const homes = view.commerce.homes;
+    if ( !homes ) return [ x , y ];
+    const hex = board.hexes[ homes[ view.commerce.raiders.indexOf( index ) ] ];
+    const [ dx , dy ] = [ this.px( hex.x ) - x , this.py( hex.y ) - y ];
+    const far = Math.hypot( dx , dy ) || 1;
+    // A way to a plaza already points at the middle: step beside it.
+    if ( board.plazas.some( ( plaza ) => plaza.paths.includes( index ) ) ) return [ x - dy / far * 13 , y + dx / far * 13 ];
+    return [ x + dx / far * 13 , y + dy / far * 13 ];
+  },
+
+  drawRaiders( board , view , layer ) {
+    const { raiders , homes } = view.commerce;
+    raiders.forEach( ( index , i ) => {
+      // In the middle of its hex (drawSiege), or on its way to another.
+      if ( index < 0 ) return;
+      const [ x , y ] = this.raiderPoint( board , view , index );
+      const text = homes ? Table.fill( "game.siege.raiders_of" , { hex: this.hexLabel( board.hexes[ homes[ i ] ] , true ) , n: view.siege.camps[ homes[ i ] ] } ) : I18n.get( "game.commerce.raider" );
+      layer.appendChild( this.titled( this.place( ArtTraders.barbarian() , x , y , { class: "raider" } ) , text ) );
     } );
   },
 
@@ -826,6 +879,10 @@ const Board = {
         label = I18n.get( "game.board.vertex" ).replace( "{n}" , String( index ) );
       } else if ( picks.kind === "edge" ) {
         element = this.node( "line" , Object.assign( { class: "pick pick-edge pick-" + picks.act } , this.roadEnds( board , board.edges[ index ] ) ) );
+        label = I18n.get( "game.board.edge" ).replace( "{n}" , String( index ) );
+      } else if ( picks.kind === "raider" ) {
+        const [ x , y ] = this.raiderPoint( board , Table.view , index );
+        element = this.node( "circle" , { class: "pick pick-vertex pick-" + picks.act , cx: x , cy: y , r: this.size * 0.2 } );
         label = I18n.get( "game.board.edge" ).replace( "{n}" , String( index ) );
       } else {
         const hex = board.hexes[ index ];

@@ -13,6 +13,7 @@
 #   scripts/arena.sh -sea islets                  a sea map (the list is in sea_modes.go)
 #   scripts/arena.sh -cities                      Cities & Knights; with -sea <map>, at sea
 #   scripts/arena.sh -cities -scenario rivers     a scenario, alone or with Cities & Knights
+#   scripts/arena.sh -scenario rivers -scenario2 trains   two scenarios together (pairs.go)
 #   scripts/arena.sh -seed 1000                   a fresh set of boards
 #   scripts/arena.sh -list                        the profiles and what each changes
 #
@@ -25,13 +26,13 @@ cd "$( dirname "${BASH_SOURCE[0]}" )/.."
 args=( -arena.games=1000 )
 while (( $# > 0 )); do
 	case "$1" in
-		-a|-b|-games|-seats|-board|-sea|-scenario|-points|-seed)
+		-a|-b|-games|-seats|-board|-sea|-scenario|-scenario2|-points|-seed)
 			[[ $# -ge 2 ]] || { echo "$1 needs a value" >&2; exit 2; }
 			args+=( "-arena.${1#-}=$2" ); shift 2 ;;
 		-all|-list|-cities)
 			args+=( "-arena.${1#-}" ); shift ;;
 		-h|--help)
-			sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+			sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*)
 			echo "unknown option $1 (try -h)" >&2; exit 2 ;;
 	esac

@@ -254,7 +254,7 @@ func NewSiegeBoard( rng *rand.Rand , seats int ) ( board Board ) {
 
 // siege is whether the game is Barbarian Attack.
 func ( state *State ) siege() ( result bool ) {
-	result = state.Options.Scenario == ScenarioBarbarians && state.Siege != nil
+	result = state.Options.Plays( ScenarioBarbarians ) && state.Siege != nil
 	return
 }
 
@@ -263,14 +263,17 @@ func ( state *State ) siege() ( result bool ) {
 // Knights there is neither deck nor a defender's point to win (X-18).
 func ( state *State ) startSiege( rng *rand.Rand ) {
 	plan := siegeFor( len( state.Players ) )
-	siege := &Siege{ Coast: append( []int{} , plan.coast... ) , Camps: make( []int , len( state.Board.Hexes ) ) ,
+	siege := &Siege{ Coast: []int{} , Camps: make( []int , len( state.Board.Hexes ) ) ,
 		Supply: plan.barbarians , Knights: []Lance{} , Used: []string{} }
-	for _ , number := range siegeCamps {
-		for _ , hex := range siege.Coast {
-			if state.Board.Hexes[ hex ].Number == number {
-				siege.Camps[ hex ]++
-				siege.Supply--
-			}
+	// A hex whose number went elsewhere is safe, as the swamp is (X-8), and one
+	// that has both the 2 and the 12 starts with a single barbarian.
+	for _ , hex := range plan.coast {
+		if state.Board.Hexes[ hex ].Number > 0 { siege.Coast = append( siege.Coast , hex ) }
+	}
+	for _ , hex := range siege.Coast {
+		if has( siegeCamps , state.Board.Hexes[ hex ].Number ) {
+			siege.Camps[ hex ]++
+			siege.Supply--
 		}
 	}
 	state.GoldOn = true
@@ -334,7 +337,7 @@ func ( state *State ) cutOff( vertex int ) ( result bool ) {
 // the 9 of the bigger island.
 func ( state *State ) coastal( number int ) ( hexes []int ) {
 	for _ , index := range state.Siege.Coast {
-		if state.Board.Hexes[ index ].Number == number { hexes = append( hexes , index ) }
+		if state.Board.Hexes[ index ].rolls( number ) { hexes = append( hexes , index ) }
 	}
 	return
 }
@@ -371,7 +374,7 @@ func ( state *State ) land( dice [ 2 ]int ) {
 		args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
 		fell := false
 		if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
-			siege.Camps[ hex ]++
+			state.encamp( hex )
 			siege.Supply--
 			args[ "count" ] = siege.Camps[ hex ]
 			if fell = siege.Camps[ hex ] == SiegeFull; fell { args[ "conquered" ] = true }
@@ -399,6 +402,7 @@ func ( state *State ) landing( rng *rand.Rand ) {
 		rolled = append( rolled , sum )
 		state.land( dice )
 	}
+	state.nextPost()
 }
 
 // ---- knights -----------------------------------------------------------------
@@ -681,7 +685,7 @@ func ( state *State ) siegeEnding( rng *rand.Rand , seat int ) ( err error ) {
 		err = refuse( "a knight on the castle must ride out before your turn ends" )
 		return
 	}
-	for _ , hex := range state.Siege.Coast {
+	for _ , hex := range state.field() {
 		guards , strength := state.fighters( hex )
 		if camp := state.Siege.Camps[ hex ]; camp > 0 && strength > camp { state.liberate( rng , hex , guards ) }
 	}
@@ -714,7 +718,7 @@ func ( state *State ) demoted( piece KnightPiece ) ( level int ) {
 func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	siege := state.Siege
 	camp := siege.Camps[ hex ]
-	siege.Camps[ hex ] = 0
+	state.clearCamp( hex )
 	counts := map[ int ]int{}
 	involved := []int{}
 	for i := range state.Players {
@@ -878,6 +882,12 @@ func ( state *State ) buySiege( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	if err = state.pay( seat , CostCard ); err != nil { return }
+	state.dealSiege( rng , seat )
+	return
+}
+
+// dealSiege is seat drawing a card and playing it.
+func ( state *State ) dealSiege( rng *rand.Rand , seat int ) {
 	// A Capture with no barbarian on the coast is put aside for another card;
 	// the count stops a deck of nothing else from going round for ever.
 	for tries := state.cardsLeft(); tries > 0; tries-- {
@@ -890,10 +900,10 @@ func ( state *State ) buySiege( rng *rand.Rand , seat int ) ( err error ) {
 	return
 }
 
-// captives is the coastal hexes with a barbarian on them.
+// captives is the hexes with a barbarian on them.
 func ( state *State ) captives() ( hexes []int ) {
 	hexes = []int{}
-	for _ , hex := range state.Siege.Coast {
+	for _ , hex := range state.field() {
 		if state.Siege.Camps[ hex ] > 0 { hexes = append( hexes , hex ) }
 	}
 	return
@@ -901,7 +911,7 @@ func ( state *State ) captives() ( hexes []int ) {
 
 // capture is seat taking a barbarian off hex as a prisoner.
 func ( state *State ) capture( seat int , hex int ) {
-	state.Siege.Camps[ hex ]--
+	state.decamp( seat , hex )
 	state.imprison( seat , 1 )
 	state.log( seat , "capture" , map[ string ]any{ "hex": hex } )
 }
@@ -962,7 +972,7 @@ func ( state *State ) nextBribe() {
 	}
 	if bribe.Carry > 0 {
 		spots := []int{}
-		for _ , hex := range siege.Coast {
+		for _ , hex := range state.field() {
 			if !has( bribe.From , hex ) && !has( bribe.To , hex ) && siege.Camps[ hex ] < SiegeFull { spots = append( spots , hex ) }
 		}
 		if len( spots ) > 0 {
@@ -987,7 +997,7 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 		state.neutralLance( seat )
 	case ChoiceBribeFrom:
 		bribe := siege.Bribe
-		siege.Camps[ spot ]--
+		state.decamp( seat , spot )
 		bribe.Left--
 		bribe.Carry++
 		bribe.From = append( bribe.From , spot )
@@ -995,13 +1005,14 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 		state.nextBribe()
 	case ChoiceBribeTo:
 		bribe := siege.Bribe
-		siege.Camps[ spot ]++
+		state.encamp( spot )
 		bribe.Carry--
 		bribe.To = append( bribe.To , spot )
 		args := map[ string ]any{ "hex": spot }
 		if siege.Camps[ spot ] == SiegeFull { args[ "conquered" ] = true }
 		state.log( seat , "bribe_to" , args )
-		state.nextBribe()
+		// Beside which path it stands comes first (X-1).
+		if !state.nextPost() { state.nextBribe() }
 	}
 }
 

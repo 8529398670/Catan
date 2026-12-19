@@ -85,11 +85,18 @@ const (
 	FishResource = "resource"
 	FishRoad     = "road"
 	FishCard     = "card"
+	// In pairs of scenarios: a knight of Barbarian Attack moved (X-4) and
+	// the wagon's grain (X-7), both in place of FishRobber, and a bridge
+	// (X-6).
+	FishMarch    = "march"
+	FishBoost    = "boost"
+	FishBridge   = "bridge"
 )
 
 // FishBuys is every purchase, cheapest first, and FishPrices what each costs.
-var FishBuys = []string{ FishRobber , FishSteal , FishResource , FishRoad , FishCard }
-var FishPrices = map[ string ]int{ FishRobber: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishCard: 7 }
+// State.fishKinds is those a game has.
+var FishBuys = []string{ FishRobber , FishMarch , FishBoost , FishSteal , FishResource , FishRoad , FishBridge , FishCard }
+var FishPrices = map[ string ]int{ FishRobber: 2 , FishMarch: 2 , FishBoost: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishBridge: 6 , FishCard: 7 }
 
 // Ground is a fishing ground: where it lies off the coast (hex coordinates of
 // the frame), its number, and the three corners it touches, the middle one
@@ -147,12 +154,20 @@ func NewFishingBoard( rng *rand.Rand , seats int ) ( board Board ) {
 		board.Hexes[ i ].Terrain , terrains = terrains[ 0 ] , terrains[ 1: ]
 	}
 	placeNumbers( &board , rng , plan.size.numbers )
-	numbers := append( []int{} , plan.numbers... )
+	skip := board.addGrounds( rng , plan.spots , plan.numbers )
+	placeHarborsAvoiding( &board , rng , plan.size.harbors , skip )
+	return
+}
+
+// addGrounds lays the fishing grounds at these places off the coast, the
+// numbers shuffled, and returns the sides they touch, which take no harbor.
+func ( board *Board ) addGrounds( rng *rand.Rand , spots [][ 2 ]int , dealt []int ) ( skip map[ int ]bool ) {
+	numbers := append( []int{} , dealt... )
 	rng.Shuffle( len( numbers ) , func( i int , j int ) { numbers[ i ] , numbers[ j ] = numbers[ j ] , numbers[ i ] } )
 	at := map[ [ 2 ]int ]int{}
 	for i , vertex := range board.Vertices { at[ [ 2 ]int{ vertex.X , vertex.Y } ] = i }
-	skip := map[ int ]bool{}
-	for k , spot := range plan.spots {
+	skip = map[ int ]bool{}
+	for k , spot := range spots {
 		ground := Ground{ X: spot[ 0 ] , Y: spot[ 1 ] , Number: numbers[ k ] }
 		// The corners on the island are a run of three round the frame
 		// hex: start after the first that is missing, so the run is in order.
@@ -169,13 +184,12 @@ func NewFishingBoard( rng *rand.Rand , seats int ) ( board Board ) {
 		for i := 0; i + 1 < len( ground.Vertices ); i++ { skip[ board.edgeBetween( ground.Vertices[ i ] , ground.Vertices[ i + 1 ] ) ] = true }
 		board.Grounds = append( board.Grounds , ground )
 	}
-	placeHarborsAvoiding( &board , rng , plan.size.harbors , skip )
 	return
 }
 
 // fishing is whether the game is Fishing on Catan.
 func ( state *State ) fishing() ( result bool ) {
-	result = state.Options.Scenario == ScenarioFishing && state.Fishing != nil
+	result = state.Options.Plays( ScenarioFishing ) && state.Fishing != nil
 	return
 }
 
@@ -292,7 +306,9 @@ func ( state *State ) produceFish( rng *rand.Rand , sum int ) {
 	owed := make( []int , len( state.Players ) )
 	pay := func( vertex int ) {
 		corner := state.Board.Vertices[ vertex ]
-		if corner.Owner < 0 { return }
+		// A conquered building has no more of its ground than of a harbor
+		// (X-4).
+		if corner.Owner < 0 || state.fallen( vertex ) { return }
 		owed[ corner.Owner ]++
 		if corner.City { owed[ corner.Owner ]++ }
 	}
@@ -368,9 +384,30 @@ func payFish( tokens []int , price int ) ( picked []int , ok bool ) {
 	return
 }
 
+// fishKinds is what fish buy in this game: with a pair of scenarios that has
+// no bandit something of the other's in its place (X-4, X-7), and with rivers
+// a bridge (X-6).
+func ( state *State ) fishKinds() ( kinds []string ) {
+	for _ , kind := range FishBuys {
+		switch kind {
+		case FishRobber:
+			if state.siege() || state.commerce() { continue }
+		case FishMarch:
+			if !state.siege() { continue }
+		case FishBoost:
+			if !state.commerce() { continue }
+		case FishBridge:
+			if !state.rivers() { continue }
+		}
+		kinds = append( kinds , kind )
+	}
+	return
+}
+
 // fishPrice is what kind costs seat: a fish less in Catan for Two for the
 // player with fewer points, hidden cards not counted.
 func ( state *State ) fishPrice( seat int , kind string ) ( price int , known bool ) {
+	if !contains( state.fishKinds() , kind ) { return }
 	price , known = FishPrices[ kind ]
 	if known && state.Duel != nil && state.Points( seat , false ) < state.Points( state.rival( seat ) , false ) { price-- }
 	return
@@ -379,7 +416,7 @@ func ( state *State ) fishPrice( seat int , kind string ) ( price int , known bo
 // fishPrices is fishPrice for every purchase, for the page.
 func ( state *State ) fishPrices( seat int ) ( prices map[ string ]int ) {
 	prices = map[ string ]int{}
-	for _ , kind := range FishBuys { prices[ kind ] , _ = state.fishPrice( seat , kind ) }
+	for _ , kind := range state.fishKinds() { prices[ kind ] , _ = state.fishPrice( seat , kind ) }
 	return
 }
 
@@ -387,7 +424,7 @@ func ( state *State ) fishPrices( seat int ) ( prices map[ string ]int ) {
 // at aside: the tokens cover it and the thing bought exists.
 func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 	price , known := state.fishPrice( seat , kind )
-	if !known || state.fishTime() != nil || seat != state.Actor || state.fishTotal( seat ) < price { return }
+	if !known || state.fishTime() != nil || state.fishLate( kind ) || seat != state.Actor || state.fishTotal( seat ) < price { return }
 	player := state.Players[ seat ]
 	switch kind {
 	case FishRobber:
@@ -399,7 +436,33 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 	case FishRoad:
 		result = player.Roads > 0 && len( state.roadSpots( seat , -1 ) ) > 0
 	case FishCard:
-		result = len( state.Deck ) > 0 || len( state.fishCards() ) > 0
+		result = state.cardsLeft() > 0 || len( state.fishCards() ) > 0
+	case FishMarch:
+		result = len( state.fishMarches( seat ) ) > 0
+	case FishBoost:
+		result = state.boostable( seat )
+	case FishBridge:
+		result = player.Bridges > 0 && len( state.bridgeSpots( seat ) ) > 0
+	}
+	return
+}
+
+// fishLate is whether kind is too late this turn: once knights march or a
+// wagon rolls nothing more is built or bought, but fish may still help them on.
+func ( state *State ) fishLate( kind string ) ( result bool ) {
+	result = state.marching() && kind != FishMarch && kind != FishBoost
+	return
+}
+
+// fishMarches is the knights of seat's fish can move, each with the sides in
+// reach: up to MarchFar away, as for a grain (X-4).
+func ( state *State ) fishMarches( seat int ) ( moves []LanceMove ) {
+	moves = []LanceMove{}
+	if !state.siege() { return }
+	for _ , lance := range state.Siege.Knights {
+		if lance.Seat != seat { continue }
+		near , far := state.marchSpots( lance.Edge )
+		if len( near ) + len( far ) > 0 { moves = append( moves , LanceMove{ From: lance.Edge , Near: near , Far: far } ) }
 	}
 	return
 }
@@ -433,6 +496,10 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 	price , known := state.fishPrice( seat , kind )
 	if !known {
 		err = refuse( "choose what to buy with fish" )
+		return
+	}
+	if state.fishLate( kind ) {
+		err = refuse( "it is too late for that: your action phase is over" )
 		return
 	}
 	player := &state.Players[ seat ]
@@ -477,8 +544,31 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 				err = refuse( "choose a progress card still in its deck" )
 				return
 			}
-		} else if len( state.Deck ) == 0 {
+		} else if state.cardsLeft() == 0 {
 			err = refuse( "there are no development cards left" )
+			return
+		}
+	case FishMarch:
+		reach := false
+		for _ , move := range state.fishMarches( seat ) {
+			if move.From == action.From && ( has( move.Near , action.Edge ) || has( move.Far , action.Edge ) ) { reach = true }
+		}
+		if !reach {
+			err = refuse( "choose one of your knights, and a free side up to 5 away that is not the castle's" )
+			return
+		}
+	case FishBoost:
+		if !state.boostable( seat ) {
+			err = refuse( "you cannot spend fish on your wagon now" )
+			return
+		}
+	case FishBridge:
+		if player.Bridges == 0 {
+			err = refuse( "you have no bridges left" )
+			return
+		}
+		if !state.bridgeSpot( seat , action.Edge ) {
+			err = refuse( "you cannot build a bridge there" )
 			return
 		}
 	}
@@ -513,13 +603,35 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		state.Board.Edges[ action.Edge ].lay( seat , KindRoad )
 		player.Roads--
 		state.log( seat , "spend_fish" , args )
+		state.riverRoad( seat , action.Edge )
 		state.updateLongestRoad()
 		state.neutralRoad( seat )
+	case FishMarch:
+		args[ "from" ] , args[ "to" ] = action.From , action.Edge
+		state.log( seat , "spend_fish" , args )
+		state.Siege.Knights[ state.lanceAt( action.From ) ].Edge = action.Edge
+		// One that marched this turn stays marked where it now stands.
+		for i , edge := range state.Siege.Moved {
+			if edge == action.From { state.Siege.Moved[ i ] = action.Edge }
+		}
+	case FishBoost:
+		state.log( seat , "spend_fish" , args )
+		state.boost( seat )
+	case FishBridge:
+		args[ "edge" ] = action.Edge
+		state.log( seat , "spend_fish" , args )
+		state.layBridge( seat , action.Edge )
 	case FishCard:
 		if state.Cities != nil {
 			state.log( seat , "spend_fish" , args )
 			track := progressTrack( action.Card )
 			state.dealCard( seat , track , slices.Index( state.Cities.Decks[ track ] , action.Card ) )
+			break
+		}
+		// Barbarian Attack's cards are played as they are bought.
+		if state.siege() {
+			state.log( seat , "spend_fish" , args )
+			state.dealSiege( rng , seat )
 			break
 		}
 		card := state.Deck[ 0 ]
@@ -566,6 +678,10 @@ func ( state *State ) passBoot( seat int , target int ) ( err error ) {
 // is about half a resource.
 const fishPipValue = 5
 
+// fishMarchGain is how much better off a knight must be for a bot to move it
+// with fish, as lanceValue counts: about what freeing a hex is worth.
+const fishMarchGain = 10
+
 // fishValue is what a settlement on vertex is worth beyond its resources in
 // Fishing on Catan: the grounds and the lake it touches.
 func ( state *State ) fishValue( vertex int ) ( value int ) {
@@ -602,7 +718,19 @@ func ( state *State ) botFish( p *BotProfile , seat int ) ( action Action , ok b
 			}
 		}
 	}
-	if state.Phase != PhaseMain { return }
+	if state.Phase != PhaseMain || state.marching() { return }
+	if buy( FishMarch ) {
+		if move , gain := state.botRide( seat , state.fishMarches( seat ) , 0 ); gain >= fishMarchGain {
+			action , ok = Action{ Type: ActSpendFish , Fish: FishMarch , From: move.From , Edge: move.Edge } , true
+			return
+		}
+	}
+	if buy( FishBridge ) {
+		if edge := state.botBridge( seat ); edge >= 0 {
+			action , ok = Action{ Type: ActSpendFish , Fish: FishBridge , Edge: edge } , true
+			return
+		}
+	}
 	if buy( FishCard ) {
 		action , ok = Action{ Type: ActSpendFish , Fish: FishCard } , true
 		for _ , kind := range state.fishCards() {

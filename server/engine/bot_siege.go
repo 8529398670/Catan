@@ -36,8 +36,9 @@ func ( state *State ) lanceValue( seat int , edge int , moving int ) ( value int
 		own = 0
 		if piece := state.knightOn( moving ); piece != nil && piece.Active { own = piece.Level }
 	}
+	field := state.field()
 	for _ , hex := range state.Board.Edges[ edge ].Hexes {
-		if !has( siege.Coast , hex ) { continue }
+		if !has( field , hex ) { continue }
 		camp , stake := siege.Camps[ hex ] , state.siegeStake( seat , hex )
 		if camp == 0 {
 			value += stake
@@ -57,7 +58,7 @@ func ( state *State ) lanceValue( seat int , edge int , moving int ) ( value int
 // worstCamp is the most barbarians on a coastal hex beside a building of
 // seat's.
 func ( state *State ) worstCamp( seat int ) ( camp int ) {
-	for _ , hex := range state.Siege.Coast {
+	for _ , hex := range state.field() {
 		if state.siegeStake( seat , hex ) > 0 { camp = max( camp , state.Siege.Camps[ hex ] ) }
 	}
 	return
@@ -109,21 +110,31 @@ func ( state *State ) botSiegeChoice( choice Choice , action *Action ) ( handled
 // knight on the castle always rides out, and a march that costs grain must be
 // worth it.
 func ( state *State ) botMarch( seat int ) ( action Action , ok bool ) {
-	gain := 1
-	for _ , move := range state.marches( seat ) {
+	// A long ride puts a Cities & Knights knight to sleep before it fights.
+	toll := 4
+	if state.lances() { toll = -1 }
+	ride , gain := state.botRide( seat , state.marches( seat ) , toll )
+	if gain > 1 { action , ok = ride , true }
+	return
+}
+
+// botRide is the best of these knight moves for seat and how much it gains,
+// toll what a far one costs, less than 0 to leave those out.
+func ( state *State ) botRide( seat int , moves []LanceMove , toll int ) ( action Action , gain int ) {
+	gain = 1
+	for _ , move := range moves {
 		stay := state.lanceValue( seat , move.From , move.From )
 		if state.castleSide( move.From ) { stay = -1000 }
 		consider := func( spots []int , cost int ) {
 			for _ , to := range spots {
 				if worth := state.lanceValue( seat , to , move.From ) - cost - stay; worth > gain {
-					gain , ok = worth , true
+					gain = worth
 					action = Action{ Type: ActMoveKnight , From: move.From , Edge: to }
 				}
 			}
 		}
 		consider( move.Near , 0 )
-		// A long ride puts a Cities & Knights knight to sleep before it fights.
-		if !state.lances() { consider( move.Far , 4 ) }
+		if toll >= 0 { consider( move.Far , toll ) }
 	}
 	return
 }
