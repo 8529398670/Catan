@@ -195,8 +195,8 @@ const Board = {
     const board = view.board;
     const before = this.flash ? this.drawn : null;
     this.flash = false;
-    const now = { edges: board.edges.map( ( edge ) => edge.owner + ":" + edge.kind ) ,
-      vertices: board.vertices.map( ( vertex ) => vertex.owner + ":" + Boolean( vertex.city ) + ":" + ( vertex.knight ? vertex.knight.seat + "/" + vertex.knight.level + "/" + vertex.knight.active : "" ) ) ,
+    const now = { edges: board.edges.map( ( edge ) => edge.owner + ":" + edge.kind + ":" + Boolean( edge.neutral ) ) ,
+      vertices: board.vertices.map( ( vertex ) => vertex.owner + ":" + Boolean( vertex.city ) + Boolean( vertex.neutral ) + ":" + ( vertex.knight ? vertex.knight.seat + "/" + vertex.knight.level + "/" + vertex.knight.active : "" ) ) ,
       robber: board.robber , pirate: board.pirate };
     this.drawn = now;
     const same = before && before.edges.length === now.edges.length && before.vertices.length === now.vertices.length;
@@ -262,8 +262,13 @@ const Board = {
     board.harbors.forEach( ( harbor ) => layers.harbors.appendChild( this.drawHarbor( board , harbor ) ) );
     ( board.grounds || [] ).forEach( ( ground ) => layers.harbors.appendChild( this.drawGround( board , ground ) ) );
     board.edges.forEach( ( edge , index ) => {
-      // Landfall with 2 players: the road of a start nobody plays.
-      if ( edge.neutral ) layers.roads.appendChild( this.titled( this.drawRoad( board , edge , "neutral" ) , I18n.get( "game.pieces.neutral_road" ) ) );
+      // The road of a color nobody plays: a start of Landfall with 2 players, or
+      // a neutral's in a duel, in its own color.
+      if ( edge.neutral ) {
+        const road = this.titled( this.drawRoad( board , edge , Duel.color( view , edge.side ) ) , I18n.get( "game.pieces.neutral_road" ) );
+        road.classList.add( "neutral-piece" );
+        layers.roads.appendChild( mark( road , same && before.edges[ index ] !== now.edges[ index ] ) );
+      }
       if ( edge.owner < 0 ) return;
       const color = view.players[ edge.owner ].color;
       if ( edge.kind === "bridge" ) {
@@ -288,8 +293,13 @@ const Board = {
         if ( fallen.has( index ) ) this.drawFallen( building );
         layers.buildings.appendChild( building );
       }
-      // A settlement of a color nobody plays (5 players on the beginner board).
-      if ( vertex.neutral ) layers.buildings.appendChild( this.titled( this.drawBuilding( board , index , false , "neutral" ) , I18n.get( vertex.port ? "game.pieces.neutral_harbor" : "game.pieces.neutral" ) ) );
+      // A settlement of a color nobody plays (5 players on the beginner board,
+      // or a duel).
+      if ( vertex.neutral ) {
+        const home = this.titled( this.drawBuilding( board , index , false , Duel.color( view , vertex.side ) ) , I18n.get( vertex.port ? "game.pieces.neutral_harbor" : "game.pieces.neutral" ) );
+        home.classList.add( "neutral-piece" );
+        layers.buildings.appendChild( mark( home , changed ) );
+      }
       if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
     } );
     if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
@@ -409,9 +419,9 @@ const Board = {
       const [ ax , ay ] = this.vertexPoint( board , edge.a );
       const [ bx , by ] = this.vertexPoint( board , edge.b );
       const rested = moved.has( lance.edge );
-      const group = this.place( ArtKnights.knight( view.players[ lance.seat ].color , 1 , !rested ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
+      const group = this.place( ArtKnights.knight( lance.seat < 0 ? "neutral" : view.players[ lance.seat ].color , 1 , !rested ) , ( ax + bx ) / 2 , ( ay + by ) / 2 ,
         { class: "lance" + ( rested ? " lance-moved" : "" ) } , " scale(0.85)" );
-      layer.appendChild( this.titled( group , Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: Table.nameOf( lance.seat ) } ) ) );
+      layer.appendChild( this.titled( group , Table.fill( rested ? "game.siege.knight_moved" : "game.siege.knight" , { name: lance.seat < 0 ? I18n.get( "game.duel.knight_owner" ) : Table.nameOf( lance.seat ) } ) ) );
     } );
   },
 
@@ -818,6 +828,7 @@ const Board = {
         label = this.hexLabel( hex );
       }
       if ( picks.title ) this.titled( element , picks.title );
+      if ( picks.tint ) element.classList.add( "pick-tinted" , picks.tint );
       element.setAttribute( "tabindex" , "0" );
       element.setAttribute( "role" , "button" );
       element.setAttribute( "aria-label" , label );

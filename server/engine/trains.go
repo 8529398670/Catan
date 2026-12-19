@@ -85,6 +85,11 @@ type Trains struct {
 	Trains []Train `json:"trains"`
 	Earned bool    `json:"earned,omitempty"`
 	Bids   []Bid   `json:"bids,omitempty"`
+	// Due is the seats still to place a wagon after Catan for Two's vote, two
+	// of them, and Barred the train the first went on when one seat places
+	// both, -1 for none.
+	Due    []int   `json:"due,omitempty"`
+	Barred int     `json:"barred,omitempty"`
 }
 
 // NewTrainsBoard lays out the Merchant Trains island for this many seats: the
@@ -273,17 +278,20 @@ func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
 	votes := give.Total()
 	edge := -1
 	if votes > 0 {
-		if !has( choice.Spots , action.Edge ) {
-			err = refuse( "choose one of the places shown" )
-			return
+		// With two players the winner places, so a vote names no place.
+		if state.Duel == nil {
+			if !has( choice.Spots , action.Edge ) {
+				err = refuse( "choose one of the places shown" )
+				return
+			}
+			edge = action.Edge
 		}
-		edge = action.Edge
 		state.Players[ seat ].Hand = state.Players[ seat ].Hand.Minus( give )
 		state.Bank = state.Bank.Plus( give )
 	}
 	state.Trains.Bids = append( state.Trains.Bids , Bid{ Seat: seat , Votes: votes , Edge: edge } )
 	args := map[ string ]any{ "votes": votes }
-	if votes > 0 { args[ "edge" ] = edge }
+	if edge >= 0 { args[ "edge" ] = edge }
 	state.log( seat , "bid" , args )
 	return
 }
@@ -293,6 +301,10 @@ func ( state *State ) bid( choice Choice , action Action ) ( err error ) {
 // wagon; failing that the seat that bid most picks; failing that the active
 // player does.
 func ( state *State ) countVotes() {
+	if state.Duel != nil {
+		state.countDuelVotes()
+		return
+	}
 	bids := state.Trains.Bids
 	total := 0
 	places := map[ int ]int{}
@@ -321,6 +333,69 @@ func ( state *State ) countVotes() {
 	state.ask( Choice{ Kind: ChoiceWagon , Seat: picker , Count: 1 , Spots: state.wagonSpots() } )
 }
 
+// countDuelVotes is countVotes in Catan for Two (T-9.6): two wagons, both
+// placed by the player with more votes, on different trains, or on a tie one by
+// each, the active player first.
+func ( state *State ) countDuelVotes() {
+	trains := state.Trains
+	votes := make( []int , len( state.Players ) )
+	total := 0
+	for _ , bid := range trains.Bids {
+		votes[ bid.Seat ] += bid.Votes
+		total += bid.Votes
+	}
+	actor , other := state.Actor , state.rival( state.Actor )
+	trains.Due , trains.Barred = []int{ actor , other } , -1
+	args := map[ string ]any{ "total": total , "wagons": 2 }
+	picker := -1
+	if votes[ actor ] != votes[ other ] {
+		picker = actor
+		if votes[ other ] > votes[ actor ] { picker = other }
+		trains.Due = []int{ picker , picker }
+		args[ "picker" ] = picker
+	}
+	state.log( picker , "votes" , args )
+	state.nextWagon()
+}
+
+// nextWagon asks the next seat in Due where its wagon goes. With no place left
+// the round is over.
+func ( state *State ) nextWagon() {
+	trains := state.Trains
+	if len( trains.Due ) == 0 { return }
+	spots := state.wagonSpots()
+	if trains.Barred >= 0 {
+		// The second wagon goes on another train than the first.
+		ends := state.trainEnds( state.wagons() , trains.Trains[ trains.Barred ] )
+		kept := []int{}
+		for _ , spot := range spots {
+			if !has( ends , spot ) { kept = append( kept , spot ) }
+		}
+		spots = kept
+	}
+	if len( spots ) == 0 {
+		trains.Due , trains.Barred , trains.Bids = nil , 0 , nil
+		return
+	}
+	seat := trains.Due[ 0 ]
+	state.ask( Choice{ Kind: ChoiceWagon , Seat: seat , Count: len( trains.Due ) , Spots: spots } )
+}
+
+// wagonLaid follows a wagon of Catan for Two's round onto train.
+func ( state *State ) wagonLaid( train int ) {
+	trains := state.Trains
+	if len( trains.Due ) == 0 { return }
+	seat := trains.Due[ 0 ]
+	trains.Due = trains.Due[ 1: ]
+	trains.Barred = -1
+	if has( trains.Due , seat ) { trains.Barred = train }
+	if len( trains.Due ) == 0 {
+		trains.Due , trains.Barred = nil , 0
+		return
+	}
+	state.nextWagon()
+}
+
 // top is the key with the most, and whether it has it alone; nothing for an
 // empty map.
 func top( counts map[ int ]int ) ( key int , single bool ) {
@@ -337,8 +412,9 @@ func top( counts map[ int ]int ) ( key int , single bool ) {
 
 // layWagon puts the round's wagon on edge, one of wagonSpots: the next wagon
 // of the train whose end it is, or the first of a new train on a start edge.
-// The round is over.
-func ( state *State ) layWagon( edge int ) {
+// The round is over, but for a second wagon in Catan for Two. It returns the
+// train the wagon joined, by its index.
+func ( state *State ) layWagon( edge int ) ( joined int ) {
 	trains := state.Trains
 	on := state.wagons()
 	laid := false
@@ -348,8 +424,10 @@ func ( state *State ) layWagon( edge int ) {
 		train.Edges = append( train.Edges , edge )
 		train.Front = state.Board.Edges[ edge ].other( train.Front )
 		laid = true
+		joined = i
 	}
 	if !laid {
+		joined = len( trains.Trains )
 		// A new train points away from its hole: its front is the end of the
 		// start edge that is not one of the hole's corners.
 		front := state.Board.Edges[ edge ].A
@@ -360,6 +438,7 @@ func ( state *State ) layWagon( edge int ) {
 	trains.Bids = nil
 	state.log( -1 , "wagon" , map[ string ]any{ "edge": edge , "left": trains.Supply } )
 	state.updateLongestRoad()
+	return
 }
 
 // chooseTrains answers ChoiceBid and ChoiceWagon; handled is false for other
@@ -375,7 +454,7 @@ func ( state *State ) chooseTrains( choice Choice , action Action ) ( handled bo
 			return
 		}
 		state.log( choice.Seat , "pick_wagon" , map[ string ]any{ "edge": action.Edge } )
-		state.layWagon( action.Edge )
+		state.wagonLaid( state.layWagon( action.Edge ) )
 	default:
 		handled = false
 	}

@@ -2299,6 +2299,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2362,6 +2363,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -2383,6 +2385,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -2420,10 +2423,12 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -2442,6 +2447,19 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -2539,6 +2557,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -2554,6 +2573,12 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -2593,6 +2618,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -2661,6 +2687,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -2723,6 +2750,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -2769,10 +2797,12 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -2864,6 +2894,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -2927,6 +2958,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -2948,6 +2980,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -2985,10 +3018,12 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -3007,6 +3042,19 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -3104,6 +3152,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -3119,6 +3168,12 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -3158,6 +3213,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -3226,6 +3282,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -3288,6 +3345,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -3334,10 +3392,12 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -3400,6 +3460,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -3463,6 +3524,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -3484,6 +3546,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -3521,10 +3584,12 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -3543,6 +3608,19 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -3640,6 +3718,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -3655,6 +3734,12 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -3694,6 +3779,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -3762,6 +3848,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -3824,6 +3911,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -3870,10 +3958,12 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -3937,6 +4027,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -4000,6 +4091,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -4021,6 +4113,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -4058,10 +4151,12 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -4080,6 +4175,19 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -4177,6 +4285,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -4192,6 +4301,12 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -4231,6 +4346,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -4299,6 +4415,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -4361,6 +4478,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -4407,10 +4525,12 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -7119,6 +7239,7 @@ Opens a lobby with you in the first seat.
 | `cities` | boolean | no |  | Play with Cities & Knights, on a base board or the islets or divide sea map: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. On a sea map knights also travel along ships and can chase the pirate, which stays off the board until the barbarians first land; no other sea map takes it. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
+| `duel` | boolean | no |  | Catan for Two: max_players must be 2, on the standard island, alone or with the scenario fishing, rivers, trains, barbarians or commerce. Two neutral colors start with a settlement each; building a road or settlement (not in setup) asks you to build one for a neutral too, and a neutral can hold the longest road, which then pays nobody. Every turn has two rolls with different totals. Players start with 5 trade tokens (view duel and legal.duel), earn more for settlements by the desert (2) or on the coast (1) and for a played knight handed in (2), and spend 1, or 2 when ahead, once a turn on forced_trade or send_robber. In fishing fish take the place of tokens, and the player behind pays a fish less. In trains a vote places two wagons. In barbarians there is a neutral knight, and in both it and commerce the tokens move a barbarian. Not with sea, cities or fixed. |
 | `events` | boolean | no |  | Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities. |
 | `fixed` | boolean | no |  | The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities. |
 | `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
@@ -7203,20 +7324,20 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `choice` | integer | no | at least 0 | choose: the id of the choice answered, from legal.choice. Left out, your next one. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `dice` | array of integer | no |  | play_card alchemy: the two dice you want, 1-6 each, the red one (which draws progress cards) first. |
-| `edge` | integer | no | at least 0 | build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, drive_off, choose quake, bid, wagon, muster, rider, raid_from, raid_to and drive: a board.edges index. move_ship and sail: the edge the ship goes to. move_knight in Barbarian Attack: the edge the knight goes to. play_card diplomacy: the road removed. |
+| `edge` | integer | no | at least 0 | build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, drive_off, choose quake, bid, wagon, muster, rider, raid_from, raid_to and drive, neutral_road and neutral_knight: a board.edges index. move_ship and sail: the edge the ship goes to. move_knight in Barbarian Attack: the edge the knight goes to. play_card diplomacy: the road removed. |
 | `fish` | string | no | one of `robber`, `steal`, `resource`, `road`, `card` | spend_fish: what the fish buy. robber (2 fish): the bandit leaves the island. steal (3): a random card from target. resource (4): one resource from the bank. road (5): a road on edge, free. card (7): a development card, free. |
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. move_knight: the board.vertices index the knight leaves, or in Barbarian Attack the board.edges index. |
-| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
+| `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter, choose pass, gift and hand_over: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
 | `give_gold` | integer | no | at least 0 | offer_trade, respond_trade counter, in a game with gold (gold_on): gold given beside the cards. For a counter, what the offering player would give. |
-| `hex` | integer | no | at least 0 | move_robber, move_pirate, choose, land_crew, board_crew, catch_fish, and play_card invention, merchant and taxation: a board.hexes index. |
+| `hex` | integer | no | at least 0 | move_robber, move_pirate, choose, send_robber, land_crew, board_crew, catch_fish, and play_card invention, merchant and taxation: a board.hexes index. |
 | `hex2` | integer | no | at least 0 | play_card invention: the second hex whose number is swapped. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `paper`, `cloth`, `coin`, `any` | play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1. buy_resource and spend_fish resource: the resource bought. sell_card: the resource sold. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
 | `ship` | integer | no | at least 0 | Explorers & Pirates: sail, boost_ship, load, unload, land_settler, land_crew, board_crew, chase_pirate, catch_fish, deliver_fish and deliver_spice, the ship moved; build_settler and build_crew, the ship the piece goes aboard; build_ship, with none in stock, the ship taken off the board. An id from legal.explorers.fleet or board ships, not an edge. |
 | `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
-| `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player. |
+| `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose neutral_road and neutral_settlement: the neutral color, 0 or 1. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player. |
 | `track` | string | no | one of `science`, `trade`, `politics` | improve: the track. choose draw: the deck. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `load`, `unload`, `land_settler`, `build_crew`, `land_crew`, `board_crew`, `chase_pirate`, `cast_net`, `catch_fish`, `deliver_fish`, `deliver_spice`, `sell_card` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `load`, `unload`, `land_settler`, `build_crew`, `land_crew`, `board_crew`, `chase_pirate`, `cast_net`, `catch_fish`, `deliver_fish`, `deliver_spice`, `sell_card`, `forced_trade`, `send_robber`, `cash_knight` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included. In Catan for Two (duel; legal.duel has what is open and what an action costs) also, before the first roll or in the action phase: forced_trade (once a turn with send_robber: two random cards from the other player, then choose hand_over gives count cards back), send_robber (the bandit to hex, one of legal.duel.send_to, left out when there is one; in Barbarian Attack and Traders & Barbarians it asks for a barbarian and its new place, as bribe and raid choices) and cash_knight (a played knight for 2 tokens, once a turn). choose neutral_road takes edge and neutral_settlement vertex, each with target, the neutral color (0 or 1), from that color's list in the choice's sides; neutral_knight takes edge; hand_over takes give, count cards. A bid there needs no edge. |
 | `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. move_wagon: the corner the wagon goes to. build_harbor, build_settler, transfer and land_settler: the corner. |
 | `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `want_gold` | integer | no | at least 0 | bank_trade, offer_trade, respond_trade counter, in a game with gold (gold_on): gold wanted. The bank pays a coin for a set of cards at your rate, as for a card. Gold cannot go both ways in one trade. |
@@ -7240,6 +7361,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -7303,6 +7425,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -7324,6 +7447,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -7361,10 +7485,12 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -7383,6 +7509,19 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -7480,6 +7619,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -7495,6 +7635,12 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -7534,6 +7680,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -7602,6 +7749,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -7664,6 +7812,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -7710,10 +7859,12 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -7925,6 +8076,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -7988,6 +8140,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -8009,6 +8162,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -8046,10 +8200,12 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -8068,6 +8224,19 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -8165,6 +8334,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -8180,6 +8350,12 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -8219,6 +8395,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -8287,6 +8464,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -8349,6 +8527,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -8395,10 +8574,12 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -8646,6 +8827,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -8709,6 +8891,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -8730,6 +8913,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -8767,10 +8951,12 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -8789,6 +8975,19 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -8886,6 +9085,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -8901,6 +9101,12 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -8940,6 +9146,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -9008,6 +9215,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -9070,6 +9278,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -9116,10 +9325,12 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -9205,6 +9416,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.edges[].kind` | string | no |  |  |
 | `view.board.edges[].neutral` | boolean | no |  |  |
 | `view.board.edges[].owner` | integer | yes |  |  |
+| `view.board.edges[].side` | integer | no |  |  |
 | `view.board.edges[].war` | boolean | no |  |  |
 | `view.board.gifts` | array of object | no |  |  |
 | `view.board.gifts[].edge` | integer | yes |  |  |
@@ -9268,6 +9480,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.board.vertices[].owner` | integer | yes |  |  |
 | `view.board.vertices[].port` | boolean | no |  |  |
 | `view.board.vertices[].ruined` | boolean | no |  |  |
+| `view.board.vertices[].side` | integer | no |  |  |
 | `view.board.vertices[].wall` | boolean | no |  |  |
 | `view.board.vertices[].x` | integer | yes |  |  |
 | `view.board.vertices[].y` | integer | yes |  |  |
@@ -9289,6 +9502,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.choices[].other` | integer | yes |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
+| `view.choices[].sides` | array of array of integer | no |  |  |
 | `view.choices[].spots` | array of integer | no |  |  |
 | `view.choices[].track` | string | no |  |  |
 | `view.cities` | object or null | no |  |  |
@@ -9326,10 +9540,12 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.commerce.piles` | array of integer | no |  |  |
 | `view.commerce.raid` | object or null | no |  |  |
 | `view.commerce.raid.from` | integer | yes |  |  |
+| `view.commerce.raid.open` | boolean | no |  |  |
 | `view.commerce.raid.seat` | integer | yes |  |  |
 | `view.commerce.raid.steal` | boolean | no |  |  |
 | `view.commerce.raiders` | array of integer | yes |  |  |
 | `view.commerce.stacks` | array of array of string | no |  |  |
+| `view.commerce.tolls` | integer | no |  |  |
 | `view.commerce.tried` | array of integer | no |  |  |
 | `view.costs` | object | yes |  |  |
 | `view.costs.activate` | array of integer | yes |  |  |
@@ -9348,6 +9564,19 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.costs.wall` | array of integer | yes |  |  |
 | `view.deck_count` | integer | yes |  |  |
 | `view.dice` | array of integer | yes |  |  |
+| `view.duel` | object or null | no |  |  |
+| `view.duel.cashed` | boolean | yes |  |  |
+| `view.duel.first` | integer | yes |  |  |
+| `view.duel.knight` | boolean | no |  |  |
+| `view.duel.neutrals` | array of object | yes |  |  |
+| `view.duel.neutrals[].color` | integer | yes |  |  |
+| `view.duel.neutrals[].road_length` | integer | yes |  |  |
+| `view.duel.neutrals[].roads` | integer | yes |  |  |
+| `view.duel.neutrals[].settlements` | integer | yes |  |  |
+| `view.duel.rolls` | integer | yes |  |  |
+| `view.duel.route` | integer | yes |  |  |
+| `view.duel.spent` | boolean | yes |  |  |
+| `view.duel.supply` | integer | yes |  |  |
 | `view.events` | object or null | no |  |  |
 | `view.events.card` | object or null | no |  |  |
 | `view.events.card.kind` | string | yes |  |  |
@@ -9445,6 +9674,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.choice.other` | integer | yes |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
+| `view.legal.choice.sides` | array of array of integer | no |  |  |
 | `view.legal.choice.spots` | array of integer | no |  |  |
 | `view.legal.choice.track` | string | no |  |  |
 | `view.legal.cities` | array of integer | yes |  |  |
@@ -9460,6 +9690,12 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.commerce.steps[].to` | integer | yes |  |  |
 | `view.legal.commerce.upgrade_cost` | array of integer or null | no |  |  |
 | `view.legal.discard` | integer | yes |  |  |
+| `view.legal.duel` | object or null | no |  |  |
+| `view.legal.duel.can_cash` | boolean | yes |  |  |
+| `view.legal.duel.can_send` | boolean | yes |  |  |
+| `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.cost` | integer | yes |  |  |
+| `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
 | `view.legal.explorers.can_crew` | boolean | yes |  |  |
 | `view.legal.explorers.can_net` | boolean | yes |  |  |
@@ -9499,6 +9735,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.explorers.settler_ships` | array of integer | yes |  |  |
 | `view.legal.explorers.ships` | array of integer | yes |  |  |
 | `view.legal.fish_buys` | array of string | yes |  |  |
+| `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -9567,6 +9804,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.options.building` | boolean | yes |  |  |
 | `view.options.cities` | boolean | yes |  |  |
 | `view.options.discard_limit` | integer | yes |  |  |
+| `view.options.duel` | boolean | yes |  |  |
 | `view.options.events` | boolean | yes |  |  |
 | `view.options.fixed` | boolean | yes |  |  |
 | `view.options.friendly_robber` | boolean | yes |  |  |
@@ -9629,6 +9867,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.players[].ships` | integer | yes |  |  |
 | `view.players[].strength` | integer | no |  |  |
 | `view.players[].tokens` | integer | no |  |  |
+| `view.players[].trade_tokens` | integer | no |  |  |
 | `view.players[].user_id` | integer | yes |  |  |
 | `view.players[].villages` | array of integer | no |  |  |
 | `view.players[].warships` | integer | no |  |  |
@@ -9675,10 +9914,12 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.trade.want_gold` | integer | no |  |  |
 | `view.trade_ms` | integer | no |  |  |
 | `view.trains` | object or null | no |  |  |
+| `view.trains.barred` | integer | no |  |  |
 | `view.trains.bids` | array of object | no |  |  |
 | `view.trains.bids[].edge` | integer | yes |  |  |
 | `view.trains.bids[].seat` | integer | yes |  |  |
 | `view.trains.bids[].votes` | integer | yes |  |  |
+| `view.trains.due` | array of integer | no |  |  |
 | `view.trains.earned` | boolean | no |  |  |
 | `view.trains.starts` | array of integer | yes |  |  |
 | `view.trains.supply` | integer | yes |  |  |
@@ -10264,11 +10505,12 @@ The shapes the routes above refer to by name.
 | `last_move_at` | string (date-time) | yes |  | When the game last changed. |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
 | `options.building` | boolean | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
+| `options.duel` | boolean | yes |  |  |
 | `options.events` | boolean | yes |  |  |
 | `options.fixed` | boolean | yes |  |  |
 | `options.friendly_robber` | boolean | yes |  |  |
@@ -10392,11 +10634,12 @@ The shapes the routes above refer to by name.
 | `id` | string | yes |  |  |
 | `max_players` | integer | yes |  |  |
 | `name` | string | yes |  |  |
-| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
+| `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
 | `options.building` | boolean | yes |  |  |
 | `options.cities` | boolean | yes |  |  |
 | `options.discard_limit` | integer | yes |  |  |
+| `options.duel` | boolean | yes |  |  |
 | `options.events` | boolean | yes |  |  |
 | `options.fixed` | boolean | yes |  |  |
 | `options.friendly_robber` | boolean | yes |  |  |

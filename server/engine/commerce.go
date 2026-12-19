@@ -211,6 +211,8 @@ type Raid struct {
 	Seat  int  `json:"seat"`
 	From  int  `json:"from"`
 	Steal bool `json:"steal,omitempty"`
+	// Open keeps it to sides with no road (Catan for Two's tokens).
+	Open  bool `json:"open,omitempty"`
 }
 
 // Commerce is the table's side of the scenario. Raiders is the edge each
@@ -237,6 +239,9 @@ type Commerce struct {
 	Begun   int        `json:"begun,omitempty"`
 	Tried   []int      `json:"tried,omitempty"`
 	Raid    *Raid      `json:"raid,omitempty"`
+	// Tolls is the neutral roads this move has taken in Catan for Two: the
+	// gold for every second one goes to the other player.
+	Tolls   int        `json:"tolls,omitempty"`
 }
 
 // WagonStep is a side the actor's wagon may take now: the corner it leads
@@ -423,6 +428,7 @@ func ( state *State ) clearCommerce() {
 	if !state.commerce() { return }
 	commerce := state.Commerce
 	commerce.Moving , commerce.Leg , commerce.Boosted = false , false , false
+	commerce.Tolls = 0
 	commerce.Legs , commerce.MP , commerce.Begun = 1 , 0 , 0
 	commerce.Tried = nil
 }
@@ -499,7 +505,9 @@ func ( state *State ) chooseCommerce( rng *rand.Rand , choice Choice , action Ac
 		state.Commerce.Raid.From = state.raiderAt( action.Edge )
 		kind := ChoiceRaidTo
 		if !state.Commerce.Raid.Steal { kind = ChoiceDrive }
-		state.ask( Choice{ Kind: kind , Seat: choice.Seat , Other: action.Edge , Spots: state.raiderSpots() } )
+		spots := state.raiderSpots()
+		if state.Commerce.Raid.Open { spots = state.openRaiderSpots() }
+		state.ask( Choice{ Kind: kind , Seat: choice.Seat , Other: action.Edge , Spots: spots } )
 		return
 	}
 	state.moveRaider( rng , action.Edge )
@@ -541,6 +549,12 @@ func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , paye
 		mp = RoadMP
 		if side.Owner != seat { gold , payee = TollGold , side.Owner }
 	}
+	// A neutral's road takes a coin too, half of them for the other player
+	// (T-11.9).
+	if side.Neutral {
+		mp , gold = RoadMP , TollGold
+		if state.Duel != nil && state.Commerce.Tolls % 2 == 1 { payee = state.rival( seat ) }
+	}
 	if state.raiderAt( edge ) >= 0 { mp += RaiderMP }
 	return
 }
@@ -581,6 +595,7 @@ func ( state *State ) beginLeg( seat int ) {
 	commerce.Legs--
 	commerce.Begun++
 	commerce.Leg = true
+	commerce.Tolls = 0
 	commerce.MP = state.cartMP( seat )
 }
 
@@ -606,17 +621,14 @@ func ( state *State ) moveWagon( seat int , to int ) ( err error ) {
 	if !commerce.Leg || commerce.MP < step.MP { state.beginLeg( seat ) }
 	_ , gold , payee := state.sideCost( seat , step.Edge )
 	commerce.MP -= step.MP
-	if payee >= 0 {
-		state.Players[ seat ].Gold -= gold
-		state.Players[ payee ].Gold += gold
-	}
+	state.Players[ seat ].Gold -= gold
+	if payee >= 0 { state.Players[ payee ].Gold += gold }
+	if state.Board.Edges[ step.Edge ].Neutral { commerce.Tolls++ }
 	from := cart.Vertex
 	cart.Vertex = to
 	args := map[ string ]any{ "from": from , "to": to , "mp": step.MP }
-	if payee >= 0 {
-		args[ "gold" ] = gold
-		args[ "payee" ] = payee
-	}
+	if gold > 0 { args[ "gold" ] = gold }
+	if payee >= 0 { args[ "payee" ] = payee }
 	state.log( seat , "wagon_move" , args )
 	if plaza := state.Board.plazaAt( to ); plaza >= 0 {
 		commerce.Leg , commerce.MP = false , 0

@@ -212,6 +212,12 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.buildBridge( seat , action.Edge )
 	case ActSpendFish:
 		err = state.spendFish( rng , seat , action )
+	case ActForcedTrade:
+		err = state.forcedTrade( rng , seat )
+	case ActSendRobber:
+		err = state.sendRobber( seat , action.Hex )
+	case ActCashKnight:
+		err = state.cashKnight( seat )
 	case ActPassBoot:
 		err = state.passBoot( seat , action.Target )
 	case ActAcceptTrade:
@@ -303,8 +309,9 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 		return
 	}
 	state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 }
-	// Traders & Barbarians rolls a 2 or a 12 again (T-11.4).
-	for state.Events == nil && state.rerolls( state.Dice ) { state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 } }
+	// Traders & Barbarians rolls a 2 or a 12 again (T-11.4),
+	// and Catan for Two a second roll like the turn's first (T-4.4).
+	for state.Events == nil && ( state.rerolls( state.Dice ) || state.repeats( state.Dice ) ) { state.Dice = [ 2 ]int{ rng.IntN( 6 ) + 1 , rng.IntN( 6 ) + 1 } }
 	if state.Events != nil { state.Dice = diceFor( rng , state.drawEvent( rng ).Number ) }
 	if state.Cities != nil {
 		if state.Cities.Alchemy[ 0 ] > 0 { state.Dice = state.Cities.Alchemy }
@@ -316,13 +323,14 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 	if state.Cities != nil { args[ "event" ] = state.Cities.Event }
 	if state.Events != nil { args[ "card" ] = state.Events.Card.Kind }
 	state.log( seat , "roll" , args )
+	next := state.rolledPhase( sum )
 	state.Phase = PhaseSteps
 	if state.Cities != nil {
 		state.queue( StepEvent , StepResolve , StepActions , PhaseMain )
 	} else if state.Events != nil {
-		state.queue( StepCard , StepResolve , PhaseMain )
+		state.queue( StepCard , StepResolve , next )
 	} else {
-		state.queue( StepResolve , PhaseMain )
+		state.queue( StepResolve , next )
 	}
 	if mode := state.mode(); mode != nil && mode.rolled != nil { mode.rolled( state , rng ) }
 	return
@@ -471,7 +479,9 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 	player.Roads--
 	state.log( seat , "build_road" , map[ string ]any{ "edge": edge } )
 	state.riverRoad( seat , edge )
+	setup := state.Phase == PhaseSetupRoad
 	state.piecePlaced( seat , edge )
+	if !setup { state.neutralRoad( seat ) }
 	return
 }
 
@@ -538,6 +548,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 		state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
 	}
 	state.riverSettlement( seat , vertex )
+	state.settledTokens( seat , vertex )
 	if setup {
 		state.SetupVertex = vertex
 		state.Phase = PhaseSetupRoad
@@ -561,6 +572,7 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	state.earnWagon()
 	state.updateLongestRoad()
 	state.besiege()
+	state.neutralSettlement( seat )
 	return
 }
 

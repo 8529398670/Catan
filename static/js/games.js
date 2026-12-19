@@ -24,6 +24,8 @@ const Games = {
     Dom.swap( Dom.get( "game-sea" ) , ...Object.keys( this.maps ).map( ( id ) =>
       Dom.el( "option" , { text: I18n.get( "games.maps." + ( id || "base" ) ) , attrs: { value: id } } ) ) );
     Dom.get( "game-sea" ).addEventListener( "change" , () => this.mapChanged( true ) );
+    Dom.get( "game-duel" ).addEventListener( "change" , () => this.mapChanged( false ) );
+    Dom.get( "game-board" ).addEventListener( "change" , () => this.duelChanged() );
     Dom.get( "game-cities" ).addEventListener( "change" , () => this.mapChanged( true ) );
     Dom.get( "game-ports" ).addEventListener( "change" , () => this.mapChanged( true ) );
     this.seatsChanged( false );
@@ -80,6 +82,7 @@ const Games = {
     const seats = Number( Dom.get( "game-players" ).value );
     const many = seats >= 5;
     Dom.get( "game-turns" ).disabled = !many;
+    this.duelChanged();
     // A scenario is for so many seats.
     const sea = Dom.get( "game-sea" );
     Object.entries( this.scenarios ).forEach( ( [ id , most ] ) => {
@@ -96,12 +99,24 @@ const Games = {
     if ( !many && board.value === "large" ) board.value = "standard";
   },
 
+  // The duel is for two seats on the standard island, with the base game or one
+  // of its scenarios (DuelAllowed in server/engine/duel.go).
+  duelMaps: [ "" , "fishing" , "rivers" , "trains" , "barbarians" , "commerce" ],
+  duelChanged() {
+    const duel = Dom.get( "game-duel" );
+    const board = Dom.get( "game-board" );
+    const map = Dom.get( "game-sea" ).value;
+    duel.disabled = Number( Dom.get( "game-players" ).value ) !== 2 || !this.duelMaps.includes( map ) || Dom.get( "game-cities" ).checked;
+    if ( duel.disabled ) duel.checked = false;
+    if ( duel.checked ) board.value = "standard";
+    board.disabled = map !== "" || duel.checked;
+  },
+
   // A sea map sets its own size from the seats, so it has no board to pick, and
   // Cities & Knights is for the base board and some of the sea maps.
   mapChanged( suggest ) {
     const id = Dom.get( "game-sea" ).value;
     const scenario = id in this.scenarios;
-    Dom.get( "game-board" ).disabled = id !== "";
     // A scenario has its own board: this is the size the form goes back to.
     if ( scenario ) Dom.get( "game-board" ).value = Number( Dom.get( "game-players" ).value ) >= 5 ? "large" : "standard";
     Dom.text( Dom.get( "game-sea-help" ) , I18n.get( "games.map_help." + ( id || "base" ) ) );
@@ -121,6 +136,7 @@ const Games = {
     const events = Dom.get( "game-events" );
     events.disabled = ( id !== "" && !scenario ) || cities.checked;
     if ( events.disabled ) events.checked = false;
+    this.duelChanged();
     // Harbor masters adds a point to whatever the game is played to.
     const ports = Dom.get( "game-ports" ).checked ? 1 : 0;
     if ( suggest ) Dom.get( "game-points" ).value = String( Math.min( 17 , this.maps[ id ] + ( cities.checked ? ( id ? 2 : 3 ) : 0 ) + ports ) );
@@ -137,6 +153,7 @@ const Games = {
     if ( options.discard_limit && options.discard_limit !== 7 ) parts.push( I18n.get( "games.summary_discard" ).replace( "{n}" , String( options.discard_limit ) ) );
     if ( options.ports ) parts.push( I18n.get( "games.summary_ports" ) );
     if ( options.events ) parts.push( I18n.get( "games.summary_events" ) );
+    if ( options.duel ) parts.push( I18n.get( "games.summary_duel" ) );
     if ( options.friendly_robber ) parts.push( I18n.get( "games.summary_friendly" ) );
     if ( options.paired && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_paired" ) );
     if ( options.building && game.max_players >= 5 ) parts.push( I18n.get( "games.summary_building" ) );
@@ -270,6 +287,7 @@ const Games = {
       friendly_robber: Dom.get( "game-friendly" ).checked,
       ports: Dom.get( "game-ports" ).checked,
       events: Dom.get( "game-events" ).checked,
+      duel: Dom.get( "game-duel" ).checked,
       paired: turns === "paired",
       building: turns === "building",
       takebacks: Dom.get( "game-takebacks" ).value,

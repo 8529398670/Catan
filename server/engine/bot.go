@@ -262,6 +262,10 @@ func ( state *State ) botAct( p *BotProfile , seat int ) ( action Action ) {
 			action = move
 			return
 		}
+		if move , ok := state.botTokens( p , seat , false ); ok {
+			action = move
+			return
+		}
 		action = Action{ Type: ActRoll }
 	case PhaseRobber:
 		action = state.botRob( p , seat )
@@ -494,6 +498,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		}
 	}
 	if move , ok := state.botFish( p , seat ); ok {
+		action = move
+		return
+	}
+	if move , ok := state.botTokens( p , seat , true ); ok {
 		action = move
 		return
 	}

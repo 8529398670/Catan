@@ -468,7 +468,7 @@ func ( state *State ) marches( seat int ) ( moves []LanceMove ) {
 	moves = []LanceMove{}
 	if !state.siege() || seat != state.Actor || state.Phase != PhaseMain || state.Building { return }
 	for _ , lance := range state.Siege.Knights {
-		if lance.Seat != seat || has( state.Siege.Moved , lance.Edge ) { continue }
+		if !state.commands( seat , lance ) || has( state.Siege.Moved , lance.Edge ) { continue }
 		near , far := state.marchSpots( lance.Edge )
 		if !state.Players[ seat ].Hand.Has( MarchCost ) { far = []int{} }
 		if len( near ) + len( far ) > 0 { moves = append( moves , LanceMove{ From: lance.Edge , Near: near , Far: far } ) }
@@ -482,8 +482,33 @@ func ( state *State ) bound( seat int ) ( edges []int ) {
 	edges = []int{}
 	if !state.siege() { return }
 	for _ , lance := range state.Siege.Knights {
-		if lance.Seat != seat || !state.castleSide( lance.Edge ) { continue }
+		if !state.commands( seat , lance ) || !state.castleSide( lance.Edge ) { continue }
 		if near , _ := state.marchSpots( lance.Edge ); len( near ) > 0 { edges = append( edges , lance.Edge ) }
+	}
+	return
+}
+
+// commands is whether seat may move this knight now: its own, or in Catan for
+// Two the neutral one. A seat's own knights move first, so the neutral waits
+// for those on the castle, and once it has moved the rest stay (T-10.8).
+func ( state *State ) commands( seat int , lance Lance ) ( result bool ) {
+	if lance.Seat == seat {
+		result = !state.neutralMoved()
+		return
+	}
+	if lance.Seat != neutralSeat { return }
+	for _ , other := range state.Siege.Knights {
+		if other.Seat != seat || !state.castleSide( other.Edge ) { continue }
+		if near , _ := state.marchSpots( other.Edge ); len( near ) > 0 { return }
+	}
+	result = true
+	return
+}
+
+// neutralMoved is whether the neutral knight has marched this turn.
+func ( state *State ) neutralMoved() ( result bool ) {
+	for _ , lance := range state.Siege.Knights {
+		if lance.Seat == neutralSeat && has( state.Siege.Moved , lance.Edge ) { result = true }
 	}
 	return
 }
@@ -500,8 +525,12 @@ func ( state *State ) march( seat int , from int , to int ) ( err error ) {
 		return
 	}
 	index := state.lanceAt( from )
-	if index < 0 || state.Siege.Knights[ index ].Seat != seat {
+	if index < 0 || ( state.Siege.Knights[ index ].Seat != seat && state.Siege.Knights[ index ].Seat != neutralSeat ) {
 		err = refuse( "you have no knight there" )
+		return
+	}
+	if !state.commands( seat , state.Siege.Knights[ index ] ) {
+		err = refuse( "your own knights move before the neutral one" )
 		return
 	}
 	if has( state.Siege.Moved , from ) {
@@ -568,6 +597,13 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 		}
 		if counts[ seat ] > 0 { involved = append( involved , seat ) }
 	}
+	// Catan for Two's neutral knight takes its share, which nobody gets.
+	for _ , lance := range guards {
+		if lance.Seat == neutralSeat {
+			counts[ neutralSeat ] = 1
+			involved = append( involved , neutralSeat )
+		}
+	}
 	state.log( -1 , "expel" , map[ string ]any{ "hex": hex , "barbarians": camp , "knights": len( guards ) } )
 	switch {
 	case len( involved ) == 1:
@@ -599,10 +635,11 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 	class := faceSlant( face )
 	kept , lost := []Lance{} , []int{}
 	for _ , lance := range siege.Knights {
-		if has( state.Board.Edges[ lance.Edge ].Hexes , hex ) && state.Board.slant( lance.Edge ) == class {
-			state.Players[ lance.Seat ].Gold += SiegeGold
+		if lance.Seat != neutralSeat && has( state.Board.Edges[ lance.Edge ].Hexes , hex ) && state.Board.slant( lance.Edge ) == class {
 			lost = append( lost , lance.Edge )
-			state.log( lance.Seat , "knight_lost" , map[ string ]any{ "edge": lance.Edge , "gold": SiegeGold } )
+			args := state.solace( lance.Seat )
+			args[ "edge" ] = lance.Edge
+			state.log( lance.Seat , "knight_lost" , args )
 			continue
 		}
 		kept = append( kept , lance )
@@ -613,6 +650,10 @@ func ( state *State ) liberate( rng *rand.Rand , hex int , guards []Lance ) {
 
 // imprison gives seat count prisoners.
 func ( state *State ) imprison( seat int , count int ) {
+	if seat == neutralSeat {
+		state.log( -1 , "neutral_prisoners" , map[ string ]any{ "count": count } )
+		return
+	}
 	state.Players[ seat ].Prisoners += count
 	state.log( seat , "prisoners" , map[ string ]any{ "count": count } )
 }
@@ -620,8 +661,8 @@ func ( state *State ) imprison( seat int , count int ) {
 // ransom is SiegeGold for a player who took part in a victory and got no
 // prisoner (or lost the roll for the last one).
 func ( state *State ) ransom( seat int ) {
-	state.Players[ seat ].Gold += SiegeGold
-	state.log( seat , "ransom" , map[ string ]any{ "gold": SiegeGold } )
+	if seat == neutralSeat { return }
+	state.log( seat , "ransom" , state.solace( seat ) )
 }
 
 // rollOff is seats from the highest die roll to the lowest, ties rolling
@@ -635,6 +676,7 @@ func ( state *State ) rollOff( rng *rand.Rand , seats []int ) ( order []int ) {
 	shown := map[ string ]any{}
 	for _ , seat := range seats {
 		rolls[ seat ] = rng.IntN( 6 ) + 1
+		if seat == neutralSeat { rolls[ seat ] = DuelNeutralFace }
 		shown[ strconv.Itoa( seat ) ] = rolls[ seat ]
 	}
 	state.log( -1 , "roll_off" , map[ string ]any{ "rolls": shown } )
@@ -793,6 +835,7 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 		state.log( seat , "capture" , map[ string ]any{ "hex": spot } )
 	case ChoiceMuster , ChoiceRider:
 		state.placeLance( seat , spot )
+		state.neutralLance( seat )
 	case ChoiceBribeFrom:
 		bribe := siege.Bribe
 		siege.Camps[ spot ]--

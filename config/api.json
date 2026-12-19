@@ -209,7 +209,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -222,6 +222,9 @@
               },
               "discard_limit": {
                 "type": "integer"
+              },
+              "duel": {
+                "type": "boolean"
               },
               "events": {
                 "type": "boolean"
@@ -259,6 +262,7 @@
               "building",
               "cities",
               "discard_limit",
+              "duel",
               "events",
               "fixed",
               "friendly_robber",
@@ -739,7 +743,7 @@
             "type": "string"
           },
           "options": {
-            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
+            "description": "House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same).",
             "properties": {
               "board": {
                 "type": "string"
@@ -752,6 +756,9 @@
               },
               "discard_limit": {
                 "type": "integer"
+              },
+              "duel": {
+                "type": "boolean"
               },
               "events": {
                 "type": "boolean"
@@ -789,6 +796,7 @@
               "building",
               "cities",
               "discard_limit",
+              "duel",
               "events",
               "fixed",
               "friendly_robber",
@@ -5958,6 +5966,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -6269,6 +6280,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -6381,6 +6395,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -6563,6 +6586,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -6595,6 +6621,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -6759,6 +6788,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -7217,6 +7314,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -7323,6 +7429,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -7546,6 +7689,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -8015,6 +8164,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -8051,6 +8203,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -8263,6 +8416,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -8545,6 +8701,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -8564,6 +8723,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -8927,6 +9092,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -9238,6 +9406,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -9350,6 +9521,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -9532,6 +9712,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -9564,6 +9747,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -9728,6 +9914,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -10186,6 +10440,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -10292,6 +10555,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -10515,6 +10815,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -10984,6 +11290,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -11020,6 +11329,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -11232,6 +11542,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -11514,6 +11827,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -11533,6 +11849,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -11816,6 +12138,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -12127,6 +12452,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -12239,6 +12567,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -12421,6 +12758,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -12453,6 +12793,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -12617,6 +12960,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -13075,6 +13486,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -13181,6 +13601,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -13404,6 +13861,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -13873,6 +14336,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -13909,6 +14375,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -14121,6 +14588,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -14403,6 +14873,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -14422,6 +14895,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -14717,6 +15196,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -15028,6 +15510,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -15140,6 +15625,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -15322,6 +15816,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -15354,6 +15851,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -15518,6 +16018,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -15976,6 +16544,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -16082,6 +16659,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -16305,6 +16919,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -16774,6 +17394,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -16810,6 +17433,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -17022,6 +17646,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -17304,6 +17931,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -17323,6 +17953,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -24958,6 +25594,10 @@
                     "minimum": 7,
                     "type": "integer"
                   },
+                  "duel": {
+                    "description": "Catan for Two: max_players must be 2, on the standard island, alone or with the scenario fishing, rivers, trains, barbarians or commerce. Two neutral colors start with a settlement each; building a road or settlement (not in setup) asks you to build one for a neutral too, and a neutral can hold the longest road, which then pays nobody. Every turn has two rolls with different totals. Players start with 5 trade tokens (view duel and legal.duel), earn more for settlements by the desert (2) or on the coast (1) and for a played knight handed in (2), and spend 1, or 2 when ahead, once a turn on forced_trade or send_robber. In fishing fish take the place of tokens, and the player behind pays a fish less. In trains a vote places two wagons. In barbarians there is a neutral knight, and in both it and commerce the tokens move a barbarian. Not with sea, cities or fixed.",
+                    "type": "boolean"
+                  },
                   "events": {
                     "description": "Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities.",
                     "type": "boolean"
@@ -25297,7 +25937,7 @@
                     "type": "array"
                   },
                   "edge": {
-                    "description": "build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, drive_off, choose quake, bid, wagon, muster, rider, raid_from, raid_to and drive: a board.edges index. move_ship and sail: the edge the ship goes to. move_knight in Barbarian Attack: the edge the knight goes to. play_card diplomacy: the road removed.",
+                    "description": "build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, drive_off, choose quake, bid, wagon, muster, rider, raid_from, raid_to and drive, neutral_road and neutral_knight: a board.edges index. move_ship and sail: the edge the ship goes to. move_knight in Barbarian Attack: the edge the knight goes to. play_card diplomacy: the road removed.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -25318,7 +25958,7 @@
                     "type": "integer"
                   },
                   "give": {
-                    "description": "discard, bank_trade, offer_trade, respond_trade counter: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give.",
+                    "description": "discard, bank_trade, offer_trade, respond_trade counter, choose pass, gift and hand_over: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give.",
                     "items": {
                       "type": "integer"
                     },
@@ -25332,7 +25972,7 @@
                     "type": "integer"
                   },
                   "hex": {
-                    "description": "move_robber, move_pirate, choose, land_crew, board_crew, catch_fish, and play_card invention, merchant and taxation: a board.hexes index.",
+                    "description": "move_robber, move_pirate, choose, send_robber, land_crew, board_crew, catch_fish, and play_card invention, merchant and taxation: a board.hexes index.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -25380,7 +26020,7 @@
                     "type": "string"
                   },
                   "target": {
-                    "description": "steal, choose rob: the seat to rob. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player.",
+                    "description": "steal, choose rob: the seat to rob. choose neutral_road and neutral_settlement: the neutral color, 0 or 1. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player.",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -25394,7 +26034,7 @@
                     "type": "string"
                   },
                   "type": {
-                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included.",
+                    "description": "The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); muster and rider: edge, one of its spots, where your knight goes. bid (Merchant Trains voting round): give, wool and grain only (none passes), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a turn) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included. In Catan for Two (duel; legal.duel has what is open and what an action costs) also, before the first roll or in the action phase: forced_trade (once a turn with send_robber: two random cards from the other player, then choose hand_over gives count cards back), send_robber (the bandit to hex, one of legal.duel.send_to, left out when there is one; in Barbarian Attack and Traders & Barbarians it asks for a barbarian and its new place, as bribe and raid choices) and cash_knight (a played knight for 2 tokens, once a turn). choose neutral_road takes edge and neutral_settlement vertex, each with target, the neutral color (0 or 1), from that color's list in the choice's sides; neutral_knight takes edge; hand_over takes give, count cards. A bid there needs no edge.",
                     "enum": [
                       "roll",
                       "build_road",
@@ -25450,7 +26090,10 @@
                       "catch_fish",
                       "deliver_fish",
                       "deliver_spice",
-                      "sell_card"
+                      "sell_card",
+                      "forced_trade",
+                      "send_robber",
+                      "cash_knight"
                     ],
                     "type": "string"
                   },
@@ -25552,6 +26195,9 @@
                                     "type": "boolean"
                                   },
                                   "owner": {
+                                    "type": "integer"
+                                  },
+                                  "side": {
                                     "type": "integer"
                                   },
                                   "war": {
@@ -25865,6 +26511,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -25977,6 +26626,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -26159,6 +26817,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -26191,6 +26852,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -26355,6 +27019,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -26813,6 +27545,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -26919,6 +27660,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -27142,6 +27920,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -27611,6 +28395,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -27647,6 +28434,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -27859,6 +28647,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -28141,6 +28932,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -28160,6 +28954,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -28902,6 +29702,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -29213,6 +30016,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -29325,6 +30131,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -29507,6 +30322,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -29539,6 +30357,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -29703,6 +30524,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -30161,6 +31050,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -30267,6 +31165,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -30490,6 +31425,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -30959,6 +31900,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -30995,6 +31939,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -31207,6 +32152,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -31489,6 +32437,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -31508,6 +32459,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -32336,6 +33293,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -32647,6 +33607,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -32759,6 +33722,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -32941,6 +33913,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -32973,6 +33948,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -33137,6 +34115,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -33595,6 +34641,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -33701,6 +34756,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -33924,6 +35016,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -34393,6 +35491,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -34429,6 +35530,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -34641,6 +35743,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -34923,6 +36028,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -34942,6 +36050,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },
@@ -35286,6 +36400,9 @@
                                   "owner": {
                                     "type": "integer"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "war": {
                                     "type": "boolean"
                                   }
@@ -35597,6 +36714,9 @@
                                   "ruined": {
                                     "type": "boolean"
                                   },
+                                  "side": {
+                                    "type": "integer"
+                                  },
                                   "wall": {
                                     "type": "boolean"
                                   },
@@ -35709,6 +36829,15 @@
                               },
                               "seat": {
                                 "type": "integer"
+                              },
+                              "sides": {
+                                "items": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
                               },
                               "spots": {
                                 "items": {
@@ -35891,6 +37020,9 @@
                                         "from": {
                                           "type": "integer"
                                         },
+                                        "open": {
+                                          "type": "boolean"
+                                        },
                                         "seat": {
                                           "type": "integer"
                                         },
@@ -35923,6 +37055,9 @@
                                     "type": "array"
                                   },
                                   "type": "array"
+                                },
+                                "tolls": {
+                                  "type": "integer"
                                 },
                                 "tried": {
                                   "items": {
@@ -36087,6 +37222,74 @@
                           "maxItems": 2,
                           "minItems": 2,
                           "type": "array"
+                        },
+                        "duel": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "cashed": {
+                                  "type": "boolean"
+                                },
+                                "first": {
+                                  "type": "integer"
+                                },
+                                "knight": {
+                                  "type": "boolean"
+                                },
+                                "neutrals": {
+                                  "items": {
+                                    "properties": {
+                                      "color": {
+                                        "type": "integer"
+                                      },
+                                      "road_length": {
+                                        "type": "integer"
+                                      },
+                                      "roads": {
+                                        "type": "integer"
+                                      },
+                                      "settlements": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "color",
+                                      "road_length",
+                                      "roads",
+                                      "settlements"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rolls": {
+                                  "type": "integer"
+                                },
+                                "route": {
+                                  "type": "integer"
+                                },
+                                "spent": {
+                                  "type": "boolean"
+                                },
+                                "supply": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "cashed",
+                                "first",
+                                "neutrals",
+                                "rolls",
+                                "route",
+                                "spent",
+                                "supply"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "events": {
                           "oneOf": [
@@ -36545,6 +37748,15 @@
                                         "seat": {
                                           "type": "integer"
                                         },
+                                        "sides": {
+                                          "items": {
+                                            "items": {
+                                              "type": "integer"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
                                         "spots": {
                                           "items": {
                                             "type": "integer"
@@ -36651,6 +37863,43 @@
                                 },
                                 "discard": {
                                   "type": "integer"
+                                },
+                                "duel": {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "can_cash": {
+                                          "type": "boolean"
+                                        },
+                                        "can_send": {
+                                          "type": "boolean"
+                                        },
+                                        "can_trade": {
+                                          "type": "boolean"
+                                        },
+                                        "cost": {
+                                          "type": "integer"
+                                        },
+                                        "send_to": {
+                                          "items": {
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_cash",
+                                        "can_send",
+                                        "can_trade",
+                                        "cost",
+                                        "send_to"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "explorers": {
                                   "oneOf": [
@@ -36874,6 +38123,12 @@
                                     "type": "string"
                                   },
                                   "type": "array"
+                                },
+                                "fish_prices": {
+                                  "additionalProperties": {
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
                                 },
                                 "fish_roads": {
                                   "items": {
@@ -37343,6 +38598,9 @@
                             "discard_limit": {
                               "type": "integer"
                             },
+                            "duel": {
+                              "type": "boolean"
+                            },
                             "events": {
                               "type": "boolean"
                             },
@@ -37379,6 +38637,7 @@
                             "building",
                             "cities",
                             "discard_limit",
+                            "duel",
                             "events",
                             "fixed",
                             "friendly_robber",
@@ -37591,6 +38850,9 @@
                                 "type": "integer"
                               },
                               "tokens": {
+                                "type": "integer"
+                              },
+                              "trade_tokens": {
                                 "type": "integer"
                               },
                               "user_id": {
@@ -37873,6 +39135,9 @@
                           "oneOf": [
                             {
                               "properties": {
+                                "barred": {
+                                  "type": "integer"
+                                },
                                 "bids": {
                                   "items": {
                                     "properties": {
@@ -37892,6 +39157,12 @@
                                       "votes"
                                     ],
                                     "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "due": {
+                                  "items": {
+                                    "type": "integer"
                                   },
                                   "type": "array"
                                 },

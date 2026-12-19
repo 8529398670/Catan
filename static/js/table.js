@@ -458,8 +458,10 @@ const Table = {
     this.renderLog();
     this.renderOptions();
     if ( this.tradeWatch && this.tradeWatch.id === this.dialogs ) this.tradeWatch.refresh();
-    this.closeStale();
+    // The next choice takes over an open dialog before a stale one is closed: a
+    // dialog cannot open again while it is still closing.
     this.prompt();
+    this.closeStale();
     AdminGames.renderTable();
   },
 
@@ -481,8 +483,9 @@ const Table = {
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
         return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Explorers.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.marchPicks() || Traders.wagonPicks() || Explorers.fleetPicks();
-      // Fish may buy a road before the roll (Fishing Grounds).
-      case "roll": return this.mode === "fish_road" ? Traders.picks( this.mode ) : null;
+      // Fish may buy a road before the roll (Fishing Grounds), and tokens may
+      // send the bandit away (a duel).
+      case "roll": return [ "fish_road" , "send_robber" ].includes( this.mode ) ? Traders.picks( this.mode ) : null;
       default: return null;
     }
   },
@@ -524,7 +527,7 @@ const Table = {
     }
     if ( view.phase === "choice" ) {
       const mine = view.legal && view.legal.choice;
-      if ( mine ) return this.fill( "game.status." + mine.kind + "_you" , { count: mine.count } );
+      if ( mine ) return this.fill( "game.status." + Duel.choiceKey( mine.kind ) + "_you" , { count: mine.count } );
       const kind = view.choices[ 0 ].kind;
       const names = view.players.map( ( player , seat ) => ( view.choices.some( ( choice ) => choice.seat === seat && choice.kind === kind ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
       return this.fill( "game.status." + kind , { names: names.join( ", " ) } );
@@ -543,6 +546,7 @@ const Table = {
     // Landfall: no cards to play, and once a ship moves the building is over.
     key = Explorers.statusKey( key );
     if ( view.events && key === "roll_you" ) key = "roll_you_events";
+    key = Duel.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
     else if ( youAct && view.phase === "main" ) text += Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
@@ -777,6 +781,7 @@ const Table = {
     if ( acting && legal.can_roll ) roll.push( this.button( I18n.get( view.events ? "game.traders.dock.draw" : "game.dock.roll" ) , view.events ? "bi-card-heading" : "bi-dice-5" , { tone: "btn-primary" , click: () => this.move( { type: "roll" } ) } ) );
     // Fish can be spent before the roll too.
     if ( acting && legal.can_roll && Traders.fishing() ) roll.push( Traders.fishButton() );
+    if ( acting && legal.can_roll && Duel.tokens() ) roll.push( Duel.button() );
     // Discard and steal, roll, end turn, the builds and the trade button are
     // separate pieces, so each can sit where the person wants it.
     const builds = [];
@@ -1024,7 +1029,7 @@ const Table = {
         Dom.el( "div" , { class: "d-flex flex-wrap gap-2 small text-body-secondary ps-4" , children: stats } ),
         awards.length ? Dom.el( "div" , { class: "d-flex flex-wrap gap-1 ps-4" , children: awards } ) : Dom.el( "span" , { attrs: { hidden: "" } } ),
       ] } );
-    } ) );
+    } ) , ...Duel.rows() );
     Sea.renderPanel();
     Cities.renderPanel();
   },

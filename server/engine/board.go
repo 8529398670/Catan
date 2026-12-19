@@ -141,6 +141,8 @@ type Vertex struct {
 	// beginner board: it belongs to nobody and produces nothing, but still
 	// keeps others from building next to it (B-9.3).
 	Neutral    bool         `json:"neutral,omitempty"`
+	// Side is which neutral's it is in Catan for Two, 1 or 2 (duel.go).
+	Side       int          `json:"side,omitempty"`
 	// Explorers & Pirates (explorers.go): a harbor settlement, worth 2
 	// points in place of 1, and what waits in its two carrying spaces.
 	Port       bool         `json:"port,omitempty"`
@@ -162,6 +164,8 @@ type Edge struct {
 	// Neutral is a road of a color nobody plays (explorers.go): it belongs
 	// to nobody, but nothing else is built on its side.
 	Neutral bool `json:"neutral,omitempty"`
+	// Side is which neutral's it is in Catan for Two, 1 or 2 (duel.go).
+	Side    int  `json:"side,omitempty"`
 }
 
 // Kinds of piece on an edge. A road is the one that needs no saying.
@@ -175,7 +179,7 @@ func ( edge Edge ) ship() ( result bool ) { result = edge.Kind == KindShip; retu
 // lay puts a piece of seat's on the edge, and lift takes whatever is there off.
 func ( edge *Edge ) lay( seat int , kind string ) { edge.Owner , edge.Kind = seat , kind }
 
-func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War , edge.Damaged , edge.Neutral = -1 , KindRoad , false , false , false }
+func ( edge *Edge ) lift() { edge.Owner , edge.Kind , edge.War , edge.Damaged , edge.Neutral , edge.Side = -1 , KindRoad , false , false , false , 0 }
 
 // Harbor trades 3:1 for anything (Resource -1) or 2:1 for one resource. It
 // sits off the coast at X, Y (same units, fractional) beside Edge.

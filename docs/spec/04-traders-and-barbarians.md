@@ -1050,11 +1050,38 @@ is what lets players reach the harbors beside them (2023 says so outright).
 
 ## T-14 Engine status
 
-The engine (`server/engine/`) has the three variants that stack on a base
-game, gold, and all five scenarios for 3-6 players: Fishing on Catan (T-7),
+The engine (`server/engine/`) has all four variants, gold, and all five scenarios for 3-6 players: Fishing on Catan (T-7),
 Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
-Traders & Barbarians (T-11), with their 5-6 boards (T-12). Catan for Two
-(T-4.4) does not exist yet.
+Traders & Barbarians (T-11), with their 5-6 boards (T-12).
+
+- Catan for Two (T-4.4): option `duel` (`duel.go`, bots in `bot_duel.go`, page
+  in `static/js/duel.js`), for exactly 2 seats on the standard board, alone or
+  with any scenario here, and with the event deck, harbor masters and Friendly
+  Robber. Not with a sea map, Cities & Knights, the beginner board or an
+  Explorers & Pirates scenario.
+  - Table state is `State.Duel`: the token supply, the two neutrals (color,
+    pieces left, route length), which of them holds the longest route, and what
+    the turn has used. A player's tokens are `Player.TradeTokens`; all of it is
+    public. Tokens earned stop at what the supply has.
+  - A neutral's piece is `Neutral` with its number, 1 or 2, in `Side`. Where
+    one may build, and its route, are worked out on a copy of the board where
+    it owns its pieces (`neutralBoard`), with the players' own rules.
+  - A road (bought, or free from a card or fish) asks `neutral_road`, a
+    settlement `neutral_settlement` (or `neutral_road`); the answer names the
+    neutral as `target`. A single legal place is filled without asking. Bridges
+    and setup pieces bring nothing.
+  - Both productions are the move `roll`: after the first is resolved the phase
+    is `roll` again, with nothing else to do but roll.
+  - Moves `forced_trade`, `send_robber`, `cash_knight`; `legal.duel` says which
+    are open and the price. With two swamps the player picks one.
+  - Fishing: `legal.fish_prices` has each seat's own prices.
+  - Merchant Trains: a vote there names no place. If only one train has room
+    left for the second wagon, it is not placed.
+  - Barbarian Attack: the neutral knight may move once none of the player's own
+    knights has to leave the castle, and after it moves theirs stay put. The
+    prisoners it wins leave the game.
+  - Traders & Barbarians: the toll split (half up to the supply) is counted over
+    the neutral roads of one wagon move.
 
 - Five and six players (T-12): each scenario file holds a plan for the 3-4
   board and one for the 5-6 board, picked by the seats the game starts with

@@ -50,6 +50,8 @@ type PlayerView struct {
 	// PortPoints is what the seat's buildings on harbors count toward the
 	// harbor masters award.
 	PortPoints    int      `json:"port_points,omitempty"`
+	// TradeTokens is the seat's tokens in Catan for Two, open to everyone.
+	TradeTokens   int      `json:"trade_tokens,omitempty"`
 	// Gold is the seat's coins (T-6), open to everyone.
 	Gold          int      `json:"gold,omitempty"`
 	// Rivers of Catan: bridges left, and the wealth tiles the seat holds.
@@ -109,6 +111,8 @@ type Legal struct {
 	// and the players the seat may hand the old boot to.
 	FishBuys       []string `json:"fish_buys"`
 	FishSteal      []int    `json:"fish_steal"`
+	// FishPrices is what each purchase costs this seat now, nil without fish.
+	FishPrices     map[ string ]int `json:"fish_prices,omitempty"`
 	FishRoads      []int    `json:"fish_roads"`
 	BootTo         []int    `json:"boot_to"`
 
@@ -132,6 +136,8 @@ type Legal struct {
 	Siege          *SiegeLegal  `json:"siege,omitempty"`
 	// Commerce is Traders & Barbarians' wagon moves, nil without it.
 	Commerce       *CommerceLegal `json:"commerce,omitempty"`
+	// Duel is Catan for Two's token moves, nil without it or them.
+	Duel           *DuelLegal   `json:"duel,omitempty"`
 	// Explorers is Explorers & Pirates' builds and ship moves, nil without
 	// it or when the seat has none.
 	Explorers      *ExplorersLegal `json:"explorers,omitempty"`
@@ -257,6 +263,9 @@ type View struct {
 	// Commerce is Traders & Barbarians' barbarians and wagons, public but
 	// for the order of the commodity stacks; nil without it.
 	Commerce    *Commerce    `json:"commerce,omitempty"`
+	// Duel is Catan for Two's neutral colors, tokens and turn, all public; nil
+	// without it.
+	Duel        *Duel        `json:"duel,omitempty"`
 	// Explorers is Explorers & Pirates' ships, public but for what the
 	// face-down hexes are and the order of the number discs; nil without it.
 	Explorers   *Explorers   `json:"explorers,omitempty"`
@@ -328,7 +337,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		Pieces: Pieces{ Roads: PiecesRoads , Settlements: PiecesSettlements , Cities: PiecesCities , Ships: PiecesShips , Walls: PiecesWalls , Bridges: PiecesBridges } ,
 		Winners: state.Winners , StealBy: state.StealBy , ShipMoved: state.ShipMoved , ClothStock: state.ClothStock , Cities: state.citiesView() ,
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.Trains ,
-		Siege: state.siegeView() , Commerce: state.commerceView() , Explorers: state.explorersView() ,
+		Siege: state.siegeView() , Commerce: state.commerceView() , Duel: state.Duel , Explorers: state.explorersView() ,
 	}
 	if trade := state.Trade; trade != nil && trade.Until > 0 && !trade.Lapsed { view.TradeMs = max( 0 , trade.Until - time.Now().UnixMilli() ) }
 	if !state.Options.Ports { view.PortsHolder = -1 }
@@ -355,7 +364,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
 			Levels: player.Levels , ProgressCount: len( player.Progress ) , Honors: player.Honors , Tokens: player.Tokens ,
 			Strength: state.contribution( i ) , HandLimit: state.handLimit( i ) , Gold: player.Gold ,
-			Bridges: player.Bridges ,
+			Bridges: player.Bridges , TradeTokens: player.TradeTokens ,
 		}
 		row.Wealthiest , row.Poor = state.wealth( i )
 		if state.fishing() {
@@ -400,6 +409,8 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 	legal.Siege = state.siegeLegal( seat )
 	legal.Commerce = state.commerceLegal( seat )
 	legal.Explorers = state.explorersLegal( seat )
+	legal.Duel = state.duelLegal( seat )
+	if state.fishing() { legal.FishPrices = state.fishPrices( seat ) }
 	if seat != state.Actor { return }
 	if state.fishing() && state.fishTime() == nil {
 		for _ , kind := range FishBuys {

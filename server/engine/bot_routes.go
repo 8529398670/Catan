@@ -114,6 +114,7 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 		if state.blocks( current.vertex , seat ) { continue }
 		for _ , e := range board.Vertices[ current.vertex ].Edges {
 			edge := board.Edges[ e ]
+			if edge.Neutral { continue }
 			if edge.Owner >= 0 && ( edge.Owner != seat || edge.ship() != current.ship ) { continue }
 			next := current
 			next.vertex = edge.other( current.vertex )

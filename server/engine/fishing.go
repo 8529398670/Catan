@@ -277,7 +277,8 @@ func ( state *State ) fishCorner( vertex int ) ( result bool ) {
 // fishStart is the setup bonus (T-7.2): one token for a second settlement
 // that fishes, however many grounds it touches.
 func ( state *State ) fishStart( seat int , vertex int ) {
-	if !state.fishing() || !state.fishCorner( vertex ) { return }
+	// Catan for Two pays fish for production alone.
+	if !state.fishing() || state.Duel != nil || !state.fishCorner( vertex ) { return }
 	got , boot := state.giveFish( nil , seat , 1 )
 	state.logFish( seat , got , boot )
 }
@@ -337,7 +338,7 @@ func ( state *State ) fishTime() ( err error ) {
 		err = refuse( "this game has no fish" )
 		return
 	}
-	if state.Building || ( state.Phase != PhaseMain && state.Phase != PhaseRoll ) { err = refuse( "you cannot do that now" ) }
+	if state.Building || ( state.Phase != PhaseMain && state.Phase != PhaseRoll ) || ( state.Phase == PhaseRoll && state.betweenRolls() ) { err = refuse( "you cannot do that now" ) }
 	return
 }
 
@@ -366,10 +367,25 @@ func payFish( tokens []int , price int ) ( picked []int , ok bool ) {
 	return
 }
 
+// fishPrice is what kind costs seat: a fish less in Catan for Two for the
+// player with fewer points, hidden cards not counted.
+func ( state *State ) fishPrice( seat int , kind string ) ( price int , known bool ) {
+	price , known = FishPrices[ kind ]
+	if known && state.Duel != nil && state.Points( seat , false ) < state.Points( state.rival( seat ) , false ) { price-- }
+	return
+}
+
+// fishPrices is fishPrice for every purchase, for the page.
+func ( state *State ) fishPrices( seat int ) ( prices map[ string ]int ) {
+	prices = map[ string ]int{}
+	for _ , kind := range FishBuys { prices[ kind ] , _ = state.fishPrice( seat , kind ) }
+	return
+}
+
 // fishBuyable is whether seat could make this purchase now, what it is aimed
 // at aside: the tokens cover it and the thing bought exists.
 func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
-	price , known := FishPrices[ kind ]
+	price , known := state.fishPrice( seat , kind )
 	if !known || state.fishTime() != nil || seat != state.Actor || state.fishTotal( seat ) < price { return }
 	player := state.Players[ seat ]
 	switch kind {
@@ -402,7 +418,7 @@ func ( state *State ) fishVictims( seat int ) ( seats []int ) {
 func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( err error ) {
 	if err = state.fishTime(); err != nil { return }
 	kind := action.Fish
-	price , known := FishPrices[ kind ]
+	price , known := state.fishPrice( seat , kind )
 	if !known {
 		err = refuse( "choose what to buy with fish" )
 		return
@@ -481,6 +497,7 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		player.Roads--
 		state.log( seat , "spend_fish" , args )
 		state.updateLongestRoad()
+		state.neutralRoad( seat )
 	case FishCard:
 		card := state.Deck[ 0 ]
 		state.Deck = state.Deck[ 1: ]

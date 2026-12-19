@@ -3,17 +3,6 @@
 What is still to build. Each spec file's "Engine status" section says what
 exists; this is the list of what does not.
 
-## Traders & Barbarians (docs/spec/04)
-
-Done: Friendly Robber (T-4.1), Harbor lord (T-4.2), event cards and the
-earthquake (T-4.3, T-4.3.1), gold (T-6), and Fishing on Catan (T-7), Rivers
-of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and the
-Traders & Barbarians scenario (T-11), each for 3-6 players (T-12).
-
-- [ ] Catan for Two (T-4.4): neutral players, trade tokens, two production
-      phases a turn, and its adaptations in each scenario.
-- [ ] Event-card overrides for the scenarios (T-4.3 table) once they exist.
-
 ## Other expansions
 
 - [ ] Combinations (docs/spec/06): the overlay layer, after its component

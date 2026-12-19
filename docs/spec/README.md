@@ -12,7 +12,7 @@ publisher's and stay in `local/`, which is never pushed.
 | [01-base.md](01-base.md) | Base game and 5-6 players | `B-` | built (B-11) | [yes](../strategy/01-base.md) |
 | [02-seafarers.md](02-seafarers.md) | Seafarers and its scenarios | `S-` | nine maps (S-13) | |
 | [03-cities-and-knights.md](03-cities-and-knights.md) | Cities & Knights | `C-` | built (C-18) | [yes](../strategy/03-cities-and-knights.md) |
-| [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` | all but Catan for Two (T-14) | |
+| [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` | built (T-14) | |
 | [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` | all five scenarios (E-25) | |
 | [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | none (X-26) | |
 

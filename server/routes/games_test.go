@@ -188,3 +188,26 @@ func TestCitiesGame( t *testing.T ) {
 	if levels := viewOf( reply )[ "players" ].([]any)[ first ].( map[ string ]any )[ "levels" ].([]any); levels[ 0 ] != float64( 1 ) { t.Errorf( "levels %v" , levels ) }
 	if status , _ = send( t , mover , base + "/act" , fiber.Map{ "type": "improve" , "track": "alchemy" } ); status != 400 { t.Errorf( "unknown track: %d" , status ) }
 }
+
+// Catan for Two is for two seats, on the base island or one of its scenarios.
+func TestCreateDuel( t *testing.T ) {
+	fixture := newAuthFixture( t )
+	alice := fixture.signIn( t , fixture.alice.ID )
+	for _ , scenario := range []string{ "" , "fishing" , "rivers" , "trains" , "barbarians" , "commerce" } {
+		body := fiber.Map{ "name": "Duel" , "duel": true , "max_players": 2 , "board": "huge" , "events": true }
+		if scenario != "" { body[ "scenario" ] = scenario }
+		status , reply := send( t , alice , "/api/games" , body )
+		if status != 201 { t.Fatalf( "%q: %d %v" , scenario , status , reply ) }
+		options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
+		if options[ "duel" ] != true || options[ "board" ] != "standard" { t.Errorf( "%q: %v" , scenario , options ) }
+	}
+	for name , body := range map[ string ]fiber.Map{
+		"three seats": { "name": "T" , "duel": true , "max_players": 3 },
+		"a sea map":   { "name": "T" , "duel": true , "max_players": 2 , "sea": "islets" },
+		"cities":      { "name": "T" , "duel": true , "max_players": 2 , "cities": true },
+		"fixed":       { "name": "T" , "duel": true , "max_players": 2 , "fixed": true },
+		"land_ho":     { "name": "T" , "duel": true , "max_players": 2 , "scenario": "land_ho" },
+	} {
+		if status , reply := send( t , alice , "/api/games" , body ); status != 400 { t.Errorf( "%s: %d %v" , name , status , reply ) }
+	}
+}

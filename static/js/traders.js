@@ -9,12 +9,12 @@
 // Coast scenario's cards answered on the map, knights marched along the sides,
 // captives and log lines (options.scenario "barbarians", view.siege); and the
 // Trade Wagons scenario's wagons, raiders and commodity hexes (options.scenario
-// "commerce", view.commerce). In a game with none of them view.events is missing, ports_holder is -1 and
+// "commerce", view.commerce). The two-player duel is js/duel.js. In a game with none of them view.events is missing, ports_holder is -1 and
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" ],
-  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "neutral_road" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , ...Duel.onMap ],
   // The side of the knight picked up to march, or -1.
   marching: -1,
 
@@ -50,12 +50,14 @@ const Traders = {
     const choice = Table.view.legal ? Table.view.legal.choice : null;
     if ( !choice ) return null;
     if ( choice.kind === "quake" ) return [ { kind: "edge" , act: "choose_quake" , spots: choice.spots } ];
+    // In a duel a vote names no place: the winner picks it.
+    if ( choice.kind === "bid" && Duel.on() ) return null;
     if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
     if ( [ "capture" , "bribe_from" , "bribe_to" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
     if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
     if ( [ "raid_from" , "raid_to" , "drive" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
-    return null;
+    return Duel.choicePicks( choice );
   },
 
   // Raider Coast: in the main phase the knights that can march are lit; one
@@ -106,7 +108,7 @@ const Traders = {
     if ( mode === "repair" ) return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
     if ( mode === "bridge" ) return [ { kind: "edge" , act: "build_bridge" , spots: legal.bridges || [] } ];
     if ( mode === "fish_road" ) return [ { kind: "edge" , act: "fish_road" , spots: legal.fish_roads || [] } ];
-    return null;
+    return Duel.picks( mode );
   },
 
   // A press on one of them; false for a spot that is not this file's.
@@ -131,11 +133,14 @@ const Traders = {
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
-      default: return false;
+      default: return Duel.pick( act , index );
     }
   },
 
-  modeHint( mode ) { return [ "repair" , "bridge" , "fish_road" ].includes( mode ) ? I18n.get( "game.traders.hint." + mode ) : ""; },
+  modeHint( mode ) {
+    if ( mode === "send_robber" ) return I18n.get( "game.duel.send_hint" );
+    return [ "repair" , "bridge" , "fish_road" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: this.fishPrice( "road" ) } ) : "";
+  },
 
   // Whether the game is River Crossings, or Fishing Grounds.
   rivers() { return Boolean( Table.view && Table.view.options && Table.view.options.scenario === "rivers" ); },
@@ -214,6 +219,7 @@ const Traders = {
         { disabled: !legal.can_repair , active: Table.mode === "repair" , title: Table.costText( Table.view.costs.repair ) , click: () => Table.setMode( "repair" ) } ) );
     }
     if ( this.fishing() ) list.push( this.fishButton() );
+    if ( Duel.tokens() ) list.push( Duel.button() );
     if ( this.commerce() && legal.commerce ) {
       const wagon = legal.commerce;
       const cart = Table.view.commerce.carts[ Table.view.you ];
@@ -230,6 +236,12 @@ const Traders = {
 
   // What fish buy, cheapest first, and the price of each (server/engine/fishing.go).
   fishPrices: { robber: 2 , steal: 3 , resource: 4 , road: 5 , card: 7 },
+
+  // What a purchase costs you now: in a duel the player behind pays a fish less.
+  fishPrice( kind ) {
+    const legal = Table.view.legal;
+    return ( legal && legal.fish_prices && legal.fish_prices[ kind ] ) || this.fishPrices[ kind ];
+  },
 
   // A fish token's picture: its worth (1-3) face up, the boot, or the back.
   fishIcon( worth ) {
@@ -282,7 +294,7 @@ const Traders = {
       },
     };
     const list = Object.keys( this.fishPrices ).map( ( kind ) => ( {
-      icon: Dom.el( "span" , { class: "badge text-bg-info" , text: Table.fill( "game.traders.fish.price" , { n: this.fishPrices[ kind ] } ) } ),
+      icon: Dom.el( "span" , { class: "badge text-bg-info" , text: Table.fill( "game.traders.fish.price" , { n: this.fishPrice( kind ) } ) } ),
       text: I18n.get( "game.traders.fish.buy." + kind ),
       disabled: !buys.includes( kind ) || ( kind === "road" && view.phase !== "main" && view.phase !== "roll" ),
       click: pick[ kind ],
@@ -404,6 +416,7 @@ const Traders = {
     const hand = Table.mine().hand.map( ( n , i ) => ( i < 5 ? n : 0 ) );
     switch ( choice.kind ) {
       case "bounty": this.countDialog( choice , Table.view.bank.map( ( n , i ) => ( i < 5 ? Math.min( n , choice.count ) : 0 ) ) , ( counts ) => answer( { want: counts } ) ); break;
+      case "hand_over":
       case "pass": this.countDialog( choice , hand , ( counts ) => answer( { give: counts } ) ); break;
       case "help":
         Cities.buttonsDialog( I18n.get( "game.traders.choice.help_heading" ) , I18n.get( "game.traders.choice.help_to" ) ,
@@ -428,16 +441,17 @@ const Traders = {
     const trains = Table.view.trains;
     const bids = ( trains && trains.bids ) || [];
     const lines = bids.map( ( bid ) => Dom.el( "li" , { text: bid.votes > 0
-      ? Table.fill( "game.traders.trains.bid_votes" , { name: Table.nameOf( bid.seat ) , n: bid.votes , edge: bid.edge } )
+      ? Table.fill( Duel.on() ? "game.duel.bid_votes" : "game.traders.trains.bid_votes" , { name: Table.nameOf( bid.seat ) , n: bid.votes , edge: bid.edge } )
       : Table.fill( "game.traders.trains.bid_pass" , { name: Table.nameOf( bid.seat ) } ) } ) );
     Table.dialog( I18n.get( "game.traders.trains.vote_heading" ) , [
-      Dom.el( "p" , { text: I18n.get( "game.traders.trains.vote_hint" ) } ),
+      Dom.el( "p" , { text: I18n.get( Duel.on() ? "game.duel.vote_hint" : "game.traders.trains.vote_hint" ) } ),
       Dom.el( "p" , { class: "small text-body-secondary" , text: Table.fill( "game.traders.trains.wagons" , { n: trains ? trains.supply : 0 } ) } ),
       Dom.el( "h3" , { class: "h6" , text: I18n.get( "game.traders.trains.bids" ) } ),
       lines.length ? Dom.el( "ul" , { class: "small" , children: lines } ) : Dom.el( "p" , { class: "small text-body-secondary" , text: I18n.get( "game.traders.trains.no_bids" ) } ),
     ] , [
       { label: I18n.get( "game.traders.trains.pass" ) , tone: "btn-outline-secondary" , click: () => this.passBid() },
-      { label: I18n.get( "game.traders.trains.pick" ) , tone: "btn-primary" , click: () => true },
+      Duel.on() ? { label: I18n.get( "game.traders.trains.bid_button" ) , tone: "btn-primary" , click: () => { this.bidDialog( 0 ); return false; } }
+        : { label: I18n.get( "game.traders.trains.pick" ) , tone: "btn-primary" , click: () => true },
     ] );
   },
 
@@ -461,7 +475,7 @@ const Traders = {
       if ( send ) send.disabled = chosen < 1;
     };
     const picker = Table.picker( limits , null , update , null , null , true );
-    Table.dialog( I18n.get( "game.traders.trains.bid_heading" ) , [
+    Table.dialog( I18n.get( Duel.on() ? "game.duel.bid_heading" : "game.traders.trains.bid_heading" ) , [
       Dom.el( "p" , { text: I18n.get( "game.traders.trains.bid_hint" ) } ), picker.node, counter,
     ] , [
       { label: I18n.get( "game.dialog.cancel" ) , tone: "btn-outline-secondary" },
@@ -520,7 +534,7 @@ const Traders = {
       list.push( [ this.fishIcon( 0 ) , text , false ] );
       if ( player.boot ) list.push( [ this.fishIcon( "boot" ) , Table.fill( "game.traders.fish.boot" , { n: ( view.options.win_points || 10 ) + 1 } ) , false ] );
     }
-    return list;
+    return list.concat( Duel.stats( player ) );
   },
 
   awards( seat ) {
@@ -587,6 +601,8 @@ const Traders = {
   logLine( entry , values ) {
     const args = entry.args || {};
     const say = ( key , more ) => Table.fill( "game.traders.log." + key , Object.assign( {} , values , more || {} ) );
+    const duel = Duel.logLine( entry , values );
+    if ( duel ) return duel;
     if ( this.commerce() ) {
       const line = this.commerceLine( entry , values );
       if ( line ) return line;

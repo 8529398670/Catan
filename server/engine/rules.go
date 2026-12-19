@@ -151,6 +151,10 @@ func ( state *State ) updateLongestRoad() {
 	// (T-11, E-3).
 	if state.commerce() || state.explorers() { return }
 	most := 0
+	if state.Duel != nil {
+		state.updateDuelRoad()
+		return
+	}
 	for seat := range state.Players {
 		length := state.roadLength( seat )
 		state.Players[ seat ].RoadLength = length
@@ -228,7 +232,7 @@ func ( state *State ) robberSpot( hex int ) ( result bool ) {
 // playable is the development card kinds seat may play right now.
 func ( state *State ) playable( seat int ) ( kinds []string ) {
 	kinds = []string{}
-	if seat != state.Actor || state.DevPlayed || state.Building { return }
+	if seat != state.Actor || state.DevPlayed || state.Building || ( state.Phase == PhaseRoll && state.betweenRolls() ) { return }
 	if state.Phase != PhaseMain && !( state.Phase == PhaseRoll && !state.Paired ) { return }
 	seen := map[ string ]bool{}
 	for _ , card := range state.Players[ seat ].Dev {

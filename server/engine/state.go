@@ -155,6 +155,9 @@ type Options struct {
 	// and the event deck in place of the dice, on a base board only.
 	Ports          bool   `json:"ports"`
 	Events         bool   `json:"events"`
+	// Duel is Catan for Two (duel.go): two seats and two neutral colors, on
+	// the standard island, alone or with a Traders & Barbarians scenario.
+	Duel           bool   `json:"duel"`
 	// Scenario is a Traders & Barbarians scenario's id (rivers.go,
 	// fishing.go, trains.go, siege.go, commerce.go), or empty
 	// for none; or an Explorers & Pirates one (explorers.go). A scenario has
@@ -220,6 +223,7 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 		result.Events = options.Events && !result.Cities && result.Sea == ""
 		if result.Sea == "" && !result.Cities && ValidScenario( options.Scenario ) { result.Scenario = options.Scenario }
 		if ExplorersScenario( result.Scenario ) { result.Ports , result.Events = false , false }
+		result.Duel = options.Duel && DuelAllowed( result , seats )
 		result.Takebacks , result.SameDice = options.Takebacks , options.SameDice
 		if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
 		return
@@ -243,6 +247,8 @@ func ( options Options ) Normalize( seats int ) ( result Options ) {
 			result.Board = BoardStandard
 			if seats >= 5 { result.Board = BoardLarge }
 		}
+		result.Duel = result.Duel && DuelAllowed( result , seats )
+		if result.Duel { result.Board = BoardStandard }
 	}()
 	result = options
 	if !ValidTakebacks( result.Takebacks ) { result.Takebacks = TakebacksOff }
@@ -340,6 +346,8 @@ type Player struct {
 	Crews       int       `json:"crews,omitempty"`
 	// Offers made to the other players lately (bot_trade.go).
 	Offered     []Offered `json:"offered,omitempty"`
+	// Trade tokens held in Catan for Two (duel.go).
+	TradeTokens int       `json:"trade_tokens,omitempty"`
 }
 
 // TradeResponse is one other player's answer to an offer. A counter carries
@@ -455,6 +463,8 @@ type State struct {
 	// Traders & Barbarians' wagons and barbarians (commerce.go), nil without
 	// it.
 	Commerce    *Commerce `json:"commerce,omitempty"`
+	// Catan for Two's neutral colors and tokens (duel.go), nil without it.
+	Duel        *Duel    `json:"duel,omitempty"`
 	// Explorers & Pirates' ships and face-down hexes (explorers.go), nil
 	// without it.
 	Explorers   *Explorers `json:"explorers,omitempty"`
@@ -533,6 +543,7 @@ func New( rng *rand.Rand , seats []SeatInfo , options Options ) ( state *State )
 	if options.Scenario == ScenarioTrains { state.startTrains() }
 	if options.Scenario == ScenarioBarbarians { state.startSiege( rng ) }
 	if options.Scenario == ScenarioCommerce { state.startCommerce( rng ) }
+	state.startDuel()
 	count := len( seats )
 	state.First = rng.IntN( count )
 	for i := 0; i < count; i++ { state.SetupOrder = append( state.SetupOrder , ( state.First + i ) % count ) }
