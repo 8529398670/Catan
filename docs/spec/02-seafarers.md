@@ -1418,7 +1418,8 @@ Every map can also be played with Cities & Knights, to 2 points more (C-15,
 C-18, X-26), and every map but Corsair Coast with Fishing on Catan (X-13).
 Heading for New Shores, Through the Desert and New World also go with the
 Traders & Barbarians scenario (X-12), and those three, The Four Islands and The
-Forgotten Tribe with Merchant Trains (X-14).
+Forgotten Tribe with Merchant Trains (X-14). Rivers of Catan goes with the same
+three, The Fog Island and The Forgotten Tribe (X-15).
 
 Choices the engine makes where this spec is open or leaves it to the table:
 

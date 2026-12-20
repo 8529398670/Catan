@@ -1425,6 +1425,13 @@ games:
       divide: "The oasis lies inland on the main island in place of its 2, which joins the 12 on one hex."
       castaways: "The oasis lies in the middle of the main island, and one hex there pays on both 2 and 12. The bandit starts on the oasis, and may be sent back to it."
       open: "The oasis lies as near the middle as there is land, in place of the desert. With 2 or 3 players there is no desert, so it replaces the 2, which joins a 12."
+    rivers:
+      all: "With River Crossings: a ship along a river hex pays 1 gold, as a road does. Moving it away from the river costs 1 gold. No ship can go where a river meets the sea: that crossing is for a bridge. Gold hexes still give resources, not gold. The points to win stay the map's own."
+      islets: "Both rivers cross the main island, or three with 5 or 6 players. The bandit starts on a swamp. With up to 4 players one hex pays on both 2 and 12."
+      mist: "Each starting island has a river, and with 5 or 6 players one of them has two. The bandit starts on a swamp. The 2 and the 12 lie beside other numbers, one on mountains and one on fields."
+      divide: "The rivers run down to the ends of the desert, where swamps take its place, so a bridge can lead to the land beyond. The bandit starts on the desert."
+      castaways: "Both rivers cross the main island, or three with 5 or 6 players. The 2 and the 12 lie beside other numbers, on mountains or fields. The bandit starts on a swamp, and may be sent back to it."
+      open: "The rivers run out near opposite ends of the map, and no harbor lies on a river hex. The bandit and the pirate stay away until the first 7 or knight."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."
@@ -3060,6 +3067,7 @@ game:
     # Sea maps.
     build_ship: "{name} built a ship."
     move_ship: "{name} moved a ship."
+    move_ship_river: "{name} moved a ship away from the river and paid {gold} gold."
     move_pirate: "{name} moved the pirate."
     take_gold: "{name} chose {cards} from the bank."
     island_bonus: "{name} settled a new island: {points} extra points."

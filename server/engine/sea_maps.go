@@ -18,12 +18,15 @@ type chart struct {
 	// The scenario played on the map, "" for none. With Fishing on Catan
 	// (fishing_sea.go): missing is the disc of the hex the lake replaced, 0 for
 	// none. With Merchant Trains (trains_sea.go): shared is one hex having both
-	// the 2 and the 12. Drained is that a lake or watering hole took a desert's
-	// place.
+	// the 2 and the 12, as with Rivers of Catan on mapIslets. Drained is that a
+	// lake or watering hole took a desert's place. With Rivers of Catan
+	// (rivers_sea.go): spread is the groups of terrains that get the 2 and the 12
+	// beside another number.
 	scenario string
 	missing int
 	shared  bool
 	drained bool
+	spread  [][]string
 	rng   *rand.Rand
 	seats int
 	near  [][]int
@@ -239,16 +242,21 @@ func red( number int ) ( result bool ) {
 	return
 }
 
-// number deals discs onto cells (deserts, a lake, watering holes and commodity
-// hexes get none): no 6 or 8 beside another or on gold, and as few equal
+// number deals discs onto cells (deserts, a lake, watering holes, swamps and
+// commodity hexes get none): no 6 or 8 beside another or on gold, and as few equal
 // neighbors as a good many shuffles find.
 func ( c *chart ) number( cells []int ) ( ok bool ) {
 	land := []int{}
 	for _ , cell := range cells {
-		if terrain := c.board.Hexes[ cell ].Terrain; terrain != Desert && terrain != Lake && terrain != WateringHole && !commodityHex( terrain ) { land = append( land , cell ) }
+		if terrain := c.board.Hexes[ cell ].Terrain; terrain != Desert && terrain != Lake && terrain != WateringHole && terrain != Swamp && !commodityHex( terrain ) { land = append( land , cell ) }
 	}
-	// The 2 of a hex that became a watering hole joins a 12 (X-14).
-	if c.shared && slices.ContainsFunc( cells , func( cell int ) bool { return c.board.Hexes[ cell ].Terrain == WateringHole } ) {
+	if len( c.spread ) > 0 && c.board.onRiver( cells ) {
+		ok = c.numberRivers( land , c.spread )
+		return
+	}
+	// The 2 of a hex that became a watering hole joins a 12 (X-14), and so does
+	// the one the rivers leave no room for (T-8.1).
+	if c.shared && slices.ContainsFunc( cells , func( cell int ) bool { return c.board.Hexes[ cell ].Terrain == WateringHole || c.board.Hexes[ cell ].River } ) {
 		ok = c.numberShared( land , len( land ) )
 		return
 	}
@@ -415,20 +423,23 @@ func ( board *Board ) addHarbor( edge_index int , resource int ) {
 	board.Vertices[ edge.B ].Harbor = index
 }
 
-// blockers stands the bandit on a desert of regions, or failing that on their
-// 12, and the pirate on open water away from the harbors and fishing grounds.
+// blockers stands the bandit on a desert of regions, or failing that on a swamp
+// or on their 12, and the pirate on open water away from the harbors and fishing grounds.
 // A bandit whose desert became a lake or a watering hole starts off the board
 // (T-7.1, T-9.1), and with Merchant Trains it never starts on a 12. With Traders
 // & Barbarians there is neither (X-12).
 func ( c *chart ) blockers( regions []int ) {
 	if c.trading() { return }
-	deserts , twelves := []int{} , []int{}
+	deserts , swamps , twelves := []int{} , []int{} , []int{}
 	for i , hex := range c.board.Hexes {
 		if hex.Terrain == Desert { deserts = append( deserts , i ) }
+		if hex.Terrain == Swamp { swamps = append( swamps , i ) }
 		if hex.Number == 12 && has( regions , hex.Region ) { twelves = append( twelves , i ) }
 	}
 	if len( deserts ) > 0 {
 		c.board.Robber = c.any( deserts )
+	} else if len( swamps ) > 0 {
+		c.board.Robber = c.any( swamps )
 	} else if len( twelves ) > 0 && !c.drained && c.scenario != ScenarioTrains {
 		c.board.Robber = c.any( twelves )
 	}
@@ -505,7 +516,8 @@ func mapIslets( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paint( main , 1 , 0 , desert )
 		c.paintIslands( islets , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 2 ) && c.holes( main , true ) && c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , nil , 0 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		c.shared = scenario == ScenarioRivers && seats <= ScenarioSeats
+		ok = c.rivers( c.riverReaches( main , main ) , main , isletsRiverDrop ) && c.lake( main , 2 ) && c.holes( main , true ) && c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , nil , 0 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -545,13 +557,25 @@ func mapOpen( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
 		c = newChart( rng , seats , scenario , 9 , seaWidth( seats ) )
 		target := len( c.inner ) * 11 / 20
-		cells := append( []int{} , c.inner... )
+		// The rivers come first, and the rest of the land falls round them. Their
+		// swamps take the place of sea (X-15.4).
+		courses , wet := [][]riverHex{} , []int{}
+		var skip func( edge int ) bool
+		if scenario == ScenarioRivers {
+			if courses , ok = c.plot( c.rimReaches() ); !ok { return }
+			for _ , course := range courses { wet = append( wet , c.cellsOf( course )... ) }
+			target += 2
+			skip = func( edge int ) bool { return c.board.onRiver( c.board.Edges[ edge ].Hexes ) }
+			ok = false
+		}
+		cells := without( c.inner , wet )
 		rng.Shuffle( len( cells ) , func( i int , j int ) { cells[ i ] , cells[ j ] = cells[ j ] , cells[ i ] } )
-		cells = cells[ :target ]
+		cells = append( wet , cells... )[ :target ]
 		islands := c.islands( cells )
 		if len( islands ) < 3 { return }
 		c.paintIslands( islands , 1 , bySeats( seats , 1 , 2 , 4 ) , bySeats( seats , 0 , 1 , 2 ) )
-		ok = c.holes( cells , false ) && c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , nil ) && c.grounds( upTo( len( islands ) ) , nil , 0 ) && c.roomToStart( upTo( len( islands ) ) , 2 )
+		if len( courses ) > 0 { c.flow( courses , cells , beltRiverDrop ) }
+		ok = c.holes( cells , false ) && c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , skip ) && c.grounds( upTo( len( islands ) ) , nil , 0 ) && c.roomToStart( upTo( len( islands ) ) , 2 )
 		// The bandit and the pirate wait off the board until somebody sends
 		// for them.
 		return
@@ -601,7 +625,7 @@ func mapDivide( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paintIslands( append( [][]int{ strip } , islets... ) , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.plazas( places , taken )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 2 ) && c.holes( main , true ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.rivers( c.beltReaches( main , waste , strip ) , main , beltRiverDrop ) && c.lake( main , 2 ) && c.holes( main , true ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -627,7 +651,11 @@ func mapMist( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		if len( west ) < size || len( east ) < size { return }
 		for _ , cell := range order[ first : first + bank ] { c.board.Hexes[ cell ].Terrain = Fog }
 		c.paintIslands( [][]int{ west , east } , 1 , 0 , 0 )
-		ok = c.number( append( append( []int{} , west... ) , east... ) ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
+		both , banks := append( append( []int{} , west... ) , east... ) , [][]int{ west , east }
+		// One river on each island (X-15.1).
+		rng.Shuffle( 2 , func( i int , j int ) { banks[ i ] , banks[ j ] = banks[ j ] , banks[ i ] } )
+		c.spread = [][]string{ { Mountains } , { Fields } }
+		ok = c.rivers( c.riverReaches( banks[ 0 ] , banks[ 1 ] ) , both , mistRiverDrop ) && c.number( both ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
 		c.blockers( []int{ 1 , 2 } )
 		return
 	} )

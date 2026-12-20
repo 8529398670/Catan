@@ -500,7 +500,7 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 	return
 }
 
-// piecePlaced is what follows a new road or ship: the route is measured, the
+// piecePlaced is what follows a new road, bridge or ship: the route is measured, the
 // map reacts, and setup or the road building card moves on.
 func ( state *State ) piecePlaced( seat int , edge int ) {
 	state.updateLongestRoad()

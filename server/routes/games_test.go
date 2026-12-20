@@ -231,18 +231,19 @@ func TestCreateCombinations( t *testing.T ) {
 	}
 }
 
-// Fishing on Catan on a sea map, to the map's own points, Traders &
-// Barbarians to 3 more and Merchant Trains to 2 more; a game of each starts. No
+// Fishing on Catan or Rivers of Catan on a sea map, to the map's own points,
+// Traders & Barbarians to 3 more and Merchant Trains to 2 more; a game of each starts. No
 // other scenario goes to sea, and no map takes a third expansion.
 func TestCreateScenariosAtSea( t *testing.T ) {
 	fixture := newAuthFixture( t )
 	alice := fixture.signIn( t , fixture.alice.ID )
-	fishing , commerce , trains := []string{ "fishing" } , []string{ "commerce" } , []string{ "trains" }
+	fishing , commerce , trains , rivers := []string{ "fishing" } , []string{ "commerce" } , []string{ "trains" } , []string{ "rivers" }
 	type pick struct{ sea , scenario string ; more int }
 	picks := []pick{}
 	for _ , sea := range engine.SeaScenarios[ "fishing" ] { picks = append( picks , pick{ sea , "fishing" , 0 } ) }
 	for _ , sea := range engine.SeaScenarios[ "commerce" ] { picks = append( picks , pick{ sea , "commerce" , 3 } ) }
 	for _ , sea := range engine.SeaScenarios[ "trains" ] { picks = append( picks , pick{ sea , "trains" , 2 } ) }
+	for _ , sea := range engine.SeaScenarios[ "rivers" ] { picks = append( picks , pick{ sea , "rivers" , 0 } ) }
 	for _ , one := range picks {
 		sea := one.sea
 		status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "sea": sea , "scenarios": []string{ one.scenario } } )
@@ -256,7 +257,7 @@ func TestCreateScenariosAtSea( t *testing.T ) {
 	}
 	for _ , body := range []fiber.Map{
 		{ "sea": "corsairs" , "scenarios": fishing } , { "sea": "islets" , "scenarios": fishing , "cities": true } ,
-		{ "sea": "islets" , "scenarios": []string{ "rivers" } } , { "sea": "islets" , "scenarios": []string{ "fishing" , "rivers" } } ,
+		{ "sea": "works" , "scenarios": rivers } , { "sea": "archipelago" , "scenarios": rivers } , { "sea": "islets" , "scenarios": rivers , "cities": true } , { "sea": "islets" , "scenarios": []string{ "barbarians" } } , { "sea": "islets" , "scenarios": []string{ "fishing" , "rivers" } } ,
 		{ "sea": "mist" , "scenarios": commerce } , { "sea": "islets" , "scenarios": commerce , "cities": true } ,
 		{ "sea": "islets" , "scenarios": []string{ "fishing" , "commerce" } } ,
 		{ "sea": "mist" , "scenarios": trains } , { "sea": "works" , "scenarios": trains } , { "sea": "islets" , "scenarios": trains , "cities": true } ,

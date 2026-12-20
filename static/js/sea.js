@@ -232,11 +232,12 @@ const Sea = {
     const say = ( key , more ) => Table.fill( "game.log." + key , Object.assign( {} , values , more || {} ) );
     switch ( entry.kind ) {
       case "build_ship":
-      case "move_ship":
       case "move_pirate":
       case "warship":
       case "stronghold":
       case "fleet_gone": return say( entry.kind );
+      // Leaving a river costs gold (River Crossings).
+      case "move_ship": return args.gold ? say( "move_ship_river" , { gold: args.gold } ) : say( entry.kind );
       case "take_gold": return say( "take_gold" , { cards: Table.resText( args.got ) } );
       case "island_bonus": return say( "island_bonus" , { points: args.points } );
       case "steal_cloth": return say( "steal_cloth" , { target: Table.nameOf( args.target ) } );

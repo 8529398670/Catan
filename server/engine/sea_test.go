@@ -39,12 +39,14 @@ func seaSound( state *State ) ( err error ) {
 	for i , player := range state.Players {
 		total = total.Plus( player.Hand )
 		if !player.Hand.valid() { return fmt.Errorf( "seat %d holds %v" , i , player.Hand ) }
-		ships , roads := player.Ships , player.Roads
+		ships , roads , bridges := player.Ships , player.Roads , player.Bridges
 		for _ , edge := range state.Board.Edges {
 			if edge.Owner == i && edge.ship() { ships++ }
-			if edge.Owner == i && !edge.ship() { roads++ }
+			if edge.Owner == i && edge.Kind == KindBridge { bridges++ }
+			if edge.Owner == i && !edge.ship() && edge.Kind != KindBridge { roads++ }
 		}
 		if ships != PiecesShips || roads != PiecesRoads { return fmt.Errorf( "seat %d has %d ships and %d roads in all" , i , ships , roads ) }
+		if state.rivers() && bridges != PiecesBridges { return fmt.Errorf( "seat %d has %d bridges in all" , i , bridges ) }
 		if state.choiceOf( i ) != nil && state.Phase != PhaseChoice { return fmt.Errorf( "seat %d has a choice open in phase %s" , i , state.Phase ) }
 	}
 	for _ , count := range total[ :NumResources ] {
@@ -55,7 +57,8 @@ func seaSound( state *State ) ( err error ) {
 	for i , edge := range state.Board.Edges {
 		if edge.Owner < 0 && ( edge.ship() || edge.War ) { return fmt.Errorf( "edge %d is an empty ship" , i ) }
 		if edge.ship() && !state.Board.seaSide( i ) { return fmt.Errorf( "a ship on dry edge %d" , i ) }
-		if edge.Owner >= 0 && !edge.ship() && !state.Board.roadSide( i ) { return fmt.Errorf( "a road at sea on edge %d" , i ) }
+		if ( edge.Owner >= 0 && edge.Kind == KindBridge ) && !state.Board.bridgeSite( i ) { return fmt.Errorf( "a bridge on edge %d" , i ) }
+		if edge.Owner >= 0 && !edge.ship() && edge.Kind != KindBridge && !state.Board.roadSide( i ) { return fmt.Errorf( "a road at sea on edge %d" , i ) }
 	}
 	return
 }

@@ -227,12 +227,14 @@ func ( state *State ) riverPays() ( result bool ) {
 	return
 }
 
-// riverRoad pays for a road on an edge of a river hex (T-8.2, T-8.4).
+// riverRoad pays for a road on an edge of a river hex (T-8.2, T-8.4), or a ship
+// (X-15).
 func ( state *State ) riverRoad( seat int , edge int ) {
 	if state.riverPays() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { state.earn( seat , RiverGold ) }
 }
 
-// riverToll is what taking up a road on edge costs in Rivers of Catan (X-21).
+// riverToll is what taking up a road or ship on edge costs in Rivers of Catan
+// (X-21, X-15).
 func ( state *State ) riverToll( edge int ) ( gold int ) {
 	if state.riverPays() && state.Board.onRiver( state.Board.Edges[ edge ].Hexes ) { gold = RiverGold }
 	return
@@ -293,7 +295,7 @@ func ( state *State ) layBridge( seat int , edge int ) {
 	gold := BridgeGold
 	if state.commerce() && !state.ultimate() { gold = BridgeGoldTrade }
 	state.earn( seat , gold )
-	state.updateLongestRoad()
+	state.piecePlaced( seat , edge )
 	state.neutralBridge( seat )
 }
 

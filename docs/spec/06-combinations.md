@@ -1233,13 +1233,14 @@ And these with Cities & Knights, for 3-6 players:
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
 And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
-`trains_sea.go`):
+`trains_sea.go`, `rivers_sea.go`):
 
 | Combination | Options | Points |
 |---|---|---|
 | Traders & Barbarians (X-12) | `scenarios` `commerce`, `sea` `islets`, `divide` or `open` | the map's and 3 more |
 | Fishermen (X-13) | `scenarios` `fishing`, `sea` any map but `corsairs` | the map's |
 | Caravans (X-14) | `scenarios` `trains`, `sea` `islets`, `archipelago`, `divide`, `castaways` or `open` | the map's and 2 more |
+| Rivers (X-15) | `scenarios` `rivers`, `sea` `islets`, `mist`, `divide`, `castaways` or `open` | the map's |
 
 It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
@@ -1413,6 +1414,37 @@ Readings (interpretation where the sheets are silent):
   included, and on no bridge site or fog, as these maps have neither.
 - X-14, `castaways`: an oasis has no number, but a settlement may be built beside
   it, unlike beside the bare hexes of that map.
+- X-15: the maps are the five the sheet calls playable: `islets` for Heading for
+  New Shores, `mist` for The Fog Island, `divide` for Through the Desert,
+  `castaways` for The Forgotten Tribe and `open` for New World. Never with
+  Cities & Knights as well.
+- X-15: the boards are dealt anew each game, so the rivers have no fixed place.
+  Each bends by one side at most from hex to hex, and none touches another. The
+  side each leaves a hex by is a bridge site, as in T-8.3.
+- X-15: five and six players add the third strip of T-12.4 (mountains and two
+  pastures, with no swamp), which takes the place of hexes like its own.
+- X-15: a ship at the river earns its gold however it was paid for, in setup
+  too. The sheet does not say what a ship that moves to the river does: it
+  earns 1, so a move between two river sides costs nothing. A player with no gold
+  cannot take a ship away from the river.
+- X-15: where the sheet has fewer hexes of a kind than it removes, the commonest
+  resource is removed instead.
+- X-15, `islets`: the hexes are those of T-8.1: 2 hills, 2 pastures, 2 mountains
+  and the desert make way, or another hex on a map without one. With up to four
+  seats the 2 joins the 12. The bandit starts on a swamp.
+- X-15, `mist`: the map has two starting islands, so each gets a river, and with
+  five or six seats one of them two. A bridge that reaches the fog turns it over,
+  as a road does.
+- X-15, `divide`: the swamps take the two ends of the desert. The 4-hex river
+  ends against the land beyond, whichever hex lies there, and the 3-hex one in
+  the sea.
+- X-15, `mist` and `castaways`: one 2 and one 12 are set aside with five and six
+  seats too.
+- X-15, `castaways`: a swamp has no number, but a settlement may be built beside
+  it and the bandit may return to it, as with the oasis in X-14.
+- X-15, `open`: the swamps of the sheet's two rivers take the place of sea. The
+  rivers run out at the rim near opposite ends of the map. No harbor is on a
+  side of a river hex.
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).

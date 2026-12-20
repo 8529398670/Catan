@@ -44,8 +44,8 @@ func TestFishingSeaOptions( t *testing.T ) {
 	}
 	for _ , options := range []Options{
 		{ Sea: "islets" , Cities: true , Scenarios: []string{ ScenarioFishing } } ,
-		{ Sea: "islets" , Scenarios: []string{ ScenarioRivers } } ,
-		{ Sea: "islets" , Scenarios: []string{ ScenarioFishing , ScenarioRivers } } ,
+		{ Sea: "islets" , Scenarios: []string{ ScenarioBarbarians } } ,
+		{ Sea: "islets" , Scenarios: []string{ ScenarioFishing , ScenarioBarbarians } } ,
 		{ Sea: "islets" , Scenarios: []string{ ScenarioLandHo } } ,
 	} {
 		options.Board = BoardStandard

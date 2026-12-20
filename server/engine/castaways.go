@@ -53,11 +53,13 @@ func mapCastaways( rng *rand.Rand , seats int , scenario string ) ( board Board 
 		c.paint( main , 1 , 0 , 0 )
 		c.paintIslands( strips , 2 , bySeats( seats , 2 , 2 , 3 ) , 3 )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 12 ) && c.holes( main , true ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
+		c.spread = [][]string{ { Mountains , Fields } , { Mountains , Fields } }
+		ok = c.rivers( c.riverReaches( main , main ) , main , castawaysRiverDrop ) && c.lake( main , 12 ) && c.holes( main , true ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
-		// With Merchant Trains the bandit starts on a watering hole (X-14).
+		// The bandit starts on a watering hole (X-14) or a swamp (X-15), where
+		// there is one.
 		for i , hex := range c.board.Hexes {
-			if hex.Terrain == WateringHole { c.board.Robber = i }
+			if hex.Terrain == WateringHole || hex.Terrain == Swamp { c.board.Robber = i }
 		}
 		return
 	} )
@@ -108,20 +110,21 @@ func castawaysBegin( state *State , rng *rand.Rand ) {
 }
 
 // castawaysSettle: only where every land hex has a number, or numbers of its
-// own as a lake does (X-13), or is a watering hole (X-14).
+// own as a lake does (X-13), or is a watering hole (X-14) or a swamp (X-15).
 func castawaysSettle( state *State , seat int , vertex int , setup bool ) ( result bool ) {
 	result = true
 	for _ , index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ index ]
-		if hex.land() && hex.pips() == 0 && hex.Terrain != WateringHole { result = false }
+		if hex.land() && hex.pips() == 0 && hex.Terrain != WateringHole && hex.Terrain != Swamp { result = false }
 	}
 	return
 }
 
-// castawaysBandit: only on a number, or on a watering hole, where it starts
-// (X-14).
+// castawaysBandit: only on a number, or where it starts: on a watering hole
+// (X-14) or a swamp (X-15).
 func castawaysBandit( state *State , hex int ) ( result bool ) {
-	result = state.Board.Hexes[ hex ].pips() > 0 || state.Board.Hexes[ hex ].Terrain == WateringHole
+	terrain := state.Board.Hexes[ hex ].Terrain
+	result = state.Board.Hexes[ hex ].pips() > 0 || terrain == WateringHole || terrain == Swamp
 	return
 }
 

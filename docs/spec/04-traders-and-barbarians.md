@@ -1095,8 +1095,8 @@ Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
 Traders & Barbarians (T-11), with their 5-6 boards (T-12).
 All five can also be played with Cities & Knights (X-17 to X-21), and any two of
 them together (X-1 to X-10), or all five (X-11). Fishing on Catan can be
-played on the sea maps (X-13), Traders & Barbarians on three of them (X-12) and
-Merchant Trains on five (X-14).
+played on the sea maps (X-13), Traders & Barbarians on three of them (X-12),
+Merchant Trains on five (X-14) and Rivers of Catan on five (X-15).
 The status of these is in X-26.
 
 - Catan for Two (T-4.4): option `duel` (`duel.go`, bots in `bot_duel.go`, page
@@ -1166,8 +1166,8 @@ The status of these is in X-26.
   build and leave gold out of trades with players.
 
 - Rivers of Catan (T-8): option `scenarios: ["rivers"]` (`rivers.go`), 3-4
-  seats on the standard board and 5-6 on the large one, not with a sea map, Cities & Knights or the
-  beginner board. River hexes are `Hex.River`; the hex with the 12 carries
+  seats on the standard board and 5-6 on the large one, not with the beginner
+  board; on a sea map see X-15 and with Cities & Knights X-21. River hexes are `Hex.River`; the hex with the 12 carries
   the 2 in `Hex.Second`; the bridge sites are `Board.Bridges` (T-8.3 above).
   A road never goes on a bridge site (`roadSide`). A road or settlement on a
   river hex pays 1 gold, in setup and after (log `river_gold`); move

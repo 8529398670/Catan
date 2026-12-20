@@ -28,9 +28,10 @@ func ( board *Board ) roadSide( edge int ) ( result bool ) {
 	return
 }
 
-// seaSide is whether a ship can sail along edge.
+// seaSide is whether a ship can sail along edge: not where a river meets the
+// sea, which is for a bridge (X-15).
 func ( board *Board ) seaSide( edge int ) ( result bool ) {
-	if board.closedSide( edge ) { return }
+	if board.bridgeSite( edge ) || board.closedSide( edge ) { return }
 	for _ , hex := range board.Edges[ edge ].Hexes {
 		if board.Hexes[ hex ].Terrain == Fog { return false }
 		if board.Hexes[ hex ].Terrain == Sea { result = true }
@@ -158,6 +159,7 @@ func ( state *State ) placeShip( seat int , edge int ) {
 	state.Players[ seat ].Ships--
 	state.Board.Edges[ edge ].lay( seat , KindShip )
 	state.ShipsBuilt = append( state.ShipsBuilt , edge )
+	state.riverRoad( seat , edge )
 	state.piecePlaced( seat , edge )
 }
 
@@ -240,7 +242,7 @@ func ( state *State ) shipMoves( seat int ) ( moves []ShipMove ) {
 		to := []int{}
 		state.lift( from , func() {
 			for _ , spot := range state.shipSpots( seat , -1 ) {
-				if spot != from { to = append( to , spot ) }
+				if spot != from && state.Players[ seat ].Gold >= state.shipToll( from , spot ) { to = append( to , spot ) }
 			}
 		} )
 		if len( to ) > 0 { moves = append( moves , ShipMove{ From: from , To: to } ) }
@@ -268,10 +270,22 @@ func ( state *State ) moveShip( seat int , from int , to int ) ( err error ) {
 		err = refuse( "you cannot move the ship there" )
 		return
 	}
+	toll := state.shipToll( from , to )
+	if state.Players[ seat ].Gold < toll {
+		err = refuse( "taking a ship away from the river costs a gold you do not have" )
+		return
+	}
 	state.Board.Edges[ from ].lift()
 	state.Board.Edges[ to ].lay( seat , KindShip )
 	state.ShipMoved = true
-	state.log( seat , "move_ship" , map[ string ]any{ "from": from , "edge": to } )
+	args := map[ string ]any{ "from": from , "edge": to }
+	if toll > 0 {
+		state.Players[ seat ].Gold -= toll
+		args[ "gold" ] = toll
+	}
+	state.log( seat , "move_ship" , args )
+	// One that reaches the river from elsewhere earns what one built there does.
+	state.earn( seat , state.shipToll( to , from ) )
 	state.piecePlaced( seat , to )
 	return
 }

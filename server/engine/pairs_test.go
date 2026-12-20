@@ -63,7 +63,7 @@ func TestPairOptions( t *testing.T ) {
 		"a voyage":       { Options{ Scenarios: []string{ ScenarioRivers , ScenarioLandHo } } , 4 , []string{ ScenarioRivers } },
 		"five players":   { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } } , 5 , []string{ ScenarioFishing } },
 		"cities":         { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Cities: true } , 4 , []string{ ScenarioFishing } },
-		"a sea map":      { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Sea: "islets" } , 4 , nil },
+		"a sea map":      { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Sea: "islets" } , 4 , []string{ ScenarioFishing } },
 		"a duel":         { Options{ Scenarios: []string{ ScenarioRivers , ScenarioFishing } , Duel: true } , 2 , []string{ ScenarioFishing , ScenarioRivers } },
 		"three":          { Options{ Scenarios: []string{ ScenarioTrains , ScenarioRivers , ScenarioFishing } } , 4 , []string{ ScenarioFishing } },
 	} {
