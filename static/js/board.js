@@ -470,16 +470,17 @@ const Board = {
     return length < 1 ? [ 0 , 31 ] : [ x / length * 34 , y / length * 34 ];
   },
 
-  // Trade Wagons: the sides of a commodity hex on the coast, which no road or
-  // wagon uses (a board side with one hex, a commodity one that is not open,
-  // and no plaza at either end).
+  // Trade Wagons: the sides of a commodity hex on the coast, which no road,
+  // ship or wagon uses: those that do not join two corners its paths reach
+  // (closedSide in commerce.go).
   closedSides( board ) {
-    const plazas = new Set( board.plazas.map( ( plaza ) => plaza.vertex ) );
-    const closed = new Set( board.plazas.filter( ( plaza ) => plaza.paths.length < 6 ).map( ( plaza ) => plaza.hex ) );
     const sides = [];
-    board.edges.forEach( ( edge , index ) => {
-      if ( edge.hexes.length !== 1 || !closed.has( edge.hexes[ 0 ] ) ) return;
-      if ( !plazas.has( edge.a ) && !plazas.has( edge.b ) ) sides.push( index );
+    board.plazas.filter( ( plaza ) => plaza.paths.length < 6 ).forEach( ( plaza ) => {
+      const reached = new Set( this.plazaCorners( board , plaza ).map( ( i ) => board.hexes[ plaza.hex ].vertices[ i ] ) );
+      board.edges.forEach( ( edge , index ) => {
+        if ( !edge.hexes.includes( plaza.hex ) || edge.a === plaza.vertex || edge.b === plaza.vertex ) return;
+        if ( !reached.has( edge.a ) || !reached.has( edge.b ) ) sides.push( index );
+      } );
     } );
     return sides;
   },

@@ -358,7 +358,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 	if trade := state.Trade; trade != nil && trade.Until > 0 && !trade.Lapsed { view.TradeMs = max( 0 , trade.Until - time.Now().UnixMilli() ) }
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
-		view.Map = &MapRules{ ID: state.Options.Sea , Bonus: mode.bonus , Bandit: !mode.no_bandit , Pirate: !mode.no_pirate , Route: !mode.no_route , Army: mode.knight == nil }
+		view.Map = &MapRules{ ID: state.Options.Sea , Bonus: mode.bonus , Bandit: !mode.no_bandit && state.bandit() , Pirate: state.piratePlays() , Route: !mode.no_route && !state.commerce() , Army: mode.knight == nil }
 	} else {
 		view.Board.Pirate = -1
 	}

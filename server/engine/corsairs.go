@@ -43,10 +43,10 @@ func init() {
 // the lines sail through have to work; what is on the land is dealt anew.
 // Columns are counted from the west shore: the isles, the course with its
 // rocks, then the main island.
-func mapCorsairs( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
+func mapCorsairs( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
 		width := bySeats( seats , 9 , 9 , 11 )
-		c = newChart( rng , seats , fishing , 9 , width )
+		c = newChart( rng , seats , scenario , 9 , width )
 		// at is the hex in an inner row, by its place from the west.
 		at := func( row int , place int ) int {
 			first := -width + 2 + row % 2

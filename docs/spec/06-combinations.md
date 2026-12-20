@@ -1232,10 +1232,11 @@ And these with Cities & Knights, for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
-And this with Seafarers, for 2-6 players (`fishing_sea.go`):
+And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`):
 
 | Combination | Options | Points |
 |---|---|---|
+| Traders & Barbarians (X-12) | `scenarios` `commerce`, `sea` `islets`, `divide` or `open` | the map's and 3 more |
 | Fishermen (X-13) | `scenarios` `fishing`, `sea` any map but `corsairs` | the map's |
 
 It plays none of the others yet. `combinations.go` has the one
@@ -1342,6 +1343,33 @@ Readings (interpretation where the sheets are silent):
   a building at the chosen hex.
 - C-15, `corsairs`: no knight stands on a stronghold that has not been won. A
   knight left without a route when ships sink goes back to the supply.
+- X-12: the maps are `islets` for Heading for New Shores, `divide` for Through the
+  Desert and `open` for New World. Like X-13, never with Cities & Knights as
+  well, and a sea map takes one scenario only.
+- X-12: everything in T-11 that the sheet does not change stays: the second
+  starting building is a city, 5 gold at the start, the 25 cards, no Longest
+  Route. A 2 or a 12 is rolled again only when no hex on the board has it.
+- X-12: a side along the coast costs a wagon the same as one at sea or inland. A
+  closed side takes no ship, as it takes no road (rule 3). The closed sides of
+  a commodity hex stay closed on every map.
+- X-12: the target can come to 18 with the harbor masters award, so 18 is the
+  most a game can be played to.
+- X-12, `islets`: the main island is the one of T-11.1, barbarians included, or
+  of T-12.7 with five or six seats. The small islands have their usual numbers,
+  2 and 12 among them.
+- X-12.1, `divide`: the board is dealt anew each game, as for this map without
+  the scenario, so the sheet's fixed hexes and tokens are a pattern and not a
+  list. The main island is 2 hexes bigger (7 with five or six seats), the
+  commodity hexes replace some of its hexes, spread as evenly as its coast
+  allows, and the other tokens keep the sheet's proportions: for its 12
+  hexes they are the same ones. One hex has both the 2 and the 12.
+- X-12.2, `open`: the block has 48 hexes, sides of 4 and 5 by turns, which is the
+  sheet's 50 less 2. About six in ten are land.
+- X-12, five and six seats: the sheets say nothing. `divide` and `open` use the
+  seven commodity hexes of T-12.7, with quarries and glassworks by turns round
+  the palace; the block of `open` then has 61 hexes, sides of 5.
+- X-12, `divide` and `open`: a barbarian starts about halfway between each two
+  commodity hexes (every other one of the six with five or six seats).
 - X-13: never with Cities & Knights as well. The sheets join two expansions.
 - X-13: five and six players use the 8 grounds and 43 tokens of T-12 on the
   map's own larger board, with one lake where the map has one.

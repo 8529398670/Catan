@@ -90,9 +90,9 @@ func init() {
 	*worksMode = seaMode{ win: 10 , bonus: 1 , no_pirate: true , board: mapWorks , settle: worksSettle , act: worksAct , won: worksWon , aim: worksAim , goals: worksGoals }
 }
 
-func mapWorks( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
+func mapWorks( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , scenario , 9 , seaWidth( seats ) )
 		length := bySeats( seats , 3 , 3 , 4 )
 		side := 1 - 2 * rng.IntN( 2 )
 		top := 2 + rng.IntN( 5 - length + 1 )

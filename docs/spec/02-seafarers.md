@@ -1416,6 +1416,8 @@ What all maps share is in `sea.go`, the table of maps and their hooks in
 
 Every map can also be played with Cities & Knights, to 2 points more (C-15,
 C-18, X-26), and every map but Corsair Coast with Fishing on Catan (X-13).
+Heading for New Shores, Through the Desert and New World also go with the
+Traders & Barbarians scenario (X-12).
 
 Choices the engine makes where this spec is open or leaves it to the table:
 

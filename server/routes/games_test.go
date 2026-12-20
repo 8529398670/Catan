@@ -231,18 +231,23 @@ func TestCreateCombinations( t *testing.T ) {
 	}
 }
 
-// Fishing on Catan on a sea map, to the map's own points; a game of each
-// starts. No other scenario goes to sea, and no map takes a third expansion.
-func TestCreateFishingAtSea( t *testing.T ) {
+// Fishing on Catan on a sea map, to the map's own points, and Traders &
+// Barbarians to 3 more; a game of each starts. No other scenario goes to sea, and no map takes a third expansion.
+func TestCreateScenariosAtSea( t *testing.T ) {
 	fixture := newAuthFixture( t )
 	alice := fixture.signIn( t , fixture.alice.ID )
-	fishing := []string{ "fishing" }
-	for _ , sea := range engine.SeaScenarios[ "fishing" ] {
-		status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "sea": sea , "scenarios": fishing } )
+	fishing , commerce := []string{ "fishing" } , []string{ "commerce" }
+	type pick struct{ sea , scenario string ; more int }
+	picks := []pick{}
+	for _ , sea := range engine.SeaScenarios[ "fishing" ] { picks = append( picks , pick{ sea , "fishing" , 0 } ) }
+	for _ , sea := range engine.SeaScenarios[ "commerce" ] { picks = append( picks , pick{ sea , "commerce" , 3 } ) }
+	for _ , one := range picks {
+		sea := one.sea
+		status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "T" , "sea": sea , "scenarios": []string{ one.scenario } } )
 		if status != 201 { t.Fatalf( "%s: %d %v" , sea , status , reply ) }
 		options := reply[ "game" ].( map[ string ]any )[ "options" ].( map[ string ]any )
-		want := engine.UsualPoints( engine.Options{ Sea: sea } )
-		if options[ "sea" ] != sea || !reflect.DeepEqual( options[ "scenarios" ] , []any{ "fishing" } ) || options[ "win_points" ] != float64( want ) { t.Errorf( "%s: %v" , sea , options ) }
+		want := engine.UsualPoints( engine.Options{ Sea: sea } ) + one.more
+		if options[ "sea" ] != sea || !reflect.DeepEqual( options[ "scenarios" ] , []any{ one.scenario } ) || options[ "win_points" ] != float64( want ) { t.Errorf( "%s: %v" , sea , options ) }
 		base := "/api/games/" + gameIDOf( reply )
 		if status , reply = send( t , alice , base + "/bots/add" , fiber.Map{} ); status != 200 && status != 201 { t.Fatalf( "bot: %d %v" , status , reply ) }
 		if status , reply = send( t , alice , base + "/start" , fiber.Map{} ); status != 200 { t.Fatalf( "%s start: %d %v" , sea , status , reply ) }
@@ -250,6 +255,8 @@ func TestCreateFishingAtSea( t *testing.T ) {
 	for _ , body := range []fiber.Map{
 		{ "sea": "corsairs" , "scenarios": fishing } , { "sea": "islets" , "scenarios": fishing , "cities": true } ,
 		{ "sea": "islets" , "scenarios": []string{ "rivers" } } , { "sea": "islets" , "scenarios": []string{ "fishing" , "rivers" } } ,
+		{ "sea": "mist" , "scenarios": commerce } , { "sea": "islets" , "scenarios": commerce , "cities": true } ,
+		{ "sea": "islets" , "scenarios": []string{ "fishing" , "commerce" } } ,
 	} {
 		body[ "name" ] = "T"
 		if status , reply := send( t , alice , "/api/games" , body ); status != 400 { t.Errorf( "%v: %d %v" , body , status , reply ) }

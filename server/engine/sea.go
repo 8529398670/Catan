@@ -30,6 +30,7 @@ func ( board *Board ) roadSide( edge int ) ( result bool ) {
 
 // seaSide is whether a ship can sail along edge.
 func ( board *Board ) seaSide( edge int ) ( result bool ) {
+	if board.closedSide( edge ) { return }
 	for _ , hex := range board.Edges[ edge ].Hexes {
 		if board.Hexes[ hex ].Terrain == Fog { return false }
 		if board.Hexes[ hex ].Terrain == Sea { result = true }
@@ -92,7 +93,7 @@ func ( state *State ) settleable( seat int , vertex int , setup bool ) ( result 
 
 // pirateBlocks is whether the pirate keeps ships off this edge (S-5.3).
 func ( state *State ) pirateBlocks( edge int ) ( result bool ) {
-	if !state.piratePlaced() || state.mode().no_pirate { return }
+	if !state.piratePlaced() || !state.piratePlays() { return }
 	result = has( state.Board.Edges[ edge ].Hexes , state.Board.Pirate )
 	return
 }
@@ -297,7 +298,7 @@ func ( state *State ) pirateSpots() ( hexes []int ) {
 	// With Cities & Knights it waits for the first attack, and stays put while
 	// a knight drives the bandit off (C-15).
 	if state.Cities != nil && ( state.Cities.Attacks == 0 || state.chased( StealBandit ) ) { return }
-	if mode == nil || mode.no_pirate || ( mode.pirate_ready != nil && !mode.pirate_ready( state , state.Actor ) ) { return }
+	if !state.piratePlays() || ( mode.pirate_ready != nil && !mode.pirate_ready( state , state.Actor ) ) { return }
 	board := &state.Board
 	spared := map[ int ]bool{}
 	for _ , edge := range board.Edges {

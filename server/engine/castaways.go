@@ -28,9 +28,9 @@ var castawaysMode = &seaMode{
 	points: func( state *State , seat int ) int { return state.Players[ seat ].Finds } ,
 }
 
-func mapCastaways( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
+func mapCastaways( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , scenario , 9 , seaWidth( seats ) )
 		main := []int{}
 		strips := [][]int{}
 		for _ , cell := range c.inner {

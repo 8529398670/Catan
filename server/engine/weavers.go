@@ -27,9 +27,9 @@ var weaversMode = &seaMode{
 	points: func( state *State , seat int ) int { return state.Players[ seat ].Cloth / 2 } ,
 }
 
-func mapWeavers( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
+func mapWeavers( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , fishing , 11 , seaWidth( seats ) )
+		c = newChart( rng , seats , scenario , 11 , seaWidth( seats ) )
 		size := bySeats( seats , 10 , 11 , 15 )
 		islands := [][]int{}
 		for _ , rows := range [][ 2 ]int{ { 1 , 2 } , { 8 , 9 } } {

@@ -139,8 +139,7 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 
 	if edit.Pirate != nil {
 		hex := *edit.Pirate
-		mode := state.mode()
-		if mode == nil || mode.no_pirate {
+		if !state.piratePlays() {
 			err = refuse( "there is no pirate to move on this map" )
 			return
 		}

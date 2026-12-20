@@ -2701,7 +2701,7 @@
             "type": "array"
           },
           "sea": {
-            "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. The scenario fishing can be played on all but corsairs.",
+            "description": "Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. The scenario fishing can be played on all but corsairs, and commerce on islets, divide and open: wagons then cross the sea too, 2 points a side or 1 along a ship (and a gold to its owner when it is another player's), barbarians also stand on sea sides and rob ships, there is no bandit or pirate, and it is played to 3 points more than the map.",
             "enum": [
               "islets",
               "archipelago",
@@ -2725,8 +2725,8 @@
             "type": "string"
           },
           "win_points": {
-            "description": "Points that win, 8-17. Default 10, 13 with cities (15 with cities and trains), or the map's or scenario's own (8-17), 2 more on a sea map with cities.",
-            "maximum": 17,
+            "description": "Points that win, 8-18. Default 10, 13 with cities (15 with cities and trains), or the map's or scenario's own (8-17), 2 more on a sea map with cities and 3 more on one with the scenario commerce.",
+            "maximum": 18,
             "minimum": 8,
             "type": "integer"
           }

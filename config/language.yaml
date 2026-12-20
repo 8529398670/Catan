@@ -1413,6 +1413,11 @@ games:
       weavers: "There is no lake, and each main island gets half of the grounds. Fish send the pirate away only for a player who trades with a village."
       works: "There is no lake and no pirate to send away. Grounds lie off the main island and the small ones. The holder of the old boot still wins by finishing a work."
       open: "There is no lake. The grounds lie wherever the coast has room once the harbors are placed."
+    commerce:
+      all: "With Trade Wagons: a quarry, a glassworks and a palace sit on the coast, each with a plaza in the middle. Your wagon drives at the end of your turn, over land and sea alike: 2 moves for each open side, 1 along your own road or ship, 1 plus a gold along a rival's, and 2 more past a raider. Deliver what a hex takes to earn a point and gold by wagon level, then pick up its next commodity. A 7 or a knight moves a raider, at sea too, robbing the road or ship it lands on. There is no bandit, no pirate and no longest route. Your second starting building is a city. Gold buys resources. Played to 3 points more than the map alone."
+      islets: "The main island is the one Trade Wagons is played on by itself, with the three hexes in its corners, or seven on a huge island for 5 or 6 players."
+      divide: "The three hexes lie on the coast of the main island, which is a little bigger. One of its hexes pays on both 2 and 12. With 5 or 6 players there are three quarries, three glassworks and a palace inland."
+      open: "Land and sea are dealt at random inside a block with six corners, and the three hexes sit in every other corner. With 5 or 6 players every corner has one, and the palace is in the middle."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."
@@ -2568,7 +2573,7 @@ game:
   # Trade Wagons (static/js/traders.js, board.js).
   commerce:
     plaza: "Plaza"
-    closed: "Closed side: no roads or wagons"
+    closed: "Closed side: no roads, ships or wagons"
     raider: "Raider"
     pile: "{hex}: {n} commodities left"
     wagon_empty: "{name}'s wagon (level {level}), empty"

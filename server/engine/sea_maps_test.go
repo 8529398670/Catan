@@ -19,7 +19,7 @@ func eachSeaMap( t *testing.T , check func( t *testing.T , sea string , seats in
 				t.Parallel()
 				for seed := uint64( 1 ); seed <= seaSeeds; seed++ {
 					rng := rand.New( rand.NewPCG( seed , 77 ) )
-					board := seaModes[ sea ].board( rng , seats , false )
+					board := seaModes[ sea ].board( rng , seats , "" )
 					check( t , sea , seats , &board )
 					if t.Failed() { t.Fatalf( "seed %d" , seed ) }
 				}

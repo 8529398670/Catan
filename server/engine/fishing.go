@@ -400,7 +400,7 @@ func ( state *State ) fishKinds() ( kinds []string ) {
 		case FishRobber:
 			if !state.bandit() { continue }
 		case FishPirate:
-			if state.mode() == nil || state.mode().no_pirate { continue }
+			if !state.piratePlays() { continue }
 		case FishShip:
 			if state.mode() == nil { continue }
 		case FishMarch:

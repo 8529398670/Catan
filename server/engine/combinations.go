@@ -23,6 +23,17 @@ var CitiesScenarios = map[ string ]int{
 	ScenarioBarbarians: 13 ,           // X-18
 }
 
+// SeaScenarios is the scenarios that can be played on a sea map, and the maps
+// each goes with. Corsair Coast has its starts laid down and too little coast
+// for fishing (X-13). Wagons need one big mass of land to drive round (X-12).
+var SeaScenarios = map[ string ][]string{
+	ScenarioFishing:  { "islets" , "archipelago" , "mist" , "divide" , "castaways" , "weavers" , "works" , "open" } ,
+	ScenarioCommerce: { "islets" , "divide" , "open" } ,
+}
+
+// SeaScenarioPoints is what each adds to the map's own points.
+var SeaScenarioPoints = map[ string ]int{ ScenarioCommerce: CommerceSeaPoints }
+
 // ScenarioSet is scenarios that can be played together, in the order of
 // Scenarios, and the points they are played to: the sheet's, or else the
 // highest of the parts' (X-0.1).
@@ -123,7 +134,7 @@ func voyageBoard( id string , small func() Board ) ( layout func( rng *rand.Rand
 func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) {
 	switch {
 	case options.Sea != "":
-		board = seaModes[ options.Sea ].board( rng , seats , options.fishes() )
+		board = seaModes[ options.Sea ].board( rng , seats , strings.Join( options.Scenarios , "" ) )
 	case options.Fixed:
 		board = NewFixedBoard( seats )
 	case options.ultimate():
@@ -237,6 +248,7 @@ var clashes = []clash{
 		} } ,
 	{ reason: "those scenarios cannot be played together" , drop: dropRest ,
 		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && options.set().Points == 0 } } ,
+	{ part: PartTogether , others: []string{ PartSea } , reason: "a sea map takes one scenario only" , drop: dropRest } ,
 	{ part: PartTogether , others: []string{ PartCities } , reason: "scenarios together cannot be combined with cities" , drop: dropRest } ,
 	{ reason: "scenarios together are for fewer players" , drop: dropRest ,
 		has: func( options Options , seats int ) bool { return options.on( PartTogether ) && seats > options.set().MaxPlayers } } ,
@@ -289,6 +301,7 @@ func UsualPoints( options Options ) ( points int ) {
 	if mode , at_sea := seaModes[ options.Sea ]; at_sea {
 		points = mode.win
 		if options.Cities { points += CitiesSeaPoints }
+		for _ , id := range options.Scenarios { points += SeaScenarioPoints[ id ] }
 		return
 	}
 	if options.Cities { points = CitiesWinPoints }
@@ -342,6 +355,7 @@ type SetupScenario struct {
 	CitiesPoints int    `json:"cities_points" jsonschema_description:"What it is played to with cities, 0 when it does not go with them."`
 	MaxPlayers   int    `json:"max_players"`
 	Sea          []string `json:"sea" jsonschema_description:"The sea maps it can be played on, without cities; empty for none."`
+	SeaPoints    int    `json:"sea_points" jsonschema_description:"What it adds to a sea map's points."`
 }
 
 // SetupClash is a part that goes with none of the others.
@@ -361,7 +375,7 @@ func SetupRulesNow() ( rules SetupRules ) {
 		rules.Scenarios = append( rules.Scenarios , SetupScenario{
 			ID: id , Voyage: ExplorersScenario( id ) , Points: UsualPoints( Options{ Scenarios: []string{ id } } ) ,
 			CitiesPoints: CitiesScenarios[ id ] , MaxPlayers: ScenarioMaxSeats( id ) ,
-			Sea: append( []string{} , SeaScenarios[ id ]... ) ,
+			Sea: append( []string{} , SeaScenarios[ id ]... ) , SeaPoints: SeaScenarioPoints[ id ] ,
 		} )
 	}
 	for _ , one := range clashes {

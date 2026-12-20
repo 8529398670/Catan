@@ -61,7 +61,7 @@ func TestFishingSeaMaps( t *testing.T ) {
 			t.Run( fmt.Sprintf( "%s/%d" , sea , seats ) , func( t *testing.T ) {
 				t.Parallel()
 				for seed := uint64( 1 ); seed <= seaSeeds; seed++ {
-					board := seaModes[ sea ].board( rand.New( rand.NewPCG( seed , 77 ) ) , seats , true )
+					board := seaModes[ sea ].board( rand.New( rand.NewPCG( seed , 77 ) ) , seats , ScenarioFishing )
 					checkFishingSea( t , sea , seats , &board )
 					if t.Failed() { t.Fatalf( "seed %d" , seed ) }
 				}

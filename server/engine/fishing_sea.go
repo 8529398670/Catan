@@ -11,19 +11,6 @@ import (
 // round it. Fish also buy a ship, and send the pirate away. The map's own
 // points and rules stay as they are.
 
-// SeaScenarios is the scenarios that can be played on a sea map, and the maps
-// each goes with. Corsair Coast has its starts laid down and too little coast
-// for fishing (X-13).
-var SeaScenarios = map[ string ][]string{
-	ScenarioFishing: { "islets" , "archipelago" , "mist" , "divide" , "castaways" , "weavers" , "works" , "open" } ,
-}
-
-// fishes is whether these options are a sea map with fishing on it.
-func ( options Options ) fishes() ( result bool ) {
-	result = options.Sea != "" && options.Plays( ScenarioFishing )
-	return
-}
-
 // ---- laying it out -------------------------------------------------------------
 
 // lake puts the lake somewhere inside cells, with land on all its sides. It
@@ -31,7 +18,7 @@ func ( options Options ) fishes() ( result bool ) {
 // had this disc. Call it once all the land is painted, and before the discs
 // are dealt. Without fishing it does nothing.
 func ( c *chart ) lake( cells []int , disc int ) ( ok bool ) {
-	if !c.fishing { return true }
+	if c.scenario != ScenarioFishing { return true }
 	inside := []int{}
 	desert := -1
 	for _ , cell := range cells {
@@ -111,7 +98,7 @@ func ( c *chart ) groundsWith( regions []int , numbers []int ) ( ok bool ) {
 // grounds lays the fishing grounds off regions, and one in every share of them
 // off others instead; a share of 0 is none. Without fishing it does nothing.
 func ( c *chart ) grounds( regions []int , others []int , share int ) ( ok bool ) {
-	if !c.fishing { return true }
+	if c.scenario != ScenarioFishing { return true }
 	numbers := slices.Clone( fishingFor( c.seats ).numbers )
 	c.rng.Shuffle( len( numbers ) , func( i int , j int ) { numbers[ i ] , numbers[ j ] = numbers[ j ] , numbers[ i ] } )
 	away := 0
@@ -123,7 +110,7 @@ func ( c *chart ) grounds( regions []int , others []int , share int ) ( ok bool 
 // groundsBySize is X-13's archipelago: the two smallest islands get 4 and 8,
 // and 6 and 10, and the rest a 5 or a 9 each. Their regions count from 1.
 func ( c *chart ) groundsBySize( islands [][]int ) ( ok bool ) {
-	if !c.fishing { return true }
+	if c.scenario != ScenarioFishing { return true }
 	order := upTo( len( islands ) )
 	slices.SortStableFunc( order , func( a int , b int ) int { return len( islands[ a - 1 ] ) - len( islands[ b - 1 ] ) } )
 	for i , region := range order {
@@ -165,6 +152,6 @@ func ( state *State ) payFinds( rng *rand.Rand ) {
 // the board, and the map lets seat move it (in Weaver Isles, once it trades).
 func ( state *State ) pirateFishable( seat int ) ( result bool ) {
 	mode := state.mode()
-	result = state.piratePlaced() && !mode.no_pirate && ( mode.pirate_ready == nil || mode.pirate_ready( state , seat ) )
+	result = state.piratePlaced() && state.piratePlays() && ( mode.pirate_ready == nil || mode.pirate_ready( state , seat ) )
 	return
 }
