@@ -37,8 +37,9 @@ Not specced yet. "Ready" means the rulebook is in
 | Atlantis: Scenarios & Variants (ten of them, including The Great River, In the Jungle, Volcanoes and The Specialists) | ready, our translation from German |
 | #WeStayHome, Catanimals, The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), the plush robbers, Big Game | ready, our translation from German |
 | Historical Scenarios I and II, The Game Book, Discworld, regional sets | no official English rulebook |
+| Everything else in [EXPANSIONS.md](../../EXPANSIONS.md): promos, real-place maps, fan-made | no rulebook yet |
 
-What each one adds, and the leads for the last row, are in
+What each one adds, and the leads for the missing rulebooks, are in
 [TODO.md](../../TODO.md).
 
 ## Adding an expansion

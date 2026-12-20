@@ -40,7 +40,7 @@ without the "Several games" kind), then the rulebooks those lists leave out.
 | 5-6 players | 2000 | [Catan: Cities & Knights – 5-6 Player Extension](https://boardgamegeek.com/boardgameexpansion/4101) | English | hand-checked | official | [03](../spec/03-cities-and-knights.md) | Playable |
 | 5-6 players | 2008 | [Catan: Traders & Barbarians – 5-6 Player Expansion](https://boardgamegeek.com/boardgameexpansion/34691) | English | hand-checked | official | [04](../spec/04-traders-and-barbarians.md) | Playable |
 | 5-6 players | 2013 | [Catan: Explorers & Pirates – 5-6 Player Extension](https://boardgamegeek.com/boardgameexpansion/144419) | English | hand-checked | official | [05](../spec/05-explorers-and-pirates.md) | Playable |
-| Scenario or promo | ? | [Die Siedler von Catan: Cheops](https://boardgamegeek.com/boardgameexpansion/436417) | none found (see Historische Szenarien) |  |  |  |  |
+| Scenario or promo | ? | [Die Siedler von Catan: Cheops](https://boardgamegeek.com/boardgameexpansion/436417) | none found (see Historische Szenarien) |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | ? | [Settlers of Catan Scenario: The Jungle](https://boardgamegeek.com/boardgameexpansion/293222) | German (scenario "Im Dschungel" in Atlantis) | automatic | our translation | no | On the to-do list, as in Atlantis |
 | Scenario or promo | ? | [Settlers of Catan Scenario: The Volcano](https://boardgamegeek.com/boardgameexpansion/293224) | German (variant "Vulkane auf Catan" in Atlantis) | automatic | our translation | no | On the to-do list, as in Atlantis |
 | Scenario or promo | 1998 | [Die Siedler von Catan: Historische Szenarien](https://boardgamegeek.com/boardgameexpansion/306) | none found (fan translations only) |  |  |  | On the to-do list |
@@ -50,92 +50,92 @@ without the "Several games" kind), then the rulebooks those lists leave out.
 | Scenario or promo | 2005 | [Catan: Event Cards](https://boardgamegeek.com/boardgameexpansion/20038) | English (rules are in Traders & Barbarians) | hand-checked | official | [04](../spec/04-traders-and-barbarians.md) | Playable, as in Traders & Barbarians |
 | Scenario or promo | 2005 | [The Settlers of Catan: The Great River](https://boardgamegeek.com/boardgameexpansion/20247) | German (variant of this name in Atlantis) | automatic | our translation | no | On the to-do list, as in Atlantis |
 | Scenario or promo | 2005 | [Die Siedler von Catan: Atlantis – Szenarien & Varianten](https://boardgamegeek.com/boardgameexpansion/21046) | German | automatic | our translation | no | On the to-do list |
-| Scenario or promo | 2005 | [De Kolonisten van Catan: De Koloniën](https://boardgamegeek.com/boardgameexpansion/21097) | none found |  |  |  |  |
-| Scenario or promo | 2005 | [De Kolonisten van Catan: De Woestijnruiters](https://boardgamegeek.com/boardgameexpansion/21098) | none found |  |  |  |  |
-| Scenario or promo | 2005 | [De Kolonisten van Catan: Het Grote Kanaal](https://boardgamegeek.com/boardgameexpansion/21099) | none found |  |  |  |  |
-| Scenario or promo | 2005 | [De Kolonisten van Catan: De Wereldwonderen](https://boardgamegeek.com/boardgameexpansion/21100) | none found |  |  |  |  |
-| Scenario or promo | 2005 | [De Kolonisten van Catan: De Diamanten](https://boardgamegeek.com/boardgameexpansion/21101) | none found |  |  |  |  |
+| Scenario or promo | 2005 | [De Kolonisten van Catan: De Koloniën](https://boardgamegeek.com/boardgameexpansion/21097) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2005 | [De Kolonisten van Catan: De Woestijnruiters](https://boardgamegeek.com/boardgameexpansion/21098) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2005 | [De Kolonisten van Catan: Het Grote Kanaal](https://boardgamegeek.com/boardgameexpansion/21099) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2005 | [De Kolonisten van Catan: De Wereldwonderen](https://boardgamegeek.com/boardgameexpansion/21100) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2005 | [De Kolonisten van Catan: De Diamanten](https://boardgamegeek.com/boardgameexpansion/21101) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2005 | [De Kolonisten van Catan: De Specialisten](https://boardgamegeek.com/boardgameexpansion/21443) | German (variant of this name in Atlantis) | automatic | our translation | no | On the to-do list, as in Atlantis |
 | Scenario or promo | 2005 | [Catan: Der Hafenmeister](https://boardgamegeek.com/boardgameexpansion/42147) | English (rules are in Traders & Barbarians) | hand-checked | official | [04](../spec/04-traders-and-barbarians.md) | Playable, as in Traders & Barbarians |
-| Scenario or promo | 2005 | [Catan: Catakatoa](https://boardgamegeek.com/boardgameexpansion/104774) | none found |  |  |  |  |
+| Scenario or promo | 2005 | [Catan: Catakatoa](https://boardgamegeek.com/boardgameexpansion/104774) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2006 | [Die Siedler von Catan: Die große Karawane](https://boardgamegeek.com/boardgameexpansion/26079) | German | automatic | our translation | no | On the to-do list |
 | Scenario or promo | 2008 | [Die Siedler von Catan: Rincewind und der Tourist / Die Gilden von Ankh-Morpork](https://boardgamegeek.com/boardgameexpansion/37690) | none found |  |  |  | On the to-do list |
-| Scenario or promo | 2008 | [Katani pankur](https://boardgamegeek.com/boardgameexpansion/95940) | none found |  |  |  |  |
+| Scenario or promo | 2008 | [Katani pankur](https://boardgamegeek.com/boardgameexpansion/95940) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2009 | [Catan: Treasures, Dragons & Adventurers](https://boardgamegeek.com/boardgameexpansion/56157) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2010 | [Die Siedler von Catan: Der Schokoladenmarkt](https://boardgamegeek.com/boardgameexpansion/84977) | German | automatic | our translation | no | On the to-do list |
 | Scenario or promo | 2010 | [Catan Scenarios: Helpers of Catan](https://boardgamegeek.com/boardgameexpansion/86669) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2010 | [Catan Scenarios: Catanimals](https://boardgamegeek.com/boardgameexpansion/196928) | German | automatic | our translation | no | On the to-do list |
 | Scenario or promo | 2011 | [Catan Scenarios: Oil Springs](https://boardgamegeek.com/boardgameexpansion/110794) | English | automatic | official | [07](../spec/07-oil-springs.md) | On the to-do list |
 | Scenario or promo | 2012 | [Catan Scenarios: Frenemies](https://boardgamegeek.com/boardgameexpansion/131958) | English | automatic | official | no | On the to-do list |
-| Scenario or promo | 2014 | [Mayfair Games' Limited Edition Promo Expansion Set #17](https://boardgamegeek.com/boardgameexpansion/167573) | none found |  |  |  |  |
-| Scenario or promo | 2014 | [Die Siedler von Catan: Hochzeitsturm](https://boardgamegeek.com/boardgameexpansion/167841) | none found |  |  |  |  |
-| Scenario or promo | 2015 | [Catan: Catan Day 2015 Exclusive Expansion](https://boardgamegeek.com/boardgameexpansion/176966) | none found |  |  |  |  |
-| Scenario or promo | 2015 | [Catan Scenarios: Big Game Big Honor](https://boardgamegeek.com/boardgameexpansion/186395) | none found |  |  |  |  |
+| Scenario or promo | 2014 | [Mayfair Games' Limited Edition Promo Expansion Set #17](https://boardgamegeek.com/boardgameexpansion/167573) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2014 | [Die Siedler von Catan: Hochzeitsturm](https://boardgamegeek.com/boardgameexpansion/167841) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2015 | [Catan: Catan Day 2015 Exclusive Expansion](https://boardgamegeek.com/boardgameexpansion/176966) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2015 | [Catan Scenarios: Big Game Big Honor](https://boardgamegeek.com/boardgameexpansion/186395) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2015 | [Catan Scenarios: Easter Bunny](https://boardgamegeek.com/boardgameexpansion/189097) | English | automatic | official | no | On the to-do list |
-| Scenario or promo | 2017 | [Catan: Seefahrer – 20 Jahre Jubiläums-Edition](https://boardgamegeek.com/boardgameexpansion/217947) | none found |  |  |  |  |
+| Scenario or promo | 2017 | [Catan: Seefahrer – 20 Jahre Jubiläums-Edition](https://boardgamegeek.com/boardgameexpansion/217947) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2017 | [Catan: Seafarers Scenario – Legend of the Sea Robbers](https://boardgamegeek.com/boardgameexpansion/223171) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2018 | [Catan Scenario: Crop Trust](https://boardgamegeek.com/boardgameexpansion/259397) | English | automatic | official | no | On the to-do list |
-| Scenario or promo | 2018 | [Catan: High Priests of the Inkas](https://boardgamegeek.com/boardgameexpansion/263939) | none found |  |  |  |  |
+| Scenario or promo | 2018 | [Catan: High Priests of the Inkas](https://boardgamegeek.com/boardgameexpansion/263939) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2019 | [Catan: Cities & Knights – Legend of the Conquerors](https://boardgamegeek.com/boardgameexpansion/265141) | English | automatic | official | no | On the to-do list |
-| Scenario or promo | 2020 | [Catan Scenarios: Global Warming](https://boardgamegeek.com/boardgameexpansion/305516) | none found |  |  |  |  |
+| Scenario or promo | 2020 | [Catan Scenarios: Global Warming](https://boardgamegeek.com/boardgameexpansion/305516) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2020 | [Catan Scenarios: #WeStayHome](https://boardgamegeek.com/boardgameexpansion/307518) | German | automatic | our translation | no | On the to-do list |
 | Scenario or promo | 2022 | [Catan: The Helpers](https://boardgamegeek.com/boardgameexpansion/367791) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2023 | [Catan: Soccer Fever Scenario](https://boardgamegeek.com/boardgameexpansion/381626) | English | automatic | official | no | On the to-do list |
-| Scenario or promo | 2024 | [Catan: The Helpers – Leader of the Flock](https://boardgamegeek.com/boardgameexpansion/416257) | none found |  |  |  |  |
-| Scenario or promo | 2025 | [Catan: Ein Herz für den Räuber!](https://boardgamegeek.com/boardgameexpansion/456397) | none found |  |  |  |  |
-| Scenario or promo | 2025 | [Catan: Mowlin, the Benevolent Ram](https://boardgamegeek.com/boardgameexpansion/456857) | none found |  |  |  |  |
+| Scenario or promo | 2024 | [Catan: The Helpers – Leader of the Flock](https://boardgamegeek.com/boardgameexpansion/416257) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2025 | [Catan: Ein Herz für den Räuber!](https://boardgamegeek.com/boardgameexpansion/456397) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Scenario or promo | 2025 | [Catan: Mowlin, the Benevolent Ram](https://boardgamegeek.com/boardgameexpansion/456857) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Real place | 2004 | [Catan Austria / Wien meets Catan](https://boardgamegeek.com/boardgameexpansion/26352) | none found |  |  |  | On the to-do list |
 | Real place | 2005 | [Saggsen-Gadan: De säggs'schn Siedler / Catan-OFFENSIVE in Chemnitz](https://boardgamegeek.com/boardgameexpansion/22598) | none found |  |  |  | On the to-do list |
 | Real place | 2007 | [Die Siedler von Catan: Renaissance in der Steiermark & Burgbau auf Chaffenberch](https://boardgamegeek.com/boardgameexpansion/31933) | none found |  |  |  | On the to-do list |
 | Real place | 2007 | [Catan Geographies: Settlers of Hesse](https://boardgamegeek.com/boardgameexpansion/32270) | none found |  |  |  | On the to-do list |
-| Real place | 2008 | [Die Siedler von Luxemburg](https://boardgamegeek.com/boardgameexpansion/37969) | none found |  |  |  |  |
+| Real place | 2008 | [Die Siedler von Luxemburg](https://boardgamegeek.com/boardgameexpansion/37969) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Real place | 2008 | [Catan Geographies: North Rhine – Westphalia](https://boardgamegeek.com/boardgameexpansion/39093) | none found |  |  |  | On the to-do list |
-| Real place | 2009 | [De Kolonisten van Catan: De drie Handelsteden van Noord-Nederland](https://boardgamegeek.com/boardgameexpansion/41161) | none found |  |  |  |  |
-| Real place | 2009 | [Catan: Indiana & Ohio](https://boardgamegeek.com/boardgameexpansion/54528) | none found |  |  |  |  |
-| Real place | 2009 | [Catan Geographies: Bayern Edition](https://boardgamegeek.com/boardgameexpansion/60134) | none found |  |  |  |  |
-| Real place | 2010 | [Catan: Delmarva](https://boardgamegeek.com/boardgameexpansion/73809) | none found |  |  |  |  |
-| Real place | 2010 | [Catan Geographies: Austria](https://boardgamegeek.com/boardgameexpansion/86008) | none found |  |  |  |  |
-| Real place | 2011 | [Catan: Penn-Jersey](https://boardgamegeek.com/boardgameexpansion/101942) | none found |  |  |  |  |
-| Real place | 2011 | [Die Siedler von Catan: Thüringen Edition](https://boardgamegeek.com/boardgameexpansion/111377) | none found |  |  |  |  |
-| Real place | 2012 | [Catan Geographies: Mallorca](https://boardgamegeek.com/boardgameexpansion/131362) | none found |  |  |  |  |
-| Real place | 2012 | [Catan: New York](https://boardgamegeek.com/boardgameexpansion/132481) | none found |  |  |  |  |
-| Real place | 2013 | [Catan: New England](https://boardgamegeek.com/boardgameexpansion/143249) | none found |  |  |  |  |
-| Real place | 2013 | [Catan Geographies: Corsica](https://boardgamegeek.com/boardgameexpansion/149857) | none found |  |  |  |  |
-| Real place | 2014 | [Die Siedler von Catan: Hispania Edition](https://boardgamegeek.com/boardgameexpansion/167836) | none found |  |  |  |  |
-| Real place | 2014 | [Catan Geographies: The Carolinas](https://boardgamegeek.com/boardgameexpansion/169486) | none found |  |  |  |  |
-| Real place | 2015 | [Catan Geographies: Georgia](https://boardgamegeek.com/boardgameexpansion/173651) | none found |  |  |  |  |
-| Real place | 2015 | [Catan Geographies: Rickshaw Run](https://boardgamegeek.com/boardgameexpansion/187366) | none found |  |  |  |  |
-| Real place | 2016 | [Catan Geographies: Kennessee](https://boardgamegeek.com/boardgameexpansion/202788) | none found |  |  |  |  |
-| Real place | 2016 | [Catan scenariusze: Mapy – Polska](https://boardgamegeek.com/boardgameexpansion/211081) | none found |  |  |  |  |
-| Real place | 2016 | [Catan Scenario: Durango](https://boardgamegeek.com/boardgameexpansion/222582) | none found |  |  |  |  |
-| Real place | 2017 | [Catan: Hawai'i Scenario](https://boardgamegeek.com/boardgameexpansion/238135) | none found |  |  |  |  |
-| Real place | 2018 | [Catan: Szenario Der Kölner Dom](https://boardgamegeek.com/boardgameexpansion/271159) | none found |  |  |  |  |
-| Real place | 2019 | [Catan: Rhein-Main-Neckar](https://boardgamegeek.com/boardgameexpansion/292851) | none found |  |  |  |  |
-| Real place | 2020 | [Catan Cenários: Portugal](https://boardgamegeek.com/boardgameexpansion/432107) | none found |  |  |  |  |
-| Real place | 2022 | [Catan Scenario: Malta](https://boardgamegeek.com/boardgameexpansion/374983) | none found |  |  |  |  |
-| Real place | 2026 | [Catan: Japan Extension](https://boardgamegeek.com/boardgameexpansion/480105) | none found |  |  |  |  |
-| Accessory | 2011 | [Catan: Die Stoffräuber](https://boardgamegeek.com/boardgameexpansion/352073) | German | automatic | our translation | no |  |
+| Real place | 2009 | [De Kolonisten van Catan: De drie Handelsteden van Noord-Nederland](https://boardgamegeek.com/boardgameexpansion/41161) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2009 | [Catan: Indiana & Ohio](https://boardgamegeek.com/boardgameexpansion/54528) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2009 | [Catan Geographies: Bayern Edition](https://boardgamegeek.com/boardgameexpansion/60134) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2010 | [Catan: Delmarva](https://boardgamegeek.com/boardgameexpansion/73809) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2010 | [Catan Geographies: Austria](https://boardgamegeek.com/boardgameexpansion/86008) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2011 | [Catan: Penn-Jersey](https://boardgamegeek.com/boardgameexpansion/101942) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2011 | [Die Siedler von Catan: Thüringen Edition](https://boardgamegeek.com/boardgameexpansion/111377) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2012 | [Catan Geographies: Mallorca](https://boardgamegeek.com/boardgameexpansion/131362) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2012 | [Catan: New York](https://boardgamegeek.com/boardgameexpansion/132481) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2013 | [Catan: New England](https://boardgamegeek.com/boardgameexpansion/143249) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2013 | [Catan Geographies: Corsica](https://boardgamegeek.com/boardgameexpansion/149857) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2014 | [Die Siedler von Catan: Hispania Edition](https://boardgamegeek.com/boardgameexpansion/167836) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2014 | [Catan Geographies: The Carolinas](https://boardgamegeek.com/boardgameexpansion/169486) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2015 | [Catan Geographies: Georgia](https://boardgamegeek.com/boardgameexpansion/173651) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2015 | [Catan Geographies: Rickshaw Run](https://boardgamegeek.com/boardgameexpansion/187366) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2016 | [Catan Geographies: Kennessee](https://boardgamegeek.com/boardgameexpansion/202788) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2016 | [Catan scenariusze: Mapy – Polska](https://boardgamegeek.com/boardgameexpansion/211081) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2016 | [Catan Scenario: Durango](https://boardgamegeek.com/boardgameexpansion/222582) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2017 | [Catan: Hawai'i Scenario](https://boardgamegeek.com/boardgameexpansion/238135) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2018 | [Catan: Szenario Der Kölner Dom](https://boardgamegeek.com/boardgameexpansion/271159) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2019 | [Catan: Rhein-Main-Neckar](https://boardgamegeek.com/boardgameexpansion/292851) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2020 | [Catan Cenários: Portugal](https://boardgamegeek.com/boardgameexpansion/432107) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2022 | [Catan Scenario: Malta](https://boardgamegeek.com/boardgameexpansion/374983) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Real place | 2026 | [Catan: Japan Extension](https://boardgamegeek.com/boardgameexpansion/480105) | none found |  |  |  | On the to-do list, no rulebook yet |
+| Accessory | 2011 | [Catan: Die Stoffräuber](https://boardgamegeek.com/boardgameexpansion/352073) | German | automatic | our translation | no | On the to-do list |
 | Accessory | 2016 | [Catan: Playmat Gold](https://boardgamegeek.com/boardgameexpansion/222393) | not applicable |  |  |  |  |
 | Accessory | 2016 | [Catan: Playmat Desert](https://boardgamegeek.com/boardgameexpansion/222394) | not applicable |  |  |  |  |
 | Accessory | 2016 | [Catan: Playmat Island](https://boardgamegeek.com/boardgameexpansion/222395) | not applicable |  |  |  |  |
 | Accessory | 2016 | [Catan: Playmat Atoll](https://boardgamegeek.com/boardgameexpansion/222396) | not applicable |  |  |  |  |
-| Several games | 2012 | [Mayfair Game Variants & Mini-Expansions Set #1](https://boardgamegeek.com/boardgameexpansion/144851) | not applicable |  |  |  |  |
-| Several games | 2014 | [20 Jahre Darmstadt Spielt](https://boardgamegeek.com/boardgameexpansion/167903) | not applicable |  |  |  |  |
-| Several games | 2015 | [Brettspiel Adventskalender 2015](https://boardgamegeek.com/boardgameexpansion/178656) | not applicable |  |  |  |  |
-| Fan-made | 2000 | [Random Events & Treachery](https://boardgamegeek.com/boardgameexpansion/447534) | not applicable |  |  |  |  |
-| Fan-made | 2000 | [Combat & Politics](https://boardgamegeek.com/boardgameexpansion/447535) | not applicable |  |  |  |  |
-| Fan-made | 2001 | [Die Pioniere](https://boardgamegeek.com/boardgameexpansion/90100) | not applicable |  |  |  |  |
-| Fan-made | 2001 | [Hexen, Zauberer & Drachen](https://boardgamegeek.com/boardgameexpansion/91061) | not applicable |  |  |  |  |
-| Fan-made | 2001 | [The Explorers of Catan](https://boardgamegeek.com/boardgameexpansion/447532) | not applicable |  |  |  |  |
-| Fan-made | 2002 | [Kirche, Glaube & Reformation](https://boardgamegeek.com/boardgameexpansion/89606) | not applicable |  |  |  |  |
-| Fan-made | 2002 | [The Dragon & Wizards of Catan](https://boardgamegeek.com/boardgameexpansion/447533) | not applicable |  |  |  |  |
-| Fan-made | 2004 | [Settlers of New Catan](https://boardgamegeek.com/boardgameexpansion/10817) | not applicable |  |  |  |  |
-| Fan-made | 2012 | [Heroes & Capitols](https://boardgamegeek.com/boardgameexpansion/128751) | not applicable |  |  |  |  |
-| Fan-made | 2012 | [World Wonders](https://boardgamegeek.com/boardgameexpansion/134277) | not applicable |  |  |  |  |
-| Fan-made | 2023 | [The Siege](https://boardgamegeek.com/boardgameexpansion/399807) | not applicable |  |  |  |  |
-| Fan-made | 2025 | [Pax Romana](https://boardgamegeek.com/boardgameexpansion/446909) | not applicable |  |  |  |  |
-| Fan-made | 2025 | [Rise of Civilizations](https://boardgamegeek.com/boardgameexpansion/446911) | not applicable |  |  |  |  |
-| Fan-made | 2025 | [18CTN](https://boardgamegeek.com/boardgameexpansion/452137) | not applicable |  |  |  |  |
+| Several games | 2012 | [Mayfair Game Variants & Mini-Expansions Set #1](https://boardgamegeek.com/boardgameexpansion/144851) | not applicable |  |  |  | On the to-do list |
+| Several games | 2014 | [20 Jahre Darmstadt Spielt](https://boardgamegeek.com/boardgameexpansion/167903) | not applicable |  |  |  | On the to-do list |
+| Several games | 2015 | [Brettspiel Adventskalender 2015](https://boardgamegeek.com/boardgameexpansion/178656) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2000 | [Random Events & Treachery](https://boardgamegeek.com/boardgameexpansion/447534) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2000 | [Combat & Politics](https://boardgamegeek.com/boardgameexpansion/447535) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2001 | [Die Pioniere](https://boardgamegeek.com/boardgameexpansion/90100) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2001 | [Hexen, Zauberer & Drachen](https://boardgamegeek.com/boardgameexpansion/91061) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2001 | [The Explorers of Catan](https://boardgamegeek.com/boardgameexpansion/447532) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2002 | [Kirche, Glaube & Reformation](https://boardgamegeek.com/boardgameexpansion/89606) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2002 | [The Dragon & Wizards of Catan](https://boardgamegeek.com/boardgameexpansion/447533) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2004 | [Settlers of New Catan](https://boardgamegeek.com/boardgameexpansion/10817) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2012 | [Heroes & Capitols](https://boardgamegeek.com/boardgameexpansion/128751) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2012 | [World Wonders](https://boardgamegeek.com/boardgameexpansion/134277) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2023 | [The Siege](https://boardgamegeek.com/boardgameexpansion/399807) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2025 | [Pax Romana](https://boardgamegeek.com/boardgameexpansion/446909) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2025 | [Rise of Civilizations](https://boardgamegeek.com/boardgameexpansion/446911) | not applicable |  |  |  | On the to-do list |
+| Fan-made | 2025 | [18CTN](https://boardgamegeek.com/boardgameexpansion/452137) | not applicable |  |  |  | On the to-do list |
 | Not on the lists | 1995 | CATAN, the base game | English | hand-checked | official | [01](../spec/01-base.md) | Playable |
 | Not on the lists |  | Combination sheets | English, 27 files | automatic, hand-checked | official | [06](../spec/06-combinations.md) | Partly playable |
 | Not on the lists | 2020 | 25th Anniversary Edition | English | automatic | official | no | On the to-do list |

@@ -75,7 +75,7 @@ OTHERS = [
 	("Big Game event kit", "2016", [PACK + "Big-Game-Event-Kit-German"], "", "On the to-do list", ""),
 ]
 KINDS = {
-	"The four big expansions": "Big expansion",
+	"The four main expansions": "Big expansion",
 	"5-6 player extensions": "5-6 players",
 	"Scenarios, small expansions and promos": "Scenario or promo",
 	"Maps and scenarios of real places": "Real place",
@@ -142,7 +142,7 @@ def build():
 	for kind, year, name, number, app in items:
 		books, spec, note = BOOKS.get(number, ([], "", ""))
 		if kind in ("Accessory", "Several games", "Fan-made"):
-			app = ""
+			app = "" if app == "Playmat" else "On the to-do list"  # their last column is not a status
 		rows.append(row(kind, year, name, books, spec, app, note))
 	other = [row("Not on the lists", year, name, books, spec, app, note)
 		for name, year, books, spec, app, note in OTHERS]

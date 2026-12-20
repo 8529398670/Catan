@@ -23,11 +23,10 @@ exists; this is the list of what does not.
 
 ## Expansions and scenario packs not specced yet
 
-Played on the base game board. Taken from Wikipedia's "List of Catan
-products" (checked 2026-12-18) and the scenario packs in
-docs/rulebooks/index.md. None has a spec file yet; each
-needs one before engine work. Grouped by how easy
-the source is to get; links are in docs/rulebooks/index.md.
+The plan is to build every expansion in [EXPANSIONS.md](EXPANSIONS.md), plus
+the scenario packs in docs/rulebooks/index.md that its lists leave out. None
+of these has a spec file yet; each needs one before engine work. Grouped by
+how easy the source is to get; rulebook links are in docs/rulebooks/index.md.
 
 English rulebook downloaded by fetch-rulebooks.sh and converted to Markdown by
 scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
@@ -67,9 +66,8 @@ Official source only in German, translated into English by us
       revised from The Game Book. Ships that move, discovery, outposts.
 - [ ] The plush robbers (2011, one page): robbers that protect the players who
       were stolen from.
-- [ ] Big Game event kit (2016): one huge shared board for events. Probably out
-      of scope; decide before speccing. The numbers on boards B and C are
-      unreadable in the PDF.
+- [ ] Big Game event kit (2016): one huge shared board for events. The
+      numbers on boards B and C are unreadable in the PDF.
 
 No official English rulebook (out of print, mostly German-only). Leads found
 2026-12-18:
@@ -93,6 +91,82 @@ No official English rulebook (out of print, mostly German-only). Leads found
       Catan, Saggsen Gaden & Offensive in Chemnitz, Castle Chaffenberch &
       Renaissance in Styria, The Settlers of Hesse, The Settlers of North
       Rhine-Westphalia.
+
+No rulebook yet. The rest of the list in [EXPANSIONS.md](EXPANSIONS.md), all to
+be built: find the rules, then spec. Only the rules pages of catan.com and
+catan.de have been checked so far, and only for the official ones.
+
+Scenarios, small expansions and promos:
+
+- [ ] [Die Siedler von Catan: Cheops](https://boardgamegeek.com/boardgameexpansion/436417)
+- [ ] [De Kolonisten van Catan: De Koloniën](https://boardgamegeek.com/boardgameexpansion/21097) (2005)
+- [ ] [De Kolonisten van Catan: De Woestijnruiters](https://boardgamegeek.com/boardgameexpansion/21098) (2005)
+- [ ] [De Kolonisten van Catan: Het Grote Kanaal](https://boardgamegeek.com/boardgameexpansion/21099) (2005)
+- [ ] [De Kolonisten van Catan: De Wereldwonderen](https://boardgamegeek.com/boardgameexpansion/21100) (2005)
+- [ ] [De Kolonisten van Catan: De Diamanten](https://boardgamegeek.com/boardgameexpansion/21101) (2005)
+- [ ] [Catan: Catakatoa](https://boardgamegeek.com/boardgameexpansion/104774) (2005)
+- [ ] [Katani pankur](https://boardgamegeek.com/boardgameexpansion/95940) (2008)
+- [ ] [Mayfair Games' Limited Edition Promo Expansion Set #17](https://boardgamegeek.com/boardgameexpansion/167573) (2014)
+- [ ] [Die Siedler von Catan: Hochzeitsturm](https://boardgamegeek.com/boardgameexpansion/167841) (2014)
+- [ ] [Catan: Catan Day 2015 Exclusive Expansion](https://boardgamegeek.com/boardgameexpansion/176966) (2015)
+- [ ] [Catan Scenarios: Big Game Big Honor](https://boardgamegeek.com/boardgameexpansion/186395) (2015)
+- [ ] [Catan: Seefahrer – 20 Jahre Jubiläums-Edition](https://boardgamegeek.com/boardgameexpansion/217947) (2017)
+- [ ] [Catan: High Priests of the Inkas](https://boardgamegeek.com/boardgameexpansion/263939) (2018)
+- [ ] [Catan Scenarios: Global Warming](https://boardgamegeek.com/boardgameexpansion/305516) (2020)
+- [ ] [Catan: The Helpers – Leader of the Flock](https://boardgamegeek.com/boardgameexpansion/416257) (2024)
+- [ ] [Catan: Ein Herz für den Räuber!](https://boardgamegeek.com/boardgameexpansion/456397) (2025)
+- [ ] [Catan: Mowlin, the Benevolent Ram](https://boardgamegeek.com/boardgameexpansion/456857) (2025)
+
+Maps and scenarios of real places:
+
+- [ ] [Die Siedler von Luxemburg](https://boardgamegeek.com/boardgameexpansion/37969) (2008)
+- [ ] [De Kolonisten van Catan: De drie Handelsteden van Noord-Nederland](https://boardgamegeek.com/boardgameexpansion/41161) (2009)
+- [ ] [Catan: Indiana & Ohio](https://boardgamegeek.com/boardgameexpansion/54528) (2009)
+- [ ] [Catan Geographies: Bayern Edition](https://boardgamegeek.com/boardgameexpansion/60134) (2009)
+- [ ] [Catan: Delmarva](https://boardgamegeek.com/boardgameexpansion/73809) (2010)
+- [ ] [Catan Geographies: Austria](https://boardgamegeek.com/boardgameexpansion/86008) (2010)
+- [ ] [Catan: Penn-Jersey](https://boardgamegeek.com/boardgameexpansion/101942) (2011)
+- [ ] [Die Siedler von Catan: Thüringen Edition](https://boardgamegeek.com/boardgameexpansion/111377) (2011)
+- [ ] [Catan Geographies: Mallorca](https://boardgamegeek.com/boardgameexpansion/131362) (2012)
+- [ ] [Catan: New York](https://boardgamegeek.com/boardgameexpansion/132481) (2012)
+- [ ] [Catan: New England](https://boardgamegeek.com/boardgameexpansion/143249) (2013)
+- [ ] [Catan Geographies: Corsica](https://boardgamegeek.com/boardgameexpansion/149857) (2013)
+- [ ] [Die Siedler von Catan: Hispania Edition](https://boardgamegeek.com/boardgameexpansion/167836) (2014)
+- [ ] [Catan Geographies: The Carolinas](https://boardgamegeek.com/boardgameexpansion/169486) (2014)
+- [ ] [Catan Geographies: Georgia](https://boardgamegeek.com/boardgameexpansion/173651) (2015)
+- [ ] [Catan Geographies: Rickshaw Run](https://boardgamegeek.com/boardgameexpansion/187366) (2015)
+- [ ] [Catan Geographies: Kennessee](https://boardgamegeek.com/boardgameexpansion/202788) (2016)
+- [ ] [Catan scenariusze: Mapy – Polska](https://boardgamegeek.com/boardgameexpansion/211081) (2016)
+- [ ] [Catan Scenario: Durango](https://boardgamegeek.com/boardgameexpansion/222582) (2016)
+- [ ] [Catan: Hawai'i Scenario](https://boardgamegeek.com/boardgameexpansion/238135) (2017)
+- [ ] [Catan: Szenario Der Kölner Dom](https://boardgamegeek.com/boardgameexpansion/271159) (2018)
+- [ ] [Catan: Rhein-Main-Neckar](https://boardgamegeek.com/boardgameexpansion/292851) (2019)
+- [ ] [Catan Cenários: Portugal](https://boardgamegeek.com/boardgameexpansion/432107) (2020)
+- [ ] [Catan Scenario: Malta](https://boardgamegeek.com/boardgameexpansion/374983) (2022)
+- [ ] [Catan: Japan Extension](https://boardgamegeek.com/boardgameexpansion/480105) (2026)
+
+The Catan part of sets for several games:
+
+- [ ] [Mayfair Game Variants & Mini-Expansions Set #1](https://boardgamegeek.com/boardgameexpansion/144851) (2012)
+- [ ] [20 Jahre Darmstadt Spielt](https://boardgamegeek.com/boardgameexpansion/167903) (2014)
+- [ ] [Brettspiel Adventskalender 2015](https://boardgamegeek.com/boardgameexpansion/178656) (2015)
+
+Fan-made and third-party:
+
+- [ ] [Random Events & Treachery](https://boardgamegeek.com/boardgameexpansion/447534) (2000)
+- [ ] [Combat & Politics](https://boardgamegeek.com/boardgameexpansion/447535) (2000)
+- [ ] [Die Pioniere](https://boardgamegeek.com/boardgameexpansion/90100) (2001)
+- [ ] [Hexen, Zauberer & Drachen](https://boardgamegeek.com/boardgameexpansion/91061) (2001)
+- [ ] [The Explorers of Catan](https://boardgamegeek.com/boardgameexpansion/447532) (2001)
+- [ ] [Kirche, Glaube & Reformation](https://boardgamegeek.com/boardgameexpansion/89606) (2002)
+- [ ] [The Dragon & Wizards of Catan](https://boardgamegeek.com/boardgameexpansion/447533) (2002)
+- [ ] [Settlers of New Catan](https://boardgamegeek.com/boardgameexpansion/10817) (2004)
+- [ ] [Heroes & Capitols](https://boardgamegeek.com/boardgameexpansion/128751) (2012)
+- [ ] [World Wonders](https://boardgamegeek.com/boardgameexpansion/134277) (2012)
+- [ ] [The Siege](https://boardgamegeek.com/boardgameexpansion/399807) (2023)
+- [ ] [Pax Romana](https://boardgamegeek.com/boardgameexpansion/446909) (2025)
+- [ ] [Rise of Civilizations](https://boardgamegeek.com/boardgameexpansion/446911) (2025)
+- [ ] [18CTN](https://boardgamegeek.com/boardgameexpansion/452137) (2025)
 
 Out of scope (separate games, not played on the base board): the card games,
 Rivals, Starfarers, the dice games, Junior, the Catan Histories games and the
