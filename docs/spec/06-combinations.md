@@ -1232,6 +1232,12 @@ And these with Cities & Knights, for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
+And with Seafarers (`commerce_sea.go`), for 3-6 players:
+
+| Combination | Options | Points |
+|---|---|---|
+| Traders & Barbarians (X-12) | `sea` `islets`, `divide` or `open`, `scenarios` `commerce` | the map's and 3 more |
+
 It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
 together (`ScenarioSets`) and the choice of board (`newBoard`). `Clash` gives the
@@ -1310,6 +1316,25 @@ Readings (interpretation where the sheets are silent):
   a knight is still on the castle.
 - X-10: a barbarian may stand on a bridge site. The 3 points to cross a river
   replace the 2 of a side with no road.
+- X-12: the maps are ours (S-13), so the sheet's changes to the printed
+  boards are not used. Heading for New Shores is `islets`, Through the Desert
+  `divide` and New World `open`. Three resource hexes become the commodity
+  hexes, one of each kind: on the coast of the starting island, or on a map
+  with none (`open`) against its outer ring, which stands in for the frame
+  of X-12.2. Of those the three farthest apart are taken, and of them the
+  ones whose distances are most even. The land they are on is numbered again.
+- X-12: there is no frame on a sea map, so the commodity hexes are open: six
+  paths each and no closed side (as on the T-12.7 island). A settlement may
+  stand on any of their corners.
+- X-12: a "crossing step" is a side with sea on it and no road. A ship counts
+  as a road for the wagon (1 point, 1 gold to a rival owner), and a side with
+  no road or ship costs 2 whether it is at sea or not.
+- X-12: the barbarians start on sides between two resource hexes of the
+  starting island, no two on one hex. A 7 or a Knight may put one on any side
+  where a road or a ship could go; on a ship it robs the ship's owner.
+- X-12: there is no longest route (T-11) and the map's bonus for a new island
+  stays. The deck, the stacks and the starting gold are the scenario's.
+- X-12: not with Cities & Knights or another scenario; no sheet covers it.
 - C-15: the rulebooks have no rules for single Seafarers scenarios. The points
   below that name a sea map (S-13) are ours; a map not named needs nothing
   beyond C-15.

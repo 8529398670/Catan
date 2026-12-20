@@ -10,21 +10,24 @@ const Games = {
 
   // The form's controls, and what each is called in a pick and in a reason.
   controls: {
-    players: "game-players" , board: "game-board" , sea: "game-sea" , scenario: "game-scenario" , scenario2: "game-scenario2" , voyage: "game-voyage" , turns: "game-turns" ,
+    players: "game-players" , board: "game-board" , sea: "game-sea" , seaplus: "game-sea-scenario" , scenario: "game-scenario" , scenario2: "game-scenario2" , voyage: "game-voyage" , turns: "game-turns" ,
     cities: "game-cities" , ports: "game-ports" , events: "game-events" , duel: "game-duel" , friendly: "game-friendly",
   },
   // The form's lists, each the ids it offers: scenario and scenario2 are the
   // scenarios on the home island, voyage the Explorers & Pirates ones. The
   // first list ends with "all", every scenario on the home island in one game.
+  // seaplus is the scenarios that can go on a sea map.
   lists() {
     const ids = ( voyage ) => this.setup.scenarios.filter( ( one ) => one.voyage === voyage ).map( ( one ) => one.id );
-    return { sea: this.setup.sea.map( ( one ) => one.id ) , scenario: ids( false ).concat( "all" ) , scenario2: ids( false ) , voyage: ids( true ) };
+    return { sea: this.setup.sea.map( ( one ) => one.id ) , seaplus: this.setup.sea_scenarios.map( ( one ) => one.scenario ) ,
+      scenario: ids( false ).concat( "all" ) , scenario2: ids( false ) , voyage: ids( true ) };
   },
+  seaScenarioOf( id ) { return this.setup.sea_scenarios.find( ( one ) => one.scenario === id ); },
   scenarioOf( id ) { return this.setup.scenarios.find( ( one ) => one.id === id ); },
   // The scenarios of a pick, in the server's order.
   scenariosOf( pick ) {
     if ( pick.scenario === "all" ) return this.setup.scenarios.filter( ( one ) => !one.voyage ).map( ( one ) => one.id );
-    return this.setup.scenarios.map( ( one ) => one.id ).filter( ( id ) => [ pick.scenario , pick.scenario2 , pick.voyage ].includes( id ) );
+    return this.setup.scenarios.map( ( one ) => one.id ).filter( ( id ) => [ pick.scenario , pick.scenario2 , pick.voyage , pick.seaplus ].includes( id ) );
   },
   // The set these scenarios make, if they can be played together.
   setOf( ids ) { return this.setup.sets.find( ( set ) => set.scenarios.join() === ids.join() ); },
@@ -61,6 +64,12 @@ const Games = {
     const set = this.setOf( this.scenariosOf( pick ) );
     if ( set && pick.players > set.max_players ) found.push( [ "players" , everything ? "scenario" : "scenario2" ] );
     if ( pick.duel && pick.players !== this.setup.duel_players ) found.push( [ "players" , "duel" ] );
+    // A scenario at sea: on its maps only, and not with cities.
+    if ( pick.seaplus ) {
+      if ( !this.seaScenarioOf( pick.seaplus ).maps.includes( pick.sea ) ) found.push( [ "seaplus" , "sea" ] );
+      if ( pick.cities ) found.push( [ "seaplus" , "cities" ] );
+      if ( pick.players > this.scenarioOf( pick.seaplus ).max_players ) found.push( [ "players" , "seaplus" ] );
+    }
     return found;
   },
 
@@ -78,7 +87,7 @@ const Games = {
     // Five or six seats suggest the large board and allow paired turns; the
     // host can still pick any board.
     Dom.get( "game-players" ).addEventListener( "change" , () => this.seatsChanged() );
-    [ "sea" , "scenario" , "scenario2" , "voyage" , "cities" , "ports" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( true ) ) );
+    [ "sea" , "seaplus" , "scenario" , "scenario2" , "voyage" , "cities" , "ports" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( true ) ) );
     [ "board" , "turns" , "events" , "duel" , "friendly" ].forEach( ( key ) => Dom.get( this.controls[ key ] ).addEventListener( "change" , () => this.formChanged( false ) ) );
     this.buildChoices();
     this.formChanged( false );
@@ -136,7 +145,7 @@ const Games = {
     const value = ( key ) => Dom.get( this.controls[ key ] ).value;
     const checked = ( key ) => Dom.get( this.controls[ key ] ).checked;
     return {
-      players: Number( value( "players" ) ) , board: value( "board" ) , sea: value( "sea" ) , scenario: value( "scenario" ) , scenario2: value( "scenario2" ) , voyage: value( "voyage" ) , turns: value( "turns" ) ,
+      players: Number( value( "players" ) ) , board: value( "board" ) , sea: value( "sea" ) , seaplus: value( "seaplus" ) , scenario: value( "scenario" ) , scenario2: value( "scenario2" ) , voyage: value( "voyage" ) , turns: value( "turns" ) ,
       cities: checked( "cities" ) , ports: checked( "ports" ) , events: checked( "events" ) , duel: checked( "duel" ) , friendly: checked( "friendly" ),
     };
   },
@@ -173,7 +182,7 @@ const Games = {
 
   // What stands in the way of each map of a kind, with no other map picked.
   kindBlockers( pick , kind ) {
-    const bare = Object.assign( {} , pick , { sea: "" , scenario: "" , scenario2: "" , voyage: "" } );
+    const bare = Object.assign( {} , pick , { sea: "" , seaplus: "" , scenario: "" , scenario2: "" , voyage: "" } );
     // Harbor lord goes back to how it was when all five scenarios go.
     if ( this.portsBefore !== null ) bare.ports = this.portsBefore;
     return this.lists()[ kind ].map( ( id ) => ( { id: id , blockers: this.blockers( bare , kind , id ) } ) );
@@ -188,7 +197,7 @@ const Games = {
       if ( !free.length ) return;
       map = free.includes( this.lastMap[ kind ] ) ? this.lastMap[ kind ] : free[ 0 ];
     }
-    this.kinds.concat( "scenario2" ).forEach( ( key ) => { Dom.get( this.controls[ key ] ).value = key === kind ? map : ""; } );
+    this.kinds.concat( "scenario2" , "seaplus" ).forEach( ( key ) => { Dom.get( this.controls[ key ] ).value = key === kind ? map : ""; } );
     this.formChanged( true );
   },
 
@@ -285,7 +294,7 @@ const Games = {
 
   // What a control is set to, as a reason names it.
   blockerName( pick , key ) {
-    if ( [ "sea" , "scenario" , "voyage" ].includes( key ) ) return I18n.get( "games.maps." + pick[ key ] );
+    if ( [ "sea" , "seaplus" , "scenario" , "voyage" ].includes( key ) ) return I18n.get( "games.maps." + pick[ key ] );
     return I18n.get( "games.clash_names." + key );
   },
 
@@ -348,7 +357,7 @@ const Games = {
       Dom.get( this.controls[ key ] ).disabled = Boolean( other );
       this.why( key , !other ? "" : other === "players" ? I18n.get( "games.clash.two_players" ) : say( "not_with" , other ) );
     } );
-    [ "players" , "board" , "sea" , "scenario" , "scenario2" , "voyage" , "turns" ].forEach( ( key ) => {
+    [ "players" , "board" , "sea" , "seaplus" , "scenario" , "scenario2" , "voyage" , "turns" ].forEach( ( key ) => {
       const select = Dom.get( this.controls[ key ] );
       // How many choices each control rules out; the reason names the one that
       // rules out the most.
@@ -405,6 +414,7 @@ const Games = {
     const set = this.setOf( this.scenariosOf( pick ) );
     if ( set && pick.scenario2 ) rest.push( I18n.get( "games.map_help." + pick.scenario2 ) , I18n.get( "games.pair_help." + set.scenarios.join( "_" ) ) );
     if ( pick.cities && pick.scenario ) rest.push( I18n.get( "games.combo_help." + pick.scenario ) );
+    if ( pick.sea && pick.seaplus ) rest.push( I18n.get( "games.map_help." + pick.seaplus ) , I18n.get( "games.sea_help." + pick.seaplus ) );
     const more = Dom.el( "details" , { children: [ Dom.el( "summary" , { text: I18n.get( "games.more_about_map" ) } ) ,
       ...rest.map( ( line ) => Dom.el( "p" , { class: "mt-2 mb-0" , text: line } ) ) ] } );
     more.open = open;
@@ -418,7 +428,7 @@ const Games = {
     const ids = this.scenariosOf( pick );
     const set = this.setOf( ids );
     let points = pick.cities ? setup.cities_points : setup.points;
-    if ( pick.sea ) points = setup.sea.find( ( one ) => one.id === pick.sea ).points + ( pick.cities ? setup.cities_sea_points : 0 );
+    if ( pick.sea ) points = setup.sea.find( ( one ) => one.id === pick.sea ).points + ( pick.cities ? setup.cities_sea_points : 0 ) + ( pick.seaplus ? this.seaScenarioOf( pick.seaplus ).points : 0 );
     else if ( set ) points = set.points;
     else if ( ids.length ) points = this.scenarioOf( ids[ 0 ] )[ pick.cities ? "cities_points" : "points" ];
     return Math.min( setup.max_points , points + ( pick.ports && !( set && set.ports ) ? setup.ports_points : 0 ) );
@@ -451,7 +461,7 @@ const Games = {
     const options = game.options || {};
     const board = options.fixed ? "fixed" : ( options.board || "standard" );
     const scenarios = options.scenarios || [];
-    const names = ( options.sea ? [ options.sea ] : scenarios.length > 2 ? [ "all" ] : scenarios ).map( ( id ) => I18n.get( "games.maps." + id ) );
+    const names = ( options.sea ? [ options.sea ].concat( scenarios ) : scenarios.length > 2 ? [ "all" ] : scenarios ).map( ( id ) => I18n.get( "games.maps." + id ) );
     const parts = [ names.length ? names.join( " + " ) : I18n.get( "games.summary_board_" + board ) ,
       I18n.get( "games.summary_points" ).replace( "{n}" , String( options.win_points || 10 ) ) ];
     if ( options.cities ) parts.splice( 1 , 0 , I18n.get( "games.cities_name" ) );

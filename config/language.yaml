@@ -1324,6 +1324,8 @@ games:
   # The lists of maps, and what each says for none.
   sea_label: "Sea map"
   no_sea: "None: one island"
+  seaplus_label: "Island scenario at sea"
+  no_seaplus: "None"
   scenario_label: "Island scenario"
   no_scenario: "None"
   scenario2_label: "Second island scenario"
@@ -1410,6 +1412,9 @@ games:
     trains_barbarians: "Together: the oasis lies on the coast opposite the keep, with two places to start a trail. Otherwise both sets of rules apply as they are. Played to 12, for 3-4 players."
     trains_commerce: "Together: the oasis fills the middle, between the quarry, the glassworks and the palace, which also make brick, wood and wool. Your own road costs the trade wagon 1 move as usual, with or without a caravan on it. 2 and 12 count as usual, and there is no longest road. Played to 15, for 3-4 players."
     barbarians_commerce: "Together, and a hard one: raiders land when anyone builds, three conquer a hex, and the builder picks which path each one stands beside, where it slows wagons down. A wagon that drives one off sends it to any hex with a number, inland too. At the end of your turn knights and wagon both move, in any order. A 7 robs any player and moves no raider. The cards are Raider Coast's. The glassworks makes wood and the palace wool, and deliveries go on even when they are conquered. Played to 14, for 3-4 players."
+  # What a scenario changes on a sea map, under the map's map_help and its own.
+  sea_help:
+    commerce: "At sea: the quarry, the glassworks and the palace sit on the coast, far apart, open on every side. A wagon may cross the water for 2 moves a side, or 1 along a ship, plus a gold when the ship is a rival's. Raiders may be put at sea and rob a ship's owner as they would a road's. There is no bandit and no pirate. Played on Outlying Isles, The Great Waste and Open Sea, to the map's points and 3 more; not with Knights and Guilds."
   # What a scenario changes with Knights and Guilds, under its map_help.
   combo_help:
     fishing: "With Knights and Guilds: 7 fish take any progress card you like instead of a development card, and the 3-fish steal can win a commodity. There is no desert, so the bandit stays away until the first 7 after the barbarians land."
@@ -2048,6 +2053,9 @@ game:
       corsairs_cities: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each level of your active knights arms a ship in it, wherever they stand. At the end of your turn your warships fight there against a die roll, and three wins take it. Once the barbarians have landed, a fleet sails on every roll and raids the buildings beside it."
       works: "Take on one great work, then build its four levels. You win by finishing it, or with {points} points and more levels than anyone else."
       open: "Start anywhere. Your first settlement on each new island earns an extra point."
+    # Under the map's rules when an island scenario is played at sea.
+    with:
+      commerce: "Trade Wagons at sea: your wagon may cross the water for 2 moves a side, or 1 along a ship, plus a gold when the ship is a rival's. Raiders may stand at sea and rob a ship's owner. No bandit and no pirate."
     bonus: "New island: {n} extra points"
     haven: "Safe water: the fleet raids nobody from here"
     village: "Village {number}: bolts of cloth left: {cloth}"

@@ -7399,6 +7399,10 @@ The sea maps and scenarios with their usual points, the scenarios that can be pl
 | `sea` | array of object | yes |  | The sea maps. |
 | `sea[].id` | string | yes |  |  |
 | `sea[].points` | integer | yes |  |  |
+| `sea_scenarios` | array of object | yes |  | The scenarios that can be played on a sea map, one at a time, without cities. No others can. |
+| `sea_scenarios[].maps` | array of string | yes |  |  |
+| `sea_scenarios[].points` | integer | yes |  | What it adds to the sea map's points. |
+| `sea_scenarios[].scenario` | string | yes |  |  |
 | `sets` | array of object | yes |  | The scenarios that can be played together. No others can. |
 | `sets[].max_players` | integer | yes |  |  |
 | `sets[].points` | integer | yes |  | What the set is usually played to. |

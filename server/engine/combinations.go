@@ -124,6 +124,7 @@ func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) 
 	switch {
 	case options.Sea != "":
 		board = seaModes[ options.Sea ].board( rng , seats )
+		if options.Plays( ScenarioCommerce ) { board = commerceAtSea( board , rng ) } // X-12
 	case options.Fixed:
 		board = NewFixedBoard( seats )
 	case options.ultimate():
@@ -219,7 +220,16 @@ var clashes = []clash{
 	{ reason: "choose different scenarios" , drop: dropRepeats ,
 		has: func( options Options , seats int ) bool { return len( slices.Compact( slices.Clone( options.Scenarios ) ) ) < len( options.Scenarios ) } } ,
 	{ part: PartFixed , others: []string{ PartSea , PartCities } , reason: "the beginner board is for the base game only" , drop: dropFixed } ,
-	{ part: PartScenario , others: []string{ PartSea , PartFixed } , reason: "a scenario cannot be combined with a sea map or the beginner board" , drop: dropScenarios } ,
+	{ part: PartScenario , others: []string{ PartFixed } , reason: "a scenario cannot be combined with the beginner board" , drop: dropScenarios } ,
+	// Only the scenarios in SeaScenarios go to sea, alone, on their maps, and
+	// not with Cities & Knights (X-12).
+	{ reason: "that scenario cannot be combined with that sea map" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool {
+			_ , fits := options.seaScenario()
+			return options.on( PartSea ) && options.on( PartScenario ) && !fits
+		} } ,
+	{ reason: "a scenario at sea cannot be combined with cities" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool { return options.on( PartSea ) && options.on( PartScenario ) && options.Cities } } ,
 	{ reason: "that scenario cannot be combined with cities" , drop: dropScenarios ,
 		has: func( options Options , seats int ) bool {
 			return options.Cities && slices.ContainsFunc( options.Scenarios , func( id string ) bool { return CitiesScenarios[ id ] == 0 } )
@@ -282,6 +292,7 @@ func UsualPoints( options Options ) ( points int ) {
 	if mode , at_sea := seaModes[ options.Sea ]; at_sea {
 		points = mode.win
 		if options.Cities { points += CitiesSeaPoints }
+		if at , ok := options.seaScenario(); ok { points += at.Points }
 		return
 	}
 	if options.Cities { points = CitiesWinPoints }
@@ -317,6 +328,7 @@ type SetupRules struct {
 	Sea             []SetupMap      `json:"sea" jsonschema_description:"The sea maps."`
 	Scenarios       []SetupScenario `json:"scenarios"`
 	Sets            []ScenarioSet   `json:"sets" jsonschema_description:"The scenarios that can be played together. No others can."`
+	SeaScenarios    []SeaScenario   `json:"sea_scenarios" jsonschema_description:"The scenarios that can be played on a sea map, one at a time, without cities. No others can."`
 	DuelPlayers     int             `json:"duel_players" jsonschema_description:"The seats duel is for."`
 	Clashes         []SetupClash    `json:"clashes" jsonschema_description:"Options that do not go together. The parts are sea, cities, scenario (any), voyage (an Explorers & Pirates scenario), together (two scenarios or more), fixed, ports, events, friendly (friendly_robber), building and duel."`
 }
@@ -346,7 +358,7 @@ type SetupClash struct {
 func SetupRulesNow() ( rules SetupRules ) {
 	rules = SetupRules{
 		Points: WinningPoints , CitiesPoints: CitiesWinPoints , CitiesSeaPoints: CitiesSeaPoints , PortsPoints: PortsPoints , MinPoints: WinMin , MaxPoints: WinMax ,
-		Sets: ScenarioSets , DuelPlayers: DuelSeats ,
+		Sets: ScenarioSets , SeaScenarios: SeaScenarios , DuelPlayers: DuelSeats ,
 	}
 	for _ , id := range SeaMaps { rules.Sea = append( rules.Sea , SetupMap{ ID: id , Points: UsualPoints( Options{ Sea: id } ) } ) }
 	for _ , id := range Scenarios {

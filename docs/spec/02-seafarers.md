@@ -1416,6 +1416,8 @@ What all maps share is in `sea.go`, the table of maps and their hooks in
 
 Every map can also be played with Cities & Knights, to 2 points more (C-15,
 C-18, X-26).
+Outlying Isles, The Great Waste and Open Sea can also be played with the
+Traders & Barbarians scenario, to 3 points more (X-12, X-26).
 
 Choices the engine makes where this spec is open or leaves it to the table:
 

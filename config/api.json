@@ -26409,6 +26409,33 @@
                       },
                       "type": "array"
                     },
+                    "sea_scenarios": {
+                      "description": "The scenarios that can be played on a sea map, one at a time, without cities. No others can.",
+                      "items": {
+                        "properties": {
+                          "maps": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "points": {
+                            "description": "What it adds to the sea map's points.",
+                            "type": "integer"
+                          },
+                          "scenario": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "maps",
+                          "points",
+                          "scenario"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "sets": {
                       "description": "The scenarios that can be played together. No others can.",
                       "items": {
@@ -26453,6 +26480,7 @@
                     "ports_points",
                     "scenarios",
                     "sea",
+                    "sea_scenarios",
                     "sets"
                   ],
                   "type": "object"

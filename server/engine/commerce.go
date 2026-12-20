@@ -401,9 +401,11 @@ func ( state *State ) startCommerce( rng *rand.Rand ) {
 	board := &state.Board
 	plan := commerceFor( len( state.Players ) )
 	commerce := &Commerce{ Raiders: []int{} , Carts: make( []Cart , len( state.Players ) ) , Legs: 1 }
+	// On a sea map they start on the starting island (X-12).
+	if state.mode() != nil { commerce.Raiders = seaRaiders( board , rng ) }
 	for _ , pair := range plan.raiders {
 		// Barbarian Attack brings its own (X-1).
-		if state.siege() { break }
+		if state.siege() || state.mode() != nil { break }
 		for i , edge := range board.Edges {
 			if len( edge.Hexes ) == 2 && has( edge.Hexes , pair[ 0 ] ) && has( edge.Hexes , pair[ 1 ] ) { commerce.Raiders = append( commerce.Raiders , i ) }
 		}
@@ -488,11 +490,13 @@ func ( state *State ) raiderAt( edge int ) ( index int ) {
 }
 
 // raiderSpots is the sides a barbarian may be moved to: a land side, not a
-// closed one, or a bridge site (X-10), with no barbarian.
+// closed one, a bridge site (X-10), or on a sea map a sea side (X-12), with no
+// barbarian.
 func ( state *State ) raiderSpots() ( edges []int ) {
 	edges = []int{}
+	at_sea := state.mode() != nil
 	for i := range state.Board.Edges {
-		if ( state.Board.roadSide( i ) || state.Board.bridgeSite( i ) ) && state.raiderAt( i ) < 0 { edges = append( edges , i ) }
+		if ( state.Board.roadSide( i ) || state.Board.bridgeSite( i ) || ( at_sea && state.Board.seaSide( i ) ) ) && state.raiderAt( i ) < 0 { edges = append( edges , i ) }
 	}
 	return
 }
@@ -615,13 +619,15 @@ func ( state *State ) startCart() {
 // sideCost is what taking edge costs seat's wagon: movement points, and the
 // gold owed to payee (-1 for nobody) for another player's road or bridge. A
 // damaged road counts as none (T-4.3.1). All five scenarios have their own
-// prices for the river, and the bandit and the caravans count (X-11).
+// prices for the river, and the bandit and the caravans count (X-11). At sea
+// a side with no ship costs what one with no road does, and a ship counts as a
+// road (X-12).
 func ( state *State ) sideCost( seat int , edge int ) ( mp int , gold int , payee int ) {
 	side := state.Board.Edges[ edge ]
 	mp , payee = OpenMP , -1
 	toll := TollGold
 	if state.Board.bridgeSite( edge ) { mp , toll = RiverMP , BridgeToll }
-	if side.Owner >= 0 && !side.ship() && !side.Damaged {
+	if side.Owner >= 0 && ( !side.ship() || state.mode() != nil ) && !side.Damaged {
 		mp = RoadMP
 		if side.Owner != seat { gold , payee = toll , side.Owner }
 	}

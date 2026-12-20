@@ -201,6 +201,8 @@ const Sea = {
       Dom.el( "div" , { class: "fw-semibold" , text: I18n.get( "games.maps." + map.id ) } ),
       Dom.el( "div" , { class: "small text-body-secondary" , text: Table.fill( this.rulesKey( map.id ) , { points: view.options.win_points } ) } ),
     ];
+    // An island scenario played at sea (X-12).
+    ( view.options.scenarios || [] ).forEach( ( id ) => rows.push( Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.sea.with." + id ) } ) ) );
     const row = ( icon , text , more ) => Dom.el( "li" , { class: "d-flex flex-wrap align-items-center gap-2" , children: [ icon , Dom.el( "span" , { class: "me-auto" , text: text } ) , more ].filter( Boolean ) } );
     const swatch = ( seat ) => Dom.el( "span" , { class: "seat-swatch seat-color-" + view.players[ seat ].color , attrs: { "aria-hidden": "true" } } );
     const lines = [];
