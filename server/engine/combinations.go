@@ -26,13 +26,15 @@ var CitiesScenarios = map[ string ]int{
 // SeaScenarios is the scenarios that can be played on a sea map, and the maps
 // each goes with. Corsair Coast has its starts laid down and too little coast
 // for fishing (X-13). Wagons need one big mass of land to drive round (X-12).
+// Trains stay off the maps their sheet rejects or advises against (X-14).
 var SeaScenarios = map[ string ][]string{
 	ScenarioFishing:  { "islets" , "archipelago" , "mist" , "divide" , "castaways" , "weavers" , "works" , "open" } ,
 	ScenarioCommerce: { "islets" , "divide" , "open" } ,
+	ScenarioTrains:   { "islets" , "archipelago" , "divide" , "castaways" , "open" } ,
 }
 
 // SeaScenarioPoints is what each adds to the map's own points.
-var SeaScenarioPoints = map[ string ]int{ ScenarioCommerce: CommerceSeaPoints }
+var SeaScenarioPoints = map[ string ]int{ ScenarioCommerce: CommerceSeaPoints , ScenarioTrains: TrainsSeaPoints }
 
 // ScenarioSet is scenarios that can be played together, in the order of
 // Scenarios, and the points they are played to: the sheet's, or else the

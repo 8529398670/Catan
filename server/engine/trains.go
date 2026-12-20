@@ -1,6 +1,7 @@
 package engine
 
 import (
+	math "math"
 	rand "math/rand/v2"
 	strings "strings"
 )
@@ -515,16 +516,32 @@ func ( state *State ) wagonValue( on []bool , seat int , edge int ) ( value int 
 	return
 }
 
+// wagonAway is how far edge is from the nearest of seat's buildings, squared.
+func ( state *State ) wagonAway( seat int , edge int ) ( away int ) {
+	board := &state.Board
+	a , b := board.Vertices[ board.Edges[ edge ].A ] , board.Vertices[ board.Edges[ edge ].B ]
+	away = math.MaxInt
+	for _ , vertex := range board.Vertices {
+		if vertex.Owner != seat { continue }
+		// From the middle of the side, in units where X and Y are as long.
+		x , y := a.X + b.X - 2 * vertex.X , a.Y + b.Y - 2 * vertex.Y
+		away = min( away , 3 * x * x + y * y )
+	}
+	return
+}
+
 // botTrainsChoice is how a computer player bids and picks: it votes for the
 // place worth most to it, with a card for a road and two for a point, and
-// picks that place when it may.
+// picks that place when it may. Of places worth the same it takes the one
+// nearest its own buildings, so that a train does not wander out to sea.
 func ( state *State ) botTrainsChoice( choice Choice , action *Action ) ( handled bool ) {
 	if handled = state.anyTrains( choice , action ); !handled { return }
 	seat := choice.Seat
 	on := state.wagons()
-	best , value := -1 , 0
+	best , value , nearest := -1 , 0 , 0
 	for _ , edge := range choice.Spots {
-		if worth := state.wagonValue( on , seat , edge ); best < 0 || worth > value { best , value = edge , worth }
+		worth , away := state.wagonValue( on , seat , edge ) , state.wagonAway( seat , edge )
+		if best < 0 || worth > value || ( worth == value && away < nearest ) { best , value , nearest = edge , worth , away }
 	}
 	switch choice.Kind {
 	case ChoiceWagon:

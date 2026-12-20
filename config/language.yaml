@@ -1418,6 +1418,13 @@ games:
       islets: "The main island is the one Trade Wagons is played on by itself, with the three hexes in its corners, or seven on a huge island for 5 or 6 players."
       divide: "The three hexes lie on the coast of the main island, which is a little bigger. One of its hexes pays on both 2 and 12. With 5 or 6 players there are three quarries, three glassworks and a palace inland."
       open: "Land and sea are dealt at random inside a block with six corners, and the three hexes sit in every other corner. With 5 or 6 players every corner has one, and the palace is in the middle."
+    trains:
+      all: "With Caravan Trails: an oasis takes the place of a land hex, or two with 5 or 6 players. A turn in which you build a settlement or city earns a caravan wagon, and at the end of it everyone may bid wool and grain on where it goes. Trails run over land and sea alike, and the pirate doesn't stop them. A road or ship under a wagon counts double toward the longest route, and a building where two wagons meet is worth 1 more point. Played to 2 points more than the map alone."
+      islets: "The oasis lies inland on the main island, in place of its desert, or of the 2 when it has none. That 2 then joins the 12 on one hex. The bandit stays away until the first 7 or knight."
+      archipelago: "The oasis lies on the island nearest the middle, and one hex pays on both 2 and 12. The bandit and the pirate stay away until the first 7 or knight."
+      divide: "The oasis lies inland on the main island in place of its 2, which joins the 12 on one hex."
+      castaways: "The oasis lies in the middle of the main island, and one hex there pays on both 2 and 12. The bandit starts on the oasis, and may be sent back to it."
+      open: "The oasis lies as near the middle as there is land, in place of the desert. With 2 or 3 players there is no desert, so it replaces the 2, which joins a 12."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."

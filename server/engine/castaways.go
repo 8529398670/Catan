@@ -53,8 +53,12 @@ func mapCastaways( rng *rand.Rand , seats int , scenario string ) ( board Board 
 		c.paint( main , 1 , 0 , 0 )
 		c.paintIslands( strips , 2 , bySeats( seats , 2 , 2 , 3 ) , 3 )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 12 ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 12 ) && c.holes( main , true ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
+		// With Merchant Trains the bandit starts on a watering hole (X-14).
+		for i , hex := range c.board.Hexes {
+			if hex.Terrain == WateringHole { c.board.Robber = i }
+		}
 		return
 	} )
 	return
@@ -104,18 +108,20 @@ func castawaysBegin( state *State , rng *rand.Rand ) {
 }
 
 // castawaysSettle: only where every land hex has a number, or numbers of its
-// own as a lake does (X-13).
+// own as a lake does (X-13), or is a watering hole (X-14).
 func castawaysSettle( state *State , seat int , vertex int , setup bool ) ( result bool ) {
 	result = true
 	for _ , index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ index ]
-		if hex.land() && hex.pips() == 0 { result = false }
+		if hex.land() && hex.pips() == 0 && hex.Terrain != WateringHole { result = false }
 	}
 	return
 }
 
+// castawaysBandit: only on a number, or on a watering hole, where it starts
+// (X-14).
 func castawaysBandit( state *State , hex int ) ( result bool ) {
-	result = state.Board.Hexes[ hex ].pips() > 0
+	result = state.Board.Hexes[ hex ].pips() > 0 || state.Board.Hexes[ hex ].Terrain == WateringHole
 	return
 }
 

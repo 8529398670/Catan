@@ -280,9 +280,10 @@ func ( state *State ) moveShip( seat int , from int , to int ) ( err error ) {
 
 // banditHex is whether the bandit may ever stand on hex.
 func ( state *State ) banditHex( hex int ) ( result bool ) {
-	// Never on Merchant Trains' watering hole (T-9.1).
-	if state.Board.Hexes[ hex ].Terrain == WateringHole { return }
 	mode := state.mode()
+	// Never on Merchant Trains' watering hole (T-9.1), but where the map says so
+	// (X-14).
+	if state.Board.Hexes[ hex ].Terrain == WateringHole && ( mode == nil || mode.bandit == nil ) { return }
 	if mode == nil { return true }
 	if mode.no_bandit || !state.Board.Hexes[ hex ].land() { return }
 	result = mode.bandit == nil || mode.bandit( state , hex )

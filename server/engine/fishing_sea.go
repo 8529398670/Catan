@@ -23,11 +23,7 @@ func ( c *chart ) lake( cells []int , disc int ) ( ok bool ) {
 	desert := -1
 	for _ , cell := range cells {
 		if c.board.Hexes[ cell ].Terrain == Desert { desert = cell }
-		clear := len( c.near[ cell ] ) == 6
-		for _ , next := range c.near[ cell ] {
-			if !c.board.Hexes[ next ].land() { clear = false }
-		}
-		if clear { inside = append( inside , cell ) }
+		if c.landlocked( cell ) { inside = append( inside , cell ) }
 	}
 	if len( inside ) == 0 { return }
 	hex := &c.board.Hexes[ c.any( inside ) ]

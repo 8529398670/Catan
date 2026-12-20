@@ -16,10 +16,13 @@ import (
 type chart struct {
 	board Board
 	// The scenario played on the map, "" for none. With Fishing on Catan
-	// (fishing_sea.go): missing is the disc of the hex
-	// the lake replaced, 0 for none, and drained is that it was a desert.
+	// (fishing_sea.go): missing is the disc of the hex the lake replaced, 0 for
+	// none. With Merchant Trains (trains_sea.go): shared is one hex having both
+	// the 2 and the 12. Drained is that a lake or watering hole took a desert's
+	// place.
 	scenario string
 	missing int
+	shared  bool
 	drained bool
 	rng   *rand.Rand
 	seats int
@@ -122,6 +125,12 @@ func ( c *chart ) grow( start int , size int , allowed []int ) ( cells []int ) {
 			pick -= weight
 		}
 	}
+	return
+}
+
+// landlocked is whether a hex has land on all its sides.
+func ( c *chart ) landlocked( cell int ) ( result bool ) {
+	result = len( c.near[ cell ] ) == 6 && !slices.ContainsFunc( c.near[ cell ] , func( next int ) bool { return !c.board.Hexes[ next ].land() } )
 	return
 }
 
@@ -230,12 +239,18 @@ func red( number int ) ( result bool ) {
 	return
 }
 
-// number deals discs onto cells (deserts, a lake and commodity hexes get none): no 6 or 8 beside another
-// or on gold, and as few equal neighbors as a good many shuffles find.
+// number deals discs onto cells (deserts, a lake, watering holes and commodity
+// hexes get none): no 6 or 8 beside another or on gold, and as few equal
+// neighbors as a good many shuffles find.
 func ( c *chart ) number( cells []int ) ( ok bool ) {
 	land := []int{}
 	for _ , cell := range cells {
-		if terrain := c.board.Hexes[ cell ].Terrain; terrain != Desert && terrain != Lake && !commodityHex( terrain ) { land = append( land , cell ) }
+		if terrain := c.board.Hexes[ cell ].Terrain; terrain != Desert && terrain != Lake && terrain != WateringHole && !commodityHex( terrain ) { land = append( land , cell ) }
+	}
+	// The 2 of a hex that became a watering hole joins a 12 (X-14).
+	if c.shared && slices.ContainsFunc( cells , func( cell int ) bool { return c.board.Hexes[ cell ].Terrain == WateringHole } ) {
+		ok = c.numberShared( land , len( land ) )
+		return
 	}
 	ok = c.numberWith( land , c.discsFor( cells , len( land ) ) )
 	return
@@ -245,7 +260,14 @@ func ( c *chart ) number( cells []int ) ( ok bool ) {
 // one hex has both the 2 and the 12 (X-12.1).
 func ( c *chart ) numberMain( cells []int , markets int ) ( ok bool ) {
 	if !c.trading() { return c.number( cells ) }
-	ok = c.numberWith( cells , tradeDiscs( len( cells ) - markets ) )
+	ok = c.numberShared( cells , len( cells ) - markets )
+	return
+}
+
+// numberShared deals count discs with no 2 among them, which goes on the hex
+// with the 12.
+func ( c *chart ) numberShared( cells []int , count int ) ( ok bool ) {
+	ok = c.numberWith( cells , tradeDiscs( count ) )
 	for _ , cell := range cells {
 		if c.board.Hexes[ cell ].Number == 12 { c.board.Hexes[ cell ].Second = 2 }
 	}
@@ -395,8 +417,9 @@ func ( board *Board ) addHarbor( edge_index int , resource int ) {
 
 // blockers stands the bandit on a desert of regions, or failing that on their
 // 12, and the pirate on open water away from the harbors and fishing grounds.
-// A bandit whose desert became a lake starts off the board (T-7.1). With
-// Traders & Barbarians there is neither (X-12).
+// A bandit whose desert became a lake or a watering hole starts off the board
+// (T-7.1, T-9.1), and with Merchant Trains it never starts on a 12. With Traders
+// & Barbarians there is neither (X-12).
 func ( c *chart ) blockers( regions []int ) {
 	if c.trading() { return }
 	deserts , twelves := []int{} , []int{}
@@ -406,7 +429,7 @@ func ( c *chart ) blockers( regions []int ) {
 	}
 	if len( deserts ) > 0 {
 		c.board.Robber = c.any( deserts )
-	} else if len( twelves ) > 0 && !c.drained {
+	} else if len( twelves ) > 0 && !c.drained && c.scenario != ScenarioTrains {
 		c.board.Robber = c.any( twelves )
 	}
 	faced := []int{}
@@ -482,7 +505,7 @@ func mapIslets( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paint( main , 1 , 0 , desert )
 		c.paintIslands( islets , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 2 ) && c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , nil , 0 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 2 ) && c.holes( main , true ) && c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , nil , 0 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -507,8 +530,10 @@ func mapArchipelago( rng *rand.Rand , seats int , scenario string ) ( board Boar
 		cells := flat( islands )
 		if len( islands ) < count || len( cells ) < target { return }
 		c.paintIslands( islands , 1 , 0 , 0 )
-		ok = c.number( cells ) && c.groundsBySize( islands ) && c.harbors( upTo( count ) , seaHarborKinds( seats ) , nil ) && c.roomToStart( upTo( count ) , 2 )
+		ok = c.holes( cells , false ) && c.number( cells ) && c.groundsBySize( islands ) && c.harbors( upTo( count ) , seaHarborKinds( seats ) , nil ) && c.roomToStart( upTo( count ) , 2 )
 		c.blockers( upTo( count ) )
+		// The pirate waits for the first 7 or knight (X-14.1).
+		if scenario == ScenarioTrains { c.board.Pirate = -1 }
 		return
 	} )
 	return
@@ -526,7 +551,7 @@ func mapOpen( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		islands := c.islands( cells )
 		if len( islands ) < 3 { return }
 		c.paintIslands( islands , 1 , bySeats( seats , 1 , 2 , 4 ) , bySeats( seats , 0 , 1 , 2 ) )
-		ok = c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , nil ) && c.grounds( upTo( len( islands ) ) , nil , 0 ) && c.roomToStart( upTo( len( islands ) ) , 2 )
+		ok = c.holes( cells , false ) && c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , nil ) && c.grounds( upTo( len( islands ) ) , nil , 0 ) && c.roomToStart( upTo( len( islands ) ) , 2 )
 		// The bandit and the pirate wait off the board until somebody sends
 		// for them.
 		return
@@ -576,7 +601,7 @@ func mapDivide( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paintIslands( append( [][]int{ strip } , islets... ) , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.plazas( places , taken )
 		c.board.Start = []int{ 1 }
-		ok = c.lake( main , 2 ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 2 ) && c.holes( main , true ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )

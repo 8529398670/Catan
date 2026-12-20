@@ -1095,7 +1095,8 @@ Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
 Traders & Barbarians (T-11), with their 5-6 boards (T-12).
 All five can also be played with Cities & Knights (X-17 to X-21), and any two of
 them together (X-1 to X-10), or all five (X-11). Fishing on Catan can be
-played on the sea maps (X-13), and Traders & Barbarians on three of them (X-12).
+played on the sea maps (X-13), Traders & Barbarians on three of them (X-12) and
+Merchant Trains on five (X-14).
 The status of these is in X-26.
 
 - Catan for Two (T-4.4): option `duel` (`duel.go`, bots in `bot_duel.go`, page
@@ -1211,7 +1212,8 @@ The status of these is in X-26.
   (`routeWorth`), and a building on a corner with two or more wagons is
   worth 1 more (`trainPoints`), which does not count for the harbor masters.
   Bots bid one card for a wagon on their road and two for one that earns a
-  point, and pick that place when they win.
+  point, and pick that place when they win; of places worth the same, the one
+  nearest their own buildings.
 
 - Barbarian Attack (T-10): option `scenarios: ["barbarians"]` (`siege.go`), 3-4
   seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game

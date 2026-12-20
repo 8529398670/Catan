@@ -1232,12 +1232,14 @@ And these with Cities & Knights, for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
-And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`):
+And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
+`trains_sea.go`):
 
 | Combination | Options | Points |
 |---|---|---|
 | Traders & Barbarians (X-12) | `scenarios` `commerce`, `sea` `islets`, `divide` or `open` | the map's and 3 more |
 | Fishermen (X-13) | `scenarios` `fishing`, `sea` any map but `corsairs` | the map's |
+| Caravans (X-14) | `scenarios` `trains`, `sea` `islets`, `archipelago`, `divide`, `castaways` or `open` | the map's and 2 more |
 
 It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
@@ -1390,6 +1392,27 @@ Readings (interpretation where the sheets are silent):
   a village, as for any other move of it.
 - X-13: a ship bought with fish can be bought before the roll, like a road, and
   counts as built that turn, so it does not move again in it.
+- X-14: the maps are the five the sheet calls playable: `islets` for Heading for
+  New Shores, `archipelago` for The Four Islands, `divide` for Through the
+  Desert, `castaways` for The Forgotten Tribe and `open` for New World. The ones
+  it only advises against are left out too. Never with Cities & Knights as well.
+- X-14: the boards are dealt anew each game, so the sheet's fixed hexes are a
+  pattern and not a list. The oasis takes the place of a desert if there is one,
+  or else of a fields hex and the 2, which joins the 12 on one hex. The sheet's
+  own words for `castaways` move the 12 to the 2, which comes to the same.
+- X-14: on `islets`, `divide` and `castaways` the oasis is the hex nearest the
+  middle of the main island with land all round it; on `archipelago` and `open`
+  the land hex nearest the middle of all the land. That stands for the move of
+  X-14.1, whose swap of a hills hex and harbor has no counterpart here.
+- X-14: five and six players use the two oases and 33 wagons of T-12.5, in the
+  two halves of the main island or of the land, at least 3 hexes apart.
+- X-14: the bandit starts off the board (T-9.1), but on `divide` on its desert and
+  on `castaways` on the oasis. The pirate starts off the board on `archipelago`
+  (X-14.1) and, as always, on `open`.
+- X-14: wagons may go on any side of the board, those along its outer rim
+  included, and on no bridge site or fog, as these maps have neither.
+- X-14, `castaways`: an oasis has no number, but a settlement may be built beside
+  it, unlike beside the bare hexes of that map.
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).
