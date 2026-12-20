@@ -2896,26 +2896,24 @@ game:
     refuse: "Refuse"
   # Autoplay: the strongest bot plays your seat until you stop it.
   autoplay:
-    button: "Autoplay"
-    on: "Autoplay on"
     switch: "Autoplay: a bot plays my seat"
     badge: "autoplay"
     on_toast: "Autoplay is on: a bot plays your seat."
     off_toast: "Autoplay is off: your seat is yours again."
+  layout_editing: "The table is being arranged: press Done to play again."
   # How long each computer move is shown (static/js/table.js playBack).
   pace:
     heading: "Autoplay and pace"
     table: "Move pace at this table"
     account: "Usual move pace"
     account_hint: "How long each bot or autoplay move stays on screen before the next, at every table where you have not picked one."
-    use_account: "My usual ({pace})"
     hint: "How long each bot or autoplay move stays on screen before the next. The bots wait for the slowest pace at the table. Your usual pace is in Account."
     skip: "Skip to now"
     step_0: "Instant"
-    step_300: "Fast"
-    step_800: "Normal"
-    step_1500: "Slow"
-    step_2500: "Very slow"
+    step_2500: "Fast"
+    step_4000: "Normal"
+    step_6000: "Slow"
+    step_9000: "Very slow"
   trade:
     heading: "Trade"
     with_players: "With players"

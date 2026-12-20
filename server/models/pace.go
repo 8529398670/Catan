@@ -18,17 +18,17 @@ import (
 
 // PaceSteps are the paces offered, in milliseconds: instant, fast, normal,
 // slow and very slow.
-var PaceSteps = []int{ 0 , 300 , 800 , 1500 , 2500 }
+var PaceSteps = []int{ 0 , 2500 , 4000 , 6000 , 9000 }
 
 const (
 	// DefaultPaceMs is the pace of someone who never chose one.
-	DefaultPaceMs = 800
+	DefaultPaceMs = 4000
 	// MinBotPause keeps an instant table from hammering the database and
 	// the pages watching it.
 	MinBotPause = 150 * time.Millisecond
 )
 
-var ErrBadPace = errors.New( "pace_ms must be 0, 300, 800, 1500 or 2500" )
+var ErrBadPace = errors.New( "pace_ms must be 0, 2500, 4000, 6000 or 9000" )
 
 // ValidPace is whether ms is one of PaceSteps.
 func ValidPace( ms int ) ( valid bool ) {
@@ -41,7 +41,8 @@ func ValidPace( ms int ) ( valid bool ) {
 // AccountPace is the pace a person chose for their tables, or the default.
 func AccountPace( user *User ) ( ms int ) {
 	ms = DefaultPaceMs
-	if user != nil && user.PaceMs != nil { ms = *user.PaceMs }
+	// A pace from before the steps changed counts as the default.
+	if user != nil && user.PaceMs != nil && ValidPace( *user.PaceMs ) { ms = *user.PaceMs }
 	return
 }
 
@@ -117,7 +118,7 @@ func BotPause( store *db.Store , game *Game ) ( pause time.Duration ) {
 	for _ , seat := range game.Seats {
 		if seat.Bot { continue }
 		ms := DefaultPaceMs
-		if seat.PaceMs != nil {
+		if seat.PaceMs != nil && ValidPace( *seat.PaceMs ) {
 			ms = *seat.PaceMs
 		} else if user , user_err := GetUser( store , seat.UserID ); user_err == nil {
 			ms = AccountPace( user )

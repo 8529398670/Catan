@@ -4483,13 +4483,13 @@
         "additionalProperties": false,
         "properties": {
           "pace_ms": {
-            "description": "How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow.",
+            "description": "How long each computer move is shown, in milliseconds: 0 instant, 2500 fast, 4000 normal, 6000 slow, 9000 very slow.",
             "enum": [
               0,
-              300,
-              800,
-              1500,
-              2500
+              2500,
+              4000,
+              6000,
+              9000
             ],
             "type": "integer"
           }
@@ -4534,10 +4534,10 @@
             "description": "This table's pace for you, in milliseconds (see POST /api/account/pace).",
             "enum": [
               0,
-              300,
-              800,
-              1500,
-              2500
+              2500,
+              4000,
+              6000,
+              9000
             ],
             "type": [
               "integer",

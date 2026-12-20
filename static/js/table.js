@@ -184,8 +184,13 @@ const Table = {
   // How long each computer move shows: this table's choice, else the account's.
   paceMs() {
     const seat = this.game && ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
-    if ( seat && seat.pace_ms != null ) return seat.pace_ms;
-    return this.me && this.me.pace_ms != null ? this.me.pace_ms : 800;
+    if ( seat && this.paceSteps.includes( seat.pace_ms ) ) return seat.pace_ms;
+    return this.accountPace();
+  },
+
+  // The account's usual pace; one from before the steps changed is the default.
+  accountPace() {
+    return this.me && this.paceSteps.includes( this.me.pace_ms ) ? this.me.pace_ms : 4000;
   },
 
   pacing() {
@@ -275,7 +280,7 @@ const Table = {
     Dom.swap( box , Dom.el( "span" , { class: "board-caption-text" , text: lines.join( " " ) || "…" } ) , skip );
   },
 
-  paceSteps: [ 0 , 300 , 800 , 1500 , 2500 ],
+  paceSteps: [ 0 , 2500 , 4000 , 6000 , 9000 ],
 
   paceName( ms ) {
     return I18n.get( "game.pace.step_" + ms );
@@ -288,7 +293,7 @@ const Table = {
   // The account's own choices, on the Account screen: the usual pace and
   // whether the trade window stays open.
   renderAccountOptions() {
-    const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
+    const account = this.accountPace();
     Dom.swap( Dom.get( "account-pace" ) , ...this.paceSteps.map( ( ms ) => this.option( String( ms ) , this.paceName( ms ) , ms === account ) ) );
     Dom.get( "account-trade-stays" ).checked = Boolean( this.me.trade_stays_open );
   },
@@ -301,13 +306,8 @@ const Table = {
     const autoplay = Dom.get( "table-autoplay" );
     autoplay.checked = Boolean( me.auto );
     autoplay.disabled = this.view.phase === "finished" || Replay.active;
-    const seat = ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
-    const own = seat && seat.pace_ms != null ? String( seat.pace_ms ) : "";
-    const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
-    const option = ( value , text , chosen ) => this.option( value , text , chosen );
-    Dom.swap( Dom.get( "table-pace" ) ,
-      option( "" , this.fill( "game.pace.use_account" , { pace: this.paceName( account ) } ) , own === "" ) ,
-      ...this.paceSteps.map( ( ms ) => option( String( ms ) , this.paceName( ms ) , own === String( ms ) ) ) );
+    const pace = this.paceMs();
+    Dom.swap( Dom.get( "table-pace" ) , ...this.paceSteps.map( ( ms ) => this.option( String( ms ) , this.paceName( ms ) , ms === pace ) ) );
   },
 
   async toggleAutoplay() {
@@ -388,6 +388,11 @@ const Table = {
 
   async move( move ) {
     if ( this.busy || Replay.active ) return false;
+    // While the layout editor is open the table is being arranged, not played.
+    if ( Layout.customizing ) {
+      Dom.toast( I18n.get( "game.layout_editing" ) , "error" );
+      return false;
+    }
     this.busy = true;
     try {
       const reply = await Api.gameMove( this.game.id , move );
@@ -771,12 +776,6 @@ const Table = {
       actions.push( ...( Traders.mine( legal.choice ) ? Traders.choiceButtons( legal.choice ) : Cities.choiceButtons( legal.choice ) ) );
     } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
-    }
-    // Autoplay is there whenever the game is on, and plain to see when it is on.
-    if ( !Replay.active && view.phase !== "finished" ) {
-      actions.push( this.button( I18n.get( me.auto ? "game.autoplay.on" : "game.autoplay.button" ) , "bi-robot" ,
-        { tone: me.auto ? "btn-info" : "btn-outline-secondary" , active: me.auto , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
-          click: () => this.toggleAutoplay() } ) );
     }
     const acting = legal && view.actor === view.you;
     if ( legal && legal.discard > 0 ) {

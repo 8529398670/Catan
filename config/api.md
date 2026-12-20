@@ -261,7 +261,7 @@ Your pace for every table: how long each move by a bot, or by a seat on autoplay
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `pace_ms` | integer | yes | one of `0`, `300`, `800`, `1500`, `2500` | How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow. |
+| `pace_ms` | integer | yes | one of `0`, `2500`, `4000`, `6000`, `9000` | How long each computer move is shown, in milliseconds: 0 instant, 2500 fast, 4000 normal, 6000 slow, 9000 very slow. |
 
 **Reply 200**: Success
 
@@ -9006,7 +9006,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `autoplay` | boolean or null | no |  | true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played. |
 | `clear_pace` | boolean | no |  | true goes back to your account's pace at this table. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `pace_ms` | integer or null | no | one of `0`, `300`, `800`, `1500`, `2500` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
+| `pace_ms` | integer or null | no | one of `0`, `2500`, `4000`, `6000`, `9000` | This table's pace for you, in milliseconds (see POST /api/account/pace). |
 
 **Reply 200**: Success
 

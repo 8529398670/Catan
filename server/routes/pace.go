@@ -15,7 +15,7 @@ import (
 // table.
 
 type setPaceRequest struct {
-	PaceMs int `json:"pace_ms" jsonschema:"enum=0,enum=300,enum=800,enum=1500,enum=2500" jsonschema_description:"How long each computer move is shown, in milliseconds: 0 instant, 300 fast, 800 normal, 1500 slow, 2500 very slow." error:"pace_ms must be 0, 300, 800, 1500 or 2500"`
+	PaceMs int `json:"pace_ms" jsonschema:"enum=0,enum=2500,enum=4000,enum=6000,enum=9000" jsonschema_description:"How long each computer move is shown, in milliseconds: 0 instant, 2500 fast, 4000 normal, 6000 slow, 9000 very slow." error:"pace_ms must be 0, 2500, 4000, 6000 or 9000"`
 }
 
 type setPaceReply struct {
@@ -63,7 +63,7 @@ func ( handlers *Handlers ) setMyTradeWindow( c fiber.Ctx , in *setTradeWindowRe
 type seatOptionsRequest struct {
 	gameIDPath
 	Autoplay  *bool `json:"autoplay,omitempty" jsonschema_description:"true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played." error:"autoplay must be true or false"`
-	PaceMs    *int  `json:"pace_ms,omitempty" jsonschema:"enum=0,enum=300,enum=800,enum=1500,enum=2500" jsonschema_description:"This table's pace for you, in milliseconds (see POST /api/account/pace)." error:"pace_ms must be 0, 300, 800, 1500 or 2500"`
+	PaceMs    *int  `json:"pace_ms,omitempty" jsonschema:"enum=0,enum=2500,enum=4000,enum=6000,enum=9000" jsonschema_description:"This table's pace for you, in milliseconds (see POST /api/account/pace)." error:"pace_ms must be 0, 2500, 4000, 6000 or 9000"`
 	ClearPace bool  `json:"clear_pace,omitempty" jsonschema_description:"true goes back to your account's pace at this table."`
 }
 

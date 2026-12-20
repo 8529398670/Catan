@@ -52,10 +52,10 @@ func TestPaceSetsTheBotPause( t *testing.T ) {
 	if err := SetAccountPace( store , alice.ID , 0 ); err != nil { t.Fatal( err ) }
 	game , _ = GetGame( store , game.ID )
 	if got := BotPause( store , game ); got != MinBotPause { t.Errorf( "instant pause %v" , got ) }
-	slow := 2500
+	slow := 9000
 	game , err := SeatOptions( store , game.ID , alice.ID , nil , &slow , false )
 	if err != nil { t.Fatal( err ) }
-	if got := BotPause( store , game ); got != 2500 * time.Millisecond { t.Errorf( "table pace %v" , got ) }
+	if got := BotPause( store , game ); got != 9000 * time.Millisecond { t.Errorf( "table pace %v" , got ) }
 	game , _ = SeatOptions( store , game.ID , alice.ID , nil , nil , true )
 	if game.Seats[ 0 ].PaceMs != nil { t.Error( "table pace not cleared" ) }
 }
