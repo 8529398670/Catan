@@ -1324,6 +1324,8 @@ games:
   # The lists of maps, and what each says for none.
   sea_label: "Sea map"
   no_sea: "None: one island"
+  seascenario_label: "Scenario on this map"
+  no_seascenario: "None"
   scenario_label: "Island scenario"
   no_scenario: "None"
   scenario2_label: "Second island scenario"
@@ -1398,6 +1400,19 @@ games:
     spices_for_catan: "Shoal Runs on a wider sea, with six shoals, and six spice farms in place of the gold fields and their pirate lairs. Put a crew on a farm, once each, and its ship takes a sack of spice aboard; the crew stays, and from then on you may build beside the farm and have its perk. Fair Winds gives every ship of yours a move more, Boarding Drill chases pirates away on a second number, and Quick Sale sells a card for a gold once a turn. There are two farms of each kind, and both add up. Deliver sacks at the Guildhall's docks, up to two a ship, to move up the spice trade. The catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. Played to 15, for 2-6 players; 5 or 6 play on a bigger map with more land to find."
     explorers_and_pirates: "Everything from Pirate Coves, Shoal Runs and Spice Trails at once, on the widest sea. The face-down hexes hide six gold fields with their pirate lairs, six fish shoals and six spice farms. Crews go to either: three of anyone's take a lair, and one of yours on a farm brings a sack of spice and the farm's perk. Hauls and sacks both go to the Guildhall's docks, and a ship's two spaces hold one haul, or two crews or sacks. The pirate hunt, the catch tally and the spice trade each pay up to 3 points, and each leader holds a tile for 1 more. The longest of the voyages. Played to 17, for 2-6 players; 5 or 6 play on a bigger map with eight gold fields."
     all: "Fishing Grounds, River Crossings, Caravan Trails, Raider Coast and Trade Wagons in one long game, on an island of 27 hexes with a lake, an oasis, two rivers, the keep, the quarry, the glassworks and the palace. Start with a settlement, a city and 5 gold. Harbor lord is always on; there is no longest road and no largest army, and the cards are Raider Coast's. Raiders land whenever anyone builds a settlement or city, each beside a path, and slow wagons there. The bandit is back: a 7, 2 fish or a trade wagon moves it, it may stand on a fishing ground, and it slows wagons too. Roads and settlements by a river pay no gold, but bridges still pay 3, and the richest and poorest tiles count. A wagon crosses a river for 4 moves, or 1 over a bridge, and a caravan on a path takes 1 off. At the end of a turn the caravan vote comes first, with wool only, then your knights, all of them up to 5 sides for one grain, then your wagon. Played to 15, for 3-6 players; 5 or 6 play on 37 hexes with a second lake and a third river."
+  # What a scenario changes on a sea map, under the map's map_help: "all" on
+  # every map, then the line of that map.
+  sea_help:
+    fishing:
+      all: "With Fishing Grounds: grounds off the coast pay hidden fish tokens worth 1-3 fish, and ships may sail past them. Spend fish on your turn: 2 sends the bandit or the pirate off the board, 3 takes a card from a player, 4 buys a resource, 5 a road or a ship and 7 a development card. Whoever fishes up the old boot needs a point more to win, until they pass it to a player with as many points. The points to win stay the map's own."
+      islets: "The grounds lie off the main island, which has a lake in place of its desert, or of the 2 when it has none."
+      archipelago: "There is no lake. The smaller islands get two grounds each and the larger ones one."
+      mist: "The lake is hidden in the mist in place of the desert, and whoever finds it draws a fish token. The grounds lie off the starting islands."
+      divide: "A lake takes the place of the main island's 2, and some of the grounds lie off the land beyond the desert."
+      castaways: "A lake takes the place of the main island's 12. The grounds lie off that island, and no harbor can be placed on one. The bandit may leave the board for fish, and comes back to the main island."
+      weavers: "There is no lake, and each main island gets half of the grounds. Fish send the pirate away only for a player who trades with a village."
+      works: "There is no lake and no pirate to send away. Grounds lie off the main island and the small ones. The holder of the old boot still wins by finishing a work."
+      open: "There is no lake. The grounds lie wherever the coast has room once the harbors are placed."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."
@@ -2443,6 +2458,7 @@ game:
       repair_free: "Repairing a damaged road counts as one, and comes before any new road."
       bridge: "Pick a river crossing for your bridge."
       fish_road: "Pick where your road goes. It costs {n} fish."
+      fish_ship: "Pick where your ship goes. It costs {n} fish."
       fish_bridge: "Pick a river crossing for your bridge. It costs {n} fish."
       fish_march: "Pick one of your knights, then a side up to 5 away. It costs {n} fish."
     fish:
@@ -2457,18 +2473,22 @@ game:
       price: "{n} fish"
       buy:
         robber: "Send the bandit off the island"
+        pirate: "Send the pirate off the board"
         march: "Move a knight up to 5 sides"
         boost: "2 more moves for your wagon"
         steal: "Take a card from a player"
         resource: "Take a resource from the bank"
         road: "Build a road"
+        ship: "Build a ship"
         bridge: "Build a bridge"
         card: "Take a development card"
         progress: "Take a progress card"
       pass_boot: "Pass the old boot"
       did:
         robber: "send the bandit off the island"
+        pirate: "send the pirate off the board"
         road: "build a road"
+        ship: "build a ship"
         bridge: "build a bridge"
         boost: "move their wagon further"
         card: "take a development card"

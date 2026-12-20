@@ -147,6 +147,7 @@ func Apply( state *State , rng *rand.Rand , seat int , action Action ) ( err err
 		err = state.act( rng , seat , action )
 	}
 	if err != nil { return }
+	state.payFinds( rng )
 	state.proceed( rng )
 	state.updatePorts()
 	state.crewLines()

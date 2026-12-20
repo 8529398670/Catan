@@ -135,6 +135,7 @@ const Traders = {
     if ( mode === "repair" ) return [ { kind: "edge" , act: "repair_road" , spots: legal.repairs } ];
     if ( mode === "bridge" ) return [ { kind: "edge" , act: "build_bridge" , spots: legal.bridges || [] } ];
     if ( mode === "fish_road" ) return [ { kind: "edge" , act: "fish_road" , spots: legal.fish_roads || [] } ];
+    if ( mode === "fish_ship" ) return [ { kind: "edge" , act: "fish_ship" , spots: legal.fish_ships || [] } ];
     if ( mode === "fish_bridge" ) return [ { kind: "edge" , act: "fish_bridge" , spots: legal.fish_bridges || [] } ];
     if ( mode === "fish_march" ) return this.fishMarchPicks();
     return Duel.picks( mode );
@@ -163,6 +164,7 @@ const Traders = {
       case "repair_road": Table.move( { type: "repair_road" , edge: index } ); return true;
       case "build_bridge": Table.move( { type: "build_bridge" , edge: index } ); return true;
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
+      case "fish_ship": Table.setMode( "fish_ship" ); Table.move( { type: "spend_fish" , fish: "ship" , edge: index } ); return true;
       case "fish_bridge": Table.setMode( "fish_bridge" ); Table.move( { type: "spend_fish" , fish: "bridge" , edge: index } ); return true;
       case "fish_march": {
         const from = this.marching;
@@ -177,7 +179,7 @@ const Traders = {
   modeHint( mode ) {
     if ( mode === "send_robber" ) return I18n.get( "game.duel.send_hint" );
     const fish = mode.startsWith( "fish_" ) ? this.fishPrice( mode.slice( 5 ) ) : 0;
-    return [ "repair" , "bridge" , "fish_road" , "fish_bridge" , "fish_march" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: fish } ) : "";
+    return [ "repair" , "bridge" , "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: fish } ) : "";
   },
 
   // Whether the game is, or is a pair with, this scenario.
@@ -301,14 +303,14 @@ const Traders = {
   // ---- fish (T-7) ------------------------------------------------------------
 
   // What fish buy, cheapest first, and the price of each (server/engine/fishing.go).
-  fishPrices: { robber: 2 , march: 2 , boost: 2 , steal: 3 , resource: 4 , road: 5 , bridge: 6 , card: 7 },
+  fishPrices: { robber: 2 , pirate: 2 , march: 2 , boost: 2 , steal: 3 , resource: 4 , road: 5 , ship: 5 , bridge: 6 , card: 7 },
   // Those this game has: each scenario played beside this one changes the list.
   fishKinds() {
     const prices = Table.view.legal.fish_prices || {};
     return Object.keys( this.fishPrices ).filter( ( kind ) => kind in prices );
   },
   // Those that are finished on the map, in a mode of their own.
-  fishOnMap: [ "road" , "bridge" , "march" ],
+  fishOnMap: [ "road" , "ship" , "bridge" , "march" ],
 
   // What a purchase costs you now: in a duel the player behind pays a fish less.
   fishPrice( kind ) {
@@ -353,8 +355,10 @@ const Traders = {
     };
     const pick = {
       robber: () => send( { fish: "robber" } ),
+      pirate: () => send( { fish: "pirate" } ),
       boost: () => send( { fish: "boost" } ),
       road: onMap( "road" ),
+      ship: onMap( "ship" ),
       bridge: onMap( "bridge" ),
       march: onMap( "march" ),
       card: () => {

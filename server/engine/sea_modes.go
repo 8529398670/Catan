@@ -17,7 +17,8 @@ type seaMode struct {
 	no_pirate bool
 	no_route  bool
 
-	board func( rng *rand.Rand , seats int ) Board
+	// board lays the map out; fishing is Fishing on Catan on it (X-13).
+	board func( rng *rand.Rand , seats int , fishing bool ) Board
 	// begin runs once the seats, the bank and the deck are there.
 	begin func( state *State , rng *rand.Rand )
 	// settle, sail and bandit narrow where a settlement, a ship and the

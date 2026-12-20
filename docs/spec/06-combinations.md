@@ -1232,12 +1232,19 @@ And these with Cities & Knights, for 3-6 players:
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
+And this with Seafarers, for 2-6 players (`fishing_sea.go`):
+
+| Combination | Options | Points |
+|---|---|---|
+| Fishermen (X-13) | `scenarios` `fishing`, `sea` any map but `corsairs` | the map's |
+
 It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
 together (`ScenarioSets`) and the choice of board (`newBoard`). `Clash` gives the
 reason when a game is created, and `Normalize` drops what clashes. The form on
 the Games screen (`static/js/games.js`) reads the same list from
-`GET /api/games/setup` and greys those choices out.
+`GET /api/games/setup` and greys those choices out. `SeaScenarios` has the sea
+maps each scenario goes with.
 
 Readings (interpretation where the sheets are silent):
 
@@ -1335,6 +1342,26 @@ Readings (interpretation where the sheets are silent):
   a building at the chosen hex.
 - C-15, `corsairs`: no knight stands on a stronghold that has not been won. A
   knight left without a route when ships sink goes back to the supply.
+- X-13: never with Cities & Knights as well. The sheets join two expansions.
+- X-13: five and six players use the 8 grounds and 43 tokens of T-12 on the
+  map's own larger board, with one lake where the map has one.
+- X-13, `islets`: the lake takes the place of the desert, or of the hex with the
+  2 on a map without one. The bandit starts off the board when its desert became
+  the lake.
+- X-13: a ground fills its sea hex: it takes no harbor there, those placed
+  during play in `castaways` included, and the pirate does not start on one. The
+  pirate may be moved to one later, which does not stop the fishing.
+- X-13, `divide` and `works`: about a third of the grounds lie off islands other
+  than the main one. `mist` and `weavers` give each of their two big islands
+  half.
+- X-13, `archipelago`: the two smallest islands have 4 and 8, and 6 and 10. The
+  others have a 5 or a 9 each.
+- X-13, `mist`: finding the lake pays one token to whoever turned it over, under
+  the limit of T-7, and takes no number disc.
+- X-13, `weavers`: 2 fish send the pirate away only for a player who trades with
+  a village, as for any other move of it.
+- X-13: a ship bought with fish can be bought before the roll, like a road, and
+  counts as built that turn, so it does not move again in it.
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).

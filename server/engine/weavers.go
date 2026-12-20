@@ -27,9 +27,9 @@ var weaversMode = &seaMode{
 	points: func( state *State , seat int ) int { return state.Players[ seat ].Cloth / 2 } ,
 }
 
-func mapWeavers( rng *rand.Rand , seats int ) ( board Board ) {
+func mapWeavers( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 11 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 11 , seaWidth( seats ) )
 		size := bySeats( seats , 10 , 11 , 15 )
 		islands := [][]int{}
 		for _ , rows := range [][ 2 ]int{ { 1 , 2 } , { 8 , 9 } } {
@@ -65,7 +65,7 @@ func mapWeavers( rng *rand.Rand , seats int ) ( board Board ) {
 			}
 		}
 		c.board.Start = []int{ 1 , 2 }
-		ok = c.number( flat( islands ) ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 3 )
+		ok = c.number( flat( islands ) ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 3 )
 		c.blockers( c.board.Start )
 		// The village deserts are not the bandit's.
 		for i , hex := range c.board.Hexes {

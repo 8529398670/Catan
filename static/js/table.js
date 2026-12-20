@@ -449,7 +449,7 @@ const Table = {
     this.showMap( true );
     Dom.show( Dom.get( "table-status" ) , true );
     Dom.show( Dom.get( "table-zoom" ) , true );
-    if ( this.view.phase !== "main" && this.mode ) this.mode = null;
+    if ( this.view.phase !== "main" && !( this.view.phase === "roll" && this.rollModes.includes( this.mode ) ) ) this.mode = null;
     Board.draw( this.view , this.picks() );
     this.renderStatus();
     this.renderTrade();
@@ -465,6 +465,11 @@ const Table = {
     this.closeStale();
     AdminGames.renderTable();
   },
+
+  // The modes that work before the roll too: fish may buy a road, a ship or a
+  // bridge, or move a knight (Fishing Grounds), and tokens may send the bandit
+  // away (a duel).
+  rollModes: [ "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" , "send_robber" ],
 
   // Which spots on the map can be pressed now.
   picks() {
@@ -484,9 +489,7 @@ const Table = {
         if ( this.mode === "settlement" ) return [ { kind: "vertex" , act: "build_settlement" , spots: legal.settlements } ];
         if ( this.mode === "city" ) return [ { kind: "vertex" , act: "build_city" , spots: legal.cities } ];
         return this.mode ? Cities.picks( this.mode ) || Traders.picks( this.mode ) || Explorers.picks( this.mode ) || Sea.picks( this.mode , legal ) : Traders.movePicks() || Explorers.fleetPicks();
-      // Fish may buy a road or a bridge, or move a knight, before the roll
-      // (Fishing Grounds), and tokens may send the bandit away (a duel).
-      case "roll": return [ "fish_road" , "fish_bridge" , "fish_march" , "send_robber" ].includes( this.mode ) ? Traders.picks( this.mode ) : null;
+      case "roll": return this.rollModes.includes( this.mode ) ? Traders.picks( this.mode ) : null;
       default: return null;
     }
   },

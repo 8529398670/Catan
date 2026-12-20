@@ -19,7 +19,7 @@ func eachSeaMap( t *testing.T , check func( t *testing.T , sea string , seats in
 				t.Parallel()
 				for seed := uint64( 1 ); seed <= seaSeeds; seed++ {
 					rng := rand.New( rand.NewPCG( seed , 77 ) )
-					board := seaModes[ sea ].board( rng , seats )
+					board := seaModes[ sea ].board( rng , seats , false )
 					check( t , sea , seats , &board )
 					if t.Failed() { t.Fatalf( "seed %d" , seed ) }
 				}
@@ -142,7 +142,7 @@ func seaGame( sea string , seats int , seed uint64 ) ( state *State ) {
 
 func TestSeaDraw( t *testing.T ) {
 	if !*seaDraw { t.Skip( "pass -sea.draw to print the boards" ) }
-	short := map[ string ]string{ Sea: " ~ " , Fog: " ? " , Desert: "De" , GoldField: "Go" , Forest: "Fo" , Hills: "Hl" , Pasture: "Pa" , Fields: "Fi" , Mountains: "Mo" }
+	short := map[ string ]string{ Sea: " ~ " , Fog: " ? " , Desert: "De" , GoldField: "Go" , Forest: "Fo" , Hills: "Hl" , Pasture: "Pa" , Fields: "Fi" , Mountains: "Mo" , Lake: "La" }
 	for _ , sea := range SeaMaps {
 		for _ , seats := range []int{ 3 , 4 , 6 } {
 			board := seaGame( sea , seats , 3 ).Board

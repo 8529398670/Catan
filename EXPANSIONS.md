@@ -7,7 +7,7 @@ and which ones this app has. Counted on 2026-12-19.
 
 | Kind | Count | Made by |
 |---|---|---|
-| [The four big expansions](#the-four-big-expansions) | 4 | Catan's publishers |
+| [The four main expansions](#the-four-main-expansions) | 4 | Catan's publishers |
 | [5-6 player extensions](#5-6-player-extensions) | 5 | Catan's publishers |
 | [Scenarios, small expansions and promos](#scenarios-small-expansions-and-promos) | 44 | Catan's publishers and partners |
 | [Maps and scenarios of real places](#maps-and-scenarios-of-real-places) | 30 | Catan's publishers, partners, museums and clubs |
@@ -36,7 +36,7 @@ details of what is built are in [docs/spec/](docs/spec/README.md). Which
 rulebooks, translations and specs exist is in
 [docs/rulebooks/tracking.md](docs/rulebooks/tracking.md).
 
-## The four big expansions
+## The four main expansions
 
 | Year | Name | In this app |
 |---|---|---|
@@ -55,9 +55,7 @@ rulebooks, translations and specs exist is in
 | 2008 | [Catan: Traders & Barbarians – 5-6 Player Expansion](https://boardgamegeek.com/boardgameexpansion/34691) | Playable |
 | 2013 | [Catan: Explorers & Pirates – 5-6 Player Extension](https://boardgamegeek.com/boardgameexpansion/144419) | Playable |
 
-## Scenarios, small expansions and promos
-
-A question mark means BoardGameGeek gives no year.
+## Scenarios , small expansions , and promos
 
 | Year | Name | In this app |
 |---|---|---|

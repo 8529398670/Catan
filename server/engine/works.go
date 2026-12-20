@@ -90,9 +90,9 @@ func init() {
 	*worksMode = seaMode{ win: 10 , bonus: 1 , no_pirate: true , board: mapWorks , settle: worksSettle , act: worksAct , won: worksWon , aim: worksAim , goals: worksGoals }
 }
 
-func mapWorks( rng *rand.Rand , seats int ) ( board Board ) {
+func mapWorks( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		length := bySeats( seats , 3 , 3 , 4 )
 		side := 1 - 2 * rng.IntN( 2 )
 		top := 2 + rng.IntN( 5 - length + 1 )
@@ -118,7 +118,7 @@ func mapWorks( rng *rand.Rand , seats int ) ( board Board ) {
 		c.paint( waste , 1 , 0 , len( waste ) )
 		c.paintIslands( islets , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.number( main ) && c.number( flat( islets ) ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.marks() && c.roomToStart( c.board.Start , 2 )
+		ok = c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 1 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.marks() && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		c.board.Pirate = -1
 		return

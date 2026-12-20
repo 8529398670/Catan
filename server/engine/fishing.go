@@ -91,12 +91,15 @@ const (
 	FishMarch    = "march"
 	FishBoost    = "boost"
 	FishBridge   = "bridge"
+	// On a sea map (X-13): the pirate sent away, and a ship.
+	FishPirate   = "pirate"
+	FishShip     = "ship"
 )
 
 // FishBuys is every purchase, cheapest first, and FishPrices what each costs.
 // State.fishKinds is those a game has.
-var FishBuys = []string{ FishRobber , FishMarch , FishBoost , FishSteal , FishResource , FishRoad , FishBridge , FishCard }
-var FishPrices = map[ string ]int{ FishRobber: 2 , FishMarch: 2 , FishBoost: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishBridge: 6 , FishCard: 7 }
+var FishBuys = []string{ FishRobber , FishPirate , FishMarch , FishBoost , FishSteal , FishResource , FishRoad , FishShip , FishBridge , FishCard }
+var FishPrices = map[ string ]int{ FishRobber: 2 , FishPirate: 2 , FishMarch: 2 , FishBoost: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishShip: 5 , FishBridge: 6 , FishCard: 7 }
 
 // Ground is a fishing ground: where it lies off the coast (hex coordinates of
 // the frame), its number, and the three corners it touches, the middle one
@@ -114,6 +117,8 @@ type Fishing struct {
 	Pile  []int `json:"pile"`
 	Spent []int `json:"spent,omitempty"`
 	Boot  int   `json:"boot"`
+	// Finders is who found the lake with the move under way (fishing_sea.go).
+	Finders []int `json:"finders,omitempty"`
 }
 
 // lakeNumbers is the sums hex produces fish on, none but for a lake. A lake
@@ -387,13 +392,17 @@ func payFish( tokens []int , price int ) ( picked []int , ok bool ) {
 
 // fishKinds is what fish buy in this game: with a pair of scenarios that has
 // no bandit something of the other's in its place (X-4, X-7), and with rivers
-// a bridge (X-6). All five together have the bandit, and none of the rest
+// a bridge (X-6). A sea map has ships and usually a pirate (X-13). All five together have the bandit, and none of the rest
 // (X-11).
 func ( state *State ) fishKinds() ( kinds []string ) {
 	for _ , kind := range FishBuys {
 		switch kind {
 		case FishRobber:
 			if !state.bandit() { continue }
+		case FishPirate:
+			if state.mode() == nil || state.mode().no_pirate { continue }
+		case FishShip:
+			if state.mode() == nil { continue }
 		case FishMarch:
 			if !state.siege() || state.ultimate() { continue }
 		case FishBoost:
@@ -431,6 +440,10 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 	switch kind {
 	case FishRobber:
 		result = state.onBoard()
+	case FishPirate:
+		result = state.pirateFishable( seat )
+	case FishShip:
+		result = player.Ships > 0 && len( state.shipSpots( seat , -1 ) ) > 0
 	case FishSteal:
 		result = len( state.fishVictims( seat ) ) > 0
 	case FishResource:
@@ -517,6 +530,20 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 			err = refuse( "the bandit is not on the island" )
 			return
 		}
+	case FishPirate:
+		if !state.pirateFishable( seat ) {
+			err = refuse( "you cannot send the pirate away now" )
+			return
+		}
+	case FishShip:
+		if player.Ships == 0 {
+			err = refuse( "you have no ships left" )
+			return
+		}
+		if !state.shipSpot( seat , action.Edge , -1 ) {
+			err = refuse( "you cannot build a ship there" )
+			return
+		}
 	case FishSteal:
 		if !has( state.fishVictims( seat ) , action.Target ) {
 			err = refuse( "you cannot take a card from that player" )
@@ -591,6 +618,14 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		args[ "hex" ] = state.Board.Robber
 		state.standBandit( -1 )
 		state.log( seat , "spend_fish" , args )
+	case FishPirate:
+		args[ "hex" ] = state.Board.Pirate
+		state.Board.Pirate = -1
+		state.log( seat , "spend_fish" , args )
+	case FishShip:
+		args[ "edge" ] = action.Edge
+		state.log( seat , "spend_fish" , args )
+		state.placeShip( seat , action.Edge )
 	case FishSteal:
 		args[ "target" ] = action.Target
 		state.log( seat , "spend_fish" , args )
@@ -606,7 +641,7 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		player.Roads--
 		state.log( seat , "spend_fish" , args )
 		state.riverRoad( seat , action.Edge )
-		state.updateLongestRoad()
+		state.piecePlaced( seat , action.Edge )
 		state.neutralRoad( seat )
 	case FishMarch:
 		args[ "from" ] , args[ "to" ] = action.From , action.Edge
@@ -720,6 +755,10 @@ func ( state *State ) botFish( p *BotProfile , seat int ) ( action Action , ok b
 			}
 		}
 	}
+	if buy( FishPirate ) && state.shipsBeside( seat , state.Board.Pirate ) > 0 {
+		action , ok = Action{ Type: ActSpendFish , Fish: FishPirate } , true
+		return
+	}
 	if state.Phase != PhaseMain || state.marching() { return }
 	if buy( FishMarch ) {
 		if move , gain := state.botRide( seat , state.fishMarches( seat ) , 0 ); gain >= fishMarchGain {
@@ -755,9 +794,10 @@ func ( state *State ) botFish( p *BotProfile , seat int ) ( action Action , ok b
 		}
 	}
 	if len( player.Fish ) < FishLimit { return }
-	if buy( FishRoad ) {
-		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && !way.ship && state.roadSpot( seat , way.edge , -1 ) {
+	if buy( FishRoad ) || buy( FishShip ) {
+		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) {
 			action , ok = Action{ Type: ActSpendFish , Fish: FishRoad , Edge: way.edge } , true
+			if way.ship { action.Fish = FishShip }
 			return
 		}
 	}

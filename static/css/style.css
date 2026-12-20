@@ -1428,7 +1428,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .pick-hex { fill: #ffffff; fill-opacity: 0.12; stroke: #ffffff; stroke-width: 3; stroke-dasharray: 6 5; }
 /* A ship's spots are blue, a side that takes either has both, and the pirate's
    hexes stand out from the bandit's. */
-.pick-build_ship, .pick-move_ship { stroke: #bfe9ff; stroke-opacity: 0.75; }
+.pick-build_ship, .pick-move_ship, .pick-fish_ship { stroke: #bfe9ff; stroke-opacity: 0.75; }
 .pick-build_route { stroke: #ffe9a8; stroke-opacity: 0.8; }
 .pick-pick_ship, .pick-place_harbor { stroke: #ffd36a; stroke-opacity: 0.75; }
 .pick-move_pirate { fill: #3a2c47; fill-opacity: 0.16; stroke: #cdb9dd; }

@@ -14,7 +14,7 @@ publisher's and stay in `local/`, which is never pushed.
 | [03-cities-and-knights.md](03-cities-and-knights.md) | Cities & Knights | `C-` | built (C-18) | [yes](../strategy/03-cities-and-knights.md) |
 | [04-traders-and-barbarians.md](04-traders-and-barbarians.md) | Traders & Barbarians variants and scenarios | `T-` | built (T-14) | |
 | [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` | all five scenarios (E-25) | |
-| [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | Cities & Knights with the others, pairs of scenarios and all five (X-26) | |
+| [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | Cities & Knights with the others, pairs of scenarios and all five, Fishermen at sea (X-26) | |
 | [07-oil-springs.md](07-oil-springs.md) | Oil Springs scenario | `OS-` | not built (OS-14) | |
 
 Each file's "Engine status" section, cited above, has the details and limits.

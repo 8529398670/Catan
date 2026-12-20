@@ -10,7 +10,8 @@ import (
 var mistMode = &seaMode{ win: 12 , board: mapMist , begin: mistBegin , placed: mistPlaced , aim: mistAim }
 
 // mistBegin decides what is under the fog: about two thirds land, with gold
-// among it, and discs for the land in a random order.
+// among it, and discs for the land in a random order. With fishing one of the
+// land hexes is the lake, in place of any desert (X-13).
 func mistBegin( state *State , rng *rand.Rand ) {
 	seats := len( state.Players )
 	count := 0
@@ -20,10 +21,12 @@ func mistBegin( state *State , rng *rand.Rand ) {
 	land := count * 2 / 3
 	desert := 0
 	if seats >= 5 { desert = 1 }
-	state.FogHexes = terrainMix( rng , land , 2 , desert )
+	lakes := []string{}
+	if state.fishing() { desert , lakes = 0 , []string{ Lake } }
+	state.FogHexes = append( terrainMix( rng , land - len( lakes ) , 2 , desert ) , lakes... )
 	for len( state.FogHexes ) < count { state.FogHexes = append( state.FogHexes , Sea ) }
 	rng.Shuffle( count , func( i int , j int ) { state.FogHexes[ i ] , state.FogHexes[ j ] = state.FogHexes[ j ] , state.FogHexes[ i ] } )
-	state.FogNumbers = discs( land - desert )
+	state.FogNumbers = discs( land - desert - len( lakes ) )
 	rng.Shuffle( len( state.FogNumbers ) , func( i int , j int ) {
 		state.FogNumbers[ i ] , state.FogNumbers[ j ] = state.FogNumbers[ j ] , state.FogNumbers[ i ]
 	} )
@@ -45,7 +48,7 @@ func ( state *State ) discover( seat int , index int ) {
 	hex.Terrain = state.FogHexes[ 0 ]
 	state.FogHexes = state.FogHexes[ 1: ]
 	args := map[ string ]any{ "hex": index , "terrain": hex.Terrain }
-	if hex.land() && hex.Terrain != Desert && len( state.FogNumbers ) > 0 {
+	if hex.land() && hex.Terrain != Desert && hex.Terrain != Lake && len( state.FogNumbers ) > 0 {
 		// The next disc, but the first that is not red for gold.
 		pick := 0
 		for i , number := range state.FogNumbers {
@@ -58,6 +61,11 @@ func ( state *State ) discover( seat int , index int ) {
 		args[ "number" ] = hex.Number
 	}
 	player := &state.Players[ seat ]
+	// The token is drawn when the move is done (payFinds).
+	if hex.Terrain == Lake {
+		hex.Lake = append( []int{} , LakeNumbers... )
+		state.Fishing.Finders = append( state.Fishing.Finders , seat )
+	}
 	if hex.Terrain == GoldField { state.owe( seat , ChoiceGold , 1 ) }
 	if resource , produces := terrainResource[ hex.Terrain ]; produces && state.Bank[ resource ] > 0 {
 		player.Hand[ resource ]++

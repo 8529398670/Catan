@@ -161,8 +161,9 @@ type Options struct {
 	// Scenarios is the ids of the scenarios played, in the order of the
 	// Scenarios list; empty for none. One is played alone; several together
 	// are Traders & Barbarians ones that make a set (ScenarioSets). They have
-	// their own board, so not with a sea map, the beginner board or more seats
-	// than they take; CitiesScenarios says which go with Cities & Knights.
+	// their own board, so not with the beginner board or more seats than they
+	// take. SeaScenarios says which go on a sea map, and CitiesScenarios which
+	// go with Cities & Knights.
 	Scenarios      []string `json:"scenarios,omitempty"`
 	// Take-backs (models/takeback.go). Takebacks is what players other than
 	// the host may do: TakebacksOff, TakebacksRequest (the host allows each

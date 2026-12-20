@@ -1094,7 +1094,8 @@ The engine (`server/engine/`) has all four variants, gold, and all five scenario
 Rivers of Catan (T-8), Merchant Trains (T-9), Barbarian Attack (T-10) and
 Traders & Barbarians (T-11), with their 5-6 boards (T-12).
 All five can also be played with Cities & Knights (X-17 to X-21), and any two of
-them together (X-1 to X-10), or all five (X-11). The status of both is in X-26.
+them together (X-1 to X-10), or all five (X-11). Fishing on Catan can be
+played on the sea maps (X-13). The status of these is in X-26.
 
 - Catan for Two (T-4.4): option `duel` (`duel.go`, bots in `bot_duel.go`, page
   in `static/js/duel.js`), for exactly 2 seats on the standard board, alone or

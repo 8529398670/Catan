@@ -28,9 +28,9 @@ var castawaysMode = &seaMode{
 	points: func( state *State , seat int ) int { return state.Players[ seat ].Finds } ,
 }
 
-func mapCastaways( rng *rand.Rand , seats int ) ( board Board ) {
+func mapCastaways( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		main := []int{}
 		strips := [][]int{}
 		for _ , cell := range c.inner {
@@ -53,7 +53,7 @@ func mapCastaways( rng *rand.Rand , seats int ) ( board Board ) {
 		c.paint( main , 1 , 0 , 0 )
 		c.paintIslands( strips , 2 , bySeats( seats , 2 , 2 , 3 ) , 3 )
 		c.board.Start = []int{ 1 }
-		ok = c.number( main ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 12 ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -103,18 +103,19 @@ func castawaysBegin( state *State , rng *rand.Rand ) {
 	}
 }
 
-// castawaysSettle: only where every land hex has a number.
+// castawaysSettle: only where every land hex has a number, or numbers of its
+// own as a lake does (X-13).
 func castawaysSettle( state *State , seat int , vertex int , setup bool ) ( result bool ) {
 	result = true
 	for _ , index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ index ]
-		if hex.land() && hex.Number == 0 { result = false }
+		if hex.land() && hex.pips() == 0 { result = false }
 	}
 	return
 }
 
 func castawaysBandit( state *State , hex int ) ( result bool ) {
-	result = state.Board.Hexes[ hex ].Number > 0
+	result = state.Board.Hexes[ hex ].pips() > 0
 	return
 }
 

@@ -123,7 +123,7 @@ func voyageBoard( id string , small func() Board ) ( layout func( rng *rand.Rand
 func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) {
 	switch {
 	case options.Sea != "":
-		board = seaModes[ options.Sea ].board( rng , seats )
+		board = seaModes[ options.Sea ].board( rng , seats , options.fishes() )
 	case options.Fixed:
 		board = NewFixedBoard( seats )
 	case options.ultimate():
@@ -219,7 +219,14 @@ var clashes = []clash{
 	{ reason: "choose different scenarios" , drop: dropRepeats ,
 		has: func( options Options , seats int ) bool { return len( slices.Compact( slices.Clone( options.Scenarios ) ) ) < len( options.Scenarios ) } } ,
 	{ part: PartFixed , others: []string{ PartSea , PartCities } , reason: "the beginner board is for the base game only" , drop: dropFixed } ,
-	{ part: PartScenario , others: []string{ PartSea , PartFixed } , reason: "a scenario cannot be combined with a sea map or the beginner board" , drop: dropScenarios } ,
+	{ part: PartScenario , others: []string{ PartFixed } , reason: "a scenario cannot be combined with the beginner board" , drop: dropScenarios } ,
+	{ reason: "that scenario cannot be played on that sea map" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool {
+			return options.Sea != "" && slices.ContainsFunc( options.Scenarios , func( id string ) bool { return !slices.Contains( SeaScenarios[ id ] , options.Sea ) } )
+		} } ,
+	// The sheets put two expansions together, never three.
+	{ reason: "a scenario on a sea map cannot be combined with cities" , drop: dropScenarios ,
+		has: func( options Options , seats int ) bool { return options.Sea != "" && options.Cities && len( options.Scenarios ) > 0 } } ,
 	{ reason: "that scenario cannot be combined with cities" , drop: dropScenarios ,
 		has: func( options Options , seats int ) bool {
 			return options.Cities && slices.ContainsFunc( options.Scenarios , func( id string ) bool { return CitiesScenarios[ id ] == 0 } )
@@ -334,6 +341,7 @@ type SetupScenario struct {
 	Points       int    `json:"points"`
 	CitiesPoints int    `json:"cities_points" jsonschema_description:"What it is played to with cities, 0 when it does not go with them."`
 	MaxPlayers   int    `json:"max_players"`
+	Sea          []string `json:"sea" jsonschema_description:"The sea maps it can be played on, without cities; empty for none."`
 }
 
 // SetupClash is a part that goes with none of the others.
@@ -353,6 +361,7 @@ func SetupRulesNow() ( rules SetupRules ) {
 		rules.Scenarios = append( rules.Scenarios , SetupScenario{
 			ID: id , Voyage: ExplorersScenario( id ) , Points: UsualPoints( Options{ Scenarios: []string{ id } } ) ,
 			CitiesPoints: CitiesScenarios[ id ] , MaxPlayers: ScenarioMaxSeats( id ) ,
+			Sea: append( []string{} , SeaScenarios[ id ]... ) ,
 		} )
 	}
 	for _ , one := range clashes {

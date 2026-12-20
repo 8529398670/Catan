@@ -14,6 +14,11 @@ import (
 // chart is a board being laid out.
 type chart struct {
 	board Board
+	// With Fishing on Catan (fishing_sea.go): missing is the disc of the hex
+	// the lake replaced, 0 for none, and drained is that it was a desert.
+	fishing bool
+	missing int
+	drained bool
 	rng   *rand.Rand
 	seats int
 	near  [][]int
@@ -25,10 +30,10 @@ type chart struct {
 }
 
 // newChart is open sea, rows deep, alternating width and width + 1 hexes.
-func newChart( rng *rand.Rand , seats int , rows int , width int ) ( c *chart ) {
+func newChart( rng *rand.Rand , seats int , fishing bool , rows int , width int ) ( c *chart ) {
 	widths := []int{}
 	for row := 0; row < rows; row++ { widths = append( widths , width + row % 2 ) }
-	c = &chart{ board: buildGrid( widths ) , rng: rng , seats: seats , at: map[ [ 2 ]int ]int{} }
+	c = &chart{ board: buildGrid( widths ) , rng: rng , seats: seats , fishing: fishing , at: map[ [ 2 ]int ]int{} }
 	c.board.Robber , c.board.Pirate , c.board.Haven = -1 , -1 , -1
 	c.board.Harbors = []Harbor{}
 	c.near = c.board.neighbors()
@@ -207,15 +212,15 @@ func red( number int ) ( result bool ) {
 	return
 }
 
-// number deals discs onto cells (deserts get none): no 6 or 8 beside another
+// number deals discs onto cells (deserts and a lake get none): no 6 or 8 beside another
 // or on gold, and as few equal neighbors as a good many shuffles find.
 func ( c *chart ) number( cells []int ) ( ok bool ) {
 	land := []int{}
 	for _ , cell := range cells {
-		if c.board.Hexes[ cell ].Terrain != Desert { land = append( land , cell ) }
+		if terrain := c.board.Hexes[ cell ].Terrain; terrain != Desert && terrain != Lake { land = append( land , cell ) }
 	}
 	hot , mild := []int{} , []int{}
-	for _ , number := range discs( len( land ) ) {
+	for _ , number := range c.discsFor( cells , len( land ) ) {
 		if red( number ) { hot = append( hot , number ) } else { mild = append( mild , number ) }
 	}
 	for attempt := 0; attempt < 60 && !ok; attempt++ {
@@ -327,10 +332,12 @@ func ( board *Board ) seaOf( edge int ) ( result int ) {
 	return
 }
 
-// harborFits is whether edge is coast with no harbor sharing a corner.
+// harborFits is whether edge is coast with no harbor sharing a corner, and no
+// fishing ground in its water.
 func ( board *Board ) harborFits( edge int ) ( result bool ) {
 	e := board.Edges[ edge ]
-	result = board.seaOf( edge ) >= 0 && board.roadSide( edge ) && board.Vertices[ e.A ].Harbor < 0 && board.Vertices[ e.B ].Harbor < 0
+	sea := board.seaOf( edge )
+	result = sea >= 0 && !board.fished( sea ) && board.roadSide( edge ) && board.Vertices[ e.A ].Harbor < 0 && board.Vertices[ e.B ].Harbor < 0
 	return
 }
 
@@ -351,7 +358,8 @@ func ( board *Board ) addHarbor( edge_index int , resource int ) {
 }
 
 // blockers stands the bandit on a desert of regions, or failing that on their
-// 12, and the pirate on open water away from the harbors.
+// 12, and the pirate on open water away from the harbors and fishing grounds.
+// A bandit whose desert became a lake starts off the board (T-7.1).
 func ( c *chart ) blockers( regions []int ) {
 	deserts , twelves := []int{} , []int{}
 	for i , hex := range c.board.Hexes {
@@ -360,11 +368,14 @@ func ( c *chart ) blockers( regions []int ) {
 	}
 	if len( deserts ) > 0 {
 		c.board.Robber = c.any( deserts )
-	} else if len( twelves ) > 0 {
+	} else if len( twelves ) > 0 && !c.drained {
 		c.board.Robber = c.any( twelves )
 	}
 	faced := []int{}
 	for _ , harbor := range c.board.Harbors { faced = append( faced , c.board.seaOf( harbor.Edge ) ) }
+	for i := range c.board.Hexes {
+		if c.board.fished( i ) { faced = append( faced , i ) }
+	}
 	open := []int{}
 	for i , hex := range c.board.Hexes {
 		if hex.Terrain != Sea || has( faced , i ) { continue }
@@ -418,9 +429,9 @@ func seaWidth( seats int ) ( width int ) {
 }
 
 // mapIslets is one main island to one side and small ones across the water.
-func mapIslets( rng *rand.Rand , seats int ) ( board Board ) {
+func mapIslets( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		size := bySeats( seats , 14 , 19 , 28 )
 		side := 1 - 2 * rng.IntN( 2 )
 		region := c.fromSide( side , size * 5 / 4 )
@@ -432,7 +443,7 @@ func mapIslets( rng *rand.Rand , seats int ) ( board Board ) {
 		c.paint( main , 1 , 0 , desert )
 		c.paintIslands( islets , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.number( main ) && c.number( flat( islets ) ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 2 ) && c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , nil , 0 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -440,9 +451,9 @@ func mapIslets( rng *rand.Rand , seats int ) ( board Board ) {
 }
 
 // mapArchipelago is several islands of a size, settled from anywhere.
-func mapArchipelago( rng *rand.Rand , seats int ) ( board Board ) {
+func mapArchipelago( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		count , target := bySeats( seats , 4 , 4 , 6 ) , bySeats( seats , 18 , 22 , 31 )
 		islands := make( [][]int , 0 , count )
 		free := append( []int{} , c.inner... )
@@ -457,7 +468,7 @@ func mapArchipelago( rng *rand.Rand , seats int ) ( board Board ) {
 		cells := flat( islands )
 		if len( islands ) < count || len( cells ) < target { return }
 		c.paintIslands( islands , 1 , 0 , 0 )
-		ok = c.number( cells ) && c.harbors( upTo( count ) , seaHarborKinds( seats ) , nil ) && c.roomToStart( upTo( count ) , 2 )
+		ok = c.number( cells ) && c.groundsBySize( islands ) && c.harbors( upTo( count ) , seaHarborKinds( seats ) , nil ) && c.roomToStart( upTo( count ) , 2 )
 		c.blockers( upTo( count ) )
 		return
 	} )
@@ -465,9 +476,9 @@ func mapArchipelago( rng *rand.Rand , seats int ) ( board Board ) {
 }
 
 // mapOpen is land thrown into the sea anyhow.
-func mapOpen( rng *rand.Rand , seats int ) ( board Board ) {
+func mapOpen( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		target := len( c.inner ) * 11 / 20
 		cells := append( []int{} , c.inner... )
 		rng.Shuffle( len( cells ) , func( i int , j int ) { cells[ i ] , cells[ j ] = cells[ j ] , cells[ i ] } )
@@ -480,7 +491,7 @@ func mapOpen( rng *rand.Rand , seats int ) ( board Board ) {
 		}
 		if len( islands ) < 3 { return }
 		c.paintIslands( islands , 1 , bySeats( seats , 1 , 2 , 4 ) , bySeats( seats , 0 , 1 , 2 ) )
-		ok = c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , nil ) && c.roomToStart( upTo( len( islands ) ) , 2 )
+		ok = c.number( cells ) && c.harbors( upTo( len( islands ) ) , seaHarborKinds( seats ) , nil ) && c.grounds( upTo( len( islands ) ) , nil , 0 ) && c.roomToStart( upTo( len( islands ) ) , 2 )
 		// The bandit and the pirate wait off the board until somebody sends
 		// for them.
 		return
@@ -490,9 +501,9 @@ func mapOpen( rng *rand.Rand , seats int ) ( board Board ) {
 
 // mapDivide is an island cut by a wall of desert, with a strip of good land
 // behind it, and small islands off the other shore.
-func mapDivide( rng *rand.Rand , seats int ) ( board Board ) {
+func mapDivide( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		length := bySeats( seats , 3 , 3 , 4 )
 		side := 1 - 2 * rng.IntN( 2 )
 		top := 1 + rng.IntN( 7 - length + 1 )
@@ -521,7 +532,7 @@ func mapDivide( rng *rand.Rand , seats int ) ( board Board ) {
 		c.paint( waste , 0 , 0 , len( waste ) )
 		c.paintIslands( append( [][]int{ strip } , islets... ) , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.number( main ) && c.number( append( flat( islets ) , strip... ) ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.lake( main , 2 ) && c.number( main ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -529,9 +540,9 @@ func mapDivide( rng *rand.Rand , seats int ) ( board Board ) {
 }
 
 // mapMist is an island at each end and a bank of fog between them.
-func mapMist( rng *rand.Rand , seats int ) ( board Board ) {
+func mapMist( rng *rand.Rand , seats int , fishing bool ) ( board Board ) {
 	board = retry( func() ( c *chart , ok bool ) {
-		c = newChart( rng , seats , 9 , seaWidth( seats ) )
+		c = newChart( rng , seats , fishing , 9 , seaWidth( seats ) )
 		angle := ( rng.Float64() - 0.5 ) * math.Pi / 2.5
 		along := func( cell int ) float64 {
 			hex := c.board.Hexes[ cell ]
@@ -547,7 +558,7 @@ func mapMist( rng *rand.Rand , seats int ) ( board Board ) {
 		if len( west ) < size || len( east ) < size { return }
 		for _ , cell := range order[ first : first + bank ] { c.board.Hexes[ cell ].Terrain = Fog }
 		c.paintIslands( [][]int{ west , east } , 1 , 0 , 0 )
-		ok = c.number( append( append( []int{} , west... ) , east... ) ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
+		ok = c.number( append( append( []int{} , west... ) , east... ) ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
 		c.blockers( []int{ 1 , 2 } )
 		return
 	} )

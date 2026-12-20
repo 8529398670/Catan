@@ -147,12 +147,17 @@ func ( state *State ) buildShip( seat int , edge int ) ( err error ) {
 	if state.Phase == PhaseMain {
 		if err = state.pay( seat , CostShip ); err != nil { return }
 	}
-	player.Ships--
+	state.log( seat , "build_ship" , map[ string ]any{ "edge": edge } )
+	state.placeShip( seat , edge )
+	return
+}
+
+// placeShip puts a new ship of seat's on edge, however it was paid for.
+func ( state *State ) placeShip( seat int , edge int ) {
+	state.Players[ seat ].Ships--
 	state.Board.Edges[ edge ].lay( seat , KindShip )
 	state.ShipsBuilt = append( state.ShipsBuilt , edge )
-	state.log( seat , "build_ship" , map[ string ]any{ "edge": edge } )
 	state.piecePlaced( seat , edge )
-	return
 }
 
 // movable is whether seat's ship on edge may be picked up (S-6.3): not new
