@@ -83,7 +83,7 @@ var siegeCards = []struct {
 }{ { CardCapture , 4 } , { CardMuster , 14 } , { CardRider , 4 } , { CardBribe , 4 } }
 
 // Kinds of choice the cards put to the buyer. Each is answered with hex
-// (capture, bribe_from, bribe_to) or edge (muster, rider), one of its spots.
+// (capture, bribe_from, bribe_to, landing) or edge (muster, rider), one of its spots.
 const (
 	ChoiceCapture   = "capture"    // hex: the coastal hex a barbarian is taken from
 	ChoiceMuster    = "muster"     // edge: the castle side a knight goes on
@@ -200,6 +200,8 @@ type Siege struct {
 	Spurred  bool     `json:"spurred,omitempty"`
 	Used     []string `json:"used"`
 	Bribe    *Bribe   `json:"bribe,omitempty"`
+	// Assault is an attack on a sea map that waits for a choice (siege_sea.go).
+	Assault  *Assault `json:"assault,omitempty"`
 	Taken    []int    `json:"taken,omitempty"`
 	Fallen   []int    `json:"fallen,omitempty"`
 }
@@ -271,13 +273,18 @@ func ( state *State ) startSiege( rng *rand.Rand ) {
 	// A hex whose number went elsewhere is safe, as the swamp is (X-8), and one
 	// that has both the 2 and the 12 starts with a single barbarian.
 	for _ , hex := range plan.coast {
-		if state.Board.Hexes[ hex ].Number > 0 { siege.Coast = append( siege.Coast , hex ) }
+		if state.mode() == nil && state.Board.Hexes[ hex ].Number > 0 { siege.Coast = append( siege.Coast , hex ) }
 	}
 	// With all five scenarios the island is another one, and no barbarian is
 	// on it yet (X-11).
 	if state.ultimate() { siege.Coast = state.Board.siegeCoast() }
+	camps := !state.ultimate()
+	if state.mode() != nil {
+		siege.Coast = state.Board.homeCoast()
+		camps = siegeShores[ state.Options.Sea ].camps
+	}
 	for _ , hex := range siege.Coast {
-		if !state.ultimate() && has( siegeCamps , state.Board.Hexes[ hex ].Number ) {
+		if camps && has( siegeCamps , state.Board.Hexes[ hex ].Number ) {
 			siege.Camps[ hex ]++
 			siege.Supply--
 		}
@@ -329,13 +336,16 @@ func ( state *State ) fallen( vertex int ) ( result bool ) {
 	return
 }
 
-// cutOff is whether every hex the building on vertex touches is conquered.
+// cutOff is whether the building on vertex touches a conquered hex and no land
+// that is not (shelters).
 func ( state *State ) cutOff( vertex int ) ( result bool ) {
 	if !state.siege() || state.Board.Vertices[ vertex ].Owner < 0 { return }
+	taken := false
 	for _ , hex := range state.Board.Vertices[ vertex ].Hexes {
-		if !state.conquered( hex ) { return }
+		if state.shelters( hex ) { return }
+		if state.conquered( hex ) { taken = true }
 	}
-	result = len( state.Board.Vertices[ vertex ].Hexes ) > 0
+	result = taken
 	return
 }
 
@@ -375,24 +385,29 @@ func ( state *State ) incursion( rng *rand.Rand ) {
 // not full, while there are any left. A hex that falls loses the merchant
 // (X-18).
 func ( state *State ) land( dice [ 2 ]int ) {
-	siege , sum := state.Siege , dice[ 0 ] + dice[ 1 ]
+	sum := dice[ 0 ] + dice[ 1 ]
 	hexes := state.coastal( sum )
 	// Only on the islands of X-11 may a number be missing from the coast.
 	if len( hexes ) == 0 { state.log( -1 , "landing_missed" , map[ string ]any{ "dice": dice , "sum": sum } ) }
-	for _ , hex := range hexes {
-		args := map[ string ]any{ "dice": dice , "sum": sum , "hex": hex }
-		fell := false
-		if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
-			state.encamp( hex )
-			siege.Supply--
-			args[ "count" ] = siege.Camps[ hex ]
-			if fell = siege.Camps[ hex ] == SiegeFull; fell { args[ "conquered" ] = true }
-		}
-		state.log( -1 , "landing" , args )
-		if fell && state.Cities != nil && state.Cities.Merchant == hex {
-			state.log( state.Cities.Trader , "merchant_lost" , map[ string ]any{ "hex": hex } )
-			state.Cities.Merchant , state.Cities.Trader = -1 , -1
-		}
+	for _ , hex := range hexes { state.disembark( dice , hex ) }
+}
+
+// disembark is one barbarian landing on hex, if it has room.
+func ( state *State ) disembark( dice [ 2 ]int , hex int ) {
+	siege := state.Siege
+	args := map[ string ]any{ "dice": dice , "sum": dice[ 0 ] + dice[ 1 ] , "hex": hex }
+	fell := false
+	if siege.Camps[ hex ] < SiegeFull && siege.Supply > 0 {
+		state.encamp( hex )
+		siege.Supply--
+		if siege.Assault != nil { siege.Assault.Hit = append( siege.Assault.Hit , hex ) }
+		args[ "count" ] = siege.Camps[ hex ]
+		if fell = siege.Camps[ hex ] == SiegeFull; fell { args[ "conquered" ] = true }
+	}
+	state.log( -1 , "landing" , args )
+	if fell && state.Cities != nil && state.Cities.Merchant == hex {
+		state.log( state.Cities.Trader , "merchant_lost" , map[ string ]any{ "hex": hex } )
+		state.Cities.Merchant , state.Cities.Trader = -1 , -1
 	}
 }
 
@@ -400,6 +415,10 @@ func ( state *State ) land( dice [ 2 ]int ) {
 // not one already rolled, each landing a barbarian on every coastal hex with
 // that number that is not full, while there are any left.
 func ( state *State ) landing( rng *rand.Rand ) {
+	if shore , found := state.shore(); found {
+		state.storm( rng , shore )
+		return
+	}
 	siege := state.Siege
 	rolled := []int{}
 	for len( rolled ) < SiegeLandings && siege.Supply > 0 {
@@ -448,7 +467,7 @@ func ( state *State ) castleSide( edge int ) ( result bool ) {
 func ( state *State ) freeSides( castle bool ) ( edges []int ) {
 	edges = []int{}
 	for i := range state.Board.Edges {
-		if state.lanceAt( i ) < 0 && ( !castle || state.castleSide( i ) ) { edges = append( edges , i ) }
+		if state.lanceAt( i ) < 0 && state.homeSide( i ) && ( !castle || state.castleSide( i ) ) { edges = append( edges , i ) }
 	}
 	return
 }
@@ -504,7 +523,7 @@ func ( state *State ) marchDistances( from int ) ( steps []int ) {
 		for _ , edge := range frontier {
 			for _ , end := range []int{ board.Edges[ edge ].A , board.Edges[ edge ].B } {
 				for _ , side := range board.Vertices[ end ].Edges {
-					if steps[ side ] < 0 {
+					if steps[ side ] < 0 && state.homeSide( side ) {
 						steps[ side ] = depth
 						next = append( next , side )
 					}
@@ -947,6 +966,8 @@ func ( state *State ) playSiege( seat int , card string ) {
 	case CardCapture:
 		state.offer( Choice{ Kind: ChoiceCapture , Seat: seat , Spots: state.captives() } )
 	case CardMuster , CardRider:
+		// A Knighthood arms a ship in Corsair Coast besides (X-16.5).
+		if card == CardMuster && state.mode() == corsairsMode && !state.cutFromHome( seat ) { corsairsKnight( state , seat , true ) }
 		spots := state.freeSides( card == CardMuster )
 		if state.lancesLeft( seat ) == 0 || len( spots ) == 0 {
 			state.log( seat , "no_lance" , nil )
@@ -1017,6 +1038,8 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 	switch choice.Kind {
 	case ChoiceCapture:
 		state.capture( seat , spot )
+	case ChoiceLanding:
+		state.disembark( siege.Assault.Dice , spot )
 	case ChoiceMuster , ChoiceRider:
 		state.placeLance( seat , spot )
 		state.neutralLance( seat )
@@ -1045,7 +1068,7 @@ func ( state *State ) settleSiege( choice Choice , spot int ) {
 func ( state *State ) chooseSiege( choice Choice , action Action ) ( handled bool , err error ) {
 	handled = true
 	switch choice.Kind {
-	case ChoiceCapture , ChoiceBribeFrom , ChoiceBribeTo:
+	case ChoiceCapture , ChoiceBribeFrom , ChoiceBribeTo , ChoiceLanding:
 		if !has( choice.Spots , action.Hex ) {
 			err = refuse( "choose one of the hexes shown" )
 			return
@@ -1067,7 +1090,7 @@ func ( state *State ) chooseSiege( choice Choice , action Action ) ( handled boo
 func ( state *State ) anySiege( choice Choice , action *Action ) ( handled bool ) {
 	handled = true
 	switch choice.Kind {
-	case ChoiceCapture , ChoiceBribeFrom , ChoiceBribeTo:
+	case ChoiceCapture , ChoiceBribeFrom , ChoiceBribeTo , ChoiceLanding:
 		action.Hex = first( choice.Spots )
 	case ChoiceMuster , ChoiceRider:
 		action.Edge = first( choice.Spots )

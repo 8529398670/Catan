@@ -553,6 +553,8 @@ func ( state *State ) buildSettlement( seat int , vertex int ) ( err error ) {
 	// Attack it places a city instead (C-3.3, T-10.1).
 	last := setup && state.SetupIndex >= len( state.SetupOrder ) - len( state.Players )
 	city := last && ( state.Cities != nil || state.siege() || state.commerce() )
+	// Barbarian Attack in Corsair Coast starts with no city (X-16.5).
+	if state.siege() && state.mode() == corsairsMode { city = false }
 	if player.Settlements == 0 {
 		err = refuse( "you have no settlements left" )
 		return

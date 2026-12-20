@@ -428,7 +428,7 @@ const Games = {
     const ids = this.scenariosOf( pick );
     const set = this.setOf( ids );
     let points = pick.cities ? setup.cities_points : setup.points;
-    if ( pick.sea ) points = setup.sea.find( ( one ) => one.id === pick.sea ).points + ( pick.cities ? setup.cities_sea_points : 0 ) + ( pick.seascenario ? this.scenarioOf( pick.seascenario ).sea_points : 0 );
+    if ( pick.sea ) points = setup.sea.find( ( one ) => one.id === pick.sea ).points + ( pick.cities ? setup.cities_sea_points : 0 ) + ( pick.seascenario ? this.scenarioOf( pick.seascenario ).sea_points[ pick.sea ] : 0 );
     else if ( set ) points = set.points;
     else if ( ids.length ) points = this.scenarioOf( ids[ 0 ] )[ pick.cities ? "cities_points" : "points" ];
     return Math.min( setup.max_points , points + ( pick.ports && !( set && set.ports ) ? setup.ports_points : 0 ) );

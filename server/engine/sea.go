@@ -106,6 +106,7 @@ func ( state *State ) shipSpot( seat int , edge_index int , setup_vertex int ) (
 	if mode == nil || edge_index < 0 || edge_index >= len( board.Edges ) || board.Edges[ edge_index ].Owner >= 0 { return }
 	if !board.seaSide( edge_index ) || state.pirateBlocks( edge_index ) { return }
 	if !state.joins( seat , edge_index , setup_vertex , true ) { return }
+	if setup_vertex < 0 && !state.anchored( seat , edge_index ) { return }
 	result = mode.sail == nil || mode.sail( state , seat , edge_index )
 	return
 }
@@ -147,6 +148,7 @@ func ( state *State ) buildShip( seat int , edge int ) ( err error ) {
 		return
 	}
 	if state.Phase == PhaseMain {
+		if err = state.mainPhase(); err != nil { return }
 		if err = state.pay( seat , CostShip ); err != nil { return }
 	}
 	state.log( seat , "build_ship" , map[ string ]any{ "edge": edge } )
@@ -171,7 +173,7 @@ func ( state *State ) movable( seat int , edge_index int ) ( result bool ) {
 	edge := board.Edges[ edge_index ]
 	if edge.Owner != seat || !edge.ship() || has( state.ShipsBuilt , edge_index ) || state.pirateBlocks( edge_index ) { return }
 	if mode := state.mode(); mode.moored != nil && mode.moored( state , seat , edge_index ) { return }
-	if state.strands( seat , edge_index ) { return }
+	if state.strands( seat , edge_index ) || !state.anchored( seat , edge_index ) { return }
 	// A rival's knight holds the ships beside it where they are (C-15).
 	if state.rivalKnight( edge.A , seat ) || state.rivalKnight( edge.B , seat ) { return }
 	result = state.openPiece( edge_index )

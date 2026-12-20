@@ -98,10 +98,11 @@ func ( state *State ) botRoute( p *BotProfile , seat int , from_vertex int ) ( b
 		arrive( step{ vertex: from_vertex , first: -1 } )
 	} else {
 		for v , vertex := range board.Vertices {
-			if vertex.Owner == seat { arrive( step{ vertex: v , first: -1 } ) }
+			// No ship sails on from a conquered building (X-16).
+			if vertex.Owner == seat && state.fallen( v ) { push( step{ vertex: v , first: -1 } ) } else if vertex.Owner == seat { arrive( step{ vertex: v , first: -1 } ) }
 			if vertex.Owner == seat || state.blocks( v , seat ) { continue }
 			for _ , e := range vertex.Edges {
-				if board.Edges[ e ].Owner == seat { push( step{ vertex: v , first: -1 , ship: board.Edges[ e ].ship() } ) }
+				if board.Edges[ e ].Owner == seat && ( !board.Edges[ e ].ship() || state.anchored( seat , e ) ) { push( step{ vertex: v , first: -1 , ship: board.Edges[ e ].ship() } ) }
 			}
 		}
 	}

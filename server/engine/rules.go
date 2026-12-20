@@ -117,7 +117,7 @@ func ( state *State ) citySpots( seat int ) ( spots []int ) {
 // roadLength is seat's longest unbroken road: a trail that uses each road
 // once and does not pass through a corner a rival has built on. Ships count
 // like roads, but the trail changes between the two only at seat's own
-// building. A road under a Merchant Trains wagon counts twice.
+// building, which barbarians must not have conquered (X-16). A road under a Merchant Trains wagon counts twice.
 func ( state *State ) roadLength( seat int ) ( best int ) {
 	board := &state.Board
 	used := make( []bool , len( board.Edges ) )
@@ -129,7 +129,7 @@ func ( state *State ) roadLength( seat int ) ( best int ) {
 		for _ , edge_index := range board.Vertices[ vertex ].Edges {
 			edge := board.Edges[ edge_index ]
 			if edge.Owner != seat || used[ edge_index ] { continue }
-			if !start && edge.ship() != ship && owner != seat { continue }
+			if !start && edge.ship() != ship && ( owner != seat || state.fallen( vertex ) ) { continue }
 			used[ edge_index ] = true
 			if length := routeWorth( on , edge_index ) + walk( edge.other( vertex ) , false , edge.ship() ); length > longest { longest = length }
 			used[ edge_index ] = false

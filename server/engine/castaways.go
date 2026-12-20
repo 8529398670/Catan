@@ -54,7 +54,7 @@ func mapCastaways( rng *rand.Rand , seats int , scenario string ) ( board Board 
 		c.paintIslands( strips , 2 , bySeats( seats , 2 , 2 , 3 ) , 3 )
 		c.board.Start = []int{ 1 }
 		c.spread = [][]string{ { Mountains , Fields } , { Mountains , Fields } }
-		ok = c.rivers( c.riverReaches( main , main ) , main , castawaysRiverDrop ) && c.lake( main , 12 ) && c.holes( main , true ) && c.number( main ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.rivers( c.riverReaches( main , main ) , main , castawaysRiverDrop ) && c.lake( main , 12 ) && c.holes( main , true ) && c.castles( main , Pasture ) && c.islandDesert( main ) && c.numberHome( main , shoreDiscs ) && c.grounds( c.board.Start , nil , 0 ) && c.gifts( strips ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		// The bandit starts on a watering hole (X-14) or a swamp (X-15), where
 		// there is one.
@@ -110,12 +110,13 @@ func castawaysBegin( state *State , rng *rand.Rand ) {
 }
 
 // castawaysSettle: only where every land hex has a number, or numbers of its
-// own as a lake does (X-13), or is a watering hole (X-14) or a swamp (X-15).
+// own as a lake does (X-13), or is a watering hole (X-14), a swamp (X-15), or
+// the castle or the desert beside it (X-16).
 func castawaysSettle( state *State , seat int , vertex int , setup bool ) ( result bool ) {
 	result = true
 	for _ , index := range state.Board.Vertices[ vertex ].Hexes {
 		hex := state.Board.Hexes[ index ]
-		if hex.land() && hex.pips() == 0 && hex.Terrain != WateringHole && hex.Terrain != Swamp { result = false }
+		if hex.land() && hex.pips() == 0 && hex.Terrain != WateringHole && hex.Terrain != Swamp && hex.Region != 1 { result = false }
 	}
 	return
 }
@@ -141,6 +142,11 @@ func castawaysPlaced( state *State , seat int , edge int ) {
 		case GiftCard:
 			if state.Cities != nil {
 				state.ask( Choice{ Kind: ChoiceDraw , Seat: seat , Count: 1 } )
+				return
+			}
+			if state.siege() {
+				state.interrupt( PhaseSteps )
+				state.queue( StepFound )
 				return
 			}
 			kind := state.GiftCards[ 0 ]

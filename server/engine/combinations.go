@@ -27,16 +27,28 @@ var CitiesScenarios = map[ string ]int{
 // each goes with. Corsair Coast has its starts laid down and too little coast
 // for fishing (X-13). Wagons need one big mass of land to drive round (X-12).
 // Trains and rivers stay off the maps their sheets reject or advise against
-// (X-14, X-15).
+// (X-14, X-15), and raiders need one piece of land with a coast to fight over
+// (X-16).
 var SeaScenarios = map[ string ][]string{
 	ScenarioFishing:  { "islets" , "archipelago" , "mist" , "divide" , "castaways" , "weavers" , "works" , "open" } ,
 	ScenarioRivers:   { "islets" , "mist" , "divide" , "castaways" , "open" } ,
 	ScenarioCommerce: { "islets" , "divide" , "open" } ,
 	ScenarioTrains:   { "islets" , "archipelago" , "divide" , "castaways" , "open" } ,
+	ScenarioBarbarians: { "islets" , "mist" , "divide" , "castaways" , "corsairs" , "works" } ,
 }
 
-// SeaScenarioPoints is what each adds to the map's own points.
-var SeaScenarioPoints = map[ string ]int{ ScenarioCommerce: CommerceSeaPoints , ScenarioTrains: TrainsSeaPoints }
+// SeaScenarioPoints is what a scenario adds to the own points of the map sea.
+func SeaScenarioPoints( id string , sea string ) ( points int ) {
+	switch id {
+	case ScenarioCommerce:
+		points = CommerceSeaPoints
+	case ScenarioTrains:
+		points = TrainsSeaPoints
+	case ScenarioBarbarians:
+		points = siegeShores[ sea ].points
+	}
+	return
+}
 
 // ScenarioSet is scenarios that can be played together, in the order of
 // Scenarios, and the points they are played to: the sheet's, or else the
@@ -305,7 +317,7 @@ func UsualPoints( options Options ) ( points int ) {
 	if mode , at_sea := seaModes[ options.Sea ]; at_sea {
 		points = mode.win
 		if options.Cities { points += CitiesSeaPoints }
-		for _ , id := range options.Scenarios { points += SeaScenarioPoints[ id ] }
+		for _ , id := range options.Scenarios { points += SeaScenarioPoints( id , options.Sea ) }
 		return
 	}
 	if options.Cities { points = CitiesWinPoints }
@@ -359,7 +371,7 @@ type SetupScenario struct {
 	CitiesPoints int    `json:"cities_points" jsonschema_description:"What it is played to with cities, 0 when it does not go with them."`
 	MaxPlayers   int    `json:"max_players"`
 	Sea          []string `json:"sea" jsonschema_description:"The sea maps it can be played on, without cities; empty for none."`
-	SeaPoints    int    `json:"sea_points" jsonschema_description:"What it adds to a sea map's points."`
+	SeaPoints    map[ string ]int `json:"sea_points" jsonschema_description:"What it adds to the points of each of those maps, by the map's id."`
 }
 
 // SetupClash is a part that goes with none of the others.
@@ -376,10 +388,12 @@ func SetupRulesNow() ( rules SetupRules ) {
 	}
 	for _ , id := range SeaMaps { rules.Sea = append( rules.Sea , SetupMap{ ID: id , Points: UsualPoints( Options{ Sea: id } ) } ) }
 	for _ , id := range Scenarios {
+		added := map[ string ]int{}
+		for _ , sea := range SeaScenarios[ id ] { added[ sea ] = SeaScenarioPoints( id , sea ) }
 		rules.Scenarios = append( rules.Scenarios , SetupScenario{
 			ID: id , Voyage: ExplorersScenario( id ) , Points: UsualPoints( Options{ Scenarios: []string{ id } } ) ,
 			CitiesPoints: CitiesScenarios[ id ] , MaxPlayers: ScenarioMaxSeats( id ) ,
-			Sea: append( []string{} , SeaScenarios[ id ]... ) , SeaPoints: SeaScenarioPoints[ id ] ,
+			Sea: append( []string{} , SeaScenarios[ id ]... ) , SeaPoints: added ,
 		} )
 	}
 	for _ , one := range clashes {

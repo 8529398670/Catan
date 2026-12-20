@@ -18,7 +18,7 @@ type seaMode struct {
 	no_route  bool
 
 	// board lays the map out, for this scenario on it or "" for none (X-12
-	// to X-15).
+	// to X-16).
 	board func( rng *rand.Rand , seats int , scenario string ) Board
 	// begin runs once the seats, the bank and the deck are there.
 	begin func( state *State , rng *rand.Rand )

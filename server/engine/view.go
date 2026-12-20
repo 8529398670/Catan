@@ -492,7 +492,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		legal.Harbors = state.harborSpots( seat )
 		for _ , work := range state.works() {
 			if state.claimable( seat , work ) { legal.Works = append( legal.Works , work.ID ) }
-			if player.Work == work.ID { legal.CanWork = player.Hand.Has( work.Cost ) }
+			if player.Work == work.ID { legal.CanWork = player.Hand.Has( work.Cost ) && state.workable( seat ) }
 		}
 		if player.Settlements > 0 {
 			legal.Settlements = state.settlementSpots( seat , false )

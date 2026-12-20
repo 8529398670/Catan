@@ -1233,7 +1233,7 @@ And these with Cities & Knights, for 3-6 players:
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
 
 And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
-`trains_sea.go`, `rivers_sea.go`):
+`trains_sea.go`, `rivers_sea.go`, `siege_sea.go`):
 
 | Combination | Options | Points |
 |---|---|---|
@@ -1241,6 +1241,7 @@ And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
 | Fishermen (X-13) | `scenarios` `fishing`, `sea` any map but `corsairs` | the map's |
 | Caravans (X-14) | `scenarios` `trains`, `sea` `islets`, `archipelago`, `divide`, `castaways` or `open` | the map's and 2 more |
 | Rivers (X-15) | `scenarios` `rivers`, `sea` `islets`, `mist`, `divide`, `castaways` or `open` | the map's |
+| Barbarian Attack (X-16) | `scenarios` `barbarians`, `sea` `islets`, `mist`, `divide`, `castaways`, `corsairs` or `works` | the map's, and 2 more on `corsairs` and `works` |
 
 It plays none of the others yet. `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
@@ -1445,6 +1446,39 @@ Readings (interpretation where the sheets are silent):
 - X-15, `open`: the swamps of the sheet's two rivers take the place of sea. The
   rivers run out at the rim near opposite ends of the map. No harbor is on a
   side of a river hex.
+- X-16: the boards are dealt anew each game, so the sheet's hexes have no fixed
+  place. A castle lies as near the middle of the home island as it can, in place
+  of the kind of hex the sheet removes, or of the commonest resource when there
+  is none. Five and six players have two castles and the 48 barbarians of T-12.6.
+- X-16: the coast is every numbered hex of the home island with the sea, or the
+  fog, on a side at the start, also once the fog beside it is turned over. It is
+  checked clockwise from the castle. Knights stand on sides of the home island's
+  hexes and of the castle only.
+- X-16: a building beside a conquered hex and the sea, with no other land, is
+  conquered. Fog counts as sea here.
+- X-16: a ship may be built or moved only if ships join it to an unconquered
+  building of its owner's. A conquered building does not make the pieces beside
+  it open, but the longest route does not change between road and ship there.
+- X-16, `islets`: the main island is that of T-10.1, or T-12.6, as it stands.
+- X-16, `mist`: each of the two starting islands has a castle and a coast. With
+  several hexes of one number, the barbarian goes to the hex with the fewest, and
+  the roller settles a tie (choice `landing`). A total that no hex can take is
+  rolled again, and the attack ends early when no hex is left.
+- X-16, `divide`: the castle takes one end of the desert belt, and with five and
+  six seats one takes each end. A coast with fewer than ten hexes leaves out
+  numbers, and a longer one repeats some, but not the 2 or the 12.
+- X-16, `divide` and `castaways`: an attack is three rolls with different totals,
+  as in T-10.3. A number on several hexes goes to one of them as in `mist`,
+  except the 2 and the 12 of `castaways`, which land on both.
+- X-16, `castaways`: a Capture found with no barbarian to take is replaced by the
+  next card, as when one is bought.
+- X-16, `corsairs`: the hex the sheet calls a fortress is the castle (reading A).
+  A Knighthood arms the first ship that is not armed yet. The fleet sails as
+  usual.
+- X-16, `works`: a desert counts as conquered for the buildings beside it, but a
+  building is conquered only if a hex with barbarians touches it too. Building
+  beside a desert is still allowed, as the rampart needs it. The 12 barbarians
+  on each desert are the supply.
 - X-20 and X-21 give no target, so they keep the 13 of Cities & Knights
   (X-0.1).
 - Five and six players use each scenario's own larger board (T-12).

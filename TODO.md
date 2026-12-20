@@ -10,8 +10,8 @@ exists; this is the list of what does not.
       Seafarers (C-15) on every sea map. So are the ten pairs of Traders &
       Barbarians scenarios (X-1 to X-10), all five together (X-11), and at
       sea Traders & Barbarians (X-12), Fishing on Catan (X-13), Merchant
-      Trains (X-14) and Rivers of Catan (X-15). Next, in this order:
-  - [ ] Barbarian Attack at sea (X-16)
+      Trains (X-14), Rivers of Catan (X-15) and Barbarian Attack (X-16). Next,
+      in this order:
   - [ ] Catan for Two with Cities & Knights (X-22)
   - [ ] Explorers & Pirates with the others (X-24, X-25)
 

@@ -248,6 +248,7 @@ func ( state *State ) postedStart() {
 // waits for its path (nextPost) when it has one.
 func ( state *State ) encamp( hex int ) {
 	state.Siege.Camps[ hex ]++
+	state.campMoved()
 	if !state.posted() { return }
 	commerce := state.Commerce
 	commerce.Raiders , commerce.Homes = append( commerce.Raiders , -1 ) , append( commerce.Homes , hex )
@@ -258,6 +259,7 @@ func ( state *State ) encamp( hex int ) {
 // is one, else one beside another path, else one in the middle.
 func ( state *State ) decamp( seat int , hex int ) {
 	state.Siege.Camps[ hex ]--
+	state.campMoved()
 	if !state.posted() { return }
 	pick , best := -1 , -1
 	for i , home := range state.Commerce.Homes {
@@ -275,6 +277,7 @@ func ( state *State ) decamp( seat int , hex int ) {
 // clearCamp takes every barbarian off hex.
 func ( state *State ) clearCamp( hex int ) {
 	state.Siege.Camps[ hex ] = 0
+	state.campMoved()
 	if !state.posted() { return }
 	for i := len( state.Commerce.Homes ) - 1; i >= 0; i-- {
 		if state.Commerce.Homes[ i ] == hex { state.strike( i ) }

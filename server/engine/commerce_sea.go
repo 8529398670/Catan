@@ -299,9 +299,9 @@ func ( state *State ) raiderStarts( plan commercePlan ) ( edges []int ) {
 }
 
 // piratePlays is whether the game has a pirate to move: the map has one, and
-// no barbarians take its place (X-12).
+// no barbarians take its place (X-12, X-16).
 func ( state *State ) piratePlays() ( result bool ) {
 	mode := state.mode()
-	result = mode != nil && !mode.no_pirate && !state.commerce()
+	result = mode != nil && !mode.no_pirate && !state.commerce() && !state.siege()
 	return
 }

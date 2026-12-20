@@ -123,7 +123,7 @@ func mapCorsairs( rng *rand.Rand , seats int , scenario string ) ( board Board )
 		}
 		kinds := []int{ Wood , Brick , Wool , Grain , Ore , -1 , -1 , -1 }
 		if seats >= 5 { kinds = append( kinds , -1 ) }
-		ok = c.number( main ) && c.number( flat( isles ) ) && c.harbors( c.board.Start , kinds , at_home )
+		ok = c.castles( main , Pasture ) && c.numberHome( main , jointDiscs ) && c.number( flat( isles ) ) && c.harbors( c.board.Start , kinds , at_home )
 		if ok {
 			for _ , hold := range c.board.Strongholds { c.board.Vertices[ hold.Home ].Owner = hold.Seat }
 			ok = c.roomToStart( c.board.Start , 2 )
@@ -281,6 +281,7 @@ func corsairsSettle( state *State , seat int , vertex int , setup bool ) ( resul
 // corsairsSail: along the main island, or the line's next step. Elsewhere a
 // seat has no business.
 func corsairsSail( state *State , seat int , edge int ) ( result bool ) {
+	if state.cutFromHome( seat ) { return }
 	for _ , hex := range state.Board.Edges[ edge ].Hexes {
 		if state.Board.Hexes[ hex ].Region == 1 { return true }
 	}
@@ -445,11 +446,11 @@ func corsairsGoals( state *State , p *BotProfile , seat int ) ( goals []botGoal 
 	if state.stronghold( seat ).Lairs == 0 { return }
 	player := state.Players[ seat ]
 	next := state.lineNext( seat )
-	if len( next ) > 0 && player.Ships > 0 {
+	if len( next ) > 0 && player.Ships > 0 && !state.cutFromHome( seat ) {
 		end := state.Board.Edges[ next[ 0 ] ]
 		tip , landed := state.lineTip( seat )
 		last := landed && end.other( tip ) == state.stronghold( seat ).Vertex
-		ready := state.warships( seat ) >= 4 || ( len( state.Deck ) == 0 && !state.holds( seat , Knight ) )
+		ready := state.warships( seat ) >= 4 || ( state.cardsLeft() == 0 && !state.holds( seat , Knight ) )
 		// The fleet's landing puts every knight to sleep: not just before it.
 		if state.Cities != nil { ready = state.contribution( seat ) >= 5 && state.shipsLeft() > 1 }
 		if !last || ready {
@@ -458,7 +459,7 @@ func corsairsGoals( state *State , p *BotProfile , seat int ) ( goals []botGoal 
 	}
 	// Knights are the only way in, so cards come before cities until there
 	// are enough.
-	if len( state.Deck ) > 0 && len( player.Line ) >= 3 && state.warships( seat ) + state.count( seat , Knight ) < 5 {
+	if state.cardsLeft() > 0 && len( player.Line ) >= 3 && state.warships( seat ) + state.count( seat , Knight ) < 5 {
 		goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } )
 	}
 	return

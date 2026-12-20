@@ -1432,6 +1432,14 @@ games:
       divide: "The rivers run down to the ends of the desert, where swamps take its place, so a bridge can lead to the land beyond. The bandit starts on the desert."
       castaways: "Both rivers cross the main island, or three with 5 or 6 players. The 2 and the 12 lie beside other numbers, on mountains or fields. The bandit starts on a swamp, and may be sent back to it."
       open: "The rivers run out near opposite ends of the map, and no harbor lies on a river hex. The bandit and the pirate stay away until the first 7 or knight."
+    barbarians:
+      all: "With Raider Coast: the keep stands on your home island, and raiders land only on that island's coast, wherever anyone builds. Knights stay on it too. Ships may sail past conquered hexes, but a line of ships that doesn't reach one of your unconquered buildings can't grow or move, and a conquered building breaks your longest route. The cards are Raider Coast's, and there is no bandit and no pirate."
+      islets: "The main island is the one Raider Coast is played on by itself."
+      mist: "Each starting island has a keep, and one hex on it pays on both 2 and 12. No raiders are there at the start. After each settlement or city they roll until three have landed on three different hexes. When a number has several hexes, the one with the fewest raiders is hit, and the player who built chooses between equals."
+      divide: "The keep stands at one end of the desert, or with 5 or 6 players there is one at each end. Nothing lands on the land beyond it."
+      castaways: "A raider waits on each of two 2s and two 12s, and later a 2 or a 12 lands one on both its hexes. A card found on a far shore is a Raider Coast card, played at once."
+      corsairs: "Nobody starts with a city. Raiders roll until three have landed on three different hexes, and the player who built chooses between equals. Call to Arms arms one of your ships as well. While your home settlement is conquered you can't build or arm ships. Played to 12."
+      works: "Raiders roll until three have landed on three different hexes, and the player who built chooses between equals. The deserts count as conquered, so they don't protect a building beside them. You can go on with your great work only while you still have what it asks for. Played to 12."
   # What changes when two scenarios are played together, under both map_helps.
   pair_help:
     fishing_rivers: "Together: there is no lake. 6 fish also build a bridge, which pays its gold as usual. One hex pays on both 2 and 12. Played to 10, for 3-4 players."
@@ -1945,6 +1953,8 @@ game:
     bribe_from: "Waiting for {names} to pick a raider to move."
     bribe_to_you: "Bribe: pick a hex to move a raider to ({count} to go)."
     bribe_to: "Waiting for {names} to pick where the raider goes."
+    landing_you: "Raiders rolled {count}: pick which of these hexes one lands on."
+    landing: "Waiting for {names} to pick where a raider lands."
     muster_you: "Call to Arms: pick a free side of the keep for a knight."
     muster: "Waiting for {names} to place a knight on the keep."
     rider_you: "Outrider: pick any free side for a knight."
@@ -2079,6 +2089,9 @@ game:
       corsairs: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each knight arms a ship in it. At the end of your turn your warships fight there against a die roll, and three wins take it. Every roll the fleet sails on and raids the buildings beside it."
       # With Knights and Guilds.
       castaways_cities: "The first ship to reach a find takes it: a point, a progress card of the track you choose, or a harbor to place beside one of your buildings. Only land with numbers can be settled."
+      # With Raider Coast.
+      corsairs_barbarians: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each Call to Arms card arms a ship in it, while your home settlement is not conquered. At the end of your turn your warships fight there against a die roll, and three wins take it. Every roll the fleet sails on and raids the buildings beside it."
+      castaways_barbarians: "The first ship to reach a find takes it: a point, a Raider Coast card played at once, or a harbor to place beside one of your buildings. Only land with numbers can be settled."
       corsairs_cities: "To win you need {points} points and your stronghold. Sail one line of ships to your landing, then on to the stronghold. Each level of your active knights arms a ship in it, wherever they stand. At the end of your turn your warships fight there against a die roll, and three wins take it. Once the barbarians have landed, a fleet sails on every roll and raids the buildings beside it."
       works: "Take on one great work, then build its four levels. You win by finishing it, or with {points} points and more levels than anyone else."
       open: "Start anywhere. Your first settlement on each new island earns an extra point."
@@ -2844,6 +2857,8 @@ game:
       landing_none: "Raiders roll {sum}: no coastal hex has that number."
       raider_inland: "The raider has no free side on {hex} and stands in the middle."
       siege_card: "{name} bought a card: {card}."
+      siege_found: "{name} played the card they found: {card}."
+      siege_redrawn: "There is no raider to take, so {name} drew another card: {card}."
       capture: "{name} took a raider from {hex}."
       prisoners: "{name} took {count} captives."
       prisoners_one: "{name} took 1 captive."

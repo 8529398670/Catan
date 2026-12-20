@@ -184,8 +184,11 @@ const Sea = {
   },
 
   // Two maps play another way with Cities & Knights, which has no development
-  // cards.
-  rulesKey( id ) { return "game.sea.rules." + id + ( Table.view.cities && [ "castaways" , "corsairs" ].includes( id ) ? "_cities" : "" ); },
+  // cards, and with Raider Coast, which has its own.
+  rulesKey( id ) {
+    const other = Table.view.cities ? "_cities" : Table.view.siege ? "_barbarians" : "";
+    return "game.sea.rules." + id + ( [ "castaways" , "corsairs" ].includes( id ) ? other : "" );
+  },
 
   // The map's name, its rules in a line or two, and its own numbers.
   renderPanel() {

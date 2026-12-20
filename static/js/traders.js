@@ -14,8 +14,8 @@
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
-  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , ...Duel.onMap ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "landing" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "landing" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , ...Duel.onMap ],
   // Raider Coast's own cards, each with its picture.
   siegeIcons: { capture: "capture" , muster: "knighthood" , rider: "swift_knight" , bribe: "treason_attack" },
   // The side of the knight picked up to march, or -1.
@@ -57,7 +57,7 @@ const Traders = {
     if ( choice.kind === "bid" && Duel.on() ) return null;
     if ( choice.kind === "bid" ) return [ { kind: "edge" , act: "bid_place" , spots: choice.spots } ];
     if ( choice.kind === "wagon" ) return [ { kind: "edge" , act: "choose_wagon" , spots: choice.spots } ];
-    if ( [ "capture" , "bribe_from" , "bribe_to" , "push" , "drive_bandit" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
+    if ( [ "capture" , "bribe_from" , "bribe_to" , "landing" , "push" , "drive_bandit" ].includes( choice.kind ) ) return [ { kind: "hex" , act: "choose_hex" , spots: choice.spots } ];
     if ( choice.kind === "muster" || choice.kind === "rider" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
     if ( [ "raid_from" , "raid_to" , "drive" , "post" ].includes( choice.kind ) ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots , title: I18n.get( "game.commerce.title." + choice.kind ) } ];
     return Duel.choicePicks( choice );
@@ -656,7 +656,9 @@ const Traders = {
       // off with no free side left.
       case "landing_missed": return say( "landing_none" , { sum: args.sum } );
       case "raider_inland": return say( "raider_inland" , { hex: this.hexText( args.hex ) } );
-      case "siege_card": return say( "siege_card" , { card: I18n.get( "game.siege.cards." + args.card ) } );
+      case "siege_card":
+      case "siege_found":
+      case "siege_redrawn": return say( entry.kind , { card: I18n.get( "game.siege.cards." + args.card ) } );
       case "capture": return say( "capture" , { hex: this.hexText( args.hex ) } );
       case "prisoners": return say( args.count === 1 ? "prisoners_one" : "prisoners" , { count: args.count } );
       case "lance": return say( "lance" , { edge: args.edge } );

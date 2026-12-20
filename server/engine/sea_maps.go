@@ -267,7 +267,7 @@ func ( c *chart ) number( cells []int ) ( ok bool ) {
 // numberMain numbers the main island of mapDivide: with commodity hexes on it
 // one hex has both the 2 and the 12 (X-12.1).
 func ( c *chart ) numberMain( cells []int , markets int ) ( ok bool ) {
-	if !c.trading() { return c.number( cells ) }
+	if !c.trading() { return c.numberHome( cells , beltDiscs ) }
 	ok = c.numberShared( cells , len( cells ) - markets )
 	return
 }
@@ -427,9 +427,9 @@ func ( board *Board ) addHarbor( edge_index int , resource int ) {
 // or on their 12, and the pirate on open water away from the harbors and fishing grounds.
 // A bandit whose desert became a lake or a watering hole starts off the board
 // (T-7.1, T-9.1), and with Merchant Trains it never starts on a 12. With Traders
-// & Barbarians there is neither (X-12).
+// & Barbarians there is neither (X-12), nor with Barbarian Attack (X-16).
 func ( c *chart ) blockers( regions []int ) {
-	if c.trading() { return }
+	if c.trading() || c.besieged() { return }
 	deserts , swamps , twelves := []int{} , []int{} , []int{}
 	for i , hex := range c.board.Hexes {
 		if hex.Terrain == Desert { deserts = append( deserts , i ) }
@@ -503,6 +503,7 @@ func seaWidth( seats int ) ( width int ) {
 // mapIslets is one main island to one side and small ones across the water.
 func mapIslets( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 	if scenario == ScenarioCommerce { return tradeIslets( rng , seats ) }
+	if scenario == ScenarioBarbarians { return siegeIslets( rng , seats ) }
 	board = retry( func() ( c *chart , ok bool ) {
 		c = newChart( rng , seats , scenario , 9 , seaWidth( seats ) )
 		size := bySeats( seats , 14 , 19 , 28 )
@@ -625,7 +626,7 @@ func mapDivide( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paintIslands( append( [][]int{ strip } , islets... ) , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.plazas( places , taken )
 		c.board.Start = []int{ 1 }
-		ok = c.rivers( c.beltReaches( main , waste , strip ) , main , beltRiverDrop ) && c.lake( main , 2 ) && c.holes( main , true ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
+		ok = c.rivers( c.beltReaches( main , waste , strip ) , main , beltRiverDrop ) && c.beltCastles( main , waste ) && c.lake( main , 2 ) && c.holes( main , true ) && c.numberMain( main , len( places ) ) && c.number( append( flat( islets ) , strip... ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 2 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		return
 	} )
@@ -655,7 +656,7 @@ func mapMist( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		// One river on each island (X-15.1).
 		rng.Shuffle( 2 , func( i int , j int ) { banks[ i ] , banks[ j ] = banks[ j ] , banks[ i ] } )
 		c.spread = [][]string{ { Mountains } , { Fields } }
-		ok = c.rivers( c.riverReaches( banks[ 0 ] , banks[ 1 ] ) , both , mistRiverDrop ) && c.number( both ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
+		ok = c.rivers( c.riverReaches( banks[ 0 ] , banks[ 1 ] ) , both , mistRiverDrop ) && c.mistCastles( banks ) && c.numberHome( both , jointDiscs ) && c.grounds( []int{ 1 } , []int{ 2 } , 2 ) && c.harbors( []int{ 1 , 2 } , seaHarborKinds( seats ) , nil ) && c.roomToStart( []int{ 1 , 2 } , 2 )
 		c.blockers( []int{ 1 , 2 } )
 		return
 	} )

@@ -35,9 +35,17 @@ func ( state *State ) cities( seat int ) ( count int ) {
 	return
 }
 
+// standing is seat's cities that barbarians have not conquered (X-16.6).
+func ( state *State ) standing( seat int ) ( count int ) {
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner == seat && vertex.City && !state.fallen( i ) { count++ }
+	}
+	return
+}
+
 func ( state *State ) onMark( seat int , mark string ) ( result bool ) {
-	for _ , vertex := range state.Board.Vertices {
-		if vertex.Owner == seat && vertex.Mark == mark { result = true }
+	for i , vertex := range state.Board.Vertices {
+		if vertex.Owner == seat && vertex.Mark == mark && !state.fallen( i ) { result = true }
 	}
 	return
 }
@@ -47,15 +55,15 @@ var allWorks = []Work{
 	{ ID: "rampart" , Cost: Res{ 1 , 2 , 0 , 1 , 1 } , ready: func( state *State , seat int ) bool { return state.onMark( seat , MarkRampart ) } },
 	{ ID: "strait" , Cost: Res{ 2 , 1 , 1 , 1 , 0 } , ready: func( state *State , seat int ) bool { return state.onMark( seat , MarkStrait ) } },
 	{ ID: "column" , Cost: Res{ 0 , 0 , 1 , 2 , 2 } , ready: func( state *State , seat int ) bool {
-		for _ , vertex := range state.Board.Vertices {
-			if vertex.Owner == seat && vertex.City && vertex.Harbor >= 0 && state.Players[ seat ].RoadLength >= LongestMin { return true }
+		for i , vertex := range state.Board.Vertices {
+			if vertex.Owner == seat && vertex.City && !state.fallen( i ) && vertex.Harbor >= 0 && state.Players[ seat ].RoadLength >= LongestMin { return true }
 		}
 		return false
 	} },
-	{ ID: "stage" , Cost: Res{ 1 , 1 , 2 , 1 , 0 } , ready: func( state *State , seat int ) bool { return state.cities( seat ) >= 2 } },
-	{ ID: "keep" , Cost: Res{ 0 , 1 , 1 , 1 , 2 } , ready: func( state *State , seat int ) bool { return state.cities( seat ) >= 1 && state.Points( seat , true ) >= 6 } },
+	{ ID: "stage" , Cost: Res{ 1 , 1 , 2 , 1 , 0 } , ready: func( state *State , seat int ) bool { return state.standing( seat ) >= 2 } },
+	{ ID: "keep" , Cost: Res{ 0 , 1 , 1 , 1 , 2 } , ready: func( state *State , seat int ) bool { return state.standing( seat ) >= 1 && state.Points( seat , true ) >= 6 } },
 	{ ID: "beacon" , Cost: Res{ 2 , 0 , 1 , 1 , 1 } , large: true , ready: func( state *State , seat int ) bool { return state.onMark( seat , MarkBeacon ) } },
-	{ ID: "archive" , Cost: Res{ 1 , 0 , 2 , 2 , 0 } , large: true , ready: func( state *State , seat int ) bool { return state.cities( seat ) >= 2 } },
+	{ ID: "archive" , Cost: Res{ 1 , 0 , 2 , 2 , 0 } , large: true , ready: func( state *State , seat int ) bool { return state.standing( seat ) >= 2 } },
 }
 
 // works is the great buildings in this game, none on other maps.
@@ -71,6 +79,14 @@ func ( state *State ) work( id string ) ( work Work , found bool ) {
 	for _ , known := range state.works() {
 		if known.ID == id { work , found = known , true }
 	}
+	return
+}
+
+// workable is whether seat may go on with the work it has: with Barbarian Attack
+// only while what it asks for still holds (X-16.6).
+func ( state *State ) workable( seat int ) ( result bool ) {
+	work , found := state.work( state.Players[ seat ].Work )
+	result = found && ( !state.siege() || work.ready( state , seat ) )
 	return
 }
 
@@ -118,7 +134,7 @@ func mapWorks( rng *rand.Rand , seats int , scenario string ) ( board Board ) {
 		c.paint( waste , 1 , 0 , len( waste ) )
 		c.paintIslands( islets , 2 , bySeats( seats , 2 , 2 , 3 ) , 0 )
 		c.board.Start = []int{ 1 }
-		ok = c.number( main ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 1 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.marks() && c.roomToStart( c.board.Start , 2 )
+		ok = c.castles( main , Mountains ) && c.numberHome( main , jointDiscs ) && c.number( flat( islets ) ) && c.grounds( c.board.Start , upTo( len( islets ) + 1 )[ 1: ] , 3 ) && c.harbors( c.board.Start , seaHarborKinds( seats ) , nil ) && c.marks() && c.roomToStart( c.board.Start , 2 )
 		c.blockers( c.board.Start )
 		c.board.Pirate = -1
 		return
@@ -194,6 +210,10 @@ func worksAct( state *State , seat int , action Action ) ( err error ) {
 			err = refuse( "take on a work first" )
 			return
 		}
+		if !state.workable( seat ) {
+			err = refuse( "the barbarians hold what your work needs: free it first" )
+			return
+		}
 		if err = state.pay( seat , work.Cost ); err != nil { return }
 		player.WorkLevel++
 		state.log( seat , "build_work" , map[ string ]any{ "work": work.ID , "level": player.WorkLevel } )
@@ -228,7 +248,7 @@ func worksAim( state *State , seat int , vertex int , edge int ) ( value int ) {
 func worksGoals( state *State , p *BotProfile , seat int ) ( goals []botGoal ) {
 	player := state.Players[ seat ]
 	if work , found := state.work( player.Work ); found {
-		goals = []botGoal{ { kind: ActBuildWork , cost: work.Cost } }
+		if state.workable( seat ) { goals = []botGoal{ { kind: ActBuildWork , cost: work.Cost } } }
 		return
 	}
 	// The cheapest work for this seat: the one whose cards it makes most of.

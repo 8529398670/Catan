@@ -1096,7 +1096,8 @@ Traders & Barbarians (T-11), with their 5-6 boards (T-12).
 All five can also be played with Cities & Knights (X-17 to X-21), and any two of
 them together (X-1 to X-10), or all five (X-11). Fishing on Catan can be
 played on the sea maps (X-13), Traders & Barbarians on three of them (X-12),
-Merchant Trains on five (X-14) and Rivers of Catan on five (X-15).
+Merchant Trains on five (X-14), Rivers of Catan on five (X-15) and Barbarian
+Attack on six (X-16).
 The status of these is in X-26.
 
 - Catan for Two (T-4.4): option `duel` (`duel.go`, bots in `bot_duel.go`, page
@@ -1216,7 +1217,7 @@ The status of these is in X-26.
   nearest their own buildings.
 
 - Barbarian Attack (T-10): option `scenarios: ["barbarians"]` (`siege.go`), 3-4
-  seats on the standard board and 5-6 on the large one, with the same limits as Rivers; a new game
+  seats on the standard board and 5-6 on the large one, with the same limits as Rivers (on a sea map see X-16); a new game
   defaults to 12 points (13 with the harbor masters). The island is the
   fixed one of T-10.1 with the terrains dealt at random to the coast and the
   middle; the castle is terrain `castle`; there is no robber, and a 7 robs

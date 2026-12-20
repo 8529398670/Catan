@@ -91,7 +91,7 @@ func ( state *State ) botSiegeChoice( choice Choice , action *Action ) ( handled
 			worth := 3 * state.siegeStake( seat , spot ) + camp
 			if camp >= SiegeFull { worth += 5 * state.siegeStake( seat , spot ) }
 			pick( spot , worth )
-		case ChoiceBribeTo:
+		case ChoiceBribeTo , ChoiceLanding:
 			pick( spot , 3 * state.rivalStake( seat , spot ) - 6 * state.siegeStake( seat , spot ) + state.Siege.Camps[ spot ] )
 		case ChoiceMuster , ChoiceRider:
 			pick( spot , state.lanceValue( seat , spot , -1 ) )
