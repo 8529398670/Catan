@@ -10,13 +10,13 @@ without the "Several games" kind), then the rulebooks those lists leave out.
 |---|---|---|---|---|---|
 | Big expansion | 4 | 4 | 4 | 4 | 4 |
 | 5-6 players | 5 | 5 | 5 | 5 | 5 |
-| Scenario or promo | 44 | 22 | 22 | 22 | 5 |
+| Scenario or promo | 44 | 22 | 22 | 22 | 8 |
 | Real place | 30 | 0 | 0 | 0 | 0 |
 | Accessory | 5 | 1 | 1 | 1 | 1 |
 | Several games | 3 | 0 | 0 | 0 | 0 |
 | Fan-made | 14 | 0 | 0 | 0 | 0 |
 | Not on the lists | 5 | 5 | 5 | 5 | 2 |
-| **Total** | **110** | **37** | **37** | **37** | **17** |
+| **Total** | **110** | **37** | **37** | **37** | **20** |
 
 ## Every expansion
 
@@ -63,10 +63,10 @@ without the "Several games" kind), then the rulebooks those lists leave out.
 | Scenario or promo | 2008 | [Katani pankur](https://boardgamegeek.com/boardgameexpansion/95940) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2009 | [Catan: Treasures, Dragons & Adventurers](https://boardgamegeek.com/boardgameexpansion/56157) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2010 | [Die Siedler von Catan: Der Schokoladenmarkt](https://boardgamegeek.com/boardgameexpansion/84977) | German | automatic | our translation | no | On the to-do list |
-| Scenario or promo | 2010 | [Catan Scenarios: Helpers of Catan](https://boardgamegeek.com/boardgameexpansion/86669) | English | automatic | official | no | On the to-do list |
+| Scenario or promo | 2010 | [Catan Scenarios: Helpers of Catan](https://boardgamegeek.com/boardgameexpansion/86669) | English | automatic | official | [12](../spec/12-helpers.md) | On the to-do list |
 | Scenario or promo | 2010 | [Catan Scenarios: Catanimals](https://boardgamegeek.com/boardgameexpansion/196928) | German | automatic | our translation | [09](../spec/09-catanimals.md) | On the to-do list |
 | Scenario or promo | 2011 | [Catan Scenarios: Oil Springs](https://boardgamegeek.com/boardgameexpansion/110794) | English | automatic | official | [07](../spec/07-oil-springs.md) | On the to-do list |
-| Scenario or promo | 2012 | [Catan Scenarios: Frenemies](https://boardgamegeek.com/boardgameexpansion/131958) | English | automatic | official | no | On the to-do list |
+| Scenario or promo | 2012 | [Catan Scenarios: Frenemies](https://boardgamegeek.com/boardgameexpansion/131958) | English | automatic | official | [11](../spec/11-frenemies.md) | On the to-do list |
 | Scenario or promo | 2014 | [Mayfair Games' Limited Edition Promo Expansion Set #17](https://boardgamegeek.com/boardgameexpansion/167573) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2014 | [Die Siedler von Catan: Hochzeitsturm](https://boardgamegeek.com/boardgameexpansion/167841) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2015 | [Catan: Catan Day 2015 Exclusive Expansion](https://boardgamegeek.com/boardgameexpansion/176966) | none found |  |  |  | On the to-do list, no rulebook yet |
@@ -79,7 +79,7 @@ without the "Several games" kind), then the rulebooks those lists leave out.
 | Scenario or promo | 2019 | [Catan: Cities & Knights – Legend of the Conquerors](https://boardgamegeek.com/boardgameexpansion/265141) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2020 | [Catan Scenarios: Global Warming](https://boardgamegeek.com/boardgameexpansion/305516) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2020 | [Catan Scenarios: #WeStayHome](https://boardgamegeek.com/boardgameexpansion/307518) | German | automatic | our translation | [08](../spec/08-we-stay-home.md) | On the to-do list |
-| Scenario or promo | 2022 | [Catan: The Helpers](https://boardgamegeek.com/boardgameexpansion/367791) | English | automatic | official | no | On the to-do list |
+| Scenario or promo | 2022 | [Catan: The Helpers](https://boardgamegeek.com/boardgameexpansion/367791) | English | automatic | official | [12](../spec/12-helpers.md) | On the to-do list |
 | Scenario or promo | 2023 | [Catan: Soccer Fever Scenario](https://boardgamegeek.com/boardgameexpansion/381626) | English | automatic | official | no | On the to-do list |
 | Scenario or promo | 2024 | [Catan: The Helpers – Leader of the Flock](https://boardgamegeek.com/boardgameexpansion/416257) | none found |  |  |  | On the to-do list, no rulebook yet |
 | Scenario or promo | 2025 | [Catan: Ein Herz für den Räuber!](https://boardgamegeek.com/boardgameexpansion/456397) | none found |  |  |  | On the to-do list, no rulebook yet |

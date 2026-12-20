@@ -19,6 +19,8 @@ publisher's and stay in `local/`, which is never pushed.
 | [08-we-stay-home.md](08-we-stay-home.md) | #WeStayHome scenario | `WH-` | not built (WH-9) | |
 | [09-catanimals.md](09-catanimals.md) | Catanimals | `CA-` | not built (CA-9) | |
 | [10-plush-robbers.md](10-plush-robbers.md) | The plush robbers | `PR-` | not built (PR-8) | |
+| [11-frenemies.md](11-frenemies.md) | Frenemies scenario | `FR-` | not built (FR-9) | |
+| [12-helpers.md](12-helpers.md) | The Helpers, both editions | `HE-` | not built (HE-10) | |
 
 Each file's "Engine status" section, cited above, has the details and limits.
 
@@ -27,8 +29,6 @@ Not specced yet. "Ready" means the rulebook is in
 
 | Expansion or pack | Source |
 |---|---|
-| Frenemies of Catan | ready |
-| The Helpers (2nd edition) and Helpers of Catan (1st edition) | ready |
 | Treasures, Dragons & Adventurers | ready |
 | Legend of the Sea Robbers | ready |
 | Legend of the Conquerors | ready |

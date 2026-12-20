@@ -26,6 +26,10 @@ exists; this is the list of what does not.
       whoever has the most points in a resource. To 12 points, or 11 with 5-6.
 - [ ] Plush robbers (docs/spec/10): handed to whoever is robbed; they allow a
       bigger hand on a 7 and keep the robber away.
+- [ ] Frenemies (docs/spec/11): favor tokens for sparing others with the
+      robber, giving cards away and joining road networks. To 11 points.
+- [ ] The Helpers (docs/spec/12), both editions: each player always has one
+      helper, with an ability to use once or twice before swapping it.
 
 ## Expansions and scenario packs not specced yet
 
@@ -37,9 +41,6 @@ how easy the source is to get; rulebook links are in docs/rulebooks/index.md.
 English rulebook downloaded by fetch-rulebooks.sh and converted to Markdown by
 scripts/rulebooks/pdf-to-md.py (next: spec, checking the page images):
 
-- [ ] Frenemies of Catan: favor tokens for helping other players.
-- [ ] The Helpers (2nd edition) and Helpers of Catan (1st edition): helper
-      cards with one-off abilities.
 - [ ] Treasures, Dragons & Adventurers: scenario pack (needs Seafarers; some
       scenarios can add Cities & Knights).
 - [ ] Legend of the Sea Robbers: scenario campaign (needs Seafarers).
