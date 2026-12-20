@@ -16,6 +16,9 @@ publisher's and stay in `local/`, which is never pushed.
 | [05-explorers-and-pirates.md](05-explorers-and-pirates.md) | Explorers & Pirates and its missions | `E-` | all five scenarios (E-25) | |
 | [06-combinations.md](06-combinations.md) | Official sheets for combining expansions | `X-` | Cities & Knights with the others, pairs of scenarios and all five, Traders & Barbarians, Fishermen, Caravans and Rivers at sea (X-26) | |
 | [07-oil-springs.md](07-oil-springs.md) | Oil Springs scenario | `OS-` | not built (OS-14) | |
+| [08-we-stay-home.md](08-we-stay-home.md) | #WeStayHome scenario | `WH-` | not built (WH-9) | |
+| [09-catanimals.md](09-catanimals.md) | Catanimals | `CA-` | not built (CA-9) | |
+| [10-plush-robbers.md](10-plush-robbers.md) | The plush robbers | `PR-` | not built (PR-8) | |
 
 Each file's "Engine status" section, cited above, has the details and limits.
 
@@ -35,7 +38,7 @@ Not specced yet. "Ready" means the rulebook is in
 | Easter Bunny | ready |
 | 25th Anniversary Edition | ready |
 | Atlantis: Scenarios & Variants (ten of them, including The Great River, In the Jungle, Volcanoes and The Specialists) | ready, our translation from German |
-| #WeStayHome, Catanimals, The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), the plush robbers, Big Game | ready, our translation from German |
+| The Great Caravan, The Chocolate Market, The Colonies (Seafarers anniversary), Big Game | ready, our translation from German |
 | Historical Scenarios I and II, The Game Book, Discworld, regional sets | no official English rulebook |
 | Everything else in [EXPANSIONS.md](../../EXPANSIONS.md): promos, real-place maps, fan-made | no rulebook yet |
 

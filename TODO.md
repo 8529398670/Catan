@@ -20,6 +20,12 @@ exists; this is the list of what does not.
 - [ ] Oil Springs (docs/spec/07): oil fields, disasters, sequestering oil for
       points; 5-6 parts included. Decide first whether 5-6 players use the
       special building phase or paired turns (OS-13).
+- [ ] We Stay Home (docs/spec/08, #WeStayHome): two home hexes; moving the
+      robber pays those living beside a home instead of stealing.
+- [ ] Catanimals (docs/spec/09): five animals worth a point each, held by
+      whoever has the most points in a resource. To 12 points, or 11 with 5-6.
+- [ ] Plush robbers (docs/spec/10): handed to whoever is robbed; they allow a
+      bigger hand on a 7 and keep the robber away.
 
 ## Expansions and scenario packs not specced yet
 
@@ -53,19 +59,12 @@ Official source only in German, translated into English by us
       scenario, In the Jungle, Volcanoes, The Specialists, City Walls,
       Castles, The Great River, Harbor Master, The Magic 7. The event cards
       and Harbor Master are already built from Traders & Barbarians.
-- [ ] #WeStayHome (2020, one page): two home hexes; moving the robber shares
-      out resources instead of stealing. Works with Seafarers and Cities &
-      Knights.
-- [ ] Catanimals (2010, one page): five animals worth a point each, held by
-      whoever has the most points in a resource.
 - [ ] The Great Caravan (2006, two pages): players vote on where three caravan
       routes grow from an oasis.
 - [ ] The Chocolate Market (2010): ingredients, production sites and a market
       whose rewards move.
 - [ ] The Colonies (2007, needs Seafarers): the ten-year anniversary scenario,
       revised from The Game Book. Ships that move, discovery, outposts.
-- [ ] The plush robbers (2011, one page): robbers that protect the players who
-      were stolen from.
 - [ ] Big Game event kit (2016): one huge shared board for events. The
       numbers on boards B and C are unreadable in the PDF.
 
