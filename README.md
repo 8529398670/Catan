@@ -32,4 +32,4 @@ Settings are in `config/config.yaml`, created on first run;
 | [docs/](docs/README.md) | Rules spec, bot strategy, rulebook links, and what is pushed or kept local |
 | `local/` | Never pushed: the official rulebooks and their transcriptions |
 
-What is still to build: [TODO.md](TODO.md).
+What is still to build: [TODO.md](TODO.md). Where it stands: [STATUS.md](STATUS.md).
