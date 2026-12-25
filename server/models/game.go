@@ -44,6 +44,7 @@ var (
 	ErrNoSuchSeat    = errors.New( "there is no such seat at this table" )
 	ErrSeatIsBot     = errors.New( "that seat is already played by a bot" )
 	ErrSeatIsHuman   = errors.New( "that seat is already played by a person" )
+	ErrHumanGone     = errors.New( "the person who had that seat cannot play here any more" )
 	ErrNoHuman       = errors.New( "that seat was a bot's from the start: there is no person to give it back to" )
 )
 
@@ -648,18 +649,27 @@ func AdminSeatBot( store *db.Store , game_id string , seat int , bot bool , by s
 			seat_err = ErrNoHuman
 			return
 		}
-		taken := &found.Seats[ seat ]
 		if bot {
-			used := map[ uint64 ]bool{}
-			for _ , other := range found.Seats { used[ other.UserID ] = true }
-			number := uint64( 1 )
-			for used[ BotUserBase + number ] { number++ }
-			taken.Human , taken.UserID , taken.Bot = taken.UserID , BotUserBase + number , true
-		} else {
-			taken.UserID , taken.Human , taken.Bot = taken.Human , 0 , false
+			seat_err = found.seatToBot( current , seat , by )
+			return
 		}
-		seat_err = engine.SetSeatBot( current , seat , bot , taken.UserID , by )
+		taken := &found.Seats[ seat ]
+		taken.UserID , taken.Human , taken.Bot = taken.Human , 0 , false
+		seat_err = engine.SetSeatBot( current , seat , false , taken.UserID , by )
 		return
 	} )
+	return
+}
+
+// seatToBot has a bot play a person's seat from now on, remembering the
+// person. by is the admin who did it, or "" when the person has left.
+func ( game *Game ) seatToBot( current *engine.State , seat int , by string ) ( err error ) {
+	used := map[ uint64 ]bool{}
+	for _ , other := range game.Seats { used[ other.UserID ] = true }
+	number := uint64( 1 )
+	for used[ BotUserBase + number ] { number++ }
+	taken := &game.Seats[ seat ]
+	taken.Human , taken.UserID , taken.Bot = taken.UserID , BotUserBase + number , true
+	err = engine.SetSeatBot( current , seat , true , taken.UserID , by )
 	return
 }

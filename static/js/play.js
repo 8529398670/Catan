@@ -37,7 +37,7 @@ const Play = {
   init( me ) {
     this.me = me;
     Table.init( me );
-    Replay.init( me );
+    Replay.init();
     Takeback.init( me );
     const root = document.documentElement;
     Layout.init( me );
@@ -88,7 +88,8 @@ const Play = {
       if ( Nav.current() === "play" && this.game ) this.renderSeats();
     } );
     window.addEventListener( "game-changed" , ( event ) => {
-      if ( Nav.current() === "play" && this.game && event.detail.id === this.game.id ) this.loadSoon();
+      // No id: who plays with whom changed, so any table may be gone.
+      if ( Nav.current() === "play" && this.game && ( event.detail.id === this.game.id || event.detail.id === "" ) ) this.loadSoon();
     } );
     document.addEventListener( "visibilitychange" , () => {
       if ( document.hidden || !this.stale ) return;

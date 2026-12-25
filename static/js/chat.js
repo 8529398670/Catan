@@ -125,6 +125,7 @@ class ChatPanel {
     reply.messages.forEach( ( message ) => this.messages.set( message.seq , message ) );
     this.readSeq = Math.max( this.readSeq , reply.read_seq );
     this.mayPost = reply.may_post;
+    this.mayModerate = reply.may_moderate;
     this.render();
     if ( stick ) this.log.scrollTop = this.log.scrollHeight;
     this.markRead();
@@ -210,8 +211,7 @@ class ChatPanel {
         attrs: { title: new Date( message.edited_at ).toLocaleString() } } ) );
     }
     const row = Dom.el( "div" , { class: "chat-message" , attrs: { "data-seq": String( message.seq ) } , children: [ text ] } );
-    const admin = Chat.me && App.isAdmin( Chat.me ) && !this.channel.startsWith( "dm:" );
-    if ( !deleted && ( mine || admin ) ) {
+    if ( !deleted && ( mine || this.mayModerate ) ) {
       const buttons = [];
       if ( mine ) buttons.push( this.action( "pencil" , "chat.edit" , () => this.startEdit( message , row ) ) );
       buttons.push( this.action( "trash" , mine ? "chat.delete" : "chat.delete_any" , () => this.remove( message ) ) );

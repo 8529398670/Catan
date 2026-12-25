@@ -7110,6 +7110,7 @@ A page of one channel's messages, oldest first: the newest by default, older one
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
+| `may_moderate` | boolean | yes |  | Whether you may delete other people's messages here. |
 | `may_post` | boolean | yes |  | Whether you may post here. |
 | `messages` | array of [`Message`](#message) | yes |  | Oldest first. |
 | `more` | boolean | yes |  | Whether there are older messages than these (or, with after, newer ones). |
@@ -10340,6 +10341,7 @@ Put the game back to before its latest move, whoever made it. The host, an admin
 | POST | [`/api/owner/instances/{iid}/enter`](#post-apiownerinstancesiidenter) | Go into an instance as its owner | browser session only, the owner |
 | POST | [`/api/owner/instances/{iid}/export`](#post-apiownerinstancesiidexport) | Download one instance | browser session only, the owner |
 | POST | [`/api/owner/instances/{iid}/limits`](#post-apiownerinstancesiidlimits) | Set an instance's limits | browser session only, the owner |
+| POST | [`/api/owner/instances/{iid}/plays-with`](#post-apiownerinstancesiidplays-with) | Choose who an instance plays with | browser session only, the owner |
 | POST | [`/api/owner/instances/{iid}/rename`](#post-apiownerinstancesiidrename) | Rename an instance | browser session or API key, admins |
 | POST | [`/api/owner/instances/{iid}/restore`](#post-apiownerinstancesiidrestore) | Bring an archived instance back | browser session only, the owner |
 | POST | [`/api/owner/instances/{iid}/users/{user_id}/move`](#post-apiownerinstancesiidusersuser_idmove) | Move an account to another instance | browser session or API key, admins |
@@ -10642,6 +10644,37 @@ Set an instance's limits
 |---|---|---|---|---|
 | `ok` | boolean | yes |  |  |
 
+### POST /api/owner/instances/{iid}/plays-with
+
+Choose who an instance plays with
+
+Makes this instance and the ones listed one group, whose players share tables, chat, direct messages and the list of people without being told they are in different instances. The list is the whole group: one listed that was in another group moves to this one, and any left out of the old group stay together without this one. Players who no longer play together leave each other's tables at once: a bot takes their seat in a game being played. Accounts and settings are never shared.
+
+|  |  |
+|---|---|
+| Who may call | browser session only, the owner |
+| Errors | 400, 403, 404, 409, 410, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `iid` | path | string | yes |  | The instance's id. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `iids` | array of string | yes |  | The other instances it plays with, all of them. Empty: it plays on its own. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `ok` | boolean | yes |  |  |
+| `plays_with` | array of string | yes |  | The other instances it now plays with. |
+
 ### POST /api/owner/instances/{iid}/rename
 
 Rename an instance
@@ -10797,6 +10830,7 @@ The shapes the routes above refer to by name.
 | `id` | string | yes |  |  |
 | `last_move_at` | string (date-time) | yes |  | When the game last changed. |
 | `max_players` | integer | yes |  |  |
+| `may_admin` | boolean | yes |  | Whether you have an admin's powers at this table. |
 | `name` | string | yes |  |  |
 | `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
@@ -10926,6 +10960,7 @@ The shapes the routes above refer to by name.
 | `host_id` | integer | yes |  |  |
 | `id` | string | yes |  |  |
 | `max_players` | integer | yes |  |  |
+| `may_admin` | boolean | yes |  | Whether you have an admin's powers at this table. |
 | `name` | string | yes |  |  |
 | `options` | object | yes |  | House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same). |
 | `options.board` | string | yes |  |  |
@@ -10991,6 +11026,8 @@ The shapes the routes above refer to by name.
 | `limits.requests_per_minute` | integer | yes | at least 0 | Requests per minute. 0 uses the server's default. |
 | `limits.storage_bytes` | integer | yes | at least 0 | File bytes allowed. 0 uses the server's default. |
 | `name` | string | yes |  |  |
+| `number` | integer | no |  | A small number of the instance's own, never reused. |
+| `play_group` | string | no |  | The same for every instance whose players see and play with each other. Absent when it plays on its own. |
 | `status` | string | yes |  |  |
 
 ### InviteLink

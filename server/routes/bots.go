@@ -9,7 +9,6 @@ import (
 	instances "settlers/server/instances"
 	logs "settlers/server/logs"
 	models "settlers/server/models"
-	security "settlers/server/security"
 )
 
 // Computer players: the host seats and unseats them in a lobby, and once a
@@ -69,14 +68,10 @@ func ( runners *botRunners ) later( scope string , game_id string , left time.Du
 	} )
 }
 
-// kickBots starts the game's runner if a bot has a move and none is going.
+// kickBotsIn starts the game's runner if a bot has a move and none is going.
 // Every move, start and look at a table calls it, so a server restart or a
 // lost runner is picked up by the next page that opens the game. The runner
-// works in the request's instance, and only there.
-func ( handlers *Handlers ) kickBots( c fiber.Ctx , game *models.Game ) {
-	handlers.kickBotsIn( security.ScopeFrom( c ) , game )
-}
-
+// works in the instance the game is in, scope.
 func ( handlers *Handlers ) kickBotsIn( scope string , game *models.Game ) {
 	if scope == "" || scope == instances.ControlScope { return }
 	if game == nil { return }
@@ -132,7 +127,10 @@ func ( handlers *Handlers ) botPause( scope string , game_id string ) ( pause ti
 	defer give_back()
 	game , err := models.GetGame( store , game_id )
 	if err != nil { return }
-	pause = models.BotPause( store , game )
+	pause = models.BotPause( game , func( user_id uint64 ) ( user *models.User ) {
+		user , _ = handlers.accountIn( scope , store , user_id )
+		return
+	} )
 	return
 }
 
@@ -165,15 +163,16 @@ type botRequest struct {
 //     mcp="add_bot",
 // )
 func ( handlers *Handlers ) addBot( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	user := security.UserFrom( c )
-	game , err := models.AddBot( handlers.store( c ) , in.GameID , user.ID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.AddBot( at.store , in.GameID , at.me )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "bot added" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -183,14 +182,15 @@ func ( handlers *Handlers ) addBot( c fiber.Ctx , in *gameIDPath ) ( reply *game
 //     mcp="remove_bot",
 // )
 func ( handlers *Handlers ) removeBot( c fiber.Ctx , in *botRequest ) ( reply *gameReply , err error ) {
-	user := security.UserFrom( c )
-	game , err := models.RemoveBot( handlers.store( c ) , in.GameID , user.ID , in.UserID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.RemoveBot( at.store , in.GameID , at.me , in.UserID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "bot removed" , fiber.Map{ "game_id": game.ID , "bot": in.UserID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }

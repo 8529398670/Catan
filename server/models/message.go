@@ -10,6 +10,7 @@ import (
 	utf8 "unicode/utf8"
 
 	db "settlers/server/db"
+	encryption "settlers/server/encryption"
 )
 
 // Chat. A message belongs to one channel:
@@ -149,6 +150,10 @@ type Message struct {
 	EditedAt   *time.Time `json:"edited_at,omitempty"`
 	DeletedAt  *time.Time `json:"deleted_at,omitempty"`
 	DeletedBy  uint64     `json:"deleted_by,omitempty"`
+	// Ref is the same on every linked instance's copy of a message in the
+	// global room or a dm (linked.go), so an edit or a delete finds them. It
+	// never leaves the server.
+	Ref        string     `json:"ref,omitempty"`
 }
 
 func channelPrefix( channel string ) ( prefix []byte ) {
@@ -198,10 +203,15 @@ func PostMessage( store *db.Store , channel Channel , author_id uint64 , author_
 			Seq: seq , Channel: channel.Name , AuthorID: author_id , AuthorName: author_name ,
 			Body: cleaned , CreatedAt: time.Now().UTC() ,
 		}
+		if channel.Kind != ChannelKindGame { message.Ref = encryption.GenerateURLToken( 9 ) }
 		if tx_err = tx.Put( db.BucketMessages , messageKey( channel.Name , seq ) , message ); tx_err != nil { return }
 		if channel.Kind == ChannelKindDM {
 			other := channel.Other( author_id )
-			if tx_err = touchReadTx( tx , other , channel.Name , 0 , message.CreatedAt ); tx_err != nil { return }
+			// Someone in a linked instance has their marker there, with their
+			// copy of the message.
+			if LinkedNumber( other ) == 0 {
+				if tx_err = touchReadTx( tx , other , channel.Name , 0 , message.CreatedAt ); tx_err != nil { return }
+			}
 		}
 		tx_err = touchReadTx( tx , author_id , channel.Name , seq , message.CreatedAt )
 		return

@@ -112,7 +112,7 @@ const AdminGames = {
     if ( !block || !this.me ) return;
     const view = Table.view;
     const game = Table.game;
-    const playing = Boolean( view && game && game.status === "playing" && !Replay.active );
+    const playing = Boolean( view && game && game.may_admin && game.status === "playing" && !Replay.active );
     Dom.show( block , playing );
     if ( !playing ) return;
     Dom.swap( Dom.get( "play-admin-seats" ) , ...view.players.map( ( player , seat ) => this.seatRow( game , player , seat ) ) );

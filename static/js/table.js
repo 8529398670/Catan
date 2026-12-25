@@ -1093,7 +1093,8 @@ const Table = {
       case "undo":
       case "redo": values.by = args.by; break;
       case "autoplay_on":
-      case "autoplay_off": break;
+      case "autoplay_off":
+      case "seat_left": break;
       case "seat_bot":
       case "seat_human":
       case "admin_end_turn": values.by = args.by; break;

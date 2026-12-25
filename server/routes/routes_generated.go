@@ -1308,6 +1308,14 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Role: apidoc.Owner,
 		Errors: []int{ 400 , 403 , 404 , 410 },
 	} , handlers.setInstanceLimits , handlers.Guard.RequireOwner , handlers.Guard.RequireControl )
+	apidoc.Mount( app , "POST" , "/api/owner/instances/{iid}/plays-with" , apidoc.Op{
+		Summary: "Choose who an instance plays with",
+		Description: "Makes this instance and the ones listed one group, whose players share tables, chat, direct messages and the list of people without being told they are in different instances. The list is the whole group: one listed that was in another group moves to this one, and any left out of the old group stay together without this one. Players who no longer play together leave each other's tables at once: a bot takes their seat in a game being played. Accounts and settings are never shared.",
+		Tag: "Instances",
+		Access: apidoc.SessionOnly,
+		Role: apidoc.Owner,
+		Errors: []int{ 400 , 403 , 404 , 409 , 410 },
+	} , handlers.setPlaysWith , handlers.Guard.RequireOwner , handlers.Guard.RequireControl )
 	apidoc.Mount( app , "POST" , "/api/owner/instances/{iid}/rename" , apidoc.Op{
 		Summary: "Rename an instance",
 		Description: "Renames an instance. For the owner's session in control, or a service account's admin key in control (ProjectPortal's).",

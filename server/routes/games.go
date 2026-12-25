@@ -2,6 +2,7 @@ package routes
 
 import (
 	errors "errors"
+	sort "sort"
 	time "time"
 
 	fiber "github.com/gofiber/fiber/v3"
@@ -34,6 +35,7 @@ type gameRow struct {
 	Seats      []models.Seat `json:"seats"`
 	Options    engine.Options `json:"options" jsonschema_description:"House settings: board size (standard, large or huge), sea (a sea map's id, empty for the base game), win_points, discard_limit, friendly_robber, paired, building (special building phase), fixed (beginner board), cities, ports (harbor masters award), events (event deck in place of dice), duel (Catan for Two, with neutral colors and trade tokens), scenario (fishing, rivers, trains, barbarians, commerce, land_ho, pirate_lairs, fish_for_catan, spices_for_catan, explorers_and_pirates, or empty), takebacks (what players other than the host may undo: off, request or free) and same_dice (a roll or draw made again after an undo comes out the same)."`
 	Takeback   *takebackRow  `json:"takeback,omitempty" jsonschema_description:"Take-backs, once the game is dealt: whether a move can be undone or redone now, whether the bots wait after one, and a player's take-back waiting for the host."`
+	MayAdmin   bool          `json:"may_admin" jsonschema_description:"Whether you have an admin's powers at this table."`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
 }
@@ -62,7 +64,7 @@ func gameRefusal( err error ) ( result error ) {
 	case errors.Is( err , models.ErrNotHost ) , errors.Is( err , models.ErrNotHostEnd ) , errors.Is( err , models.ErrNotHostBots ):
 		result = refuse( fiber.StatusForbidden , err.Error() )
 	case errors.Is( err , models.ErrNotPlaying ) , errors.Is( err , models.ErrSeatIsBot ) ,
-		errors.Is( err , models.ErrSeatIsHuman ) , errors.Is( err , models.ErrNoHuman ) , engine.IsRule( err ):
+		errors.Is( err , models.ErrSeatIsHuman ) , errors.Is( err , models.ErrNoHuman ) , errors.Is( err , models.ErrHumanGone ) , engine.IsRule( err ):
 		result = refuse( fiber.StatusConflict , err.Error() )
 	default:
 		result = err
@@ -70,14 +72,34 @@ func gameRefusal( err error ) ( result error ) {
 	return
 }
 
-// gameChanged tells every open games page of the request's instance to look
-// again. Pages of other instances never hear of it.
-func ( handlers *Handlers ) gameChanged( c fiber.Ctx , game_id string ) {
-	handlers.gameChangedIn( security.ScopeFrom( c ) , game_id )
+// gameChangedIn tells every open games page to look at a game of scope's
+// instance again: that instance's pages and those of the ones it plays with.
+// Pages of other instances never hear of it.
+func ( handlers *Handlers ) gameChangedIn( scope string , game_id string ) {
+	if handlers.GameStreams == nil || scope == "" { return }
+	handlers.GameStreams.Publish( scope , "game" , game_id )
+	for _ , there := range handlers.linkedTo( scope ) { handlers.GameStreams.Publish( there.IID , "game" , game_id ) }
 }
 
-func ( handlers *Handlers ) gameChangedIn( scope string , game_id string ) {
-	if handlers.GameStreams != nil && scope != "" { handlers.GameStreams.Publish( scope , "game" , game_id ) }
+// gamesSeen is every game the caller sees, newest first, with the place each
+// is in. admin leaves out the places they are no admin in.
+func ( handlers *Handlers ) gamesSeen( c fiber.Ctx , admin bool ) ( games []seenGame , err error ) {
+	for _ , at := range handlers.everywhere( c ) {
+		if admin && at.admin == false { continue }
+		listed , list_err := models.ListGames( at.store )
+		if list_err != nil {
+			err = list_err
+			return
+		}
+		for _ , game := range listed { games = append( games , seenGame{ at: at , game: game } ) }
+	}
+	sort.SliceStable( games , func( i int , j int ) bool { return games[ i ].game.CreatedAt.After( games[ j ].game.CreatedAt ) } )
+	return
+}
+
+type seenGame struct {
+	at   *place
+	game *models.Game
 }
 
 type listGamesReply struct {
@@ -91,10 +113,10 @@ type listGamesReply struct {
 //     mcp="list_games", read_only=True,
 // )
 func ( handlers *Handlers ) listGames( c fiber.Ctx , in *Page ) ( reply *listGamesReply , err error ) {
-	games , err := models.ListGames( handlers.store( c ) )
+	games , err := handlers.gamesSeen( c , false )
 	if err != nil { return }
 	rows := make( []gameRow , 0 , len( games ) )
-	for _ , game := range games { rows = append( rows , newGameRow( game ) ) }
+	for _ , seen := range games { rows = append( rows , seen.at.row( seen.game ) ) }
 	reply = &listGamesReply{}
 	reply.Games , reply.Paged = cutPage( rows , *in )
 	return
@@ -209,8 +231,8 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 	}
 	if err != nil { return }
 	handlers.audit( c , logs.KindAdmin , "game created" , fiber.Map{ "game_id": game.ID , "name": game.Name } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( security.ScopeFrom( c ) , game.ID )
+	reply = &gameReply{ Game: handlers.ours( c ).row( game ) }
 	return
 }
 
@@ -220,12 +242,14 @@ func ( handlers *Handlers ) createGame( c fiber.Ctx , in *createGameRequest ) ( 
 //     mcp="get_game", read_only=True,
 // )
 func ( handlers *Handlers ) getGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	game , err := models.GetGame( handlers.store( c ) , in.GameID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.GetGame( at.store , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
-	reply = &gameReply{ Game: newGameRow( game ) }
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -235,15 +259,20 @@ func ( handlers *Handlers ) getGame( c fiber.Ctx , in *gameIDPath ) ( reply *gam
 //     mcp="join_game",
 // )
 func ( handlers *Handlers ) joinGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
+	// Not while who plays with whom is changing (relink).
+	handlers.linking.RLock()
+	defer handlers.linking.RUnlock()
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
 	user := security.UserFrom( c )
-	game , err := models.JoinGame( handlers.store( c ) , in.GameID , user.ID , user.DisplayName )
+	game , err := models.JoinGame( at.store , in.GameID , at.me , user.DisplayName )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game joined" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -258,14 +287,15 @@ type leaveGameReply struct {
 //     mcp="leave_game",
 // )
 func ( handlers *Handlers ) leaveGame( c fiber.Ctx , in *gameIDPath ) ( reply *leaveGameReply , err error ) {
-	user := security.UserFrom( c )
-	_ , deleted , err := models.LeaveGame( handlers.store( c ) , in.GameID , user.ID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	_ , deleted , err := models.LeaveGame( at.store , in.GameID , at.me )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game left" , fiber.Map{ "game_id": in.GameID , "deleted": deleted } )
-	handlers.gameChanged( c , in.GameID )
+	handlers.gameChangedIn( at.scope , in.GameID )
 	reply = &leaveGameReply{ Ok: true , Deleted: deleted }
 	return
 }
@@ -276,16 +306,17 @@ func ( handlers *Handlers ) leaveGame( c fiber.Ctx , in *gameIDPath ) ( reply *l
 //     mcp="start_game",
 // )
 func ( handlers *Handlers ) startGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	user := security.UserFrom( c )
-	game , err := models.StartGame( handlers.store( c ) , in.GameID , user.ID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.StartGame( at.store , in.GameID , at.me )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game started" , fiber.Map{ "game_id": game.ID , "players": len( game.Seats ) } )
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -300,15 +331,16 @@ type gameStateReply struct {
 //     mcp="end_game",
 // )
 func ( handlers *Handlers ) endGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	user := security.UserFrom( c )
-	game , err := models.EndGame( handlers.store( c ) , in.GameID , user.ID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.EndGame( at.store , in.GameID , at.me )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game ended" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -322,13 +354,14 @@ type deleteGameReply struct {
 //     mcp="delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
-	actor := security.ActorFrom( c )
-	if err = models.DeleteGame( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() ); err != nil {
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	if err = models.DeleteGame( at.store , in.GameID , at.me , at.admin ); err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game deleted" , fiber.Map{ "game_id": in.GameID } )
-	handlers.gameChanged( c , in.GameID )
+	handlers.gameChangedIn( at.scope , in.GameID )
 	reply = &deleteGameReply{ Ok: true }
 	return
 }
@@ -340,15 +373,24 @@ func ( handlers *Handlers ) deleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *
 //     mcp="restore_game",
 // )
 func ( handlers *Handlers ) restoreGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , err := models.RestoreGame( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.RestoreGame( at.store , in.GameID , at.me , at.admin )
 	if err != nil {
 		err = restoreRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game restored" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	// Someone at it may have become a stranger while it was gone.
+	if instance , ok := handlers.Instances.Get( at.scope ); ok {
+		if err = handlers.removeStrangers( instance ); err != nil { return }
+		if game , err = models.GetGame( at.store , in.GameID ); err != nil {
+			err = gameRefusal( err )
+			return
+		}
+	}
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -363,8 +405,9 @@ type renameGameRequest struct {
 //     mcp="rename_game",
 // )
 func ( handlers *Handlers ) renameGame( c fiber.Ctx , in *renameGameRequest ) ( reply *gameReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , err := models.RenameGame( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() , in.Name )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.RenameGame( at.store , in.GameID , at.me , at.admin , in.Name )
 	if errors.Is( err , models.ErrBadGameName ) {
 		err = refuse( fiber.StatusBadRequest , err.Error() )
 		return
@@ -374,8 +417,8 @@ func ( handlers *Handlers ) renameGame( c fiber.Ctx , in *renameGameRequest ) ( 
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game renamed" , fiber.Map{ "game_id": game.ID , "name": game.Name } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -385,7 +428,9 @@ func ( handlers *Handlers ) renameGame( c fiber.Ctx , in *renameGameRequest ) ( 
 //     mcp="get_game_state", read_only=True,
 // )
 func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *gameStateReply , err error ) {
-	game , err := models.GetGame( handlers.store( c ) , in.GameID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.GetGame( at.store , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
@@ -395,8 +440,7 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 		err = gameRefusal( err )
 		return
 	}
-	user := security.UserFrom( c )
-	view := state.ViewFor( state.SeatOf( user.ID ) )
+	view := at.view( state )
 	if security.ActorFrom( c ).Role == models.RoleViewer {
 		// A viewer (a viewer account, or a view link to a player) sees the
 		// seat's cards but has no moves: the table shows none to make. Bots
@@ -404,9 +448,9 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 		// looks and never sets anything running.
 		view.Legal = nil
 	} else {
-		handlers.kickBots( c , game )
+		handlers.kickBotsIn( at.scope , game )
 	}
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: view }
+	reply = &gameStateReply{ Game: at.row( game ) , View: view }
 	return
 }
 
@@ -444,14 +488,15 @@ type gameActionRequest struct {
 //     mcp="game_move",
 // )
 func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( reply *gameStateReply , err error ) {
-	user := security.UserFrom( c )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
 	action := engine.Action{
 		Type: in.Type , Vertex: in.Vertex , Edge: in.Edge , Hex: in.Hex , Ground: in.Ground , Target: in.Target , Card: in.Card ,
 		Resource: in.Resource , Resource2: in.Resource2 , Give: in.Give , Want: in.Want , Answer: in.Answer ,
 		From: in.From , Take: in.Take , Work: in.Work , Choice: in.Choice ,
 		Track: in.Track , Hex2: in.Hex2 , Dice: in.Dice , GiveGold: in.GiveGold , WantGold: in.WantGold , Fish: in.Fish , Ship: in.Ship , Cargo: in.Cargo ,
 	}
-	game , state , err := models.PlayGame( handlers.store( c ) , in.GameID , user.ID , action )
+	game , state , err := models.PlayGame( at.store , in.GameID , at.me , action )
 	if err != nil {
 		err = gameRefusal( err )
 		return
@@ -459,9 +504,9 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 	if game.Status == models.GameFinished {
 		handlers.audit( c , logs.KindAdmin , "game finished" , fiber.Map{ "game_id": game.ID , "winner": state.Winner } )
 	}
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
 	return
 }
 

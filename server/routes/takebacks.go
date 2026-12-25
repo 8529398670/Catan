@@ -71,8 +71,9 @@ func ( handlers *Handlers ) redoMove( c fiber.Ctx , in *gameIDPath ) ( reply *ta
 }
 
 func ( handlers *Handlers ) takeBack( c fiber.Ctx , game_id string , kind string ) ( reply *takebackReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , requested , err := models.TakeBack( handlers.store( c ) , game_id , actor.User.ID , actor.User.DisplayName , actor.IsAdmin() , kind )
+	at , err := handlers.tableOf( c , game_id )
+	if err != nil { return }
+	game , requested , err := models.TakeBack( at.store , game_id , at.me , security.UserFrom( c ).DisplayName , at.admin , kind )
 	if err != nil {
 		err = takebackRefusal( err )
 		return
@@ -80,8 +81,8 @@ func ( handlers *Handlers ) takeBack( c fiber.Ctx , game_id string , kind string
 	what := "game " + kind
 	if requested { what = "game " + kind + " asked" }
 	handlers.audit( c , logs.KindAdmin , what , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &takebackReply{ Game: newGameRow( game ) , Requested: requested }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &takebackReply{ Game: at.row( game ) , Requested: requested }
 	return
 }
 
@@ -96,15 +97,16 @@ type answerTakebackRequest struct {
 //     mcp="answer_takeback",
 // )
 func ( handlers *Handlers ) answerTakeback( c fiber.Ctx , in *answerTakebackRequest ) ( reply *gameReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , err := models.AnswerTakeback( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() , in.Allow )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.AnswerTakeback( at.store , in.GameID , at.me , at.admin , in.Allow )
 	if err != nil {
 		err = takebackRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game take-back answered" , fiber.Map{ "game_id": game.ID , "allow": in.Allow } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -114,15 +116,16 @@ func ( handlers *Handlers ) answerTakeback( c fiber.Ctx , in *answerTakebackRequ
 //     mcp="resume_bots",
 // )
 func ( handlers *Handlers ) resumeBots( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , err := models.ResumeBots( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.ResumeBots( at.store , in.GameID , at.me , at.admin )
 	if err != nil {
 		err = takebackRefusal( err )
 		return
 	}
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -138,15 +141,16 @@ type setTakebacksRequest struct {
 //     mcp="set_takebacks",
 // )
 func ( handlers *Handlers ) setTakebacks( c fiber.Ctx , in *setTakebacksRequest ) ( reply *gameReply , err error ) {
-	actor := security.ActorFrom( c )
-	game , err := models.SetTakebacks( handlers.store( c ) , in.GameID , actor.User.ID , actor.IsAdmin() , in.Takebacks )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.SetTakebacks( at.store , in.GameID , at.me , at.admin , in.Takebacks )
 	if err != nil {
 		err = takebackRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game take-backs set" , fiber.Map{ "game_id": game.ID , "takebacks": in.Takebacks } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 

@@ -480,7 +480,7 @@ const Games = {
   // The host, or an admin, may rename or delete a table, in any status.
   canManage( game ) {
     if ( document.documentElement.hasAttribute( "data-view-only" ) ) return false;
-    return game.host_id === this.me.id || App.isAdmin( this.me );
+    return game.host_id === this.me.id || game.may_admin;
   },
 
   // The host or an admin removes a game for everyone, after asking. A table

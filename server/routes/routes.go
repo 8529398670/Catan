@@ -13,6 +13,7 @@ import (
 	errors "errors"
 	log "log"
 	strings "strings"
+	sync "sync"
 
 	fiber "github.com/gofiber/fiber/v3"
 
@@ -112,6 +113,9 @@ type Handlers struct {
 	uploads       models.UploadLocks
 	bots          botRunners
 	chatPosts     chatBudget
+	// linking is held while the tables are gone over after a change to who
+	// plays with whom (relink), and shared by anyone joining one.
+	linking       sync.RWMutex
 	uiEventBudget eventBudget
 	readiness     readiness
 }
@@ -129,6 +133,7 @@ func New( manager *instances.Manager , settings *config.Holder , guard *security
 		PasswordAddresses: models.NewAttemptGuard[ string ]( passwordAddressMaxFailures ),
 		Version:  version,
 	}
+	handlers.watchLinks()
 	return
 }
 

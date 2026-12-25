@@ -359,6 +359,16 @@ func ( guard *Guard ) Instance( c fiber.Ctx ) ( instance instances.Instance , ok
 	return
 }
 
+// Hold keeps a database the handler borrowed until the request is done.
+func Hold( c fiber.Ctx , give_back func() ) {
+	bound := bindingFrom( c )
+	if bound == nil {
+		give_back()
+		return
+	}
+	bound.releases = append( bound.releases , give_back )
+}
+
 // release gives back every database the request borrowed.
 func release( c fiber.Ctx ) {
 	bound := bindingFrom( c )

@@ -111,15 +111,16 @@ func SeatOptions( store *db.Store , game_id string , user_id uint64 , autoplay *
 }
 
 // BotPause is how long the bot runner waits before game's next computer
-// move: the slowest pace among the people seated.
-func BotPause( store *db.Store , game *Game ) ( pause time.Duration ) {
+// move: the slowest pace among the people seated. person finds an account by
+// the id a seat has, nil when there is none.
+func BotPause( game *Game , person func( user_id uint64 ) *User ) ( pause time.Duration ) {
 	slowest := -1
 	for _ , seat := range game.Seats {
 		if seat.Bot { continue }
 		ms := DefaultPaceMs
 		if seat.PaceMs != nil {
 			ms = *seat.PaceMs
-		} else if user , user_err := GetUser( store , seat.UserID ); user_err == nil {
+		} else if user := person( seat.UserID ); user != nil {
 			ms = AccountPace( user )
 		}
 		if ms > slowest { slowest = ms }

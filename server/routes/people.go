@@ -2,7 +2,6 @@ package routes
 
 import (
 	errors "errors"
-	strconv "strconv"
 
 	fiber "github.com/gofiber/fiber/v3"
 
@@ -29,13 +28,15 @@ func newPersonRow( user *models.User ) ( row personRow ) {
 	return
 }
 
-// personChanged tells open pages of the request's instance to draw someone
-// again. User ids repeat across instances, so no other instance hears it.
+// personChanged tells open pages to draw someone of the request's instance
+// again: its own pages, and those of the instances it plays with, which know
+// the person by another id.
 func ( handlers *Handlers ) personChanged( c fiber.Ctx , user_id uint64 ) {
 	scope := security.ScopeFrom( c )
 	if scope == "" { return }
-	if handlers.ChatStreams != nil { handlers.ChatStreams.Publish( scope , "person" , strconv.FormatUint( user_id , 10 ) ) }
-	if handlers.GameStreams != nil { handlers.GameStreams.Publish( scope , "person" , strconv.FormatUint( user_id , 10 ) ) }
+	handlers.publishPerson( scope , user_id )
+	own , _ := handlers.Instances.Get( scope )
+	for _ , there := range handlers.linkedTo( scope ) { handlers.publishPerson( there.IID , models.Toward( own.Number , there.Number , user_id ) ) }
 }
 
 type listPeopleReply struct {
@@ -57,6 +58,9 @@ func ( handlers *Handlers ) listPeople( c fiber.Ctx , in *Page ) ( reply *listPe
 		if user.Disabled() || user.IsService() { continue }
 		people = append( people , newPersonRow( user ) )
 	}
+	linked , err := handlers.linkedPeople( c )
+	if err != nil { return }
+	people = append( people , linked... )
 	reply = &listPeopleReply{}
 	reply.People , reply.Paged = cutPage( people , *in )
 	return
@@ -143,7 +147,7 @@ type personIDPath struct {
 //     mcp_http="An image: fetch it over HTTP with the same key.",
 // )
 func ( handlers *Handlers ) avatarPicture( c fiber.Ctx , in *personIDPath ) ( err error ) {
-	picture , get_err := models.GetAvatarImage( handlers.store( c ) , in.UserID )
+	picture , get_err := handlers.avatarImage( c , in.UserID )
 	if errors.Is( get_err , db.ErrNotFound ) {
 		err = notFound( c , "no avatar picture" )
 		return
@@ -156,5 +160,18 @@ func ( handlers *Handlers ) avatarPicture( c fiber.Ctx , in *personIDPath ) ( er
 	c.Set( fiber.HeaderXContentTypeOptions , "nosniff" )
 	c.Set( fiber.HeaderCacheControl , "private, max-age=31536000, immutable" )
 	err = c.Send( picture )
+	return
+}
+
+// avatarImage is the picture of someone of the caller's instance or of one it
+// plays with.
+func ( handlers *Handlers ) avatarImage( c fiber.Ctx , user_id uint64 ) ( picture []byte , err error ) {
+	number := models.LinkedNumber( user_id )
+	for _ , at := range handlers.everywhere( c ) {
+		if number != 0 && ( at.here != number || at.here == at.home ) { continue }
+		picture , err = models.GetAvatarImage( at.store , models.LinkedAccount( user_id ) )
+		return
+	}
+	err = db.ErrNotFound
 	return
 }

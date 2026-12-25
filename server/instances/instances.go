@@ -123,6 +123,12 @@ type Instance struct {
 	ArchivedAt    *time.Time    `json:"archived_at"`
 	Limits        Limits        `json:"limits"`
 	AuthOverrides AuthOverrides `json:"auth_overrides"`
+	// Number is a small number of the instance's own, never reused. Its
+	// players are known by it at the tables of other instances.
+	Number uint32 `json:"number,omitempty" jsonschema_description:"A small number of the instance's own, never reused."`
+	// PlayGroup is shared by the instances whose players see and play with
+	// each other (play_groups.go). Empty: this one plays on its own.
+	PlayGroup string `json:"play_group,omitempty" jsonschema_description:"The same for every instance whose players see and play with each other. Absent when it plays on its own."`
 }
 
 // Effective is the instance's limits with each zero filled from the
@@ -210,6 +216,37 @@ type Manager struct {
 	// control.db in order, so an older copy never lands over a newer one.
 	legacyUses map[string]string
 	usesMu     sync.Mutex
+
+	// onInactive is called, outside mu, when an instance stops being active
+	// (archived, taken offline, purged): its players leave the tables of the
+	// instances it played with (OnInactive).
+	onInactive []func( iid string )
+	// onActive is the other way round (OnActive).
+	onActive []func( iid string )
+	// groupMu keeps changes to rows that exist in order, so a play group
+	// change is never lost to another change of the same row.
+	groupMu sync.Mutex
+	// createMu keeps two new instances from taking the same Number.
+	createMu sync.Mutex
+}
+
+// OnInactive registers fn to run whenever an instance stops being active.
+// Register before serving; fn must not call back into the Manager's
+// registry-changing methods.
+func ( manager *Manager ) OnInactive( fn func( iid string ) ) {
+	manager.mu.Lock()
+	manager.onInactive = append( manager.onInactive , fn )
+	manager.mu.Unlock()
+}
+
+// notifyInactive runs the OnInactive hooks for an instance that is no longer
+// active. Called without mu held.
+func ( manager *Manager ) notifyInactive( instance Instance ) {
+	if instance.Active() { return }
+	manager.mu.Lock()
+	hooks := append( []func( string ){} , manager.onInactive... )
+	manager.mu.Unlock()
+	for _ , hook := range hooks { hook( instance.IID ) }
 }
 
 // Open opens control.db and loads the registry. A server from before
@@ -265,6 +302,7 @@ func ( manager *Manager ) load() ( err error ) {
 		return
 	}
 	if manager.legacyOn { manager.legacyUses = uses }
+	err = manager.numberAll()
 	return
 }
 
@@ -503,7 +541,12 @@ func ( manager *Manager ) Create( name string ) ( instance Instance , err error 
 		os.RemoveAll( Dir( manager.appDir , iid ) )
 		return
 	}
-	instance = Instance{ IID: iid , Name: cleaned , Status: StatusActive , CreatedAt: time.Now().UTC() }
+	manager.createMu.Lock()
+	defer manager.createMu.Unlock()
+	manager.mu.Lock()
+	number := manager.nextNumberLocked()
+	manager.mu.Unlock()
+	instance = Instance{ IID: iid , Name: cleaned , Status: StatusActive , CreatedAt: time.Now().UTC() , Number: number }
 	if err = manager.put( instance ); err != nil {
 		os.RemoveAll( Dir( manager.appDir , iid ) )
 		instance = Instance{}
@@ -520,12 +563,23 @@ func ( manager *Manager ) put( instance Instance ) ( err error ) {
 		manager.closeLocked( instance.IID , open )
 	}
 	manager.mu.Unlock()
+	manager.notifyInactive( instance )
 	return
 }
 
 // change reads a row, lets mutate change it, and writes it back. A missing
 // row is ErrUnknown.
 func ( manager *Manager ) change( iid string , mutate func( instance *Instance ) error ) ( instance Instance , err error ) {
+	instance , was_active , err := manager.write( iid , mutate )
+	if err != nil { return }
+	manager.notifyInactive( instance )
+	if instance.Active() && was_active == false { manager.notifyActive( iid ) }
+	return
+}
+
+func ( manager *Manager ) write( iid string , mutate func( instance *Instance ) error ) ( instance Instance , was_active bool , err error ) {
+	manager.groupMu.Lock()
+	defer manager.groupMu.Unlock()
 	err = manager.control.UpdateValue( db.BucketInstances , []byte( iid ) , func() any { return &Instance{} } , func( item any ) error {
 		return mutate( item.( *Instance ) )
 	} )
@@ -533,6 +587,7 @@ func ( manager *Manager ) change( iid string , mutate func( instance *Instance )
 	if err != nil { return }
 	if err = manager.control.Get( db.BucketInstances , []byte( iid ) , &instance ); err != nil { return }
 	manager.mu.Lock()
+	was_active = manager.registry[ iid ].Active()
 	manager.registry[ iid ] = instance
 	if open , ok := manager.open[ iid ]; ok && open.refs == 0 && instance.Active() == false {
 		manager.closeLocked( iid , open )

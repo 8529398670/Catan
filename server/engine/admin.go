@@ -172,7 +172,8 @@ func AdminEdit( state *State , edit Edit ) ( err error ) {
 
 // SetSeatBot hands a seat to the computer (bot true) or back to a person.
 // user_id is the id the seat is known by from now on: a computer player's
-// synthetic id, or the person's own.
+// synthetic id, or the person's own. by is the admin who did it, or "" when
+// the person has left the game for good.
 func SetSeatBot( state *State , seat int , bot bool , user_id uint64 , by string ) ( err error ) {
 	if state.Phase == PhaseFinished {
 		err = refuse( "the game is over" )
@@ -194,8 +195,10 @@ func SetSeatBot( state *State , seat int , bot bool , user_id uint64 , by string
 	player.Bot = bot
 	player.UserID = user_id
 	kind := "seat_human"
+	args := map[ string ]any{ "by": by }
 	if bot { kind = "seat_bot" }
-	state.log( seat , kind , map[ string ]any{ "by": by } )
+	if bot && by == "" { kind , args = "seat_left" , nil }
+	state.log( seat , kind , args )
 	state.Version++
 	return
 }

@@ -41,12 +41,13 @@ type adminGamesReply struct {
 //     mcp="admin_list_games", read_only=True,
 // )
 func ( handlers *Handlers ) adminListGames( c fiber.Ctx , in *Page ) ( reply *adminGamesReply , err error ) {
-	games , err := models.ListGames( handlers.store( c ) )
+	games , err := handlers.gamesSeen( c , true )
 	if err != nil { return }
 	page , paged := cutPage( games , *in )
 	reply = &adminGamesReply{ Paged: paged , Games: make( []adminGameRow , 0 , len( page ) ) }
-	for _ , game := range page {
-		row := adminGameRow{ gameRow: newGameRow( game ) , Actor: -1 , LastMoveAt: game.UpdatedAt }
+	for _ , seen := range page {
+		game := seen.game
+		row := adminGameRow{ gameRow: seen.at.row( game ) , Actor: -1 , LastMoveAt: game.UpdatedAt }
 		if state , state_err := game.Engine(); state_err == nil {
 			row.Version , row.TurnNo , row.Phase , row.Actor = state.Version , state.TurnNo , state.Phase , state.Actor
 		}
@@ -61,14 +62,16 @@ func ( handlers *Handlers ) adminListGames( c fiber.Ctx , in *Page ) ( reply *ad
 //     mcp="admin_end_game",
 // )
 func ( handlers *Handlers ) adminEndGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
-	game , err := models.AdminEndGame( handlers.store( c ) , in.GameID )
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.AdminEndGame( at.store , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game ended by admin" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	reply = &gameReply{ Game: newGameRow( game ) }
+	handlers.gameChangedIn( at.scope , game.ID )
+	reply = &gameReply{ Game: at.row( game ) }
 	return
 }
 
@@ -78,21 +81,23 @@ func ( handlers *Handlers ) adminEndGame( c fiber.Ctx , in *gameIDPath ) ( reply
 //     mcp="admin_delete_game", destructive=True,
 // )
 func ( handlers *Handlers ) adminDeleteGame( c fiber.Ctx , in *gameIDPath ) ( reply *deleteGameReply , err error ) {
-	if err = models.AdminDeleteGame( handlers.store( c ) , in.GameID , security.UserFrom( c ).ID ); err != nil {
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
+	if err = models.AdminDeleteGame( at.store , in.GameID , at.me ); err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game deleted by admin" , fiber.Map{ "game_id": in.GameID } )
-	handlers.gameChanged( c , in.GameID )
+	handlers.gameChangedIn( at.scope , in.GameID )
 	reply = &deleteGameReply{ Ok: true }
 	return
 }
 
 // adminGameReply is the admin's own view of a game just changed.
-func ( handlers *Handlers ) adminGameReply( c fiber.Ctx , game *models.Game ) ( reply *gameStateReply , err error ) {
+func adminGameReply( at *place , game *models.Game ) ( reply *gameStateReply , err error ) {
 	state , err := game.Engine()
 	if err != nil { return }
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( security.UserFrom( c ).ID ) ) }
+	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
 	return
 }
 
@@ -114,17 +119,27 @@ type adminEditRequest struct {
 //     mcp="admin_edit_game",
 // )
 func ( handlers *Handlers ) adminEditGame( c fiber.Ctx , in *adminEditRequest ) ( reply *gameStateReply , err error ) {
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
 	user := security.UserFrom( c )
 	edit := engine.Edit{ Seat: in.Seat , Hand: in.Hand , Dev: in.Dev , Robber: in.Robber , Pirate: in.Pirate , By: user.DisplayName }
-	game , err := models.AdminEditGame( handlers.store( c ) , in.GameID , edit )
+	game , err := models.AdminEditGame( at.store , in.GameID , edit )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game edited by admin" , fiber.Map{ "game_id": game.ID , "seat": in.Seat } )
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply , err = handlers.adminGameReply( c , game )
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply , err = adminGameReply( at , game )
+	return
+}
+
+// canReturn refuses giving a seat back to someone who is not here any more.
+func ( handlers *Handlers ) canReturn( at *place , game_id string , seat int ) ( err error ) {
+	game , err := models.GetGame( at.store , game_id )
+	if err != nil || seat < 0 || seat >= len( game.Seats ) || models.LinkedNumber( game.Seats[ seat ].Human ) == 0 { return }
+	if _ , find_err := handlers.accountIn( at.scope , at.store , game.Seats[ seat ].Human ); find_err != nil { err = models.ErrHumanGone }
 	return
 }
 
@@ -142,20 +157,29 @@ type adminSeatRequest struct {
 //     mcp="admin_seat_bot",
 // )
 func ( handlers *Handlers ) adminSeatBot( c fiber.Ctx , in *adminSeatRequest ) ( reply *gameStateReply , err error ) {
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
 	if in.Bot == nil {
 		err = refuse( fiber.StatusBadRequest , "bot must be true or false" )
 		return
 	}
 	user := security.UserFrom( c )
-	game , err := models.AdminSeatBot( handlers.store( c ) , in.GameID , in.Seat , *in.Bot , user.DisplayName )
+	if *in.Bot == false {
+		// Someone whose instance is no longer linked has no way to play.
+		if err = handlers.canReturn( at , in.GameID , in.Seat ); err != nil {
+			err = gameRefusal( err )
+			return
+		}
+	}
+	game , err := models.AdminSeatBot( at.store , in.GameID , in.Seat , *in.Bot , user.DisplayName )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "seat handed over by admin" , fiber.Map{ "game_id": game.ID , "seat": in.Seat , "bot": *in.Bot } )
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply , err = handlers.adminGameReply( c , game )
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply , err = adminGameReply( at , game )
 	return
 }
 
@@ -168,15 +192,17 @@ func ( handlers *Handlers ) adminSeatBot( c fiber.Ctx , in *adminSeatRequest ) (
 //     mcp="admin_end_turn",
 // )
 func ( handlers *Handlers ) adminEndTurn( c fiber.Ctx , in *gameIDPath ) ( reply *gameStateReply , err error ) {
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
 	user := security.UserFrom( c )
-	game , err := models.AdminEndTurn( handlers.store( c ) , in.GameID , user.DisplayName )
+	game , err := models.AdminEndTurn( at.store , in.GameID , user.DisplayName )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "turn ended by admin" , fiber.Map{ "game_id": game.ID } )
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
-	reply , err = handlers.adminGameReply( c , game )
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
+	reply , err = adminGameReply( at , game )
 	return
 }

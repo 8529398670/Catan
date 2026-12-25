@@ -25,8 +25,7 @@ const Replay = {
   stepMs: 1000,
   asking: null,
 
-  init( me ) {
-    this.admin = App.isAdmin( me );
+  init() {
     Dom.get( "replay-exit" ).addEventListener( "click" , () => this.leave() );
     Dom.get( "replay-first" ).addEventListener( "click" , () => this.step( 0 ) );
     Dom.get( "replay-prev" ).addEventListener( "click" , () => this.step( this.index - 1 ) );
@@ -116,7 +115,7 @@ const Replay = {
     root.classList.add( "play-replay" );
     Dom.show( Dom.get( "replay-bar" ) , true );
     Dom.show( Dom.get( "replay-banner" ) , true );
-    Dom.show( Dom.get( "replay-rollback" ) , this.admin );
+    Dom.show( Dom.get( "replay-rollback" ) , this.mayAdmin() );
     Dom.get( "replay-range" ).max = String( this.steps.length - 1 );
     await this.goTo( version === undefined ? this.steps.length - 1 : this.indexFor( version ) );
     if ( this.active ) Dom.get( "replay-play" ).focus( { preventScroll: true } );
@@ -310,9 +309,11 @@ const Replay = {
 
   // ---- rolling back (admins) ----------------------------------------------
 
+  mayAdmin() { return Boolean( Table.game && Table.game.may_admin ); },
+
   rollbackDialog() {
     const step = this.steps[ this.index ];
-    if ( !this.admin || !step ) return;
+    if ( !this.mayAdmin() || !step ) return;
     const move = step.version;
     this.pause();
     Table.dialog( I18n.get( "replay.rollback_heading" ) , [

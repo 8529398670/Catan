@@ -34,14 +34,16 @@ type gameHistoryReply struct {
 //     mcp="get_game_history", read_only=True,
 // )
 func ( handlers *Handlers ) gameHistory( c fiber.Ctx , in *gameIDPath ) ( reply *gameHistoryReply , err error ) {
-	game , err := models.GetGame( handlers.store( c ) , in.GameID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.GetGame( at.store , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
-	steps , err := models.GameHistory( handlers.store( c ) , game.ID )
+	steps , err := models.GameHistory( at.store , game.ID )
 	if err != nil { return }
-	seat := game.SeatOf( security.UserFrom( c ).ID )
+	seat := game.SeatOf( at.me )
 	reply = &gameHistoryReply{ Steps: make( []historyStepRow , 0 , len( steps ) ) }
 	for _ , step := range steps {
 		reply.Steps = append( reply.Steps , historyStepRow{ Version: step.Version , At: step.At , Log: engine.LogFor( step.Log , seat ) } )
@@ -61,17 +63,19 @@ type gameVersionPath struct {
 //     mcp="get_game_version", read_only=True,
 // )
 func ( handlers *Handlers ) gameVersion( c fiber.Ctx , in *gameVersionPath ) ( reply *gameStateReply , err error ) {
-	game , err := models.GetGame( handlers.store( c ) , in.GameID )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.GetGame( at.store , in.GameID )
 	if err != nil {
 		err = gameRefusal( err )
 		return
 	}
-	state , err := models.GameSnapshot( handlers.store( c ) , game.ID , in.Version )
+	state , err := models.GameSnapshot( at.store , game.ID , in.Version )
 	if err != nil {
 		err = historyRefusal( err )
 		return
 	}
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( security.UserFrom( c ).ID ) ) }
+	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
 	return
 }
 
@@ -88,18 +92,20 @@ type rollbackGameRequest struct {
 //     mcp="admin_rollback_game",
 // )
 func ( handlers *Handlers ) rollbackGame( c fiber.Ctx , in *rollbackGameRequest ) ( reply *gameStateReply , err error ) {
+	at , err := handlers.adminTableOf( c , in.GameID )
+	if err != nil { return }
 	user := security.UserFrom( c )
-	game , err := models.RollbackGame( handlers.store( c ) , in.GameID , in.Version , user.DisplayName )
+	game , err := models.RollbackGame( at.store , in.GameID , in.Version , user.DisplayName )
 	if err != nil {
 		err = historyRefusal( err )
 		return
 	}
 	handlers.audit( c , logs.KindAdmin , "game rolled back" , fiber.Map{ "game_id": game.ID , "version": in.Version } )
-	handlers.gameChanged( c , game.ID )
-	handlers.kickBots( c , game )
+	handlers.gameChangedIn( at.scope , game.ID )
+	handlers.kickBotsIn( at.scope , game )
 	state , err := game.Engine()
 	if err != nil { return }
-	reply = &gameStateReply{ Game: newGameRow( game ) , View: state.ViewFor( state.SeatOf( user.ID ) ) }
+	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
 	return
 }
 

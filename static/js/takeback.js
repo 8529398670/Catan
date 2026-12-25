@@ -35,7 +35,7 @@ const Takeback = {
   },
 
   host( game ) {
-    return game.host_id === this.me.id || App.isAdmin( this.me );
+    return game.host_id === this.me.id || game.may_admin;
   },
 
   // Alone at the table with bots.
@@ -149,7 +149,7 @@ const Takeback = {
     Dom.show( Dom.get( "takeback-resume" ) , info.bot_waiting && this.seated( game ) );
     Dom.show( Dom.get( "takeback-withdraw" ) , Boolean( mine ) );
 
-    const host = game.host_id === this.me.id || App.isAdmin( this.me );
+    const host = game.host_id === this.me.id || game.may_admin;
     const options = game.options || {};
     Dom.show( Dom.get( "takeback-mode-row" ) , host && game.status === "playing" );
     Dom.get( "takeback-mode" ).value = options.takebacks || "off";

@@ -74,8 +74,9 @@ type seatOptionsRequest struct {
 //     mcp="set_seat_options",
 // )
 func ( handlers *Handlers ) setSeatOptions( c fiber.Ctx , in *seatOptionsRequest ) ( reply *gameStateReply , err error ) {
-	user := security.UserFrom( c )
-	game , err := models.SeatOptions( handlers.store( c ) , in.GameID , user.ID , in.Autoplay , in.PaceMs , in.ClearPace )
+	at , err := handlers.tableOf( c , in.GameID )
+	if err != nil { return }
+	game , err := models.SeatOptions( at.store , in.GameID , at.me , in.Autoplay , in.PaceMs , in.ClearPace )
 	if err != nil {
 		if errors.Is( err , models.ErrBadPace ) {
 			err = refuse( fiber.StatusBadRequest , err.Error() )
@@ -86,12 +87,12 @@ func ( handlers *Handlers ) setSeatOptions( c fiber.Ctx , in *seatOptionsRequest
 	}
 	if in.Autoplay != nil {
 		handlers.audit( c , logs.KindAdmin , "autoplay changed" , fiber.Map{ "game_id": game.ID , "on": *in.Autoplay } )
-		handlers.gameChanged( c , game.ID )
+		handlers.gameChangedIn( at.scope , game.ID )
 	}
-	handlers.kickBots( c , game )
-	reply = &gameStateReply{ Game: newGameRow( game ) }
+	handlers.kickBotsIn( at.scope , game )
+	reply = &gameStateReply{ Game: at.row( game ) }
 	if state , state_err := game.Engine(); state_err == nil {
-		reply.View = state.ViewFor( state.SeatOf( user.ID ) )
+		reply.View = at.view( state )
 	}
 	return
 }

@@ -20,6 +20,11 @@ scripts/login.sh     # print the owner's login link
 docker/run.sh        # run in Docker, for anything long-lived
 ```
 
+One server can hold several instances, each a separate set of accounts and data.
+The owner can let instances play together (Instances > **Plays with**): their
+players then share tables, chat, direct messages and the list of people, while
+accounts, settings and admins stay each instance's own.
+
 Settings are in `config/config.yaml`, created on first run;
 `config/config.example.yaml` explains each one.
 

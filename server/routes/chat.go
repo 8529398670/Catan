@@ -117,8 +117,12 @@ func chatRefusal( err error ) ( result error ) {
 // A dm someone is not part of answers 404, the same as one that does not
 // exist, so nobody can find out who talks to whom. A viewer never gets this
 // far with a post: the guard answers 403 view_only first.
-func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool ) ( channel models.Channel , err error ) {
+//
+// at is where the channel is: a table's chat is in the table's instance, and
+// everything else in the caller's own.
+func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool ) ( channel models.Channel , at *place , err error ) {
 	user := security.UserFrom( c )
+	at = handlers.ours( c )
 	channel , parse_err := models.ParseChannel( name )
 	if parse_err != nil {
 		err = refuse( fiber.StatusNotFound , "no such channel" )
@@ -126,13 +130,14 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 	}
 	switch channel.Kind {
 	case models.ChannelKindGame:
-		game , get_err := models.GetGame( handlers.store( c ) , channel.GameID )
+		if at , err = handlers.tableOf( c , channel.GameID ); err != nil { return }
+		game , get_err := models.GetGame( at.store , channel.GameID )
 		switch {
 		case errors.Is( get_err , db.ErrNotFound ):
 			err = refuse( fiber.StatusNotFound , "no such channel" )
 		case get_err != nil:
 			err = get_err
-		case write && game.SeatOf( user.ID ) < 0:
+		case write && game.SeatOf( at.me ) < 0:
 			err = refuse( fiber.StatusForbidden , "only players at this table can post in its chat" )
 		}
 	case models.ChannelKindDM:
@@ -141,7 +146,7 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 			return
 		}
 		if write == false { return }
-		other , get_err := models.GetUser( handlers.store( c ) , channel.Other( user.ID ) )
+		other , get_err := handlers.accountIn( at.scope , at.store , channel.Other( user.ID ) )
 		switch {
 		case errors.Is( get_err , db.ErrNotFound ):
 			err = refuse( fiber.StatusNotFound , "no such person" )
@@ -154,17 +159,20 @@ func ( handlers *Handlers ) chatChannel( c fiber.Ctx , name string , write bool 
 	return
 }
 
-// chatChanged tells the open pages that should know that channel changed:
-// only pages of the request's instance, where channel names and user ids mean
-// what they mean here.
-func ( handlers *Handlers ) chatChanged( c fiber.Ctx , channel models.Channel ) {
-	scope := security.ScopeFrom( c )
+// chatChangedIn tells the open pages that should know that a channel of
+// scope's instance changed: only pages of that instance, where channel names
+// and user ids mean what they mean there. A table's chat is one chat for
+// every instance playing together, so their pages hear of it too; the global
+// room and dms have a copy in each, told apart (eachCopy).
+func ( handlers *Handlers ) chatChangedIn( scope string , channel models.Channel ) {
 	if handlers.ChatStreams == nil || scope == "" { return }
 	if channel.Kind == models.ChannelKindDM {
 		handlers.ChatStreams.PublishTo( scope , channel.Users[ : ] , "chat" , channel.Name )
 		return
 	}
 	handlers.ChatStreams.Publish( scope , "chat" , channel.Name )
+	if channel.Kind != models.ChannelKindGame { return }
+	for _ , there := range handlers.linkedTo( scope ) { handlers.ChatStreams.Publish( there.IID , "chat" , channel.Name ) }
 }
 
 type listMessagesRequest struct {
@@ -179,6 +187,7 @@ type listMessagesReply struct {
 	More     bool         `json:"more" jsonschema_description:"Whether there are older messages than these (or, with after, newer ones)."`
 	ReadSeq  uint64       `json:"read_seq" jsonschema_description:"The newest message you have marked read here."`
 	MayPost  bool         `json:"may_post" jsonschema_description:"Whether you may post here."`
+	MayModerate bool      `json:"may_moderate" jsonschema_description:"Whether you may delete other people's messages here."`
 }
 
 // @route("GET /api/chat/{channel}/messages", summary="Read a chat",
@@ -188,7 +197,7 @@ type listMessagesReply struct {
 //     mcp="list_messages", read_only=True,
 // )
 func ( handlers *Handlers ) listMessages( c fiber.Ctx , in *listMessagesRequest ) ( reply *listMessagesReply , err error ) {
-	channel , err := handlers.chatChannel( c , in.Channel , false )
+	channel , at , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
 	limit := in.Limit
 	if limit == 0 { limit = chatPageDefault }
@@ -196,14 +205,14 @@ func ( handlers *Handlers ) listMessages( c fiber.Ctx , in *listMessagesRequest 
 		err = refuse( fiber.StatusBadRequest , "limit must be 1-200" )
 		return
 	}
-	messages , more , err := models.ListMessages( handlers.store( c ) , channel.Name , in.Before , in.After , limit )
+	messages , more , err := models.ListMessages( at.store , channel.Name , in.Before , in.After , limit )
 	if err != nil { return }
-	user := security.UserFrom( c )
-	read , err := models.GetChatRead( handlers.store( c ) , user.ID , channel.Name )
+	read , err := models.GetChatRead( at.store , at.me , channel.Name )
 	if err != nil { return }
 	reply = &listMessagesReply{ Messages: make( []messageRow , 0 , len( messages ) ) , More: more , ReadSeq: read.LastSeq }
-	for _ , message := range messages { reply.Messages = append( reply.Messages , newMessageRow( message ) ) }
-	_ , post_err := handlers.chatChannel( c , in.Channel , true )
+	for _ , message := range messages { reply.Messages = append( reply.Messages , at.message( message ) ) }
+	reply.MayModerate = at.admin && channel.Kind != models.ChannelKindDM
+	_ , _ , post_err := handlers.chatChannel( c , in.Channel , true )
 	reply.MayPost = post_err == nil && security.ActorFrom( c ).Role != models.RoleViewer
 	return
 }
@@ -224,20 +233,23 @@ type messageReply struct {
 //     mcp="send_message",
 // )
 func ( handlers *Handlers ) sendMessage( c fiber.Ctx , in *sendMessageRequest ) ( reply *messageReply , err error ) {
-	channel , err := handlers.chatChannel( c , in.Channel , true )
+	channel , at , err := handlers.chatChannel( c , in.Channel , true )
 	if err != nil { return }
 	user := security.UserFrom( c )
 	if handlers.chatPosts.spend( security.AccountKey( c , user.ID ) ) == false {
 		err = refuse( fiber.StatusTooManyRequests , "slow down: too many messages at once" )
 		return
 	}
-	message , err := models.PostMessage( handlers.store( c ) , channel , user.ID , user.DisplayName , in.Body )
+	message , err := models.PostMessage( at.store , channel , at.me , user.DisplayName , in.Body )
 	if err != nil {
 		err = chatRefusal( err )
 		return
 	}
-	handlers.chatChanged( c , channel )
-	reply = &messageReply{ Message: newMessageRow( message ) }
+	handlers.chatChangedIn( at.scope , channel )
+	handlers.eachCopy( c , channel , func( there *place , theirs models.Channel ) error {
+		return models.CopyMessage( there.store , theirs , there.towards( message ) )
+	} )
+	reply = &messageReply{ Message: at.message( message ) }
 	return
 }
 
@@ -252,16 +264,16 @@ type editMessageRequest struct {
 //     mcp="edit_message",
 // )
 func ( handlers *Handlers ) editMessage( c fiber.Ctx , in *editMessageRequest ) ( reply *messageReply , err error ) {
-	channel , err := handlers.chatChannel( c , in.Channel , false )
+	channel , at , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
-	user := security.UserFrom( c )
-	message , err := models.EditMessage( handlers.store( c ) , channel.Name , in.Seq , user.ID , in.Body )
+	message , err := models.EditMessage( at.store , channel.Name , in.Seq , at.me , in.Body )
 	if err != nil {
 		err = chatRefusal( err )
 		return
 	}
-	handlers.chatChanged( c , channel )
-	reply = &messageReply{ Message: newMessageRow( message ) }
+	handlers.chatChangedIn( at.scope , channel )
+	handlers.changeCopies( c , channel , message )
+	reply = &messageReply{ Message: at.message( message ) }
 	return
 }
 
@@ -272,20 +284,30 @@ func ( handlers *Handlers ) editMessage( c fiber.Ctx , in *editMessageRequest ) 
 //     mcp="delete_message", destructive=True,
 // )
 func ( handlers *Handlers ) deleteMessage( c fiber.Ctx , in *messagePath ) ( reply *messageReply , err error ) {
-	channel , err := handlers.chatChannel( c , in.Channel , false )
+	channel , at , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
-	actor := security.ActorFrom( c )
-	message , err := models.DeleteMessage( handlers.store( c ) , channel , in.Seq , actor.User.ID , actor.IsAdmin() )
+	message , err := models.DeleteMessage( at.store , channel , in.Seq , at.me , at.admin )
 	if err != nil {
 		err = chatRefusal( err )
 		return
 	}
-	if message.AuthorID != actor.User.ID {
+	if message.AuthorID != at.me {
 		handlers.audit( c , logs.KindAdmin , "chat message deleted" , fiber.Map{ "channel": channel.Name , "seq": message.Seq , "author_id": message.AuthorID } )
 	}
-	handlers.chatChanged( c , channel )
-	reply = &messageReply{ Message: newMessageRow( message ) }
+	handlers.chatChangedIn( at.scope , channel )
+	// An admin runs their own instance: what they delete of a linked one's
+	// people goes from their own copy only, unless they are the owner.
+	if models.LinkedNumber( message.AuthorID ) == 0 || security.UserFrom( c ).IsSeat() { handlers.changeCopies( c , channel , message ) }
+	reply = &messageReply{ Message: at.message( message ) }
 	return
+}
+
+// changeCopies brings the linked instances' copies of a message up to date
+// with an edit or a delete.
+func ( handlers *Handlers ) changeCopies( c fiber.Ctx , channel models.Channel , message *models.Message ) {
+	handlers.eachCopy( c , channel , func( there *place , theirs models.Channel ) error {
+		return models.ChangeCopy( there.store , theirs , there.towards( message ) )
+	} )
 }
 
 type markReadRequest struct {
@@ -299,10 +321,10 @@ type markReadRequest struct {
 //     mcp="mark_chat_read",
 // )
 func ( handlers *Handlers ) markChatRead( c fiber.Ctx , in *markReadRequest ) ( reply *okReply , err error ) {
-	channel , err := handlers.chatChannel( c , in.Channel , false )
+	channel , at , err := handlers.chatChannel( c , in.Channel , false )
 	if err != nil { return }
 	user := security.UserFrom( c )
-	if err = models.MarkRead( handlers.store( c ) , user.ID , channel.Name , in.Seq ); err != nil { return }
+	if err = models.MarkRead( at.store , at.me , channel.Name , in.Seq ); err != nil { return }
 	// Your other tabs update their unread counts.
 	if handlers.ChatStreams != nil { handlers.ChatStreams.PublishTo( security.ScopeFrom( c ) , []uint64{ user.ID } , "read" , channel.Name ) }
 	reply = &okReply{ Ok: true }
@@ -343,9 +365,13 @@ func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) (
 		}
 		channel , parse_err := models.ParseChannel( read.Channel )
 		if parse_err != nil || channel.Kind != models.ChannelKindDM { continue }
-		other , get_err := models.GetUser( handlers.store( c ) , channel.Other( user.ID ) )
-		if get_err != nil { continue }
-		row := conversationRow{ Channel: channel.Name , With: newPersonRow( other ) }
+		with , found , with_err := handlers.talkedWith( c , channel )
+		if with_err != nil {
+			err = with_err
+			return
+		}
+		if found == false { continue }
+		row := conversationRow{ Channel: channel.Name , With: with }
 		last , last_err := models.LastMessage( handlers.store( c ) , channel.Name )
 		if last_err != nil {
 			err = last_err
@@ -365,6 +391,23 @@ func ( handlers *Handlers ) listConversations( c fiber.Ctx , in *apidoc.None ) (
 		return left.After( *right )
 	} )
 	reply.GlobalUnread , err = models.CountUnread( handlers.store( c ) , models.ChannelGlobal , user.ID , global_seen , chatUnreadCap )
+	return
+}
+
+// talkedWith is the other person of one of the caller's dms. Someone whose
+// instance is no longer linked goes by the name they last wrote under: the
+// conversation stays, to read.
+func ( handlers *Handlers ) talkedWith( c fiber.Ctx , channel models.Channel ) ( with personRow , found bool , err error ) {
+	at := handlers.ours( c )
+	other_id := channel.Other( at.me )
+	other , get_err := handlers.accountIn( at.scope , at.store , other_id )
+	if get_err == nil {
+		with , found = newPersonRow( other ) , true
+		return
+	}
+	if models.LinkedNumber( other_id ) == 0 { return }
+	name , err := models.LastAuthorName( at.store , channel.Name , other_id )
+	with , found = personRow{ ID: other_id , DisplayName: name } , name != ""
 	return
 }
 
