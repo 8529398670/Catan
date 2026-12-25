@@ -242,6 +242,7 @@ func ( server *Server ) routes() ( handler http.Handler ) {
 	mux.HandleFunc( "POST /v1/invite-links" , server.handleCreateInviteLink )
 	mux.HandleFunc( "POST /v1/backup" , server.handleBackup )
 	mux.HandleFunc( "POST /v1/instances/restore" , server.handleRestoreInstance )
+	mux.HandleFunc( "POST /v1/instances/plays-with" , server.handlePlaysWith )
 	handler = mux
 	return
 }
@@ -980,6 +981,32 @@ func ( server *Server ) scopedOrControl( w http.ResponseWriter , r *http.Request
 
 // handleListInstances is `manage list-instances`.
 func ( server *Server ) handleListInstances( w http.ResponseWriter , r *http.Request ) {
+	writeJSON( w , http.StatusOK , server.instances.List() )
+}
+
+// PlaysWithRequest is the body of POST /v1/instances/plays-with.
+type PlaysWithRequest struct {
+	IID  string   `json:"iid"`
+	IIDs []string `json:"iids"`
+}
+
+// handlePlaysWith is `manage plays-with`: the whole play group iid is in from
+// now on. It answers every instance, as it is after the change.
+func ( server *Server ) handlePlaysWith( w http.ResponseWriter , r *http.Request ) {
+	request := PlaysWithRequest{}
+	if decodeBody( w , r , &request ) == false { return }
+	if err := server.instances.SetPlaysWith( request.IID , request.IIDs ); err != nil {
+		status := http.StatusInternalServerError
+		switch {
+		case errors.Is( err , instances.ErrUnknown ):
+			status = http.StatusNotFound
+		case errors.Is( err , instances.ErrPurged ) , errors.Is( err , instances.ErrBadPlayGroup ):
+			status = http.StatusConflict
+		}
+		writeError( w , status , err.Error() )
+		return
+	}
+	log.Printf( "[instances] instance %s now plays with %q" , request.IID , request.IIDs )
 	writeJSON( w , http.StatusOK , server.instances.List() )
 }
 

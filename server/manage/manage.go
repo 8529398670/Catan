@@ -45,7 +45,12 @@ import (
 const usage = `manage -- account administration for Settlers
 
 Usage:
-  list-instances                     id, name, status of every instance
+  list-instances                     id, name, status of every instance, and
+                                     which ones play with each other
+  plays-with      --instance <id> -with <id>,<id> | -alone
+                                     whose players share tables, chat and people
+                                     with this instance's: the whole group, so
+                                     anyone not listed is out (server running)
   migrate-instances [--dry-run]      move a server from before instances into one (server stopped)
   restore-instance -from path -yes [-instance id] [-key-file path]
                                      put one instance's export back; the others keep serving
@@ -155,6 +160,7 @@ type backend interface {
 	Backup( options backup.Options ) ( result backup.Result , err error )
 	AnyAdminExists() ( result bool , err error )
 	ListInstances() ( list []instances.Instance , err error )
+	SetPlaysWith( iid string , with []string ) ( list []instances.Instance , err error )
 	Close() ( err error )
 	Route() ( description string )
 }
@@ -256,6 +262,8 @@ func Run( arguments []string ) ( err error ) {
 		err = commandReissueLogin( back , cfg , rest )
 	case "list-instances":
 		err = commandListInstances( back )
+	case "plays-with":
+		err = commandPlaysWith( back , scope , rest )
 	case "list-users":
 		err = commandListUsers( back )
 	case "set-disabled":
@@ -474,6 +482,11 @@ func ( b *controlBackend ) CreateInviteLink( user_id uint64 , label string , max
 
 func ( b *controlBackend ) Backup( options backup.Options ) ( result backup.Result , err error ) {
 	result , err = b.client.Backup( options )
+	return
+}
+
+func ( b *controlBackend ) SetPlaysWith( iid string , with []string ) ( list []instances.Instance , err error ) {
+	list , err = b.client.SetPlaysWith( iid , with )
 	return
 }
 
@@ -771,6 +784,13 @@ func ( b *directBackend ) ListInstances() ( list []instances.Instance , err erro
 	return
 }
 
+// SetPlaysWith needs the server: players who no longer play together have to
+// leave each other's tables, and only the server does that.
+func ( b *directBackend ) SetPlaysWith( iid string , with []string ) ( list []instances.Instance , err error ) {
+	err = fmt.Errorf( "plays-with needs the server running" )
+	return
+}
+
 func ( b *directBackend ) AnyAdminExists() ( result bool , err error ) {
 	result , err = models.AnyAdminExists( b.store )
 	return
@@ -1046,14 +1066,45 @@ func commandPaths( cfg *config.Config ) ( err error ) {
 func commandListInstances( back backend ) ( err error ) {
 	list , err := back.ListInstances()
 	if err != nil { return }
+	printInstances( list )
+	return
+}
+
+func printInstances( list []instances.Instance ) {
 	if len( list ) == 0 {
 		fmt.Println( "No instances yet." )
 		return
 	}
-	fmt.Printf( "%-14s %-30s %s\n" , "ID" , "NAME" , "STATUS" )
+	fmt.Printf( "%-14s %-30s %-10s %s\n" , "ID" , "NAME" , "STATUS" , "PLAYS WITH" )
 	for _ , instance := range list {
-		fmt.Printf( "%-14s %-30s %s\n" , instance.IID , instance.Name , instance.Status )
+		names := []string{}
+		for _ , other := range list {
+			if instance.PlayGroup != "" && other.PlayGroup == instance.PlayGroup && other.IID != instance.IID { names = append( names , other.Name ) }
+		}
+		if len( names ) == 0 { names = append( names , "-" ) }
+		fmt.Printf( "%-14s %-30s %-10s %s\n" , instance.IID , instance.Name , instance.Status , strings.Join( names , ", " ) )
 	}
+}
+
+// commandPlaysWith sets the whole play group of one instance. Leaving it
+// alone has to be asked for, so a forgotten -with cannot unlink anyone.
+func commandPlaysWith( back backend , scope string , arguments []string ) ( err error ) {
+	set := flag.NewFlagSet( "plays-with" , flag.ExitOnError )
+	with := set.String( "with" , "" , "the other instances' ids, separated by commas" )
+	alone := set.Bool( "alone" , false , "the instance plays on its own" )
+	set.Parse( arguments )
+	if scope == "" || scope == instances.ControlScope {
+		err = fmt.Errorf( "plays-with needs --instance <id>, see list-instances" )
+		return
+	}
+	others := strings.FieldsFunc( *with , func( r rune ) bool { return r == ',' || r == ' ' } )
+	if ( len( others ) > 0 ) == *alone || set.NArg() > 0 {
+		err = fmt.Errorf( "give either -with <id>,<id> or -alone" )
+		return
+	}
+	list , err := back.SetPlaysWith( scope , others )
+	if err != nil { return }
+	printInstances( list )
 	return
 }
 

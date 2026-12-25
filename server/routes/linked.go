@@ -244,6 +244,7 @@ func ( at *place ) towards( message *models.Message ) ( result models.Message ) 
 func ( handlers *Handlers ) watchLinks() {
 	handlers.Instances.OnInactive( func( string ) { handlers.relink() } )
 	handlers.Instances.OnActive( func( string ) { handlers.relink() } )
+	handlers.Instances.OnRelinked( handlers.relink )
 }
 
 // relink goes over every instance's tables after a change to who plays with

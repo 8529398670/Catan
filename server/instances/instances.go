@@ -223,6 +223,8 @@ type Manager struct {
 	onInactive []func( iid string )
 	// onActive is the other way round (OnActive).
 	onActive []func( iid string )
+	// onRelinked run after a change to who plays with whom.
+	onRelinked []func()
 	// groupMu keeps changes to rows that exist in order, so a play group
 	// change is never lost to another change of the same row.
 	groupMu sync.Mutex

@@ -183,6 +183,14 @@ func ( client *Client ) ListInstances() ( list []instances.Instance , err error 
 	return
 }
 
+// SetPlaysWith is `manage plays-with` over the socket: every instance, as it
+// is after the change.
+func ( client *Client ) SetPlaysWith( iid string , with []string ) ( list []instances.Instance , err error ) {
+	list = []instances.Instance{}
+	err = client.do( http.MethodPost , "/v1/instances/plays-with" , PlaysWithRequest{ IID: iid , IIDs: with } , &list )
+	return
+}
+
 func ( client *Client ) ListUsers() ( users []UserResponse , err error ) {
 	users = []UserResponse{}
 	err = client.do( http.MethodGet , "/v1/users" , nil , &users )

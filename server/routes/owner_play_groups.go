@@ -38,7 +38,6 @@ func ( handlers *Handlers ) setPlaysWith( c fiber.Ctx , in *playsWithRequest ) (
 		err = instanceRefusal( change_err )
 		return
 	}
-	handlers.relink()
 	reply = &playsWithReply{ Ok: true , PlaysWith: []string{} }
 	for _ , other := range handlers.Instances.PlaysWith( in.IID ) { reply.PlaysWith = append( reply.PlaysWith , other.IID ) }
 	handlers.audit( c , logs.KindAdmin , "instance plays with set" , fiber.Map{ "instance": in.IID , "plays_with": reply.PlaysWith } )

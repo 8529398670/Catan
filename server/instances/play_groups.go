@@ -49,6 +49,15 @@ func ( manager *Manager ) numberAll() ( err error ) {
 // the others left out. An empty with leaves iid on its own. All the rows
 // change in one transaction.
 func ( manager *Manager ) SetPlaysWith( iid string , with []string ) ( err error ) {
+	if err = manager.setPlaysWith( iid , with ); err != nil { return }
+	manager.mu.Lock()
+	hooks := slices.Clone( manager.onRelinked )
+	manager.mu.Unlock()
+	for _ , hook := range hooks { hook() }
+	return
+}
+
+func ( manager *Manager ) setPlaysWith( iid string , with []string ) ( err error ) {
 	manager.groupMu.Lock()
 	defer manager.groupMu.Unlock()
 	wanted := map[string]bool{ iid: true }
@@ -112,6 +121,14 @@ func ( manager *Manager ) PlaysWith( iid string ) ( result []Instance ) {
 		return other.IID == iid || other.PlayGroup != instance.PlayGroup
 	} )
 	return
+}
+
+// OnRelinked registers fn to run after SetPlaysWith, whether the owner's page
+// or the manage command asked for it. Register before serving.
+func ( manager *Manager ) OnRelinked( fn func() ) {
+	manager.mu.Lock()
+	manager.onRelinked = append( manager.onRelinked , fn )
+	manager.mu.Unlock()
 }
 
 // OnActive registers fn to run when an instance comes back into use: brought

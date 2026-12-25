@@ -29,14 +29,18 @@ func TestPlayGroupsAreExactlyWhatWasAsked( t *testing.T ) {
 		t.Helper()
 		if set_err := manager.SetPlaysWith( iid , with ); set_err != nil { t.Fatal( set_err ) }
 	}
+	relinked := 0
+	manager.OnRelinked( func() { relinked++ } )
 	set( ids[ 0 ] , ids[ 1 ] )
 	sizes( 1 , 1 , 0 , 0 )
+	if relinked != 1 { t.Fatalf( "relinked ran %d times" , relinked ) }
 	set( ids[ 2 ] , ids[ 3 ] )
 	sizes( 1 , 1 , 1 , 1 )
 	// C moves over; D, left by itself, is in no group.
 	set( ids[ 0 ] , ids[ 1 ] , ids[ 2 ] )
 	sizes( 2 , 2 , 2 , 0 )
 	if err = manager.SetPlaysWith( ids[ 0 ] , []string{ NewIID() } ); !errors.Is( err , ErrUnknown ) { t.Fatalf( "%v" , err ) }
+	if relinked != 3 { t.Fatalf( "relinked ran %d times, want none for a refused change" , relinked ) }
 	sizes( 2 , 2 , 2 , 0 )
 	set( ids[ 1 ] )
 	sizes( 1 , 0 , 1 , 0 )
