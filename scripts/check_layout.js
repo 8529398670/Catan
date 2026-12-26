@@ -57,6 +57,20 @@ check( "there are eighteen board slots: three along the top and bottom, two colu
   } );
 } );
 
+check( "autoplay is hidden unless a layout places it" , () => {
+  Layout.presetNames.forEach( ( name ) => assert.ok( Layout.normalize( Layout.preset( name ) ).zones.hidden.panels.includes( "autoplay" ) , name ) );
+  // Saved before the piece existed.
+  const old = plain( Layout.preset( "standard" ) );
+  old.custom = true;
+  old.zones.hidden.panels = [];
+  assert.ok( Layout.normalize( old ).zones.hidden.panels.includes( "autoplay" ) );
+  // Added back by the person: it stays.
+  old.zones.board_left_top.panels.push( "autoplay" );
+  const layout = Layout.normalize( old );
+  assert.ok( layout.zones.board_left_top.panels.includes( "autoplay" ) );
+  assert.ok( !layout.zones.hidden.panels.includes( "autoplay" ) );
+} );
+
 check( "every piece's usual slot is a board slot" , () => {
   Layout.panelNames.filter( ( key ) => Layout.isPiece( key ) ).forEach( ( key ) => {
     assert.ok( Layout.isBoard( Layout.panels[ key ].slot ) , key );

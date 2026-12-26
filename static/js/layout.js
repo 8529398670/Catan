@@ -4,7 +4,8 @@
 // A panel is one of the big things: players, chat, log and options. A piece
 // is one of the table's small controls, each movable on its own: status (the
 // status line), dice, trade (an open offer), actions (discard and steal),
-// roll, end_turn, hand, builds, trade_button and cards. Each lives in a zone:
+// roll, end_turn, hand, builds, trade_button, cards and autoplay (a button for
+// the Options tab's switch, hidden until someone adds it). Each lives in a zone:
 //
 //   left, right   asides beside the board (an offcanvas below lg)
 //   bottom        a strip under the board
@@ -158,7 +159,7 @@ const Layout = {
            right: { key: "width" , min: 200 , max: 520 , fallback: 288 } ,
            bottom: { key: "height" , min: 120 , max: 480 , fallback: 220 } },
   panelNames: [ "players" , "chat" , "log" , "options" ,
-                "status" , "dice" , "trade" , "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
+                "status" , "dice" , "trade" , "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" , "autoplay" ],
   // slot: the piece's usual place over the board. bulky: too big for the
   // navbar on a narrow screen, so it floats in its slot there.
   panels: {
@@ -176,8 +177,9 @@ const Layout = {
     builds: { icon: "bi-hammer" , node: "table-builds" , piece: true , slot: "board_left_middle" , bulky: true },
     trade_button: { icon: "bi-arrow-left-right" , node: "table-offer" , piece: true , slot: "board_left_middle" },
     cards: { icon: "bi-postcard" , node: "table-cards" , piece: true , slot: "board_left_bottom" , bulky: true },
+    autoplay: { icon: "bi-robot" , node: "table-auto" , piece: true , slot: "board_left_top" },
   },
-  // The pieces that make the old "dock" (everything but status, dice, trade).
+  // The pieces that make the old "dock" (everything but status, dice, trade and autoplay).
   dockPieces: [ "actions" , "roll" , "end_turn" , "hand" , "builds" , "trade_button" , "cards" ],
   // The first is the default: what a person who never chose a layout sees.
   presetNames: [ "standard" , "classic" , "compact" , "board_focus" , "two_sided" , "overlay" ],
@@ -192,7 +194,8 @@ const Layout = {
       bar_left: { panels: [] },
       bar_center: { panels: [] },
       bar_right: { panels: [] },
-      hidden: { panels: [] },
+      // In every preset, so a saved layout that never placed it hides it too.
+      hidden: { panels: [ "autoplay" ] },
     };
     Object.keys( this.slots ).forEach( ( slot ) => {
       zones[ slot ] = { flow: this.slots[ slot ].flow , panels: [] };

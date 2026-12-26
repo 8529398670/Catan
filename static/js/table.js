@@ -448,7 +448,7 @@ const Table = {
   // ---- drawing -------------------------------------------------------------
 
   // Every piece of the table's controls (js/layout.js places each one).
-  pieceIds: [ "table-status" , "table-dice" , "table-trade" , "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" ],
+  pieceIds: [ "table-status" , "table-dice" , "table-trade" , "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" , "table-auto" ],
 
   renderLobby() {
     const game = this.game;
@@ -770,7 +770,7 @@ const Table = {
 
   // The pieces of the dock, each one placed on its own by js/layout.js. An
   // empty one folds away (style.css).
-  dockIds: [ "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" ],
+  dockIds: [ "table-actions" , "table-roll" , "table-end" , "table-hand" , "table-builds" , "table-offer" , "table-cards" , "table-auto" ],
 
   renderDock() {
     const view = this.view;
@@ -855,6 +855,15 @@ const Table = {
       end.push( this.button( I18n.get( Traders.voteDue() ? "game.dock.hold_vote" : "game.dock.end_turn" ) , "bi-skip-end" , { tone: "btn-primary" , disabled: legal.can_end === false , title: legal.can_end === false ? I18n.get( "game.siege.bound" ) : "" , click: () => this.move( { type: "end_turn" } ) } ) );
     }
     if ( this.mode ) builds.push( this.button( I18n.get( "game.dock.cancel_build" ) , "bi-x" , { tone: "btn-outline-secondary" , click: () => this.setMode( null ) } ) );
+    // Autoplay's button, for those who added it to their layout; the Options
+    // tab always has the switch.
+    const auto = [];
+    if ( !Replay.active && view.phase !== "finished" ) {
+      auto.push( this.button( I18n.get( me.auto ? "game.autoplay.on" : "game.autoplay.button" ) , "bi-robot" ,
+        { tone: me.auto ? "btn-info" : "btn-outline-secondary" , active: me.auto , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
+          click: () => this.toggleAutoplay() } ) );
+    }
+    Dom.swap( Dom.get( "table-auto" ) , ...auto );
     Dom.swap( Dom.get( "table-actions" ) , ...actions );
     Dom.swap( Dom.get( "table-roll" ) , ...roll );
     Dom.swap( Dom.get( "table-end" ) , ...end );

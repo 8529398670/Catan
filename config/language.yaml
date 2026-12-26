@@ -1700,6 +1700,7 @@ play:
       trade_button: "Trade button"
       guide: "Build guide"
       cards: "Development cards"
+      autoplay: "Autoplay button"
 
 # Chat: the global room, a table's chat and conversations between two people
 # (chat.js).
@@ -2959,6 +2960,8 @@ game:
     refuse: "Refuse"
   # Autoplay: the strongest bot plays your seat until you stop it.
   autoplay:
+    button: "Autoplay"
+    on: "Autoplay on"
     switch: "Autoplay: a bot plays my seat"
     badge: "autoplay"
     on_toast: "Autoplay is on: a bot plays your seat."
