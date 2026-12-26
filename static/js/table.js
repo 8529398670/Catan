@@ -121,18 +121,7 @@ const Table = {
   async show( game , view ) {
     const changedGame = !this.game || this.game.id !== game.id;
     this.game = game;
-    if ( changedGame ) {
-      Board.zoom = 1;
-      Board.center = null;
-      this.view = null;
-      this.live = null;
-      this.mode = null;
-      this.prompted = "";
-      this.tradeGoal = undefined;
-      this.stopPlayback();
-      Board.drawn = null;
-      Replay.forget();
-    }
+    if ( changedGame ) this.reset();
     if ( game.status === "lobby" ) {
       this.view = null;
       this.live = null;
@@ -151,6 +140,40 @@ const Table = {
     if ( !this.game || this.game.id !== game.id ) return;
     this.take( reply.view );
   },
+
+  // Drops what belongs to the table shown before.
+  reset() {
+    Board.zoom = 1;
+    Board.center = null;
+    this.view = null;
+    this.live = null;
+    this.mode = null;
+    this.prompted = "";
+    this.tradeGoal = undefined;
+    this.stopPlayback();
+    Board.drawn = null;
+    Replay.forget();
+  },
+
+  // No table shows: another one is on its way, or this one is gone.
+  clear() {
+    this.close();
+    this.game = null;
+    this.reset();
+    this.hidePieces();
+    Dom.show( Dom.get( "table-lobby" ) , false );
+    Dom.swap( Dom.get( "play-log" ) );
+    Dom.show( Dom.get( "replay-open" ) , false );
+    AdminGames.renderTable();
+  },
+
+  hidePieces() {
+    this.pieceIds.concat( [ "table-zoom" ] ).forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
+    this.showMap( false );
+  },
+
+  // Whether id is still the table shown, for a reply that took a while.
+  isShown( id ) { return Boolean( this.game && this.game.id === id ); },
 
   // A newer view than the one showing (a slow reply never rolls it back).
   // While a replay shows, a live view is only kept, for when it ends.
@@ -409,8 +432,9 @@ const Table = {
 
   async start() {
     try {
-      const reply = await Api.startGame( this.game.id );
-      this.game = reply.game;
+      const id = this.game.id;
+      const reply = await Api.startGame( id );
+      if ( !this.isShown( id ) ) return;
       Dom.toast( I18n.get( "game.lobby.started_toast" ) , "ok" );
       await this.show( reply.game );
     } catch ( error ) {
@@ -421,8 +445,9 @@ const Table = {
   // The host adds or removes a bot; the lobby redraws from the reply.
   async lobbyChange( call ) {
     try {
+      const id = this.game.id;
       const reply = await call();
-      await this.show( reply.game );
+      if ( this.isShown( id ) ) await this.show( reply.game );
     } catch ( error ) {
       App.showError( error.message );
     }
@@ -432,7 +457,10 @@ const Table = {
     if ( this.busy || Replay.active ) return false;
     this.busy = true;
     try {
-      const reply = await Api.gameMove( this.game.id , move );
+      const id = this.game.id;
+      const reply = await Api.gameMove( id , move );
+      // Another table was opened meanwhile: the move is made, but not shown.
+      if ( !this.isShown( id ) ) return true;
       this.game = reply.game;
       this.mode = null;
       this.take( reply.view );
@@ -453,8 +481,7 @@ const Table = {
   renderLobby() {
     const game = this.game;
     Dom.show( Dom.get( "table-lobby" ) , true );
-    this.pieceIds.concat( [ "table-zoom" ] ).forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
-    this.showMap( false );
+    this.hidePieces();
     Dom.text( Dom.get( "table-lobby-text" ) , this.fill( "game.lobby.waiting" , { seated: game.seats.length , max: game.max_players } ) );
     AdminGames.renderTable();
     const host = game.host_id === this.me.id;
@@ -581,6 +608,8 @@ const Table = {
       const names = view.players.map( ( player , seat ) => ( view.choices.some( ( choice ) => choice.seat === seat && choice.kind === kind ) ? this.nameOf( seat ) : "" ) ).filter( Boolean );
       return this.fill( "game.status." + kind , { names: names.join( ", " ) } );
     }
+    // An earlier move being shown has no moves of its own (playBack).
+    const legal = view.legal || {};
     let key = view.phase;
     if ( view.phase === "main" && view.paired ) key = "paired";
     if ( view.phase === "main" && view.building ) key = "building";
@@ -592,9 +621,9 @@ const Table = {
     if ( key === "march" && Traders.allFive() ) key = "closing";
     key += youAct ? "_you" : "";
     // These three say more where there are ships and a pirate.
-    if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && view.legal.pirate.length ) ) ) key += "_sea";
+    if ( view.map && ( [ "setup_road_you" , "road_building_you" ].includes( key ) || ( key === "robber_you" && ( legal.pirate || [] ).length ) ) ) key += "_sea";
     // All five scenarios: the bandit may also go to a fishing ground.
-    if ( key === "robber_you" && ( view.legal.berths || [] ).length ) key += "_grounds";
+    if ( key === "robber_you" && ( legal.berths || [] ).length ) key += "_grounds";
     key = Cities.statusKey( key );
     // Landfall: no cards to play, and once a ship moves the building is over.
     key = Explorers.statusKey( key );
@@ -602,7 +631,7 @@ const Table = {
     key = Duel.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
-    else if ( youAct && view.phase === "road_building" && view.legal.repairs.length ) text += " " + I18n.get( "game.traders.hint.repair_free" );
+    else if ( youAct && view.phase === "road_building" && ( legal.repairs || [] ).length ) text += " " + I18n.get( "game.traders.hint.repair_free" );
     else if ( youAct && view.phase === "main" ) text += Traders.voteHint() || Traders.siegeHint() + Traders.wagonHint() + Explorers.hint();
     if ( view.you < 0 ) text += " " + I18n.get( "game.status.spectating" );
     return text;

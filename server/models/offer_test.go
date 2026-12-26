@@ -102,3 +102,35 @@ func TestAskAnywayFollowsTheAccounts( t *testing.T ) {
 	if err := SetAnyBotOffers( store , alice.ID , true ); err != nil { t.Fatal( err ) }
 	if got := AskAnyway( game , person ); len( got ) != 1 || got[ 0 ] != alice.ID { t.Errorf( "turned off, got %v" , got ) }
 }
+
+// A seat given back to its person while a bot's offer is open is waited for,
+// but only as long as anyone else.
+func TestAPersonBackMidOfferGetsTheTimeLimit( t *testing.T ) {
+	for _ , how := range []string{ "given back" , "undone" , "rolled back" } {
+		store , game := offerGame( t )
+		if _ , err := AdminSeatBot( store , game.ID , 0 , true , "Root" ); err != nil { t.Fatal( err ) }
+		// The offer as made with only bots at the table: nobody to time.
+		editState( t , store , game.ID , func( state *engine.State ) {
+			state.Trade.Until = 0
+			state.Version++
+		} )
+		if how == "given back" {
+			game , _ = AdminSeatBot( store , game.ID , 0 , false , "Root" )
+		} else {
+			before , _ := GetGame( store , game.ID )
+			state , _ := before.Engine()
+			if _ , moved , err := BotStep( store , game.ID ); err != nil || !moved { t.Fatalf( "moved %v: %v" , moved , err ) }
+			AdminSeatBot( store , game.ID , 0 , false , "Root" )
+			var err error
+			if how == "undone" {
+				if _ , _ , err = TakeBack( store , game.ID , 1 , "Alice" , false , TakebackUndo ); err != nil { t.Fatal( err ) }
+				game , err = ResumeBots( store , game.ID , 1 , false )
+			} else {
+				game , err = RollbackGame( store , game.ID , state.Version , "Root" )
+			}
+			if err != nil { t.Fatal( err ) }
+		}
+		if state , _ := game.Engine(); state.Trade == nil || state.Trade.Responses[ 0 ] != nil { t.Fatalf( "%s: no open offer: %+v" , how , state.Trade ) }
+		if left , waiting := game.OfferLeft(); !waiting || left < OfferWait - 5 * time.Second { t.Errorf( "%s: left %v waiting %v" , how , left , waiting ) }
+	}
+}

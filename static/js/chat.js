@@ -107,14 +107,15 @@ class ChatPanel {
     try {
       if ( oldest === 0 ) {
         reply = await Api.chatMessages( channel , { limit: 50 } );
-        this.more = reply.more;
+        if ( channel === this.channel ) this.more = reply.more;
       } else {
         reply = await Api.chatMessages( channel , { after: oldest - 1 , limit: 200 } );
         // More newer than 200: start again from the newest.
         if ( reply.more ) {
+          if ( channel !== this.channel ) return;
           this.messages = new Map();
           reply = await Api.chatMessages( channel , { limit: 50 } );
-          this.more = reply.more;
+          if ( channel === this.channel ) this.more = reply.more;
         }
       }
     } catch ( error ) {
@@ -227,6 +228,7 @@ class ChatPanel {
   }
 
   startEdit( message , row ) {
+    const channel = this.channel;
     const field = Dom.el( "textarea" , { class: "form-control form-control-sm" , attrs: { rows: "2" , maxlength: "2000" , "aria-label": I18n.get( "chat.edit" ) } } );
     field.value = message.body;
     const cancel = () => this.render();
@@ -234,7 +236,8 @@ class ChatPanel {
       const body = field.value.trim();
       if ( body === "" || body === message.body ) return cancel();
       try {
-        const reply = await Api.editMessage( this.channel , message.seq , body );
+        const reply = await Api.editMessage( channel , message.seq , body );
+        if ( channel !== this.channel ) return;
         this.messages.set( reply.message.seq , reply.message );
         this.render();
       } catch ( error ) {
@@ -258,9 +261,11 @@ class ChatPanel {
   }
 
   async remove( message ) {
+    const channel = this.channel;
     if ( !( await Dom.confirm( I18n.get( "chat.delete_confirm" ) ) ) ) return;
     try {
-      const reply = await Api.deleteMessage( this.channel , message.seq );
+      const reply = await Api.deleteMessage( channel , message.seq );
+      if ( channel !== this.channel ) return;
       this.messages.set( reply.message.seq , reply.message );
       this.render();
     } catch ( error ) {
@@ -270,10 +275,13 @@ class ChatPanel {
 
   async send() {
     const body = this.input.value.trim();
-    if ( body === "" || !this.channel ) return;
+    const channel = this.channel;
+    if ( body === "" || !channel ) return;
     this.sendButton.disabled = true;
     try {
-      const reply = await Api.sendMessage( this.channel , body );
+      const reply = await Api.sendMessage( channel , body );
+      // Another conversation was opened meanwhile: it is not this one's.
+      if ( channel !== this.channel ) return;
       this.messages.set( reply.message.seq , reply.message );
       this.readSeq = Math.max( this.readSeq , reply.message.seq );
       this.input.value = "";

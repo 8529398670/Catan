@@ -175,3 +175,49 @@ func TestNewDiceKeepsNoSeed( t *testing.T ) {
 	game = playOne( t , store , game.ID , seats )
 	if state , _ = game.Engine(); state.Seed != nil { t.Error( "a game with new dice stored a seed" ) }
 }
+
+// Autoplay is who plays a seat, not a move: a take-back passes over it and
+// never switches it.
+func TestTakebackLeavesAutoplayAlone( t *testing.T ) {
+	store := testStore( t )
+	game , _ := CreateGame( store , "Solo" , 2 , engine.Options{} , 1 , "Alice" )
+	AddBot( store , game.ID , 1 )
+	game , err := StartGame( store , game.ID , 1 )
+	if err != nil { t.Fatal( err ) }
+	on , off := true , false
+	auto := func() ( result bool ) {
+		state , _ := game.Engine()
+		result = state.Players[ state.SeatOf( 1 ) ].Auto
+		return
+	}
+	start := position( t , game )
+	if game , err = SeatOptions( store , game.ID , 1 , &on , nil , false ); err != nil { t.Fatal( err ) }
+	if game.CanUndo() { t.Error( "switching autoplay on is a move to undo" ) }
+	if _ , moved , step_err := BotStep( store , game.ID ); step_err != nil || !moved { t.Fatalf( "moved %v: %v" , moved , step_err ) }
+	if game , err = SeatOptions( store , game.ID , 1 , &off , nil , false ); err != nil { t.Fatal( err ) }
+	played := position( t , game )
+	// One undo takes back the move itself, and autoplay stays off.
+	if game , _ , err = TakeBack( store , game.ID , 1 , "Alice" , false , TakebackUndo ); err != nil { t.Fatal( err ) }
+	if auto() { t.Error( "the undo switched autoplay back on" ) }
+	if position( t , game ) != start { t.Error( "one undo did not take back the move" ) }
+	// Switching autoplay keeps the redo, which does not switch it either.
+	SeatOptions( store , game.ID , 1 , &on , nil , false )
+	if game , err = SeatOptions( store , game.ID , 1 , &off , nil , false ); err != nil { t.Fatal( err ) }
+	if game , _ , err = TakeBack( store , game.ID , 1 , "Alice" , false , TakebackRedo ); err != nil { t.Fatal( err ) }
+	if auto() { t.Error( "the redo switched autoplay back on" ) }
+	if position( t , game ) != played { t.Error( "the redo did not put the move back" ) }
+}
+
+func TestATakebackAskedForGoesWithItsSeat( t *testing.T ) {
+	store := testStore( t )
+	game , _ := CreateGame( store , "Table" , 2 , engine.Options{ Takebacks: engine.TakebacksRequest , Board: engine.BoardStandard } , 1 , "Alice" )
+	JoinGame( store , game.ID , 2 , "Bob" )
+	if _ , err := StartGame( store , game.ID , 1 ); err != nil { t.Fatal( err ) }
+	seats := map[ int ]uint64{ 0: 1 , 1: 2 }
+	playOne( t , store , game.ID , seats )
+	if _ , requested , err := TakeBack( store , game.ID , 2 , "Bob" , false , TakebackUndo ); err != nil || !requested { t.Fatalf( "requested %v: %v" , requested , err ) }
+	found , _ := GetGame( store , game.ID )
+	game , err := AdminSeatBot( store , game.ID , found.SeatOf( 2 ) , true , "Root" )
+	if err != nil { t.Fatal( err ) }
+	if game.Undo.Request != nil { t.Errorf( "still asked for by %+v" , game.Undo.Request ) }
+}

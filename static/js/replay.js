@@ -115,6 +115,7 @@ const Replay = {
     const root = document.documentElement;
     this.active = true;
     root.classList.add( "play-replay" );
+    Takeback.render( Takeback.game );
     Dom.show( Dom.get( "replay-bar" ) , true );
     Dom.show( Dom.get( "replay-banner" ) , true );
     Dom.show( Dom.get( "replay-rollback" ) , this.mayAdmin() );
@@ -130,6 +131,7 @@ const Replay = {
     this.seq++;
     this.active = false;
     document.documentElement.classList.remove( "play-replay" );
+    Takeback.render( Takeback.game );
     Dom.show( Dom.get( "replay-bar" ) , false );
     Dom.show( Dom.get( "replay-banner" ) , false );
     if ( redraw !== false && Table.live ) {

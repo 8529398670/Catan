@@ -180,7 +180,7 @@ if [ -n "$LOCAL_PID" ]; then
 fi
 
 if [ "$LIST" = "true" ]; then
-  if [ ! -f "$database" ]; then
+  if [ "$database_exists" != "true" ]; then
     echo "ERROR: there is no database yet at ${database}: start the server with scripts/run.sh." >&2
     exit 1
   fi
@@ -192,7 +192,7 @@ if [ "$LIST" = "true" ]; then
 fi
 
 if [ "$START" != "true" ]; then
-  if [ ! -f "$database" ]; then
+  if [ "$database_exists" != "true" ]; then
     echo "ERROR: there is no database yet at ${database}." >&2
     echo "       Start the server with scripts/run.sh -- its first start creates the owner" >&2
     echo "       and prints their login link." >&2
@@ -207,7 +207,7 @@ if [ "$START" != "true" ]; then
 fi
 
 if [ "$BACKGROUND" != "true" ]; then
-  if [ -f "$database" ]; then
+  if [ "$database_exists" = "true" ]; then
     echo "No server is running for this checkout, so the link goes straight into"
     echo "the database, and the server starts right here."
     echo "  database ${database}"
@@ -236,7 +236,7 @@ fi
 # the database itself -- so the link has to go in before the server starts.
 # With no database yet there is nothing to put it in; the server's first
 # start creates the owner and prints their link into the log instead.
-if [ "$control_socket" != "true" ] && [ -f "$database" ]; then
+if [ "$control_socket" != "true" ] && [ "$database_exists" = "true" ]; then
   echo "server.control_socket is off, so the link goes into the database before the"
   echo "server starts."
   echo ""

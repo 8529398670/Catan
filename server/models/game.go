@@ -91,9 +91,10 @@ type Game struct {
 	Undo       *GameUndo       `json:"undo,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
-	// takeback is set by an undo or a redo while it saves, so UpdateGame
-	// does not count the version it makes as a move of its own.
-	takeback   bool
+	// uncounted is set by a change that is not a move while it saves (an undo
+	// or a redo, or who plays a seat), so UpdateGame does not count the
+	// version it makes as a move to take back.
+	uncounted  bool
 }
 
 func ValidGameName( name string ) ( result bool ) {
@@ -180,7 +181,7 @@ func UpdateGame( store *db.Store , game_id string , mutate func( game *Game ) er
 		found.UpdatedAt = time.Now().UTC()
 		after , has := markOf( found.State )
 		changed := has && ( !had || after.Version != before.Version )
-		if changed && !found.takeback { found.moved( after.Version ) }
+		if changed && !found.uncounted { found.moved( after.Version ) }
 		if tx_err = tx.Put( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
 		if changed {
 			since := before.LogSeq
@@ -611,6 +612,8 @@ func adminMove( store *db.Store , game_id string , change func( found *Game , cu
 		if move_err != nil { return }
 		if move_err = change( found , current ); move_err != nil { return }
 		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
+		// A person given their seat back may be who a bot's offer waits for.
+		startOfferClock( current )
 		found.State , move_err = json.Marshal( current )
 		return
 	} )
@@ -653,6 +656,7 @@ func AdminSeatBot( store *db.Store , game_id string , seat int , bot bool , by s
 			seat_err = ErrNoHuman
 			return
 		}
+		found.uncounted = true
 		if bot {
 			seat_err = found.seatToBot( current , seat , by )
 			return
@@ -673,6 +677,8 @@ func ( game *Game ) seatToBot( current *engine.State , seat int , by string ) ( 
 	number := uint64( 1 )
 	for used[ BotUserBase + number ] { number++ }
 	taken := &game.Seats[ seat ]
+	// A take-back they asked for goes with them.
+	if game.Undo != nil && game.Undo.Request != nil && game.Undo.Request.UserID == taken.UserID { game.Undo.Request = nil }
 	taken.Human , taken.UserID , taken.Bot = taken.UserID , BotUserBase + number , true
 	err = engine.SetSeatBot( current , seat , true , taken.UserID , by )
 	return

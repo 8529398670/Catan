@@ -14,6 +14,8 @@ const Takeback = {
   busy: false,
   // The request the host was last asked about, so the dialog opens once.
   prompted: "",
+  // Which of Table's dialogs that was (Table.dialogs).
+  promptDialog: 0,
 
   init( me ) {
     this.me = me;
@@ -61,7 +63,8 @@ const Takeback = {
 
   async take( kind ) {
     const game = this.game;
-    if ( !game || this.busy ) return;
+    // A replay shows what was; the live game is not on screen to change.
+    if ( !game || this.busy || Replay.active ) return;
     const info = game.takeback || {};
     if ( !this.right( game ) ) {
       Dom.toast( I18n.get( "game.takeback.not_allowed" ) , "error" );
@@ -74,7 +77,7 @@ const Takeback = {
     this.busy = true;
     try {
       const reply = kind === "undo" ? await Api.undoMove( game.id ) : await Api.redoMove( game.id );
-      this.render( reply.game );
+      this.took( reply.game );
       await Play.load();
       const waiting = reply.game.takeback && reply.game.takeback.bot_waiting;
       if ( reply.requested ) {
@@ -100,7 +103,7 @@ const Takeback = {
   async answer( allow ) {
     try {
       const reply = await Api.answerTakeback( this.game.id , allow );
-      this.render( reply.game );
+      this.took( reply.game );
       await Play.load();
       return true;
     } catch ( error ) {
@@ -112,7 +115,7 @@ const Takeback = {
   async resume() {
     try {
       const reply = await Api.resumeBots( this.game.id );
-      this.render( reply.game );
+      this.took( reply.game );
     } catch ( error ) {
       App.showError( error.message );
     }
@@ -121,11 +124,12 @@ const Takeback = {
   async setMode( select ) {
     const previous = ( this.game.options || {} ).takebacks || "off";
     const next = select.value;
+    const id = this.game.id;
     try {
       await Undo.run( {
         label: I18n.get( "undo.game_takebacks" ),
-        do: async () => this.render( ( await Api.setTakebacks( this.game.id , next ) ).game ),
-        undo: async () => this.render( ( await Api.setTakebacks( this.game.id , previous ) ).game ),
+        do: async () => this.took( ( await Api.setTakebacks( id , next ) ).game ),
+        undo: async () => this.took( ( await Api.setTakebacks( id , previous ) ).game ),
       } );
     } catch ( error ) {
       select.value = previous;
@@ -133,7 +137,28 @@ const Takeback = {
     }
   },
 
-  // Play.load hands over every new game row.
+  // The row a take-back's reply brought, unless another table shows by now.
+  took( game ) {
+    if ( this.game && this.game.id === game.id ) this.render( game );
+  },
+
+  // Whether the host's question is the dialog showing now.
+  asking() {
+    return this.promptDialog > 0 && this.promptDialog === Table.dialogs && Dom.get( "game-modal" ).classList.contains( "show" );
+  },
+
+  // Closes the host's question, unless another dialog took its place. One
+  // still opening ignores that, so it is closed again once it is open.
+  closePrompt() {
+    const close = () => {
+      if ( this.prompted === "" && this.promptDialog === Table.dialogs ) Table.close();
+    };
+    close();
+    Dom.get( "game-modal" ).addEventListener( "shown.bs.modal" , close , { once: true } );
+  },
+
+  // Play.load hands over every new game row, or null when no table shows.
+  // Replay calls it too, as it starts and stops.
   render( game ) {
     this.game = game;
     const section = Dom.get( "takeback-section" );
@@ -141,11 +166,16 @@ const Takeback = {
     const right = info ? this.right( game ) : "";
     const watching = info && ( right || this.host( game ) || this.seated( game ) );
     Dom.show( section , Boolean( watching ) );
+    // Withdrawn, or answered by someone else: the question goes away.
+    if ( this.prompted !== "" && !( info && info.request ) ) {
+      this.prompted = "";
+      this.closePrompt();
+    }
     if ( !watching ) return;
     const request = info.request || null;
     const mine = request && request.user_id === this.me.id;
-    Dom.get( "takeback-undo" ).disabled = !right || !info.can_undo || Boolean( request && !mine && right === "ask" );
-    Dom.get( "takeback-redo" ).disabled = !right || !info.can_redo || Boolean( request && !mine && right === "ask" );
+    Dom.get( "takeback-undo" ).disabled = Replay.active || !right || !info.can_undo || Boolean( request && !mine && right === "ask" );
+    Dom.get( "takeback-redo" ).disabled = Replay.active || !right || !info.can_redo || Boolean( request && !mine && right === "ask" );
     Dom.show( Dom.get( "takeback-resume" ) , info.bot_waiting && this.seated( game ) );
     Dom.show( Dom.get( "takeback-withdraw" ) , Boolean( mine ) );
 
@@ -168,7 +198,6 @@ const Takeback = {
     }
     Dom.text( Dom.get( "takeback-status" ) , status );
     if ( request && host && !mine ) this.prompt( game , request );
-    if ( !request ) this.prompted = "";
   },
 
   fill( key , request ) {
@@ -179,6 +208,8 @@ const Takeback = {
   prompt( game , request ) {
     const id = game.id + ":" + request.at;
     if ( this.prompted === id ) return;
+    // Another dialog is open, half filled in perhaps: ask at the next change.
+    if ( Dom.get( "game-modal" ).classList.contains( "show" ) && !this.asking() ) return;
     this.prompted = id;
     Table.dialog( I18n.get( "game.takeback.prompt_heading" ) , [
       Dom.el( "p" , { class: "mb-0" , text: this.fill( "game.takeback.prompt_body" , request ) } ),
@@ -186,5 +217,6 @@ const Takeback = {
       { label: I18n.get( "game.takeback.refuse" ) , tone: "btn-outline-secondary" , click: () => this.answer( false ) },
       { label: I18n.get( "game.takeback.allow" ) , tone: "btn-primary" , click: () => this.answer( true ) },
     ] , { keep: true } );
+    this.promptDialog = Table.dialogs;
   },
 };

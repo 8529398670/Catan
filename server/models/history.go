@@ -137,7 +137,8 @@ func RollbackGame( store *db.Store , game_id string , version int , by string ) 
 	target , err := GameSnapshot( store , game_id , version )
 	if err != nil { return }
 	game , err = UpdateGame( store , game_id , func( found *Game ) error {
-		return found.restore( target , version , by , "rollback" )
+		if restore_err := found.restore( target , version , by , "rollback" ); restore_err != nil { return restore_err }
+		return found.restartOfferClock()
 	} )
 	return
 }
@@ -148,11 +149,14 @@ func ( game *Game ) restore( target *engine.State , version int , by string , ki
 	current , err := game.Engine()
 	if err != nil { return }
 	restored := engine.Restore( current , target , version , by , kind )
-	// Who plays a seat is not part of a move: a seat handed to a bot, or
-	// given back, since that version stays so.
+	// Who plays a seat is not part of a move: a seat handed to a bot, given
+	// back, or put on or off autoplay since that version stays so.
+	now := map[ uint64 ]bool{}
+	for _ , player := range current.Players { now[ player.UserID ] = player.Auto }
 	for index , seat := range game.Seats {
 		if index >= len( restored.Players ) { break }
 		restored.Players[ index ].UserID , restored.Players[ index ].Bot = seat.UserID , seat.Bot
+		restored.Players[ index ].Auto = now[ seat.UserID ]
 	}
 	if game.State , err = json.Marshal( restored ); err != nil { return }
 	game.Status = GamePlaying

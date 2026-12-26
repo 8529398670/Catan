@@ -169,6 +169,7 @@ func RemoveStrangers( store *db.Store , game_id string , stranger func( user_id 
 				gone++
 			}
 			if gone > 0 {
+				found.uncounted = true
 				if found.State , remove_err = json.Marshal( current ); remove_err != nil { return }
 			}
 		}

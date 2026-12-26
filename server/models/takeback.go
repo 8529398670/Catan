@@ -16,7 +16,9 @@ import (
 //
 //   - Line is the versions the game as it stands is made of, one per move,
 //     oldest first; its last one holds the position now. An undo steps back
-//     to the one before it, a redo forward to the one an undo left.
+//     to the one before it, a redo forward to the one an undo left. Who
+//     plays a seat (autoplay, a bot in a person's place) is not a move: it
+//     is not on the line, and neither an undo nor a redo changes it.
 //   - Redo is the versions undone, newest last. Any move clears it.
 //   - Held stops the bots after an undo or redo, or they would make the
 //     move again at once. A person's move, or Resume, lets them go on.
@@ -204,7 +206,7 @@ func takeBack( store *db.Store , game_id string , by string , kind string ) ( ga
 			return
 		}
 		if take_err = current.restore( snapshot , target , by , kind ); take_err != nil { return }
-		current.takeback = true
+		current.uncounted = true
 		if current.Undo == nil { current.Undo = &GameUndo{} }
 		undo := current.Undo
 		if kind == TakebackUndo {

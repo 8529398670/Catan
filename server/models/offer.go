@@ -52,13 +52,13 @@ func lapseOffer( state *engine.State ) {
 	if trade != nil && trade.Until > 0 && time.Now().UnixMilli() >= trade.Until { trade.Lapsed = true }
 }
 
-// restartOfferClock gives an offer a take-back brought up again its full time
-// once the bots go on.
+// restartOfferClock gives an offer a take-back or a rollback brought up again
+// its full time, once the bots go on.
 func ( game *Game ) restartOfferClock() ( err error ) {
 	if game.Status != GamePlaying { return }
 	state , err := game.Engine()
 	if err != nil { return }
-	if state.Trade == nil || state.Trade.Until == 0 { return }
+	if state.Trade == nil { return }
 	state.Trade.Until , state.Trade.Lapsed = 0 , false
 	startOfferClock( state )
 	game.State , err = json.Marshal( state )

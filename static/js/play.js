@@ -196,10 +196,24 @@ const Play = {
     } , wait );
   },
 
+  // Takes the table shown away, with its chat and its take-backs.
+  clear() {
+    this.game = null;
+    Table.clear();
+    Takeback.render( null );
+    this.chat.close();
+    Dom.text( Dom.get( "play-heading" ) , "" );
+    Dom.text( Dom.get( "play-settings" ) , "" );
+    Dom.swap( Dom.get( "play-seats" ) );
+    [ "play-leave" , "play-end" , "play-delete" ].forEach( ( id ) => Dom.show( Dom.get( id ) , false ) );
+  },
+
   // A game being played is one request: its view comes with its row. A
   // lobby, or a game not loaded yet, asks for the row first.
   async load() {
     const id = this.gameId();
+    // Nothing may act on the table shown before while another one loads.
+    if ( this.game && this.game.id !== id ) this.clear();
     let reply;
     let view = null;
     try {
@@ -213,6 +227,8 @@ const Play = {
       if ( this.gameId() !== id ) return;
       const again = error.status !== 404 && this.game && this.game.id === id;
       this.failures++;
+      // Deleted, or no longer shared with this person.
+      if ( error.status === 404 ) this.clear();
       if ( again ) this.loadSoon();
       if ( !again || this.failures === 2 ) App.showError( error.status === 404 ? I18n.get( "play.not_found" ) : error.message );
       return;
@@ -224,7 +240,7 @@ const Play = {
     this.game = reply.game;
     Dom.text( Dom.get( "play-heading" ) , this.game.name );
     const title = I18n.get( "nav.page_title" );
-    if ( title !== "" ) document.title = title.replace( "{screen}" , this.game.name ).replace( "{app}" , I18n.get( "app.title" ) );
+    if ( title !== "" ) document.title = title.replace( "{screen}" , () => this.game.name ).replace( "{app}" , () => I18n.get( "app.title" ) );
     this.renderSeats();
     Table.show( this.game , view );
     const channel = "game:" + this.game.id;
