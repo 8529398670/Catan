@@ -2959,8 +2959,6 @@ game:
     refuse: "Refuse"
   # Autoplay: the strongest bot plays your seat until you stop it.
   autoplay:
-    button: "Autoplay"
-    on: "Autoplay on"
     switch: "Autoplay: a bot plays my seat"
     badge: "autoplay"
     on_toast: "Autoplay is on: a bot plays your seat."

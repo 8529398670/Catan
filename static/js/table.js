@@ -818,12 +818,6 @@ const Table = {
     } else if ( legal && legal.choice ) {
       actions.push( this.button( I18n.get( "game.dock.gold" ) + " " + legal.choice.count , ArtSea.icon( "gold" ) , { tone: "btn-warning" , click: () => Sea.goldDialog() } ) );
     }
-    // Autoplay is there whenever the game is on, and plain to see when it is on.
-    if ( !Replay.active && view.phase !== "finished" ) {
-      actions.push( this.button( I18n.get( me.auto ? "game.autoplay.on" : "game.autoplay.button" ) , "bi-robot" ,
-        { tone: me.auto ? "btn-info" : "btn-outline-secondary" , active: me.auto , title: Shortcuts.keys( "game_autoplay" ).map( ( key ) => Shortcuts.caps( key ).join( "+" ) ).join( ", " ) ,
-          click: () => this.toggleAutoplay() } ) );
-    }
     const acting = legal && view.actor === view.you;
     if ( legal && legal.discard > 0 ) {
       actions.push( this.button( this.fill( "game.dock.discard" ) + " " + legal.discard , "bi-trash" , { tone: "btn-danger" , click: () => this.discardDialog() } ) );
