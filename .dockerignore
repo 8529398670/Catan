@@ -27,4 +27,5 @@ misc/
 
 # Documents, and the local-only rulebooks: the app uses none of them.
 docs/
+theory/
 local/

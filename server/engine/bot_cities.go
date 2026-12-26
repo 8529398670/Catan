@@ -1,7 +1,7 @@
 package engine
 
 // How a computer player plays Cities & Knights. Like the rest of bot.go it
-// sees only what its seat may. docs/strategy/03-cities-and-knights.md has the reasoning.
+// sees only what its seat may. theory/03-cities-and-knights.md has the reasoning.
 
 const (
 	// botWatch is how many ships away from landing the barbarians are when a
@@ -53,15 +53,13 @@ func ( state *State ) botAlarm( seat int ) ( result bool ) {
 	return
 }
 
-// citiesGoals is the base game's goals with the expansion's among them: what
-// the defense needs now first, an improvement it can pay for, the base goals,
-// and then the rest.
-func ( state *State ) citiesGoals( p *BotProfile , seat int , base []botGoal ) ( goals []botGoal ) {
+// knightGoals is what seat's defense wants: a knight to wake, and one to
+// recruit or promote.
+func ( state *State ) knightGoals( seat int ) ( wake []botGoal , grow []botGoal ) {
 	asleep := state.knightSpots( seat , func( piece KnightPiece ) bool { return !piece.Active } )
 	levels , awake := 0 , state.contribution( seat )
 	for _ , vertex := range state.knightSpots( seat , anyKnight ) { levels += state.knightOn( vertex ).Level }
-	aim , near := state.knightAim( seat ) , state.botAlarm( seat )
-	var wake , grow []botGoal
+	aim := state.knightAim( seat )
 	if len( asleep ) > 0 && awake < aim {
 		best := asleep[ 0 ]
 		for _ , vertex := range asleep {
@@ -75,7 +73,18 @@ func ( state *State ) citiesGoals( p *BotProfile , seat int , base []botGoal ) (
 		}
 		if up := state.promotable( seat ); len( grow ) == 0 && len( up ) > 0 { grow = []botGoal{ { kind: ActPromoteKnight , cost: CostKnight , vertex: up[ 0 ] , edge: up[ 0 ] } } }
 	}
+	return
+}
+
+// citiesGoals is the base game's goals with the expansion's among them: what
+// the defense needs now first, an improvement it can pay for, the base goals,
+// and then the rest.
+func ( state *State ) citiesGoals( p *BotProfile , seat int , base []botGoal ) ( goals []botGoal ) {
+	near := state.botAlarm( seat )
+	wake , grow := state.knightGoals( seat )
 	improve , ready := state.botImprove( seat )
+	// A planning bot has weighed the improvements among the base goals.
+	if state.planning( p ) { improve , ready = botGoal{} , false }
 	if near { goals = append( append( goals , wake... ) , grow... ) }
 	if ready { goals = append( goals , improve ) }
 	goals = append( goals , base... )

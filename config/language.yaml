@@ -3026,7 +3026,6 @@ game:
     account_hint: "How long each bot or autoplay move stays on screen before the next, at every table where you have not picked one."
     use_account: "My usual ({pace})"
     hint: "How long each bot or autoplay move stays on screen before the next. The bots wait for the slowest pace at the table. Your usual pace is in Account."
-    skip: "Skip to now"
     step_0: "Instant"
     step_300: "Fast"
     step_800: "Normal"

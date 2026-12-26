@@ -4,7 +4,7 @@ package engine
 // one exception kept small on purpose: it reads the board and public counts
 // the same way a person at the table would, and never another seat's hand
 // or development cards. The reasoning behind each choice is written up in
-// docs/strategy/01-base.md; the numbers here are the tunable part of it.
+// theory/01-base.md; the numbers here are the tunable part of it.
 //
 // BotNext is the whole interface: given a state, it names one bot seat that
 // has something to do and the move it makes. The caller applies the move and
@@ -388,10 +388,23 @@ type botGoal struct {
 	ship int
 }
 
-// botGoals is what seat would like to build, best first. A city on the best
+// botGoals is what seat would like to build, best first: a city on the best
 // settlement, a settlement on the best open spot, a road toward the next
-// spot when none is open, and a development card.
+// spot or the longest road, and a development card, weighed by botPlans.
 func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
+	if state.planning( p ) {
+		goals = state.botPlans( p , seat )
+	} else {
+		goals = state.fixedGoals( p , seat )
+	}
+	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
+	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
+	if !state.planning( p ) { goals = append( state.botExplorersGoals( p , seat ) , goals... ) }
+	return
+}
+
+// fixedGoals is the base game's goals in a set order, without weighing them.
+func ( state *State ) fixedGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	player := state.Players[ seat ]
 	scarce , have := state.scarcity( p ) , state.production( seat )
 	if state.cityPiece( seat ) {
@@ -421,12 +434,9 @@ func ( state *State ) botGoals( p *BotProfile , seat int ) ( goals []botGoal ) {
 	if ( len( open ) == 0 && player.Settlements > 0 ) || state.lures() {
 		if way := state.botRoute( p , seat , -1 ); way.edge >= 0 && state.fits( seat , way , -1 ) { goals = append( goals , way.goal() ) }
 	}
-	if mode := state.mode(); mode != nil && mode.goals != nil { goals = append( mode.goals( state , p , seat ) , goals... ) }
 	if edge := state.botBridge( seat ); edge >= 0 { goals = append( goals , botGoal{ kind: ActBuildBridge , cost: CostBridge , edge: edge } ) }
 	if goal , ok := state.botUpgradeGoal( seat ); ok { goals = append( goals , goal ) }
 	if state.cardsLeft() > 0 { goals = append( goals , botGoal{ kind: ActBuyCard , cost: CostCard } ) }
-	if state.Cities != nil { goals = state.citiesGoals( p , seat , goals ) }
-	goals = append( state.botExplorersGoals( p , seat ) , goals... )
 	return
 }
 
@@ -468,7 +478,7 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 			action = move
 			return
 		}
-		if move , ok := state.botWagon( seat ); ok {
+		if move , ok := state.botWagon( p , seat ); ok {
 			action = move
 			return
 		}
@@ -558,7 +568,7 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 		action = move
 		return
 	}
-	if move , ok := state.botWagon( seat ); ok {
+	if move , ok := state.botWagon( p , seat ); ok {
 		action = move
 		return
 	}
@@ -645,7 +655,13 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 		return
 	}
 	goals := state.botGoals( p , seat )
-	if contains( playable , YearOfPlenty ) && len( goals ) > 0 {
+	if contains( playable , YearOfPlenty ) && state.weighs( p ) {
+		if a , b , found := state.bestPair( p , seat ); found {
+			action = Action{ Type: ActPlayCard , Card: YearOfPlenty , Resource: ResourceNames[ a ] , Resource2: ResourceNames[ b ] }
+			ok = true
+			return
+		}
+	} else if contains( playable , YearOfPlenty ) && len( goals ) > 0 {
 		short := goals[ 0 ].cost.Minus( player.Hand )
 		picks := []int{}
 		for r := range short {
@@ -667,7 +683,12 @@ func ( state *State ) botCard( p *BotProfile , seat int ) ( action Action , ok b
 			return
 		}
 	}
-	if contains( playable , Monopoly ) {
+	if contains( playable , Monopoly ) && state.weighs( p ) {
+		if resource , cards := state.bestMonopoly( p , seat ); cards * 10 >= float64( p.MonopolyCards ) {
+			action , ok = Action{ Type: ActPlayCard , Card: Monopoly , Resource: ResourceNames[ resource ] } , true
+			return
+		}
+	} else if contains( playable , Monopoly ) {
 		// Only cards everyone can count: rivals' hand sizes, not their contents.
 		cards := 0
 		for other , rival := range state.Players {
@@ -729,6 +750,10 @@ func ( state *State ) botDiscard( p *BotProfile , seat int ) ( give Res ) {
 
 // botSpare is count cards seat needs least, picked one at a time.
 func ( state *State ) botSpare( p *BotProfile , seat int , count int ) ( give Res ) {
+	if state.weighs( p ) {
+		give = state.leastLoss( p , seat , count )
+		return
+	}
 	hand := state.Players[ seat ].Hand
 	need := state.botNeed( p , seat )
 	for n := count; n > 0; n-- {

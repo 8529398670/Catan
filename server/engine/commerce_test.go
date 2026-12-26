@@ -215,6 +215,33 @@ func TestCommerceWagonCosts( t *testing.T ) {
 	if state.Commerce.Moving || state.Commerce.Legs != 1 { t.Errorf( "next turn %+v" , state.Commerce ) }
 }
 
+// T-11.6: a computer player's wagon with no gold goes round a rival's road
+// instead of waiting at it, and buys a coin with spare cards when every side
+// has a toll.
+func TestCommerceBotTolls( t *testing.T ) {
+	state , rng := commerceMain( 3 , 0 )
+	_ , _ , _ , far := wagonWalk( t , state , Quarry )
+	state.Commerce.Carts[ 0 ].Vertex = far
+	state.Players[ 0 ].Gold = 0
+	free := []int{}
+	for _ , edge := range state.Board.Vertices[ far ].Edges {
+		if !state.Board.closedSide( edge ) { free = append( free , edge ) }
+	}
+	if len( free ) < 2 { t.Fatalf( "%d sides at %d" , len( free ) , far ) }
+	state.Commerce.Raiders = nil
+	for _ , edge := range free[ 1: ] { road( state , 1 , edge ) }
+	action , ok := state.botWagon( &DefaultBot , 0 )
+	if !ok || action.Type != ActMoveWagon || action.Vertex != state.Board.Edges[ free[ 0 ] ].other( far ) { t.Fatalf( "with one free side %+v %v" , action , ok ) }
+	road( state , 1 , free[ 0 ] )
+	if action , ok = state.botWagon( &DefaultBot , 0 ); ok { t.Fatalf( "with no way on %+v" , action ) }
+	state.Players[ 0 ].Hand = one( Wood , 4 )
+	action , ok = state.botWagon( &DefaultBot , 0 )
+	if !ok || action.Type != ActBankTrade || action.WantGold != 1 { t.Fatalf( "with spare wood %+v %v" , action , ok ) }
+	apply( t , state , rng , 0 , action )
+	if action , ok = state.botWagon( &DefaultBot , 0 ); !ok || action.Type != ActMoveWagon { t.Fatalf( "with a coin %+v %v" , action , ok ) }
+	apply( t , state , rng , 0 , action )
+}
+
 // T-11.7: a wagon in a plaza that takes its load delivers it for a point and
 // gold by level, then picks up the hex's next commodity; a load the hex does
 // not take stays.

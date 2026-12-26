@@ -55,6 +55,9 @@ type ArenaResult struct {
 // arenaMoveLimit stops a game that has gone on far too long.
 const arenaMoveLimit = 30000
 
+// arenaRefused, when set, hears of every bot move the rules refuse.
+var arenaRefused func( seed uint64 , state *State , seat int , action Action , err error )
+
 // arenaGame is one game's outcome for the lone seat.
 type arenaGame struct {
 	won      bool
@@ -83,6 +86,7 @@ func arenaPlay( seed uint64 , profiles []*BotProfile , alone int , options Optio
 		}
 		if err := Apply( state , rng , seat , action ); err != nil {
 			result.refusals++
+			if arenaRefused != nil { arenaRefused( seed , state , seat , action , err ) }
 			if err = Apply( state , rng , seat , BotFallback( state , seat ) ); err != nil {
 				result.stalled = true
 				break

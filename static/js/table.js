@@ -185,7 +185,8 @@ const Table = {
   // meanwhile) is played up to one move at a time, so each move can be seen.
   // That never leaves the table behind: the moves share one pace (paceMs)
   // between them, and anything further behind than maxBehind, a hidden page,
-  // or a live game waiting on this person goes straight to the live game.
+  // or a live game waiting on this person goes straight to the live game,
+  // unless what it is behind by is this person's own turn (playedForYou).
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
     this.live = Cities.pad( view );
@@ -230,7 +231,15 @@ const Table = {
     const legal = live.legal;
     if ( live.you < 0 || !legal ) return false;
     const asked = live.trade && legal.can_respond && !live.trade.responses[ live.you ];
-    return Boolean( live.actor === live.you || legal.discard > 0 || legal.choice || asked );
+    return Boolean( ( live.actor === live.you && !this.playedForYou() ) || legal.discard > 0 || legal.choice || asked );
+  },
+
+  // Whether the moves still to show are your own turn's, made somewhere else (an
+  // agent playing for you): they are played up to like anybody's. An open
+  // trade window needs the live game to act on.
+  playedForYou() {
+    const view = this.view;
+    return view.you >= 0 && view.actor === view.you && view.turn_no === this.live.turn_no && !this.tradeOpen();
   },
 
   pacing() {
@@ -262,7 +271,6 @@ const Table = {
         Board.flash = true;
         this.view = view;
         this.render();
-        this.caption( view );
         const behind = this.live.version - this.view.version;
         if ( behind > 0 ) await new Promise( ( done ) => window.setTimeout( done , this.paceMs() / ( behind + 1 ) ) );
       }
@@ -273,7 +281,6 @@ const Table = {
           this.view = this.live;
           this.render();
         }
-        this.caption( null );
       }
     }
   },
@@ -293,7 +300,6 @@ const Table = {
   stopPlayback() {
     this.playSeq++;
     this.playing = false;
-    this.caption( null );
   },
 
   // Straight to the live game, past the moves still to show.
@@ -302,26 +308,6 @@ const Table = {
     if ( !this.live || Replay.active ) return;
     this.view = this.live;
     this.render();
-  },
-
-  // A line over the board saying what the move being shown did, with a way
-  // past the rest; null takes it away.
-  caption( view ) {
-    const stage = Dom.get( "board-stage" );
-    let box = Dom.get( "board-caption" );
-    if ( !view ) {
-      if ( box ) box.remove();
-      return;
-    }
-    const lines = ( view.log || [] ).filter( ( entry ) => entry.v === view.version ).map( ( entry ) => this.logLine( entry ) ).filter( Boolean );
-    if ( !box ) {
-      box = Dom.el( "div" , { class: "board-caption" , attrs: { id: "board-caption" , role: "status" } } );
-      stage.appendChild( box );
-    }
-    const skip = Dom.el( "button" , { class: "btn btn-sm btn-light" , attrs: { type: "button" , title: I18n.get( "game.pace.skip" ) } ,
-      children: [ Dom.el( "i" , { class: "bi bi-fast-forward-fill" , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "ms-1" , text: I18n.get( "game.pace.skip" ) } ) ] ,
-      on: { click: () => this.skipToLive() } } );
-    Dom.swap( box , Dom.el( "span" , { class: "board-caption-text" , text: lines.join( " " ) || "…" } ) , skip );
   },
 
   paceSteps: [ 0 , 300 , 800 , 1500 , 2500 ],
@@ -403,9 +389,12 @@ const Table = {
     return Boolean( view.trade && view.phase === "main" && view.you >= 0 && view.trade.from !== view.you && view.legal && !view.legal.can_respond );
   },
 
-  // A wide screen: the trade window has two columns and stays open while an
-  // offer is out, so the offer is not also shown on the board.
+  // A wide screen: the trade window has two columns.
   wide() { return window.matchMedia( "(min-width: 992px)" ).matches; },
+
+  // Whether the trade window is open. It shows your own offer and its answers,
+  // so the board does not show them as well.
+  tradeOpen() { return Boolean( this.tradeWatch && this.tradeWatch.id === this.dialogs ); },
 
   // The pace at this table (null: the account's) or for every table.
   async setPace( ms , everywhere ) {
@@ -531,7 +520,7 @@ const Table = {
     this.renderPlayers();
     this.renderLog();
     this.renderOptions();
-    if ( this.tradeWatch && this.tradeWatch.id === this.dialogs ) this.tradeWatch.refresh();
+    if ( this.tradeOpen() ) this.tradeWatch.refresh();
     // The next choice takes over an open dialog before a stale one is closed: a
     // dialog cannot open again while it is still closing.
     this.prompt();
@@ -708,8 +697,9 @@ const Table = {
       return;
     }
     const mine = trade.from === view.you && !Replay.active;
-    // On a wide screen your own offer lives in the trade window.
-    if ( mine && this.wide() ) {
+    // Your own offer shows in the trade window while that is open. With it
+    // closed, or for an offer an agent made for you, it shows here.
+    if ( mine && this.tradeOpen() ) {
       Dom.show( holder , false );
       Dom.clear( holder );
       return;
@@ -1751,9 +1741,10 @@ const Table = {
     if ( wide ) element.querySelector( ".modal-dialog" ).classList.add( "modal-xl" );
     element.addEventListener( "hidden.bs.modal" , () => {
       if ( this.tradeWatch && this.tradeWatch.id === id ) this.tradeWatch = null;
-      // The board shows your open offer again only on a narrow screen.
+      // An offer still out goes back on the board.
       this.renderTrade();
     } , { once: true } );
+    this.renderTrade();
   },
 
   // Answering an offer with other terms. The terms go to the server from the

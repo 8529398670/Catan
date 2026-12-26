@@ -332,6 +332,8 @@ const riverGoldValue = 12
 // riverValue is what a settlement on vertex is worth beyond its resources in
 // Rivers of Catan: the gold it pays.
 func ( state *State ) riverValue( vertex int ) ( value int ) {
+	// A city pays none (T-8.2).
+	if state.Board.Vertices[ vertex ].Owner >= 0 { return }
 	if state.riverPays() && state.Board.onRiver( state.Board.Vertices[ vertex ].Hexes ) { value = riverGoldValue * RiverGold }
 	return
 }

@@ -3,7 +3,7 @@
 | Where | What |
 |---|---|
 | [spec/](spec/README.md) | The game rules in our own words, one file per expansion, and the status of each |
-| [strategy/](strategy/README.md) | How to play well, what the bots do, and their test results |
+| [../theory/](../theory/README.md) | How to play well, what the bots do, and their test results |
 | [rulebooks/tracking.md](rulebooks/tracking.md) | For every expansion: do we have the rulebook, its Markdown, an English version and a spec |
 | [rulebooks/index.md](rulebooks/index.md) | Links to every official rulebook |
 | [rulebooks/converting.md](rulebooks/converting.md) | Downloading the rulebooks and turning them into Markdown |
@@ -28,6 +28,6 @@ hand-checked transcriptions cannot be regenerated.
 
 - Rules of an expansion: `spec/`, next free number
   ([how](spec/README.md#adding-an-expansion)).
-- Strategy or bot results: `strategy/`, same file name as the spec.
+- Strategy or bot results: `../theory/`, same file name as the spec.
 - Work not done yet: `TODO.md`.
 - Anything quoting or copied from a rulebook: `local/`.

@@ -2,7 +2,7 @@
 
 What is known about strong play in the base game, and how the computer players
 (`server/engine/bot.go`) use it. The rules themselves are in
-[../spec/01-base.md](../spec/01-base.md). Claims marked **[derived]** are our
+[../docs/spec/01-base.md](../docs/spec/01-base.md). Claims marked **[derived]** are our
 own reasoning from the rules or the numbers, not something a source tested.
 
 ## 1. Probability basics
@@ -52,8 +52,8 @@ What strong players and the published bots agree on:
 
 All of these are fields of `DefaultBot` in `server/engine/bot_profiles.go`.
 
-- `ResourceWeight` is wood 10, brick 10, wool 7, grain 10, ore 9 (tenths):
-  wool is in only one build besides the card, so it counts for less.
+- `ResourceWeight` is 10 (tenths) for every resource. Wool at 7 and ore at 9,
+  the first setting, lost to this.
 - Scarcity is read from the actual board: average share of dots ÷ this
   resource's share, clamped to 1.0–1.3. Rare resources count up to 30% more;
   common ones are never counted down. (The first version clamped to 0.6–1.8
@@ -82,28 +82,45 @@ corners rivals will take before our second pick.
 - Longest Road matters most once there is nowhere left to settle
   (Catanatron weights road length 100× higher when it has no buildable spots).
 
-### What our bot does (`botGoals`, `botMain`)
+### What our bot does (`botPlans`, `botMain`)
 
-Each step of its turn the bot makes a goal list, best first:
+Each step of its turn the bot lists every kind of build open to it
+(`weighed`, `bot_plan.go`) with two numbers:
 
-1. **City** on its best-producing settlement.
-2. **Settlement** on the best open, connected spot. While it has fewer than
-   4 buildings, a settlement comes *before* a city (new numbers and
-   resources beat doubling one corner early).
-3. **Road** toward the best spot within 4 roads, only when no spot is open.
-4. **Development card**, when the deck has any.
+- **Worth**, in tenths of a dot. A point is 80 (`PlanPoint`). A city or
+  settlement adds the value of its corner (`spotValue`), which shrinks to
+  nothing as the leader nears the win (`gameLeft`).
+- **Wait**: the rounds until its hand, its expected production and its trade
+  rates pay for all of it (`botWait`). A road toward a spot counts every road
+  on the way and the settlement at the end.
 
-Then, in order:
+| Build | Worth |
+|---|---|
+| City on its best settlement | point + corner |
+| Settlement on the best open spot | point + corner |
+| Road toward the best spot within 4 roads | 80% of that settlement |
+| Road toward Longest Road, when at most 3 short | 30% of its 2 points |
+| Development card | 40 + a fifth of a point + a share of Largest Army |
 
-- Play a development card if one is worth it (see section 5).
-- Build the first goal it can afford.
-- Otherwise make **one bank trade** that moves toward a goal, but only when
-  its spare cards (beyond that goal's cost) can cover everything still
-  missing this turn, giving from the resource it has the most spare of at its
-  best harbor rate. At most 4 bank trades a turn.
-- If still holding more than the discard limit, spend on a road (toward a
-  spot if possible) rather than risk the 7.
-- End the turn.
+The score is worth ÷ (wait + 0.8 rounds), and the highest comes first.
+
+**Saving.** A lesser build it could pay for now is left out when doing it
+first is worse than waiting for the best: it compares the scores of both
+orders, with the hand each would leave. Over the discard limit, waiting counts
+for 20% less.
+
+Then, in order: play a development card if one is worth it (section 5), build
+the first goal it can afford, ask the other players for a card (section 6),
+and make a bank trade when its spare cards can complete a goal this turn (at
+most 4 a turn). If it still holds more than the discard limit it builds a
+road; then it ends the turn.
+
+**What a hand is worth** (`botScale.of`): the best plan's score with those
+cards, 30% of the next best plan's from what is left over, and a little per
+card. Offers, discards, year of plenty and monopoly are all judged by it.
+
+What the arena says about each part is in
+[bot-testing.md](bot-testing.md#the-planner-2026-12-26).
 
 ## 4. The bandit and 7s
 
@@ -120,20 +137,21 @@ Then, in order:
   its own buildings, and a little extra if the rival has cards to steal.
   Squaring points makes the leader the clear target.
 - `botVictim`: highest public points, then most cards.
-- `botDiscard`: one card at a time from the resource with the lowest need
-  score (`botNeed`: what its goal list still lacks, weighted toward the first
-  goal), ties to the resource it holds most of.
+- `botDiscard`: one card at a time, each time the one whose loss leaves the
+  hand worth most (`leastLoss`).
 
 ## 5. Development cards in play
 
 - **Knight**: play it before rolling when the bandit sits on one of your own
   producing hexes; otherwise play it in the main phase. A knight in hand does
   nothing, and each one counts toward Largest Army (3+, more than the holder).
-- **Year of plenty**: take the two cards missing from the first goal.
+- **Year of plenty**: take the two cards that raise the worth of the hand most
+  (`bestPair`).
 - **Road building**: play when there is a spot worth reaching.
 - **Monopoly**: best when rivals hold many cards. Our bot only uses what a
-  person at the table can see: it plays monopoly when rivals hold on average
-  3+ cards each, naming the resource its first goal lacks most.
+  person at the table can see: it shares out each rival's hand size by what
+  that rival's buildings make (`bestMonopoly`), names the resource that helps
+  its own hand most, and plays it when it expects 2.5 cards or more.
 - **Victory point** cards stay hidden and count automatically on your turn.
 
 ## 6. Trading
@@ -147,7 +165,7 @@ Then, in order:
 ### What our bot does
 
 - **Answering an offer** (`botRespond`): accept when the cards it gets are
-  worth more to its goals than the cards it gives (by `botNeed`), it is not
+  worth more: its hand must be worth 20% more after the trade (`PlanGain`). It is not
   asked for more than one card beyond what it receives, and the offering
   player is not within 2 points of winning. Otherwise decline.
 - **Making offers** (`botOffer`): when it cannot build, and before it goes to

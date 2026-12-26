@@ -5,7 +5,7 @@ finished ones ticked. The counts behind it are in [STATUS.md](STATUS.md).
 Out of scope: the separate games (card games, Rivals, Starfarers, dice
 games, Junior, Catan Histories and other spin-offs) and the four playmats.
 
-**72 of 407 steps done (18%).**
+**74 of 410 steps done (18%).**
 
 | Section | Done |
 |---|---|
@@ -18,7 +18,7 @@ games, Junior, Catan Histories and other spin-offs) and the four playmats.
 | Maps of real places | 0 of 100 |
 | The Catan part of sets for several games | 0 of 12 |
 | Fan-made and third-party | 0 of 56 |
-| Bots | 0 of 7 |
+| Bots | 2 of 10 |
 
 ## Base game and the four big expansions: 20 of 20
 
@@ -447,12 +447,15 @@ games, Junior, Catan Histories and other spin-offs) and the four playmats.
 399. [ ] [18CTN](https://boardgamegeek.com/boardgameexpansion/452137) (2025): write the spec
 400. [ ] [18CTN](https://boardgamegeek.com/boardgameexpansion/452137) (2025): build it, with bots
 
-## Bots (docs/strategy/): 0 of 7
+## Bots (theory/): 2 of 10
 
-401. [ ] Settle resource weights: `flat_weights` (all resources equal) keeps coming out a few points ahead at 4 seats; play it 8,000+ games each way on several seed sets, and try wool at 8 or 9 instead of 7.
+401. [x] Settle resource weights: every resource counts the same (theory/bot-testing.md).
 402. [ ] Score the two setup settlements as a pair, as JSettlers does, and guess which corners rivals will take before the second pick.
-403. [ ] Scored move choice: replace the fixed goal order with a value function like Catanatron's, then a shallow search over it.
+403. [x] Scored move choice: builds, trades, discards and cards are weighed by worth and waiting time in place of a fixed order (`bot_plan.go`).
 404. [ ] Estimate rivals' hidden victory point cards.
 405. [ ] Hold back a build to win in one turn.
-406. [ ] Sea maps: the bots sail, pick up gold and play every sea map's own goals to a finish (`bot_routes.go` and each map's file), but none of those weights has been tuned. `scripts/arena.sh` takes a sea map to test on.
-407. [ ] Cities & Knights weights: test `ore_grain` there on more games; the harbor weights are settled (docs/strategy/03-cities-and-knights.md).
+406. [ ] Sea maps: the planner wins on every map but Corsair Coast, which still plays the fixed build order (theory/02-seafarers.md); find what works there, then tune the maps' own weights.
+407. [ ] Cities & Knights weights: test `ore_grain` there on more games; the harbor weights are settled (theory/03-cities-and-knights.md).
+408. [ ] Search ahead: play a turn's choices out over a few likely rolls and pick by the planner's scores.
+409. [ ] Barbarian Attack: count the risk of being conquered when choosing corners (theory/04-traders-and-barbarians.md).
+410. [ ] Traders & Barbarians: place the second city, and build roads, with the wagon's way to the plazas in mind (theory/04-traders-and-barbarians.md).

@@ -15,9 +15,9 @@ Catanatron's value function is a weighted sum of: public points (dominant),
 own production, minus rival production, tiles touched, production reachable
 within 1 road, buildable spots, longest road (heavier when nowhere is
 buildable), hand closeness to a city/settlement, cards in hand, a penalty
-over 7 cards, development cards held, and knights played. Our goal list
-covers most of these as rules rather than a score; moving to a scored
-search is the natural next step (`TODO.md`).
+over 7 cards, development cards held, and knights played. Our bots score
+their builds and their hand (`bot_plan.go`) but do not search ahead yet
+(`TODO.md`).
 
 ## Testing the bots
 
@@ -68,6 +68,9 @@ scripts/arena.sh -b cities_first          # default vs one profile
 scripts/arena.sh -all -games 2000         # every profile vs default
 scripts/arena.sh -all -seats 3 -seed 100000
 ```
+
+To try other numbers without writing a profile, change fields by name:
+`scripts/arena.sh -a default:PlanCard=20,PlanGain=10 -b default`.
 
 To test a new idea: add a field to `BotProfile` if the idea needs one, use
 it in `bot.go`, add a `variant(...)` in `bot_profiles.go`, run the arena,
@@ -168,6 +171,51 @@ way, 4 seats, seed 900000): the big results stand (no_bank -52, harbor_lover
 within ±1.6, none clearly better; `flat_weights` is again ahead (+3.0,
 "likely"), as it was in the first sweep but not on fresh boards, so it is
 the next thing to settle.
+
+### The planner, 2026-12-26
+
+Until now the bots built in a fixed order. They now weigh every build by worth
+over waiting time, and judge trades, discards and cards by what the hand is
+worth ([01-base.md](01-base.md)). `classic` is the old bot. Fresh boards, seed
+300000:
+
+| Seats | Games each way | New alone | Old alone | Fair | Edge |
+|---|---|---|---|---|---|
+| 3 | 1,000 | 51.5% | 19.5% | 33.3% | +32.0 |
+| 4 | 2,000 | 34.6% | 16.4% | 25.0% | +18.2 |
+| 6 | 500 | 21.8% | 13.4% | 16.7% | +8.4 |
+
+Every sea map and scenario is in its own file.
+
+What each part is worth, with that part changed, against `default` unless
+noted (500-600 games each way, 4 seats, edge of the changed bot; about 5
+points is luck):
+
+| Change | Edge | |
+|---|---|---|
+| judge cards by need, not by the hand's worth (`no_hands`), against classic | +7.6 | default had +21.2 |
+| never go for Longest Road (`no_route`) | -7.1 | worse |
+| hold knights (`hold_knights`) | -6.8 | worse |
+| save less (`PlanHold` 85) / more (115) | -7.3 / -5.2 | worse |
+| development cards worth more (70) / less (20) | -5.5 / -2.5 | worse / no clear difference |
+| patience 0.5 rounds in place of 0.8 | -3.0 | no clear difference |
+| a point worth 120 in place of 80 | -1.7 | no clear difference |
+| second plan 60%, trade gain 40%, route 50%, road 100% | -2.0 to 0.0 | no difference |
+
+What it says:
+
+1. **Judging the whole hand is the biggest gain.** It makes the bot trade only
+   for cards that bring a build nearer.
+2. **Longest Road is worth chasing, but not dearly.** Valued at 70% of its
+   points in the first version, it dragged the bots below the old ones; at 30%
+   it wins.
+3. **Impatience wins.** Early versions that waited 2 to 6 rounds for bigger
+   builds lost.
+4. **Every resource counts the same.** Wool at 7 and ore at 9 (`old_weights`)
+   lost to equal weights by 4.8 at 4 seats and 2.8 at 3 (2,000 games each way,
+   fresh boards), which settles the `flat_weights` question above.
+5. **Scoring an opening corner by how fast it pays for each build** added
+   nothing to `spotValue` (-0.4 and +0.3), and was taken out.
 
 ## Sources
 

@@ -20,12 +20,13 @@ func ( state *State ) botUpgradeGoal( seat int ) ( goal botGoal , ok bool ) {
 // in movement points with a point more for each toll, and the corner each is
 // reached from. A plaza ends a move, so the way goes through none. Of two ways
 // that cost the same the one with fewer sides is taken, so that sides that cost
-// nothing (X-11) never send the wagon back and forth.
-func ( state *State ) wagonCosts( seat int ) ( cost []int , came []int ) {
+// nothing (X-11) never send the wagon back and forth. With able, a way goes only
+// as far as seat's gold pays the tolls.
+func ( state *State ) wagonCosts( seat int , able bool ) ( cost []int , came []int ) {
 	board := &state.Board
 	count := len( board.Vertices )
 	cost , came = make( []int , count ) , make( []int , count )
-	done , sides := make( []bool , count ) , make( []int , count )
+	done , sides , tolls := make( []bool , count ) , make( []int , count ) , make( []int , count )
 	for i := range cost { cost[ i ] , came[ i ] = -1 , -1 }
 	start := state.Commerce.Carts[ seat ].Vertex
 	if start < 0 { return }
@@ -42,8 +43,9 @@ func ( state *State ) wagonCosts( seat int ) ( cost []int , came []int ) {
 			if board.closedSide( edge ) { continue }
 			mp , gold , _ := state.sideCost( seat , edge )
 			next := board.Edges[ edge ].other( at )
+			if able && tolls[ at ] + gold > state.Players[ seat ].Gold { continue }
 			if total := cost[ at ] + mp + gold; !done[ next ] && ( cost[ next ] < 0 || total < cost[ next ] || ( total == cost[ next ] && sides[ at ] + 1 < sides[ next ] ) ) {
-				cost[ next ] , came[ next ] , sides[ next ] = total , at , sides[ at ] + 1
+				cost[ next ] , came[ next ] , sides[ next ] , tolls[ next ] = total , at , sides[ at ] + 1 , tolls[ at ] + gold
 			}
 		}
 	}
@@ -67,7 +69,7 @@ func ( state *State ) wagonGoal( seat int , costs []int ) ( vertex int , cost in
 // botWagon is the next step of seat's wagon toward its goal, if it has one
 // it can take now: a barbarian in reach is tried first, and a grain is spent
 // when it lets the wagon reach the plaza this turn.
-func ( state *State ) botWagon( seat int ) ( action Action , ok bool ) {
+func ( state *State ) botWagon( p *BotProfile , seat int ) ( action Action , ok bool ) {
 	if !state.cartTime( seat ) { return }
 	if drives := state.drives( seat ); len( drives ) > 0 {
 		action , ok = Action{ Type: ActDriveOff , Edge: drives[ 0 ] } , true
@@ -77,8 +79,10 @@ func ( state *State ) botWagon( seat int ) ( action Action , ok bool ) {
 		action , ok = Action{ Type: ActDriveOff , Edge: BanditEdge } , true
 		return
 	}
-	costs , came := state.wagonCosts( seat )
+	// Round the tolls it cannot pay, or it would wait at the first for good.
+	costs , came := state.wagonCosts( seat , true )
 	goal , total := state.wagonGoal( seat , costs )
+	if action , ok = state.botTollMoney( p , seat , goal , total ); ok { return }
 	if goal < 0 { return }
 	next := goal
 	for came[ next ] != state.Commerce.Carts[ seat ].Vertex {
@@ -101,6 +105,22 @@ func ( state *State ) botWagon( seat int ) ( action Action , ok bool ) {
 	} else if state.canBoost( seat ) {
 		action , ok = Action{ Type: ActBoostWagon } , true
 	}
+	return
+}
+
+// botTollMoney trades spare cards for a coin before the wagon sets off, when
+// the tolls it cannot pay make its way much longer than it need be.
+func ( state *State ) botTollMoney( p *BotProfile , seat int , goal int , total int ) ( action Action , ok bool ) {
+	if p.TollDetour == 0 || state.marching() || state.Building || state.Trade != nil { return }
+	costs , _ := state.wagonCosts( seat , false )
+	near , best := state.wagonGoal( seat , costs )
+	if near < 0 || ( goal >= 0 && total - best < p.TollDetour ) { return }
+	hand , rates , pick := state.Players[ seat ].Hand , state.Rates( seat ) , -1
+	for r := 0; r < state.kinds(); r++ {
+		if hand[ r ] >= rates[ r ] && ( pick < 0 || hand[ r ] - rates[ r ] > hand[ pick ] - rates[ pick ] ) { pick = r }
+	}
+	if pick < 0 { return }
+	action , ok = Action{ Type: ActBankTrade , Give: one( pick , rates[ pick ] ) , WantGold: 1 } , true
 	return
 }
 

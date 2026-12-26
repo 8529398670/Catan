@@ -109,6 +109,11 @@ func OfferWaits( state *State , bots []bool ) ( waits bool ) {
 
 // botGains is whether getting some cards for others is worth it to seat's plans.
 func ( state *State ) botGains( p *BotProfile , seat int , get Res , give Res ) ( result bool ) {
+	if state.weighs( p ) {
+		hand , scale := state.Players[ seat ].Hand , state.scale( p , seat )
+		result = scale.of( hand.Plus( get ).Minus( give ) ) > scale.of( hand ) * ( 1 + float64( p.PlanGain ) / 100 )
+		return
+	}
 	need := state.botNeed( p , seat )
 	gain , loss := 0 , 0
 	for r := range need {

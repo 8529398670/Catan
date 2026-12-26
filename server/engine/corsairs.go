@@ -2,6 +2,7 @@ package engine
 
 import (
 	rand "math/rand/v2"
+	slices "slices"
 	sort "sort"
 )
 
@@ -445,7 +446,7 @@ func corsairsEnding( state *State , rng *rand.Rand , seat int ) {
 func corsairsGoals( state *State , p *BotProfile , seat int ) ( goals []botGoal ) {
 	if state.stronghold( seat ).Lairs == 0 { return }
 	player := state.Players[ seat ]
-	next := state.lineNext( seat )
+	next := slices.DeleteFunc( state.lineNext( seat ) , func( edge int ) bool { return !state.shipSpot( seat , edge , -1 ) } )
 	if len( next ) > 0 && player.Ships > 0 && !state.cutFromHome( seat ) {
 		end := state.Board.Edges[ next[ 0 ] ]
 		tip , landed := state.lineTip( seat )

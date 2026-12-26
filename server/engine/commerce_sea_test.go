@@ -136,7 +136,7 @@ func checkCommerceSea( t *testing.T , sea string , seats int , state *State ) {
 	// Every plaza is within a wagon's reach of every other.
 	for _ , plaza := range board.Plazas {
 		state.Commerce.Carts[ 0 ].Vertex = plaza.Vertex
-		costs , _ := state.wagonCosts( 0 )
+		costs , _ := state.wagonCosts( 0 , false )
 		for _ , other := range board.Plazas {
 			if costs[ other.Vertex ] < 0 || costs[ other.Vertex ] > 40 { t.Errorf( "from %s to %s costs %d" , plaza.Kind , other.Kind , costs[ other.Vertex ] ) }
 		}

@@ -87,7 +87,8 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 func ( state *State ) citySpot( seat int , vertex int ) ( result bool ) {
 	board := &state.Board
 	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City && !board.Vertices[ vertex ].Port && !state.overrun( vertex )
-	if ruin := state.ruined( seat ); result && ruin >= 0 { result = vertex == ruin }
+	if !result { return }
+	if ruin := state.ruined( seat ); ruin >= 0 { result = vertex == ruin }
 	return
 }
 

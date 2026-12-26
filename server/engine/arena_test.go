@@ -3,8 +3,11 @@ package engine
 import (
 	flag "flag"
 	fmt "fmt"
+	reflect "reflect"
 	sort "sort"
+	strconv "strconv"
 	strings "strings"
+	sync "sync"
 	testing "testing"
 	time "time"
 )
@@ -29,7 +32,27 @@ var (
 func arenaProfile( t *testing.T , name string , fallback string ) ( profile BotProfile ) {
 	t.Helper()
 	if name == "" { name = fallback }
+	// A name may change fields of its own, for tuning: default:PlanPoint=60,PlanCard=20
+	name , changes , _ := strings.Cut( name , ":" )
 	profile , found := BotProfiles[ name ]
+	if found && changes != "" {
+		for _ , change := range strings.Split( changes , "," ) {
+			field , value , _ := strings.Cut( change , "=" )
+			target := reflect.ValueOf( &profile ).Elem().FieldByName( field )
+			if !target.IsValid() { t.Fatalf( "a profile has no field %q" , field ) }
+			switch target.Kind() {
+			case reflect.Bool:
+				target.SetBool( value == "true" )
+			case reflect.Int:
+				number , err := strconv.Atoi( value )
+				if err != nil { t.Fatalf( "%s: %v" , field , err ) }
+				target.SetInt( int64( number ) )
+			default:
+				t.Fatalf( "%s is not a number or a switch" , field )
+			}
+		}
+		profile.Name = changes
+	}
 	if !found { t.Fatalf( "no profile %q; profiles: %s" , name , strings.Join( BotProfileNames() , ", " ) ) }
 	return
 }
@@ -40,6 +63,14 @@ func TestArena( t *testing.T ) {
 		return
 	}
 	smoke := *arenaGames == 0
+	var heard sync.Mutex
+	told := 0
+	arenaRefused = func( seed uint64 , state *State , seat int , action Action , err error ) {
+		heard.Lock()
+		defer heard.Unlock()
+		if told++; told <= 5 { t.Logf( "seed %d turn %d: seat %d refused %+v: %v" , seed , state.TurnNo , seat , action , err ) }
+	}
+	defer func() { arenaRefused = nil }()
 	games := *arenaGames
 	if smoke { games = 6 }
 	options := Options{}

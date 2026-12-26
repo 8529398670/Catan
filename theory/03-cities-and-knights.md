@@ -2,7 +2,7 @@
 
 The base game's ideas in [01-base.md](01-base.md) still apply; this covers what
 changes. The rules are in
-[../spec/03-cities-and-knights.md](../spec/03-cities-and-knights.md), and how to
+[../docs/spec/03-cities-and-knights.md](../docs/spec/03-cities-and-knights.md), and how to
 read the results tables is in [bot-testing.md](bot-testing.md).
 
 How the bots play the expansion (`server/engine/bot_cities.go`):
@@ -11,10 +11,26 @@ How the bots play the expansion (`server/engine/bot_cities.go`):
   one when it has a city to lose. That keeps it from being the weakest in a
   lost attack and in the running for the point in a won one. Knights cost
   grain to keep awake, so it wakes them from four ship faces before landing.
-- **Improvements**: the one it can pay for that gets furthest, or else the
-  one it is fewest cards short of.
+- **Improvements**: weighed with the base builds (`weighedCities`,
+  `bot_plan.go`). Each is worth 50 tenths of a dot, less late in the game, half
+  as much again when it brings the track's ability, and a share of the
+  metropolis's 2 points that grows as it gets near.
 - **Knight corners**: one it could never settle before one it could.
 - **Progress cards**: played when they do some good now, not held.
+
+## The planner, 2026-12-26
+
+`default`, which weighs its builds and its hand, against `classic`, the fixed
+order: 4 seats, 600 games each way, seed 300000. It won 35.2% alone and the old
+bots 16.5%, an edge of +18.7, clearly better.
+
+Counting the improvements and knights among the plans is what did it: with the
+base builds alone the planner was level with the old bots (-2.4). Around the
+chosen weights (200 games each way), improvements at half their worth lost
+(-7.0); at nearly double (-2.0), a surer metropolis (+0.5), and knights at half
+(-1.0) or double (+1.5) made no clear difference.
+
+The results below are from the earlier bots.
 
 ## Results, 2026-12-17
 

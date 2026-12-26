@@ -861,7 +861,7 @@ huge boards, 2-6 players, with or without paired turns:
   chasing the robber.
 - `barbarians.go`: the event die, the ship, the attack and its results.
 - `progress.go`: the decks, drawing, the hand limit and every card.
-- `bot_cities.go`: the computer players (`docs/strategy/03-cities-and-knights.md`).
+- `bot_cities.go`: the computer players (`theory/03-cities-and-knights.md`).
 
 Readings and limits:
 

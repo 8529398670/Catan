@@ -84,7 +84,7 @@ two parts of X-25 its sheet advises against are left out); 07 to 12 are not star
 | 06 Combinations | X-1 to X-22, X-24, X-25 and C-15 (all 24 possible; X-23 cannot be combined) |
 | 07-12 Scenario packs | None |
 
-The engine is 93 Go files (about 36,000 lines, 40 test files with 457 tests);
+The engine is 97 Go files (about 37,700 lines, 42 test files with 465 tests);
 the web client is about 22,800 lines of JavaScript; all tests pass. Bots play the built
 modes; their tuning work is in [TODO.md](TODO.md).
 

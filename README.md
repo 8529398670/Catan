@@ -34,7 +34,8 @@ Settings are in `config/config.yaml`, created on first run;
 | `static/` | The browser side |
 | `config/` | Settings, UI text (`language.yaml`) and the generated API reference |
 | `scripts/`, `docker/` | Building, running, checking |
-| [docs/](docs/README.md) | Rules spec, bot strategy, rulebook links, and what is pushed or kept local |
+| [docs/](docs/README.md) | Rules spec, rulebook links, and what is pushed or kept local |
+| [theory/](theory/README.md) | How to play each expansion well, what the bots do, and their test results |
 | `local/` | Never pushed: the official rulebooks and their transcriptions |
 
 What is still to build: [TODO.md](TODO.md). Where it stands: [STATUS.md](STATUS.md).
