@@ -1168,9 +1168,10 @@ board data is not recoverable from text.
   E&P start island (drawn in the sheet as arrows around the edge).
   The sheet's figure shows the island's tokens in seven rows of two (three
   in row 4), top to bottom: 11 9 / 3 8 / 4 10 / 6 12 8 / 2 4 / 11 6 / 3 5,
-  with the 6 of row 4 at the frame. Arrow positions (approximate): above row
-  1; upper left of the row 1 "11"; upper left of the row 3 "4"; lower left of
-  the row 5 "2"; lower left of the row 7 "3"; below row 7. These are the
+  with the 6 of row 4 at the frame. Arrow positions: above row
+  1, between its two hexes; upper left of the row 1 "11"; upper left of the
+  row 3 "4"; lower left of the row 5 "2"; lower left of the row 7 "3"; below
+  row 7, between its two hexes. Each ground touches three corners. These are the
   older start island; the 2025 maps (E-17, E-18) differ in a few tokens and
   terrains (X-0.5), but the "12" in the middle of row 4 and the "11" and "5"
   positions used below are the same.
@@ -1231,6 +1232,8 @@ And these with Cities & Knights, for 3-6 players:
 | Caravans (X-19) | `cities`, `scenarios` `trains` | 15 |
 | Fishermen (X-20) | `cities`, `scenarios` `fishing` | 13 |
 | Rivers (X-21) | `cities`, `scenarios` `rivers` | 13 |
+| Catan for Two (X-22), 2 players | `cities`, `duel` | 13 |
+| Explorers & Pirates (X-24), 2-6 players, `land_ho` 2-4 | `cities`, `scenarios` any one of its five | the scenario's and 5 more: `land_ho` 13, `pirate_lairs` 17, `fish_for_catan` 20, `spices_for_catan` 20, `explorers_and_pirates` 22 |
 
 And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
 `trains_sea.go`, `rivers_sea.go`, `siege_sea.go`):
@@ -1243,7 +1246,14 @@ And these with Seafarers, for 2-6 players (`commerce_sea.go`, `fishing_sea.go`,
 | Rivers (X-15) | `scenarios` `rivers`, `sea` `islets`, `mist`, `divide`, `castaways` or `open` | the map's |
 | Barbarian Attack (X-16) | `scenarios` `barbarians`, `sea` `islets`, `mist`, `divide`, `castaways`, `corsairs` or `works` | the map's, and 2 more on `corsairs` and `works` |
 
-It plays none of the others yet. `combinations.go` has the one
+And Fishermen with Explorers & Pirates (X-25.1, `explorers_fishing.go`), for 2-4
+players: `scenarios` `fishing` and any one of the five, to the scenario's own
+points. The event deck (X-25 b) goes with those five as well, with or without
+Fishermen.
+
+That is every combination the sheets allow. Not built: Rivers and Caravans with
+Explorers & Pirates (X-25.2, X-25.3), which the sheet advises against, and what
+it rules out (X-23 and the rest of X-25). `combinations.go` has the one
 list of what does not go together (`clashes`), the scenarios that can be played
 together (`ScenarioSets`) and the choice of board (`newBoard`). `Clash` gives the
 reason when a game is created, and `Normalize` drops what clashes. The form on
@@ -1322,6 +1332,48 @@ Readings (interpretation where the sheets are silent):
   a knight is still on the castle.
 - X-10: a barbarian may stand on a bridge site. The 3 points to cross a river
   replace the 2 of a side with no road.
+- X-22: a neutral knight has the number of its color after the players' seats (2
+  or 3) in `board.vertices.knight.seat`. Recruiting asks the player to place one
+  (choice `neutral_post`); with no free corner or no basic knight in stock it
+  asks for a neutral road.
+- X-22: any promotion of a player's knight, to strong or to mighty, raises one
+  basic neutral knight to strong (choice `neutral_promotion`).
+- X-22: the player who drives a neutral knight off picks where it goes (choice
+  `neutral_retreat`). Of equally weak neutral knights, the player of Treason
+  picks the one that leaves (`neutral_desertion`).
+- X-22: taking one's own knight off for tokens is the sheet's form of handing in
+  a played knight (T-4.4), so it is done once a turn at most (`cash_knight` with
+  `vertex`).
+- X-22: the second roll matches the first when the sums do. The Robber cannot
+  be sent home before the first attack, while it is off the island. Diplomacy
+  may also take up a neutral color's open road.
+- X-24: the sheet's worked 22 is what the formula gives for
+  `explorers_and_pirates`, with its target of 17; `spices_for_catan` is played
+  to 20.
+- X-24: in `land_ho` the settlement every player starts with is a city. In the
+  others the settlement of the second setup round is.
+- X-24: a 7 moves a pirate ship from the start, before the first attack too.
+  No Robber ever lands.
+- X-24: Medicine for a harbor settlement is `play_card` with `answer` `harbor`.
+  Taxation takes a card, or a gold from a player with none, from everybody with
+  a ship beside the pirate. `land_ho` has no pirate ships: there Taxation draws a
+  card from everybody with a building beside a hex, once the barbarians have
+  attacked, as on `corsairs`.
+- X-24: the Merchant stands on no gold field or spice farm, which make no
+  resource.
+- X-25: the lake is always there. It lies on the mountains 12, so no terrain has
+  to leave a pool.
+- X-25: a player's starting settlement beside a ground or the lake draws its
+  fish token, as the second settlement does in T-7.
+- X-25: there is no Robber to send off and no card to buy, so 2 fish pay the
+  pirate for all the player's ships until the end of the turn (`spend_fish`
+  `pass`) and 7 give a ship that has moved its movement points back, once a ship
+  a turn (`sail`). Both can be bought after ships have moved.
+- X-25: the sheets have no grounds for the 5-6 maps, so with Fishermen there are
+  at most four players. Three expansions do not go together: no Cities & Knights
+  beside the pair.
+- X-25 b: a 7 of the event deck stays a 7. Every other card is only its number
+  (event `fair`).
 - C-15: the rulebooks have no rules for single Seafarers scenarios. The points
   below that name a sea map (S-13) are ours; a map not named needs nothing
   beyond C-15.

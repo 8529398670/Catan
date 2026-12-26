@@ -158,6 +158,8 @@ type Vessel struct {
 	Done   bool     `json:"done,omitempty"`
 	Fought bool     `json:"fought,omitempty"`
 	Paid   bool     `json:"paid,omitempty"`
+	// Again is a second voyage bought with fish this turn (X-25).
+	Again  bool     `json:"again,omitempty"`
 	Swift  int      `json:"swift,omitempty"`
 }
 
@@ -234,6 +236,9 @@ type Explorers struct {
 	FishArrived []int   `json:"fish_arrived,omitempty"`
 	Fisher      int     `json:"fisher"`
 	Netted      bool    `json:"netted,omitempty"`
+	// Pass is the player on turn having paid the pirate off with fish, for all
+	// their ships (X-25).
+	Pass        bool    `json:"pass,omitempty"`
 	Docks       []int   `json:"docks,omitempty"`
 	// Spices for Catan (spice.go). Perks is the advantages of each region's
 	// face-down farms, in the order they are found (never in a view). Farms
@@ -496,6 +501,14 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	case ScenarioVoyage:
 		north , south = voyageNorth , voyageSouth
 	}
+	// With Cities & Knights a forest of the starting island is fields (X-24).
+	if state.Cities != nil {
+		forests := []int{}
+		for i , hex := range board.Hexes {
+			if hex.Terrain == Forest { forests = append( forests , i ) }
+		}
+		board.Hexes[ forests[ rng.IntN( len( forests ) ) ] ].Terrain = Fields
+	}
 	northDiscs , southDiscs := landHoNorthDiscs , landHoSouthDiscs
 	if len( state.Players ) > ScenarioSeats {
 		north , south = largeDeck( largeNorthLand , state.Options.voyage() ) , largeDeck( largeSouthLand , state.Options.voyage() )
@@ -521,7 +534,7 @@ func ( state *State ) startExplorers( rng *rand.Rand ) {
 	state.Deck = []string{}
 	for i := range state.Players {
 		player := &state.Players[ i ]
-		player.Cities = 0
+		if state.Cities == nil { player.Cities = 0 }
 		player.Ships , player.Ports , player.Settlers , player.Gold = VesselPieces , PortPieces , SettlerPieces , ExplorerGold
 	}
 	state.GoldOn = true
@@ -560,13 +573,16 @@ func ( state *State ) placeLandHo() {
 		}
 		player := &state.Players[ seat ]
 		board.Vertices[ home ].Owner = seat
-		player.Settlements--
+		state.startHome( seat , home )
 		board.Edges[ road ].lay( seat , KindRoad )
 		player.Roads--
 		board.Vertices[ harbor ].Owner , board.Vertices[ harbor ].Port = seat , true
 		player.Ports--
 		state.launch( seat , side , []string{ CargoSettler } )
 		player.Settlers--
+		logged := len( state.Log )
+		state.fishStart( seat , home )
+		for n := logged; n < len( state.Log ); n++ { state.Log[ n ].V = 0 }
 		got := Res{}
 		for _ , hex := range board.Vertices[ home ].Hexes { got = got.Plus( state.hexYield( board.Hexes[ hex ].Terrain , false ) ) }
 		player.Hand = player.Hand.Plus( got )
@@ -574,6 +590,18 @@ func ( state *State ) placeLandHo() {
 		if got.Total() > 0 { gains[ strconv.Itoa( seat ) ] = got }
 	}
 	if len( gains ) > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": gains } ).V = 0 }
+}
+
+// startHome takes the piece for seat's starting settlement from its stock: with
+// Cities & Knights it is a city (X-24).
+func ( state *State ) startHome( seat int , vertex int ) {
+	player := &state.Players[ seat ]
+	if state.Cities == nil {
+		player.Settlements--
+		return
+	}
+	state.Board.Vertices[ vertex ].City = true
+	player.Cities--
 }
 
 // launch puts a new ship of seat's on edge.
@@ -629,11 +657,11 @@ func ( state *State ) explorersView() ( view *Explorers ) {
 func ( state *State ) clearExplorers() {
 	if !state.explorers() { return }
 	explorers := state.Explorers
-	explorers.Moving , explorers.Sailing , explorers.Netted = false , 0 , false
+	explorers.Moving , explorers.Sailing , explorers.Netted , explorers.Pass = false , 0 , false , false
 	explorers.Sold = 0
 	for i := range explorers.Ships {
 		ship := &explorers.Ships[ i ]
-		ship.MP , ship.Boost , ship.Done , ship.Fought , ship.Paid = 0 , false , false , false , false
+		ship.MP , ship.Boost , ship.Done , ship.Fought , ship.Paid , ship.Again = 0 , false , false , false , false , false
 	}
 }
 
@@ -834,7 +862,7 @@ func ( state *State ) portSpots( seat int ) ( spots []int ) {
 	spots = []int{}
 	if state.Players[ seat ].Ports == 0 { return }
 	for i , vertex := range state.Board.Vertices {
-		if vertex.Owner == seat && !vertex.Port && !vertex.City && state.Board.coastal( i ) { spots = append( spots , i ) }
+		if vertex.Owner == seat && !vertex.Port && !vertex.City && !vertex.Ruined && state.Board.coastal( i ) { spots = append( spots , i ) }
 	}
 	return
 }
@@ -970,7 +998,10 @@ func ( state *State ) actExplorers( rng *rand.Rand , seat int , action Action ) 
 		err = state.deliverSpice( seat , action.Ship )
 	case ActSellCard:
 		err = state.sellCard( seat , action.Resource )
-	case ActMoveShip , ActBuildCity , ActBuyCard , ActPlayCard , ActMoveRobber , ActMovePirate:
+	case ActBuildCity , ActPlayCard:
+		// Cities & Knights has both (X-24).
+		if handled = state.Cities == nil; handled { err = refuse( "this scenario has no such move" ) }
+	case ActMoveShip , ActBuyCard , ActMoveRobber , ActMovePirate:
 		err = refuse( "this scenario has no such move" )
 	default:
 		handled = false
@@ -991,12 +1022,17 @@ func ( state *State ) buildPort( seat int , vertex int ) ( err error ) {
 		return
 	}
 	if err = state.pay( seat , CostPort ); err != nil { return }
+	state.raisePort( seat , vertex )
+	return
+}
+
+// raisePort turns a settlement of seat's into a harbor settlement.
+func ( state *State ) raisePort( seat int , vertex int ) {
 	state.Board.Vertices[ vertex ].Port = true
 	player := &state.Players[ seat ]
 	player.Ports--
 	player.Settlements++
 	state.log( seat , "build_harbor" , map[ string ]any{ "vertex": vertex } )
-	return
 }
 
 // buildVessel puts a new ship of seat's on edge (E-7.4). With every ship on

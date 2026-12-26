@@ -69,8 +69,8 @@ conversions still to compare with the page images.
 
 12 spec files: 01 base, 02-05 the big expansions (each with its 5-6 rules),
 06 combinations, 07-12 the scenario packs above. 01 to 05 are fully built; 06
-is built except X-22, X-24 and X-25 (X-23, Explorers & Pirates with
-Seafarers, cannot be combined); 07 to 12 are not started.
+is built (X-23, Explorers & Pirates with Seafarers, cannot be combined, and the
+two parts of X-25 its sheet advises against are left out); 07 to 12 are not started.
 
 ### Implementation (`server/engine/`, `static/js/`)
 
@@ -81,10 +81,10 @@ Seafarers, cannot be combined); 07 to 12 are not started.
 | 03 Cities & Knights | All rules, 2-6 players, on land and on every sea map |
 | 04 Traders & Barbarians | All 4 variants, Catan for Two, all 5 scenarios with their 5-6 boards |
 | 05 Explorers & Pirates | All 5 scenarios (E-17 to E-21), with 5-6 players |
-| 06 Combinations | X-1 to X-21 and C-15 (21 of 24 possible); X-22, X-24, X-25 to do |
+| 06 Combinations | X-1 to X-22, X-24, X-25 and C-15 (all 24 possible; X-23 cannot be combined) |
 | 07-12 Scenario packs | None |
 
-The engine is 89 Go files (about 35,000 lines, 37 test files with 426 tests);
-the web client is about 22,500 lines of JavaScript; all tests pass. Bots play the built
+The engine is 93 Go files (about 36,000 lines, 40 test files with 457 tests);
+the web client is about 22,800 lines of JavaScript; all tests pass. Bots play the built
 modes; their tuning work is in [TODO.md](TODO.md).
 

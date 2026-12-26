@@ -94,12 +94,16 @@ const (
 	// On a sea map (X-13): the pirate sent away, and a ship.
 	FishPirate   = "pirate"
 	FishShip     = "ship"
+	// With Explorers & Pirates (X-25): a way past the pirate for all the
+	// player's ships this turn, and a second voyage for one of them.
+	FishPass     = "pass"
+	FishSail     = "sail"
 )
 
 // FishBuys is every purchase, cheapest first, and FishPrices what each costs.
 // State.fishKinds is those a game has.
-var FishBuys = []string{ FishRobber , FishPirate , FishMarch , FishBoost , FishSteal , FishResource , FishRoad , FishShip , FishBridge , FishCard }
-var FishPrices = map[ string ]int{ FishRobber: 2 , FishPirate: 2 , FishMarch: 2 , FishBoost: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishShip: 5 , FishBridge: 6 , FishCard: 7 }
+var FishBuys = []string{ FishRobber , FishPirate , FishMarch , FishBoost , FishPass , FishSteal , FishResource , FishRoad , FishShip , FishBridge , FishCard , FishSail }
+var FishPrices = map[ string ]int{ FishRobber: 2 , FishPirate: 2 , FishMarch: 2 , FishBoost: 2 , FishPass: 2 , FishSteal: 3 , FishResource: 4 , FishRoad: 5 , FishShip: 5 , FishBridge: 6 , FishCard: 7 , FishSail: 7 }
 
 // Ground is a fishing ground: where it lies off the coast (hex coordinates of
 // the frame), its number, and the three corners it touches, the middle one
@@ -409,6 +413,12 @@ func ( state *State ) fishKinds() ( kinds []string ) {
 			if !state.commerce() || state.ultimate() { continue }
 		case FishBridge:
 			if !state.rivers() || state.ultimate() { continue }
+		case FishCard:
+			if state.explorers() { continue }
+		case FishPass:
+			if !state.pirates() { continue }
+		case FishSail:
+			if !state.explorers() { continue }
 		}
 		kinds = append( kinds , kind )
 	}
@@ -458,6 +468,10 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 		result = state.boostable( seat )
 	case FishBridge:
 		result = player.Bridges > 0 && len( state.bridgeSpots( seat ) ) > 0
+	case FishPass:
+		result = state.passable( seat )
+	case FishSail:
+		result = len( state.again( seat ) ) > 0
 	}
 	return
 }
@@ -465,7 +479,7 @@ func ( state *State ) fishBuyable( seat int , kind string ) ( result bool ) {
 // fishLate is whether kind is too late this turn: once knights march or a
 // wagon rolls nothing more is built or bought, but fish may still help them on.
 func ( state *State ) fishLate( kind string ) ( result bool ) {
-	result = state.marching() && kind != FishMarch && kind != FishBoost
+	result = state.marching() && kind != FishMarch && kind != FishBoost && kind != FishPass && kind != FishSail
 	return
 }
 
@@ -600,6 +614,16 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 			err = refuse( "you cannot build a bridge there" )
 			return
 		}
+	case FishPass:
+		if !state.passable( seat ) {
+			err = refuse( "there is no pirate to pay off now" )
+			return
+		}
+	case FishSail:
+		if !has( state.again( seat ) , action.Ship ) {
+			err = refuse( "choose a ship of yours that has moved this turn, and only once" )
+			return
+		}
 	}
 	paid := 0
 	kept := []int{}
@@ -658,6 +682,14 @@ func ( state *State ) spendFish( rng *rand.Rand , seat int , action Action ) ( e
 		args[ "edge" ] = action.Edge
 		state.log( seat , "spend_fish" , args )
 		state.layBridge( seat , action.Edge )
+	case FishPass:
+		state.Explorers.Pass = true
+		args[ "hex" ] = state.Explorers.Pirate
+		state.log( seat , "spend_fish" , args )
+	case FishSail:
+		args[ "ship" ] = action.Ship
+		state.log( seat , "spend_fish" , args )
+		state.sailAgain( action.Ship )
 	case FishCard:
 		if state.Cities != nil {
 			state.log( seat , "spend_fish" , args )

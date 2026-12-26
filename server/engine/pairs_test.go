@@ -7,10 +7,10 @@ import (
 	testing "testing"
 )
 
-// pairKeys is the two scenarios of every pair.
+// pairKeys is the two scenarios of every pair with an island of its own.
 func pairKeys() ( keys [][ 2 ]string ) {
 	for _ , set := range ScenarioSets {
-		if len( set.Scenarios ) == 2 { keys = append( keys , [ 2 ]string{ set.Scenarios[ 0 ] , set.Scenarios[ 1 ] } ) }
+		if len( set.Scenarios ) == 2 && ( Options{ Scenarios: set.Scenarios } ).voyage() == "" { keys = append( keys , [ 2 ]string{ set.Scenarios[ 0 ] , set.Scenarios[ 1 ] } ) }
 	}
 	return
 }
@@ -43,7 +43,7 @@ func TestPairOptions( t *testing.T ) {
 	if len( pairKeys() ) != 10 { t.Fatalf( "%d pairs" , len( pairKeys() ) ) }
 	for _ , set := range ScenarioSets {
 		if len( set.Scenarios ) != 2 { continue }
-		if _ , found := pairPlans[ setKey( set.Scenarios... ) ]; !found { t.Errorf( "%v has no board" , set.Scenarios ) }
+		if _ , found := pairPlans[ setKey( set.Scenarios... ) ]; !found && ( Options{ Scenarios: set.Scenarios } ).voyage() == "" { t.Errorf( "%v has no board" , set.Scenarios ) }
 		turned := []string{ set.Scenarios[ 1 ] , set.Scenarios[ 0 ] }
 		for _ , options := range []Options{ { Scenarios: set.Scenarios } , { Scenarios: turned , Board: BoardStandard } } {
 			if reason := Clash( options , 4 ); reason != "" { t.Errorf( "%v: %s" , set.Scenarios , reason ) }

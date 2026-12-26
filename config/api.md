@@ -2413,6 +2413,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -2530,6 +2531,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -2538,6 +2540,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -2590,6 +2593,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -2613,6 +2617,8 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -2663,6 +2669,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -2675,6 +2682,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -3040,6 +3048,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -3157,6 +3166,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -3165,6 +3175,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -3217,6 +3228,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -3240,6 +3252,8 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -3290,6 +3304,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -3302,6 +3317,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -3638,6 +3654,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -3755,6 +3772,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -3763,6 +3781,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -3815,6 +3834,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -3838,6 +3858,8 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -3888,6 +3910,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -3900,6 +3923,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -4237,6 +4261,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -4354,6 +4379,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -4362,6 +4388,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -4414,6 +4441,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -4437,6 +4465,8 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -4487,6 +4517,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -4499,6 +4530,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -7393,11 +7425,11 @@ Opens a lobby with you in the first seat.
 |---|---|---|---|---|
 | `board` | string | no | one of `standard`, `large`, `huge` | Island size: standard (19 hexes), large (30) or huge (37). Default standard, or large for 5-6 seats. A sea map sizes itself and ignores this. |
 | `building` | boolean | no |  | 5-6 player games: the special building phase of the older rules in place of paired turns. After each turn every other player in turn order may build and buy development cards, but not trade or play cards. Not with cities, a sea map or a scenario. |
-| `cities` | boolean | no |  | Play with Cities & Knights, on a base board, any sea map, or the scenario fishing, rivers, trains, barbarians or commerce: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. On a sea map knights also travel along ships and can chase the pirate, which stays off the board until the barbarians first land (in open, until it is first moved after that). In castaways a card found is a progress card of the track the finder chooses (choose with track). In corsairs each level of your active knights arms one ship of your line, the fleet arrives and a 7 robs only once the barbarians have landed, and taxation only draws cards. With a scenario the bandit lands with the barbarians' first attack: on the swamp in rivers, and in fishing and trains not before the next 7. With fishing 7 fish buy any one progress card left in a deck (spend_fish with card; legal.fish_cards). With rivers a seat about to lose a city may pay 5 gold instead (choose with answer pay), and a Diplomacy card takes up no bridge and costs 1 gold for a road at the river. With trains the votes are brick and wood (view trains.cards). With commerce there is no bandit: a ready knight may drive a barbarian off a side beside it (chase_raider), and taxation moves one. With barbarians the knights are those of Cities & Knights but stand on edges: recruited on the castle's sides, they march as that scenario has it, 5 sides only if ready (which puts them to sleep, with no grain) or onto a weaker rival within 3 (legal.siege.marches foes); the strength of the active ones must exceed a hex's barbarians to free it; there is no fleet and no scenario deck, a barbarian also lands on a ship face and after every improvement, a metropolis is never conquered, and 3 prisoners are a point. |
+| `cities` | boolean | no |  | Play with Cities & Knights, on a base board, any sea map, or any one scenario: cities also make paper, cloth and coin, which pay for improvements on three tracks; knights hold off barbarians; progress cards take the place of development cards. On a sea map knights also travel along ships and can chase the pirate, which stays off the board until the barbarians first land (in open, until it is first moved after that). In castaways a card found is a progress card of the track the finder chooses (choose with track). In corsairs each level of your active knights arms one ship of your line, the fleet arrives and a 7 robs only once the barbarians have landed, and taxation only draws cards. With a scenario the bandit lands with the barbarians' first attack: on the swamp in rivers, and in fishing and trains not before the next 7. With fishing 7 fish buy any one progress card left in a deck (spend_fish with card; legal.fish_cards). With rivers a seat about to lose a city may pay 5 gold instead (choose with answer pay), and a Diplomacy card takes up no bridge and costs 1 gold for a road at the river. With trains the votes are brick and wood (view trains.cards). With commerce there is no bandit: a ready knight may drive a barbarian off a side beside it (chase_raider), and taxation moves one. With barbarians the knights are those of Cities & Knights but stand on edges: recruited on the castle's sides, they march as that scenario has it, 5 sides only if ready (which puts them to sleep, with no grain) or onto a weaker rival within 3 (legal.siege.marches foes); the strength of the active ones must exceed a hex's barbarians to free it; there is no fleet and no scenario deck, a barbarian also lands on a ship face and after every improvement, a metropolis is never conquered, and 3 prisoners are a point. In the Explorers & Pirates scenarios it is played to 5 points more; the first settlement is a city, cities are built inland and harbor settlements on the coast, a forest of the home island is a fields hex, no bandit ever lands, medicine may make a harbor settlement instead of a city (play_card with answer harbor), taxation puts your pirate ship to sea, and commodities are sold for gold like resources. With duel the neutrals have knights too: see duel. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `discard_limit` | integer | no | 7 to 12; default `7` | Most cards a player may hold when a 7 is rolled without discarding half, 7-12. Default 7. |
-| `duel` | boolean | no |  | Catan for Two: max_players must be 2, on the standard island, alone or with the scenario fishing, rivers, trains, barbarians or commerce. Two neutral colors start with a settlement each; building a road or settlement (not in setup) asks you to build one for a neutral too, and a neutral can hold the longest road, which then pays nobody. Every turn has two rolls with different totals. Players start with 5 trade tokens (view duel and legal.duel), earn more for settlements by the desert (2) or on the coast (1) and for a played knight handed in (2), and spend 1, or 2 when ahead, once a turn on forced_trade or send_robber. In fishing fish take the place of tokens, and the player behind pays a fish less. In trains a vote places two wagons. In barbarians there is a neutral knight, and in both it and commerce the tokens move a barbarian. Not with sea, cities or fixed. |
-| `events` | boolean | no |  | Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards only: not with sea or cities. |
+| `duel` | boolean | no |  | Catan for Two: max_players must be 2, on the standard island, alone or with the scenario fishing, rivers, trains, barbarians or commerce. Two neutral colors start with a settlement each; building a road or settlement (not in setup) asks you to build one for a neutral too, and a neutral can hold the longest road, which then pays nobody. Every turn has two rolls with different totals. Players start with 5 trade tokens (view duel and legal.duel), earn more for settlements by the desert (2) or on the coast (1) and for a played knight handed in (2), and spend 1, or 2 when ahead, once a turn on forced_trade or send_robber. In fishing fish take the place of tokens, and the player behind pays a fish less. In trains a vote places two wagons. In barbarians there is a neutral knight, and in both it and commerce the tokens move a barbarian. With cities, on the standard island only, the neutrals have knights: each knight you recruit or promote asks you to do the same for a neutral (choose neutral_post, neutral_promotion), a neutral knight can be driven off, forced_trade takes resources only, or for twice the tokens any cards (take all), and cash_knight takes a knight of yours off the board for its level in tokens. Not with sea or fixed. |
+| `events` | boolean | no |  | Event deck: a card is drawn in place of rolling the dice; it names the number that produces and may carry an event first. Base boards and Explorers & Pirates scenarios, which use only the numbers: not with sea or cities. |
 | `fixed` | boolean | no |  | The beginner board: hexes, numbers and harbors in set places and every player's two settlements and roads already placed, so the game starts on the first roll. The 3-4 player board, or the 5-6 one for 5-6 seats; it sets the board size. With 5 seats one color is left out and its settlements stay on the board as neutral ones. Base game only: not with sea or cities. |
 | `friendly_robber` | boolean | no |  | When true the bandit cannot be put next to, or rob, a player with 2 points or fewer. |
 | `max_players` | integer | no | 2 to 6; default `4` | Seats at the table, 2-6. Default 4. |
@@ -7405,10 +7437,10 @@ Opens a lobby with you in the first seat.
 | `paired` | boolean or null | no |  | 5-6 player games: give the player three seats on an action phase after each turn. Default true; ignored when building is true. |
 | `ports` | boolean | no |  | Harbor masters: 2 points for whoever has the most points on harbor corners, 3 or more. Adds 1 to the default win_points. |
 | `same_dice` | boolean | no |  | When true, a roll or a card drawn again after an undo comes out as it did the first time; by default it is new. |
-| `scenarios` | array of string | no |  | The scenarios played, each with its own board and rules; leave out for none. Usually one; two of the first five, or all five, can be played together (last below; GET /api/games/setup lists what goes together). fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. pirate_lairs (Explorers & Pirates, Pirate Lairs): the land_ho board and rules on a different map, with these changes: the setup is three rounds, a harbor settlement on one of explorers.starts in turn order, a settlement anywhere on the home island in reverse order (paying its resources), then a road beside it and a ship carrying a settler beside the harbor settlement (with 2 players each also places a neutral harbor settlement and a neutral settlement); gold fields turned over hold pirate lairs (explorers.lairs), whose number stays hidden and whose corners and sides take no building until captured; crews (a wool and an ore, 9 each) are built on harbor settlements or ships beside one and take one carrying space (a settler takes both); three crews on a lair take it, and at the end of that turn everyone with a crew there takes 2 gold and moves a space on the pirate hunt track (explorers.track), the one with the best die plus crews (the hero) a space more and takes a crew home; the field then pays 2 gold to each building beside it on its number; the track pays 1, 1, 2, 2, 2, 3, 3 points by space and its leader (explorers.scourge) 1 more; a 7 asks the roller pirate_ship (hex, a sea hex away from the home island) and robs a rival with a ship on one of its sides (a card, or a gold from a player with none); ships pay 1 gold to the supply once a turn to sail along another player's pirate; played to 12. fish_for_catan (Explorers & Pirates, Fish for Catan): pirate_lairs with these changes: the home island's land hexes are shuffled (numbers stay), the face-down hexes hold no sea, the south one gold field fewer, and five fish shoals (board hex shoal, its die face, 2 of 1-3 in the north and 4-6 in the south) that pay 2 gold when found; the council hex (board hex council) east of the island has two docks (explorers.docks, its top and bottom corners); nothing is built on its sides away from land, ships included; once a turn, in the movement phase, cast_net rolls a die and puts a fish haul (explorers.hauls; 6 in all, explorers.haul_supply beside the board) on the shoal found with that face, unless one is there or the pirate is; a ship with both spaces empty takes a haul from a shoal it touches (it fills both) and delivers it from a side with an end at a dock, a space on the fish track (explorers.fish), whose leader (explorers.fisher) has 1 point more; a pirate ship put on a shoal sends its haul back; played to 15. spices_for_catan (Explorers & Pirates, Spices for Catan): fish_for_catan on a wider map with these changes: no gold fields, lairs or pirate hunt track; three shoals and a sea hex in each region; and three spice farms in each (terrain spice_farm, in explorers.farms once found, with their perk, sacks and crews), which pay 2 gold when found and hold a sack for each player; a ship touching a farm puts a crew on it (land_crew), once a player and for good, and takes a sack aboard in its place; only players with a crew there build on its corners and sides; each also has its perk: swift (a movement point more for every ship), pirate (the farm's face, 5 or 4, chases a pirate away as a 6 does) or fast_gold (sell_card: a card for a gold, once a turn in the action phase), one farm of each in each region, and two of a kind add up; a ship at a dock delivers its sacks (deliver_spice), a space each on the spice track (explorers.spice), whose leader (explorers.merchant) has 1 point more; played to 15. explorers_and_pirates (Explorers & Pirates, the scenario of that name): spices_for_catan on a map a hex wider again, with the gold fields, lairs and pirate hunt track of pirate_lairs as well: each region hides three gold fields, three shoals, three spice farms and a sea hex, land_crew puts a crew on a lair or a farm, and all three tracks count; played to 17. Each scenario has its own board and seats: land_ho 2-4, pirate_lairs, fish_for_catan, spices_for_catan and explorers_and_pirates 2-6, the others 3-6; not with fixed or building, with sea only fishing, rivers, trains and commerce, each on the maps sea names, and with cities only the first five (not with both). With 5-6 seated every one but land_ho uses a bigger map, with paired turns. fishing: 30 hexes, two lakes (board hex lake: the numbers it pays on, 2, 3, 11 and 12 or 4 and 10), eight grounds, 43 tokens and the boot. rivers: 30 hexes, three rivers, ten bridge sites. trains: 30 hexes, two watering holes with three starting sides each, 33 wagons; each part of a paired turn can earn one. barbarians: 30 hexes, two castles, 48 barbarians; the 5 and the 9 are each on two coastal hexes, and a roll lands a barbarian on both. commerce: 37 hexes, three quarries, three glassworks and one palace in the middle, all but two of them open (six paths and no closed side); the hexes of a kind share one stack; 2 and 12 are not rolled again; 37 development cards (22 knights, 6 road building, 6 journey, 3 victory points). The four Explorers & Pirates ones: a home island of 22 hexes, shuffled in all four, with 18 starting corners, 14, 16, 16 and 20 face-down hexes in each region, four gold fields a region where there are any, all six shoals, 8 lairs, 8 fish hauls and 36 sacks; with paired turns the paired player has an action and a movement phase (fish, gold, knights, the wagon or ships, as the scenario has them), without trading with players. On a sea map (not corsairs) fishing keeps the map's points and seats, 2-6: six grounds, or eight with 5-6 seated, lie in sea hexes off the islands, where ships pass freely; islets, divide and castaways have a lake on the main island in place of the desert or of the hex with the 2 or 12, and mist hides it among the face-down hexes, paying a token to whoever finds it; 5 fish also buy a ship (spend_fish ship; legal.fish_ships) and 2 send the pirate off the board (pirate), in weavers only for a player who may move it. Two together: any two of fishing, rivers, trains, barbarians and commerce, in either order, for at most 4 seats; both sets of rules hold, but for these changes. Not with cities, duel, sea or fixed. Played to 10: fishing and rivers; 12: fishing and trains, fishing and barbarians, rivers and trains, rivers and barbarians, trains and barbarians; 13: fishing and commerce, rivers and commerce; 14: barbarians and commerce; 15: trains and commerce. With fishing there is no lake but with trains; with barbarians 2 fish move a knight up to 5 sides in place of sending the bandit away (spend_fish march; legal.fish_marches), with commerce they give the wagon what a grain does (boost), and with rivers 6 fish buy a bridge (bridge; legal.fish_bridges). With rivers a hex may have a second number; wagons of trains may go on bridge sites; with barbarians or commerce nobody loses points for the least gold; with commerce players start with 3 gold, a bridge pays 2, and a wagon pays 3 movement points to cross a river, or 1 over a bridge and 2 gold to another owner. Beside commerce the commodity hexes also make a resource (board hex yields), and 2 and 12 are not rolled again but with fishing. barbarians and commerce: every barbarian on a hex stands beside one of its paths (commerce.raiders, its hex in commerce.homes; -1 in the middle), chosen by the player on turn (choice post: edge); one driven off by a wagon goes to a hex the player picks (choice push: hex); a 7 moves none; the cards are those of barbarians. |
+| `scenarios` | array of string | no |  | The scenarios played, each with its own board and rules; leave out for none. Usually one; two of the first five, or all five, can be played together (last below; GET /api/games/setup lists what goes together). fishing: a lake and six fishing grounds pay hidden fish tokens, spent on taking the bandit off the island (2), a card from a player (3), a resource (4), a free road (5) or a development card (7); one token is the old boot, whose holder needs a point more and may pass it to a player with as many points. rivers: two rivers cross the island; roads and settlements on a river hex pay 1 gold, bridges over it 3; 2 gold buys a resource; the player with the most gold gets 1 point and those with the least lose 2. trains: a watering hole fills the middle of the island; a turn in which you build a settlement or city earns a wagon, and at its end every player may bid wool and grain on where it goes (a seat with more than half the votes picks, else the place with most votes, else the top bidder picks, else the player on turn); wagons form trains running out from the hole; a road under a wagon counts double for the longest route and a building where two wagons meet is worth 1 more point; played to 12. barbarians: a fixed island with a castle; every settlement or city built after setup lands up to three barbarians on the coastal hexes rolled (never a 7, never the same number twice); a hex with 3 is conquered: it stops producing, nothing is built on its corners or sides, and a building touching only conquered hexes is worth nothing and loses its harbor; the second setup building is a city; no robber, a 7 lets the roller rob anybody; the development cards are the scenario's own (capture, muster, rider, bribe), played the moment they are bought; knights stand on sides and march at the end of the turn, 3 sides or 5 for a grain, and a coastal hex with more knights round it than barbarians is freed at the end of the turn, its barbarians becoming prisoners worth a point a pair; gold buys resources; played to 12. commerce: three commodity hexes in the island's corners (quarry, glassworks, palace), each with a plaza in its middle reached by four paths roads may use, and three closed sides on the coast; every player has a wagon, parked on their starting city (the second setup building is a city), which may move at the end of the turn corner to corner on movement points (4 to 7 by level): 2 a side with no road, 1 on your own road, 1 and a gold to the owner on another player's road, 2 more past a barbarian; a grain adds 2 once a turn; entering a plaza ends the move, delivers the commodity carried if the hex takes it (a point, and gold by level) and picks up the hex's next one; upgrading the wagon (in the action phase) raises its movement, its gold a delivery and its chance of driving barbarians off, and the top level is worth a point; three barbarians stand on sides: a 7 or a knight card moves one, robbing the owner of a road it lands on; no robber, no longest route, a 2 or 12 is rolled again; development cards are 16 knights, 3 road building, 3 journey (the wagon moves once more this turn) and 3 victory points; players start with 5 gold, which buys resources; played to 13. land_ho (Explorers & Pirates, Land Ho!): a home island and sea, with face-down hexes to the east (north and south stacks); each player starts with a settlement and road, a harbor settlement, a ship carrying a settler, and 2 gold (with 2 players two neutral starts stand in the way); harbor settlements (2 grain and 2 ore, from a coastal settlement) are worth a point more and launch ships (a wood and a wool) and settlers (a settlement's cost); after building, ships sail along sea sides, 4 movement points a turn or 6 for a wool, one ship at a time, at most 2 on a side; a ship beside a face-down hex turns it over and stops: land takes a number disc and pays its resource, sea pays 2 gold; a ship carrying a settler founds a settlement on a face-up corner it touches; no robber or development cards, a 7 only makes players discard; 3:1 for a card or gold at best, 2 gold buys a resource twice a turn, and a roll that pays you nothing pays a gold; played to 8. pirate_lairs (Explorers & Pirates, Pirate Lairs): the land_ho board and rules on a different map, with these changes: the setup is three rounds, a harbor settlement on one of explorers.starts in turn order, a settlement anywhere on the home island in reverse order (paying its resources), then a road beside it and a ship carrying a settler beside the harbor settlement (with 2 players each also places a neutral harbor settlement and a neutral settlement); gold fields turned over hold pirate lairs (explorers.lairs), whose number stays hidden and whose corners and sides take no building until captured; crews (a wool and an ore, 9 each) are built on harbor settlements or ships beside one and take one carrying space (a settler takes both); three crews on a lair take it, and at the end of that turn everyone with a crew there takes 2 gold and moves a space on the pirate hunt track (explorers.track), the one with the best die plus crews (the hero) a space more and takes a crew home; the field then pays 2 gold to each building beside it on its number; the track pays 1, 1, 2, 2, 2, 3, 3 points by space and its leader (explorers.scourge) 1 more; a 7 asks the roller pirate_ship (hex, a sea hex away from the home island) and robs a rival with a ship on one of its sides (a card, or a gold from a player with none); ships pay 1 gold to the supply once a turn to sail along another player's pirate; played to 12. fish_for_catan (Explorers & Pirates, Fish for Catan): pirate_lairs with these changes: the home island's land hexes are shuffled (numbers stay), the face-down hexes hold no sea, the south one gold field fewer, and five fish shoals (board hex shoal, its die face, 2 of 1-3 in the north and 4-6 in the south) that pay 2 gold when found; the council hex (board hex council) east of the island has two docks (explorers.docks, its top and bottom corners); nothing is built on its sides away from land, ships included; once a turn, in the movement phase, cast_net rolls a die and puts a fish haul (explorers.hauls; 6 in all, explorers.haul_supply beside the board) on the shoal found with that face, unless one is there or the pirate is; a ship with both spaces empty takes a haul from a shoal it touches (it fills both) and delivers it from a side with an end at a dock, a space on the fish track (explorers.fish), whose leader (explorers.fisher) has 1 point more; a pirate ship put on a shoal sends its haul back; played to 15. spices_for_catan (Explorers & Pirates, Spices for Catan): fish_for_catan on a wider map with these changes: no gold fields, lairs or pirate hunt track; three shoals and a sea hex in each region; and three spice farms in each (terrain spice_farm, in explorers.farms once found, with their perk, sacks and crews), which pay 2 gold when found and hold a sack for each player; a ship touching a farm puts a crew on it (land_crew), once a player and for good, and takes a sack aboard in its place; only players with a crew there build on its corners and sides; each also has its perk: swift (a movement point more for every ship), pirate (the farm's face, 5 or 4, chases a pirate away as a 6 does) or fast_gold (sell_card: a card for a gold, once a turn in the action phase), one farm of each in each region, and two of a kind add up; a ship at a dock delivers its sacks (deliver_spice), a space each on the spice track (explorers.spice), whose leader (explorers.merchant) has 1 point more; played to 15. explorers_and_pirates (Explorers & Pirates, the scenario of that name): spices_for_catan on a map a hex wider again, with the gold fields, lairs and pirate hunt track of pirate_lairs as well: each region hides three gold fields, three shoals, three spice farms and a sea hex, land_crew puts a crew on a lair or a farm, and all three tracks count; played to 17. Each scenario has its own board and seats: land_ho 2-4, pirate_lairs, fish_for_catan, spices_for_catan and explorers_and_pirates 2-6, the others 3-6; not with fixed or building, with sea only fishing, rivers, trains and commerce, each on the maps sea names, and with cities any one of them. With 5-6 seated every one but land_ho uses a bigger map, with paired turns. fishing: 30 hexes, two lakes (board hex lake: the numbers it pays on, 2, 3, 11 and 12 or 4 and 10), eight grounds, 43 tokens and the boot. rivers: 30 hexes, three rivers, ten bridge sites. trains: 30 hexes, two watering holes with three starting sides each, 33 wagons; each part of a paired turn can earn one. barbarians: 30 hexes, two castles, 48 barbarians; the 5 and the 9 are each on two coastal hexes, and a roll lands a barbarian on both. commerce: 37 hexes, three quarries, three glassworks and one palace in the middle, all but two of them open (six paths and no closed side); the hexes of a kind share one stack; 2 and 12 are not rolled again; 37 development cards (22 knights, 6 road building, 6 journey, 3 victory points). The four Explorers & Pirates ones: a home island of 22 hexes, shuffled in all four, with 18 starting corners, 14, 16, 16 and 20 face-down hexes in each region, four gold fields a region where there are any, all six shoals, 8 lairs, 8 fish hauls and 36 sacks; with paired turns the paired player has an action and a movement phase (fish, gold, knights, the wagon or ships, as the scenario has them), without trading with players. On a sea map (not corsairs) fishing keeps the map's points and seats, 2-6: six grounds, or eight with 5-6 seated, lie in sea hexes off the islands, where ships pass freely; islets, divide and castaways have a lake on the main island in place of the desert or of the hex with the 2 or 12, and mist hides it among the face-down hexes, paying a token to whoever finds it; 5 fish also buy a ship (spend_fish ship; legal.fish_ships) and 2 send the pirate off the board (pirate), in weavers only for a player who may move it. With cities the five Explorers & Pirates ones are played to 13, 17, 20, 20 and 22. Fishing goes with any one of the five, for at most 4 seats and to its points: a lake and six grounds on and off the home island, and ships do what the bandit did not: 2 fish let your ships pass the pirate free for the turn (spend_fish pass), 7 send a ship that has moved on a second voyage (sail). Two others together: any two of fishing, rivers, trains, barbarians and commerce, in either order, for at most 4 seats; both sets of rules hold, but for these changes. Not with cities, duel, sea or fixed. Played to 10: fishing and rivers; 12: fishing and trains, fishing and barbarians, rivers and trains, rivers and barbarians, trains and barbarians; 13: fishing and commerce, rivers and commerce; 14: barbarians and commerce; 15: trains and commerce. With fishing there is no lake but with trains; with barbarians 2 fish move a knight up to 5 sides in place of sending the bandit away (spend_fish march; legal.fish_marches), with commerce they give the wagon what a grain does (boost), and with rivers 6 fish buy a bridge (bridge; legal.fish_bridges). With rivers a hex may have a second number; wagons of trains may go on bridge sites; with barbarians or commerce nobody loses points for the least gold; with commerce players start with 3 gold, a bridge pays 2, and a wagon pays 3 movement points to cross a river, or 1 over a bridge and 2 gold to another owner. Beside commerce the commodity hexes also make a resource (board hex yields), and 2 and 12 are not rolled again but with fishing. barbarians and commerce: every barbarian on a hex stands beside one of its paths (commerce.raiders, its hex in commerce.homes; -1 in the middle), chosen by the player on turn (choice post: edge); one driven off by a wagon goes to a hex the player picks (choice push: hex); a 7 moves none; the cards are those of barbarians. |
 | `sea` | string | no | one of `islets`, `archipelago`, `mist`, `divide`, `castaways`, `weavers`, `corsairs`, `works`, `open` | Play on a sea map, with ships, gold fields and usually a pirate; leave out for the base game. islets: a main island and small ones worth 2 points each. archipelago: several islands, 2 points for each new one. mist: the middle is hidden until a route reaches it. divide: a desert wall with good land behind it. castaways: ships pick up points, cards and harbors. weavers: ships open trade for cloth, two a point. corsairs: a roaming fleet, and a stronghold to win back. works: great buildings in four levels. open: land scattered anywhere. The scenario fishing can be played on all but corsairs, and commerce on islets, divide and open: wagons then cross the sea too, 2 points a side or 1 along a ship (and a gold to its owner when it is another player's), barbarians also stand on sea sides and rob ships, there is no bandit or pirate, and it is played to 3 points more than the map. trains goes with islets, archipelago, divide, castaways and open: a watering hole (two with 5-6 seated) takes the place of a land hex, wagons are laid along roads, ships, coasts and open sea alike, the pirate does not stop them, a ship under a wagon counts double for the longest route, and it is played to 2 points more than the map; in castaways the bandit starts on the watering hole and may return to it. rivers goes with islets, mist, divide, castaways and open, to the map's own points: a ship on a side of a river hex pays 1 gold as a road does, move_ship away from the river costs 1 gold and onto it pays 1, no ship goes where a river meets the sea (a bridge site), and gold fields still give resources; in mist, castaways and, with up to 4 seats, islets a hex may have a second number (second). barbarians goes with islets, mist, divide, castaways, corsairs and works: the castle is on the home island (one on each in mist, two with 5-6 seated), barbarians land on its coast only and knights never leave it; there is no bandit or pirate; ships may go beside conquered hexes, but a ship is built or moved only if ships join it to an unconquered building of yours, and a conquered one breaks the longest route. In mist, corsairs and works no barbarian is there at first and an attack goes on until three have landed on three hexes: a number goes to its hex with the fewest, the builder choosing between equals (choice landing). In castaways a 2 or 12 lands on both its hexes, and a card found is played at once. In corsairs nobody starts with a city, a muster card also arms a ship, and a conquered home neither builds nor arms ships. In works the deserts count as conquered, and a work is built only while its condition holds. It is played to the map's points, 2 more in corsairs and works. |
 | `takebacks` | string | no | one of `off`, `request`, `free` | What players other than the host may do about taking back moves: off (the default), request (ask the host each time) or free. The host, and a person playing alone against bots, always may. The host can change it later with POST /api/games/{game_id}/takebacks. |
-| `win_points` | integer | no | 8 to 18 | Points that win, 8-18. Default 10, 13 with cities (15 with cities and trains), or the map's or scenario's own (8-17), 2 more on a sea map with cities or the scenario trains, or on corsairs and works with barbarians, and 3 more on one with the scenario commerce. |
+| `win_points` | integer | no | 8 to 22 | Points that win, 8-22. Default 10, 13 with cities (15 with cities and trains), or the map's or scenario's own (8-17), 5 more in an Explorers & Pirates scenario with cities, 2 more on a sea map with cities or the scenario trains, or on corsairs and works with barbarians, and 3 more on one with the scenario commerce. |
 
 **Reply 201**: Success
 
@@ -7518,14 +7550,14 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `answer` | string | no | one of `accept`, `decline`, `counter`, `pay` | respond_trade: your answer to the open offer. choose spy or turncoat: decline to take nothing. choose pillage: pay, when the choice has a gold price, to keep the city. |
+| `answer` | string | no | one of `accept`, `decline`, `counter`, `pay`, `harbor` | play_card medicine in Explorers & Pirates: harbor makes the settlement a harbor settlement instead of a city, on a corner in the card's ports. respond_trade: your answer to the open offer. choose spy or turncoat: decline to take nothing. choose pillage: pay, when the choice has a gold price, to keep the city. |
 | `card` | string | no | one of `knight`, `road_building`, `journey`, `year_of_plenty`, `monopoly`, `alchemy`, `crane`, `engineering`, `invention`, `irrigation`, `medicine`, `mining`, `smithing`, `commercial_harbor`, `guild_dues`, `merchant`, `merchant_fleet`, `resource_monopoly`, `trade_monopoly`, `diplomacy`, `encouragement`, `espionage`, `intrigue`, `sabotage`, `taxation`, `treason`, `wedding`, `printing`, `constitution` | spend_fish card with cities: the progress card taken, one of legal.fish_cards. play_card: which card; legal.knights.cards has what each progress card needs and may be aimed at. choose: the progress card dropped or taken. |
 | `cargo` | string | no | one of `settler`, `crew`, `fish_haul`, `spice_sack` | Explorers & Pirates load and unload: the piece moved. |
 | `choice` | integer | no | at least 0 | choose: the id of the choice answered, from legal.choice. Left out, your next one. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
 | `dice` | array of integer | no |  | play_card alchemy: the two dice you want, 1-6 each, the red one (which draws progress cards) first. |
 | `edge` | integer | no | at least -1 | build_road, build_ship, build_bridge, place_harbor, repair_road, spend_fish road, bridge and march (where the knight goes), drive_off (-1 for the bandit, when legal.commerce.drive_bandit), chase_raider, choose quake, bid, wagon, muster, rider, raid_from, raid_to, drive and post, neutral_road, neutral_bridge and neutral_knight: a board.edges index. move_ship and sail: the edge the ship goes to. In Barbarian Attack with cities also recruit_knight, promote_knight, activate_knight, and choose retreat and desertion, whose knights stand on edges. move_knight in Barbarian Attack: the edge the knight goes to. play_card diplomacy: the road removed. |
-| `fish` | string | no | one of `robber`, `pirate`, `march`, `boost`, `steal`, `resource`, `road`, `ship`, `bridge`, `card` | spend_fish: what the fish buy. robber (2 fish): the bandit leaves the island. On a sea map also pirate (2): the pirate leaves the board; and ship (5): a ship on edge, free. With a second scenario, in its place: march (2, with barbarians): your knight on from moves to edge, up to 5 sides; boost (2, with commerce): 2 more movement points for your wagon, in place of the grain; and with rivers bridge (6): a bridge on edge. steal (3): a random card from target. resource (4): one resource from the bank. road (5): a road on edge, free. card (7): a development card, free, or with cities the progress card named in card. |
+| `fish` | string | no | one of `robber`, `pirate`, `march`, `boost`, `pass`, `sail`, `steal`, `resource`, `road`, `ship`, `bridge`, `card` | spend_fish: what the fish buy. robber (2 fish): the bandit leaves the island. On a sea map also pirate (2): the pirate leaves the board; and ship (5): a ship on edge, free. With a second scenario, in its place: march (2, with barbarians): your knight on from moves to edge, up to 5 sides; boost (2, with commerce): 2 more movement points for your wagon, in place of the grain; and with rivers bridge (6): a bridge on edge. steal (3): a random card from target. resource (4): one resource from the bank. road (5): a road on edge, free. card (7): a development card, free, or with cities the progress card named in card. With an Explorers & Pirates scenario there is no robber, pirate, ship or card, but pass (2): your ships sail past the pirate free this turn; and sail (7): a second voyage for ship, one that has moved, once a turn. |
 | `from` | integer | no | at least 0 | move_ship: the board.edges index the ship leaves. spend_fish march: the board.edges index the knight leaves. move_knight: the board.vertices index the knight leaves, or in Barbarian Attack the board.edges index. |
 | `give` | array of integer | no |  | discard, bank_trade, offer_trade, respond_trade counter, choose pass, gift and hand_over: cards given, five counts in resources order (wood, brick, wool, grain, ore); three more may follow, for paper, cloth and coin, and are 0 in a game without them. For a counter, what the offering player would give. |
 | `give_gold` | integer | no | at least 0 | offer_trade, respond_trade counter, in a game with gold (gold_on): gold given beside the cards. For a counter, what the offering player would give. |
@@ -7534,12 +7566,12 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `hex2` | integer | no | at least 0 | play_card invention: the second hex whose number is swapped. |
 | `resource` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore`, `paper`, `cloth`, `coin`, `any` | play_card monopoly, year_of_plenty or resource_monopoly: a resource; trade_monopoly: paper, cloth or coin; merchant_fleet: either. offer_harbor: the resource you offer. choose harbor: the commodity you give. place_harbor: which of your harbors, any for a 3:1. buy_resource and spend_fish resource: the resource bought. sell_card: the resource sold. |
 | `resource2` | string | no | one of `wood`, `brick`, `wool`, `grain`, `ore` | play_card year_of_plenty: the second resource. |
-| `ship` | integer | no | at least 0 | Explorers & Pirates: sail, boost_ship, load, unload, land_settler, land_crew, board_crew, chase_pirate, catch_fish, deliver_fish and deliver_spice, the ship moved; build_settler and build_crew, the ship the piece goes aboard; build_ship, with none in stock, the ship taken off the board. An id from legal.explorers.fleet or board ships, not an edge. |
-| `take` | string | no | one of `cloth` | steal with the pirate: cloth takes a cloth instead of a card. |
-| `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose neutral_road, neutral_bridge and neutral_settlement: the neutral color, 0 or 1. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player. |
+| `ship` | integer | no | at least 0 | Explorers & Pirates: sail, boost_ship, load, unload, land_settler, land_crew, board_crew, chase_pirate, catch_fish, deliver_fish and deliver_spice, the ship moved; build_settler and build_crew, the ship the piece goes aboard; build_ship, with none in stock, the ship taken off the board. spend_fish sail, the ship that sails again. An id from legal.explorers.fleet or board ships, not an edge. |
+| `take` | string | no | one of `cloth`, `all` | steal with the pirate: cloth takes a cloth instead of a card. forced_trade with cities: all takes from the whole hand, for twice the tokens. |
+| `target` | integer | no | at least 0 | steal, choose rob: the seat to rob. choose neutral_road, neutral_bridge, neutral_settlement, neutral_post and neutral_promotion: the neutral color, 0 or 1. choose help: the seat given to. accept_trade: the seat whose answer you take. offer_harbor, spend_fish steal, pass_boot, and play_card guild_dues, espionage and treason: the other player; treason in a duel also takes 2 or 3, the neutral colors. |
 | `track` | string | no | one of `science`, `trade`, `politics` | improve: the track. choose draw: the deck. |
-| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `chase_raider`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `load`, `unload`, `land_settler`, `build_crew`, `land_crew`, `board_crew`, `chase_pirate`, `cast_net`, `catch_fish`, `deliver_fish`, `deliver_spice`, `sell_card`, `forced_trade`, `send_robber`, `cash_knight` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); landing (Barbarian Attack on a sea map): hex, one of its spots, where the barbarian rolled with the total count lands; muster and rider: edge, one of its spots, where your knight goes. With Traders & Barbarians as well, post: edge, one of its spots, the path of hex choice.other a barbarian stands beside, and push: hex, one of its spots, where a barbarian your wagon drove off goes. With all five scenarios, drive_bandit: hex, one of its spots, where the bandit your wagon drove off goes. bid (Merchant Trains voting round): give, only the two resources in view trains.cards (none passes; wool and grain, or with cities brick and wood), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost; or answer pay when the choice has gold, its price), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), in Traders & Barbarians chase_raider (vertex and edge: a knight and a barbarian beside it, from legal.knights.chase_raiders; then choose raid_to), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs; in place of a free road too). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads, bridge from legal.fish_bridges, march takes from and edge from legal.fish_marches) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a move) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included. In Catan for Two (duel; legal.duel has what is open and what an action costs) also, before the first roll or in the action phase: forced_trade (once a turn with send_robber: two random cards from the other player, then choose hand_over gives count cards back), send_robber (the bandit to hex, one of legal.duel.send_to, left out when there is one; in Barbarian Attack and Traders & Barbarians it asks for a barbarian and its new place, as bribe and raid choices) and cash_knight (a played knight for 2 tokens, once a turn). choose neutral_road and neutral_bridge take edge and neutral_settlement vertex, each with target, the neutral color (0 or 1), from that color's list in the choice's sides; neutral_knight takes edge; hand_over takes give, count cards. A bid there needs no edge. |
-| `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. move_wagon: the corner the wagon goes to. build_harbor, build_settler, transfer and land_settler: the corner. |
+| `type` | string | yes | one of `roll`, `build_road`, `build_settlement`, `build_city`, `buy_card`, `play_card`, `discard`, `move_robber`, `steal`, `bank_trade`, `offer_trade`, `respond_trade`, `accept_trade`, `cancel_trade`, `end_turn`, `build_ship`, `move_ship`, `move_pirate`, `choose`, `place_harbor`, `claim_work`, `build_work`, `build_wall`, `improve`, `recruit_knight`, `promote_knight`, `activate_knight`, `move_knight`, `chase_robber`, `chase_raider`, `offer_harbor`, `repair_road`, `buy_resource`, `build_bridge`, `spend_fish`, `pass_boot`, `upgrade_wagon`, `move_wagon`, `boost_wagon`, `drive_off`, `build_harbor`, `build_settler`, `sail`, `boost_ship`, `load`, `unload`, `land_settler`, `build_crew`, `land_crew`, `board_crew`, `chase_pirate`, `cast_net`, `catch_fish`, `deliver_fish`, `deliver_spice`, `sell_card`, `forced_trade`, `send_robber`, `cash_knight` | The move. choose answers legal.choice, which play waits for; its kind says which field answers. capture, bribe_from and bribe_to (Barbarian Attack cards): hex, one of the choice's spots (bribe moves count barbarians, from hexes first, then to others); landing (Barbarian Attack on a sea map): hex, one of its spots, where the barbarian rolled with the total count lands; muster and rider: edge, one of its spots, where your knight goes. With Traders & Barbarians as well, post: edge, one of its spots, the path of hex choice.other a barbarian stands beside, and push: hex, one of its spots, where a barbarian your wagon drove off goes. With all five scenarios, drive_bandit: hex, one of its spots, where the bandit your wagon drove off goes. bid (Merchant Trains voting round): give, only the two resources in view trains.cards (none passes; wool and grain, or with cities brick and wood), and edge, one of the choice's spots, the place the votes go to; wagon: edge, one of its spots, where the wagon goes. want, count cards: gold, science and bounty (from the bank), dues (from the hand in legal.knights.seen_hand). give, count cards: gift. give, one card: pass (to choice.other), help (with target, one of the choice's spots). target, one of its spots: rob (taken at random). edge, one of its spots: quake (your road that is damaged). vertex, one of the choice's spots: metropolis (the city that gets it), pillage (the city lost; or answer pay when the choice has gold, its price), retreat (where a knight driven off goes), desertion (the knight that leaves), turncoat (where one joins you, or answer decline), and in a duel neutral_retreat (where the neutral knight you drove off goes) and neutral_desertion (the neutral knight that leaves). hex, one of its spots: desert (where the bandit lands). track: draw (a deck to draw from). card: progress (one over the hand limit, asked once for each), spy (one of legal.knights.seen_cards, or answer decline). resource: harbor (the commodity you give). On sea maps also build_ship, move_ship (once a turn), move_pirate (in place of move_robber); place_harbor on the castaways map; claim_work and build_work (one level of your work) on the works map. With Cities & Knights also build_wall, improve (the next level of track), recruit_knight, promote_knight, activate_knight, move_knight (to an empty corner, or one with a weaker rival knight, which it drives off), chase_robber (a knight beside the bandit; then move_robber), in Traders & Barbarians chase_raider (vertex and edge: a knight and a barbarian beside it, from legal.knights.chase_raiders; then choose raid_to), on a sea map chase_pirate (vertex: one of legal.knights.chase_pirate, a knight beside the pirate; then move_pirate) and offer_harbor (after a commercial_harbor card, once to each player); legal.knights has the spots. With the event deck also repair_road (edge: one of legal.repairs; in place of a free road too). In a game with gold (gold_on) also buy_resource (resource: one resource for 2 gold, twice a turn at most; legal.can_buy_resource). In Rivers of Catan also build_bridge (edge: one of legal.bridges; 2 brick and a wood, pays 3 gold). In Fishing on Catan also spend_fish (fish: one of legal.fish_buys, paid with your tokens that waste the fewest fish; steal takes target from legal.fish_steal, resource takes resource, road takes edge from legal.fish_roads, bridge from legal.fish_bridges, march takes from and edge from legal.fish_marches, sail takes ship from legal.fish_sails) and pass_boot (target: one of legal.boot_to), on your own turn before or after the roll. In Barbarian Attack buy_card plays the card at once (any number a turn), and move_knight marches a knight (from: its edge; edge: one of legal.siege.marches near, or far for a grain); the first march ends building and trading for the turn, and end_turn is refused while legal.siege.bound has a knight on the castle. In Traders & Barbarians (scenario commerce; legal.commerce has the spots) also upgrade_wagon (in the action phase, legal.commerce.can_upgrade), move_wagon (vertex: the to of one of legal.commerce.steps), boost_wagon (a grain for 2 movement points, once a move) and drive_off (edge: one of legal.commerce.drives, a barbarian beside your wagon, tried once a turn); the first of the last three ends building and trading for the turn. A 7 and a knight card ask raid_from then raid_to, and a successful drive_off asks drive: edge, one of the choice's spots (raid_from: the barbarian moved; raid_to and drive: where it goes; raid_to robs the owner of a road there). In Land Ho! (scenario land_ho; legal.explorers has the spots) build_ship takes edge (one of legal.explorers.ships; with none in stock, ship names the empty one taken off the board), and there are also build_harbor (vertex: one of legal.explorers.ports), build_settler (vertex: one of legal.explorers.settler_ports, or ship: one of legal.explorers.settler_ships), and the ship moves, each with ship, the id of one in legal.explorers.fleet: sail (edge: one of its reach), boost_ship (a wool for 2 movement points, once a ship a turn), load and unload (vertex and cargo: one of its loads or unloads, a settler or a crew moved between the ship and a harbor settlement) and land_settler (vertex: one of its landings). In Pirate Lairs (scenario pirate_lairs) also build_crew (vertex: one of legal.explorers.crew_ports, or ship: one of legal.explorers.crew_ships), and with ship from legal.explorers.fleet: land_crew (hex: one of its raids, a lair it touches), board_crew (hex: one of its boards, a captured lair with your crew on it) and chase_pirate (when can_chase: a die, 6 sends the pirate home and asks you pirate_ship); choose pirate_ship takes hex, one of the choice's spots; the first ship move ends building for the turn, and moving another ship ends the one before. In Fish for Catan (scenario fish_for_catan) also cast_net (when legal.explorers.can_net: a die once a turn that puts a fish haul on the shoal with that face; it ends building and the move of the ship under way), and with ship from legal.explorers.fleet: catch_fish (hex: one of its catches) and deliver_fish (when deliver: the haul aboard goes to the council for a space on the fish track); load and unload also move a fish_haul. In Spices for Catan (scenario spices_for_catan) all of these but board_crew, and also land_crew on a spice farm (hex: one of its raids; the ship takes a sack of spice), deliver_spice (with ship, when deliver_spice: every sack aboard, a space on the spice track each) and sell_card (resource: a card for a gold, when legal.explorers.can_sell); load and unload also move a spice_sack. In explorers_and_pirates all of these, board_crew included. In Catan for Two (duel; legal.duel has what is open and what an action costs) also, before the first roll or in the action phase: forced_trade (once a turn with send_robber: two random cards from the other player, then choose hand_over gives count cards back), send_robber (the bandit to hex, one of legal.duel.send_to, left out when there is one; in Barbarian Attack and Traders & Barbarians it asks for a barbarian and its new place, as bribe and raid choices) and cash_knight (a played knight for 2 tokens, once a turn; with cities vertex, one of legal.duel.cash, your knight taken off the board for its level in tokens). With cities forced_trade takes resources only, and with take all, when legal.duel.can_trade_all, any cards for twice the cost. choose neutral_road and neutral_bridge take edge and neutral_settlement, neutral_post (a basic knight) and neutral_promotion vertex, each with target, the neutral color (0 or 1), from that color's list in the choice's sides; neutral_knight takes edge; hand_over takes give, count cards, resources only when the choice is plain. A bid there needs no edge. |
+| `vertex` | integer | no | at least 0 | build_settlement, build_city, build_wall, the knight moves, choose, cash_knight with cities, and play_card engineering, medicine and intrigue: a board.vertices index. move_knight: where it goes. move_wagon: the corner the wagon goes to. build_harbor, build_settler, transfer and land_settler: the corner. |
 | `want` | array of integer | no |  | bank_trade, offer_trade, respond_trade counter, choose: cards wanted, same order. For a counter, what the offering player would get. |
 | `want_gold` | integer | no | at least 0 | bank_trade, offer_trade, respond_trade counter, in a game with gold (gold_on): gold wanted. The bank pays a coin for a set of cards at your rate, as for a card. Gold cannot go both ways in one trade. |
 | `work` | string | no | one of `rampart`, `strait`, `column`, `stage`, `keep`, `beacon`, `archive` | claim_work: an id from legal.works. |
@@ -7649,6 +7681,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -7766,6 +7799,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -7774,6 +7808,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -7826,6 +7861,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -7849,6 +7885,8 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -7899,6 +7937,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -7911,6 +7950,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -8396,6 +8436,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -8513,6 +8554,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -8521,6 +8563,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -8573,6 +8616,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -8596,6 +8640,8 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -8646,6 +8692,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -8658,6 +8705,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -9179,6 +9227,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -9296,6 +9345,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -9304,6 +9354,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -9356,6 +9407,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -9379,6 +9431,8 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -9429,6 +9483,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -9441,6 +9496,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |
@@ -9800,6 +9856,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.choices[].knight.ready` | boolean | yes |  |  |
 | `view.choices[].knight.seat` | integer | yes |  |  |
 | `view.choices[].other` | integer | yes |  |  |
+| `view.choices[].plain` | boolean | no |  |  |
 | `view.choices[].resource` | string | no |  |  |
 | `view.choices[].seat` | integer | yes |  |  |
 | `view.choices[].sides` | array of array of integer | no |  |  |
@@ -9917,6 +9974,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.explorers.netted` | boolean | no |  |  |
 | `view.explorers.neutral` | array of boolean | no |  |  |
 | `view.explorers.next_id` | integer | yes |  |  |
+| `view.explorers.pass` | boolean | no |  |  |
 | `view.explorers.perks` | array of array of string | no |  |  |
 | `view.explorers.pirate` | integer | yes |  |  |
 | `view.explorers.round` | integer | no |  |  |
@@ -9925,6 +9983,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.explorers.sailing` | integer | no |  |  |
 | `view.explorers.scourge` | integer | yes |  |  |
 | `view.explorers.ships` | array of object | yes |  |  |
+| `view.explorers.ships[].again` | boolean | no |  |  |
 | `view.explorers.ships[].boost` | boolean | no |  |  |
 | `view.explorers.ships[].cargo` | array of string | no |  |  |
 | `view.explorers.ships[].done` | boolean | no |  |  |
@@ -9977,6 +10036,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.choice.knight.ready` | boolean | yes |  |  |
 | `view.legal.choice.knight.seat` | integer | yes |  |  |
 | `view.legal.choice.other` | integer | yes |  |  |
+| `view.legal.choice.plain` | boolean | no |  |  |
 | `view.legal.choice.resource` | string | no |  |  |
 | `view.legal.choice.seat` | integer | yes |  |  |
 | `view.legal.choice.sides` | array of array of integer | no |  |  |
@@ -10000,6 +10060,8 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.duel.can_cash` | boolean | yes |  |  |
 | `view.legal.duel.can_send` | boolean | yes |  |  |
 | `view.legal.duel.can_trade` | boolean | yes |  |  |
+| `view.legal.duel.can_trade_all` | boolean | yes |  |  |
+| `view.legal.duel.cash` | array of integer | no |  |  |
 | `view.legal.duel.cost` | integer | yes |  |  |
 | `view.legal.duel.send_to` | array of integer | yes |  |  |
 | `view.legal.explorers` | object or null | no |  |  |
@@ -10050,6 +10112,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.fish_marches[].near` | array of integer | yes |  |  |
 | `view.legal.fish_prices` | map of integer | no |  |  |
 | `view.legal.fish_roads` | array of integer | yes |  |  |
+| `view.legal.fish_sails` | array of integer | no |  |  |
 | `view.legal.fish_ships` | array of integer | no |  |  |
 | `view.legal.fish_steal` | array of integer | yes |  |  |
 | `view.legal.harbors` | array of integer | yes |  |  |
@@ -10062,6 +10125,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.legal.knights.cards` | array of object | yes |  |  |
 | `view.legal.knights.cards[].card` | string | yes |  |  |
 | `view.legal.knights.cards[].needs` | string | yes |  |  |
+| `view.legal.knights.cards[].ports` | array of integer | no |  |  |
 | `view.legal.knights.cards[].spots` | array of integer | yes |  |  |
 | `view.legal.knights.chase` | array of integer | yes |  |  |
 | `view.legal.knights.chase_pirate` | array of integer | yes |  |  |

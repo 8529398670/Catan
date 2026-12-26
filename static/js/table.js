@@ -77,6 +77,9 @@ const Table = {
   player( seat ) { return this.view && seat >= 0 ? this.view.players[ seat ] : null; },
   nameOf( seat ) {
     const player = this.player( seat );
+    // Past the players come a duel's neutral colors, whose knights are named
+    // by such a number.
+    if ( !player && Duel.on() && seat >= this.view.players.length ) return Duel.name( seat - this.view.players.length );
     return player ? Avatar.name( player.user_id , player.name ) : "";
   },
   you() { return this.view ? this.view.you : -1; },
@@ -539,7 +542,7 @@ const Table = {
   // The modes that work before the roll too: fish may buy a road, a ship or a
   // bridge, or move a knight (Fishing Grounds), and tokens may send the bandit
   // away (a duel).
-  rollModes: [ "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" , "send_robber" ],
+  rollModes: [ "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" , "send_robber" , "cash_knight" ],
 
   // Which spots on the map can be pressed now.
   picks() {
@@ -628,6 +631,7 @@ const Table = {
     // Landfall: no cards to play, and once a ship moves the building is over.
     key = Explorers.statusKey( key );
     if ( view.events && key === "roll_you" ) key = "roll_you_events";
+    if ( view.events && key === "roll_you_cities" ) key = "roll_you_draw";
     key = Duel.statusKey( key );
     let text = this.fill( "game.status." + key , { name: name , count: view.free_roads , mp: view.commerce ? view.commerce.mp : 0 } );
     if ( youAct && this.mode ) text += " " + ( Cities.modeHint( this.mode ) || Traders.modeHint( this.mode ) || Explorers.modeHint( this.mode ) || Sea.modeHint( this.mode ) );
@@ -872,8 +876,8 @@ const Table = {
       builds.push( this.button( I18n.get( "game.dock.road" ) , Art.piece( "road" , me.color ) , { disabled: !legal.can_road , active: this.mode === "road" , title: this.costText( costs.road ) , click: () => this.setMode( "road" ) } ) );
       if ( view.map ) builds.push( Sea.shipButton( legal , costs , me ) );
       builds.push( this.button( I18n.get( "game.dock.settlement" ) , Art.piece( "settlement" , me.color ) , { disabled: !legal.can_settlement , active: this.mode === "settlement" , title: this.costText( costs.settlement ) , click: () => this.setMode( "settlement" ) } ) );
-      // Landfall has no cities and no development cards.
-      if ( !view.explorers ) builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
+      // Landfall has no development cards, and cities only with Knights and Guilds.
+      if ( !view.explorers || view.cities ) builds.push( this.button( I18n.get( "game.dock.city" ) , Art.piece( "city" , me.color ) , { disabled: !legal.can_city , active: this.mode === "city" , title: this.costText( costs.city ) , click: () => this.setMode( "city" ) } ) );
       builds.push( ...Traders.buttons( me ) );
       if ( view.explorers ) builds.push( ...Explorers.buttons( me ) );
       if ( view.cities ) builds.push( ...Cities.buttons( me ) );
@@ -946,7 +950,7 @@ const Table = {
   // longest route.
   guideEffect( item ) {
     const map = this.view.map;
-    if ( item.key === "road" && this.view.commerce ) return I18n.get( "game.guide.effect.road_plain" );
+    if ( item.key === "road" && ( this.view.commerce || this.view.explorers ) ) return I18n.get( "game.guide.effect.road_plain" );
     if ( item.key === "bridge" && this.view.commerce ) return I18n.get( "game.guide.effect.bridge_trade" );
     if ( item.key === "road" && map ) return I18n.get( "game.guide.effect.road_" + ( map.route ? "sea" : "plain" ) );
     if ( this.view.cities && ( item.cities || item.key === "city" ) ) return Cities.text( "effect." + item.key );

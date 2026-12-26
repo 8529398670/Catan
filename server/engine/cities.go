@@ -14,6 +14,9 @@ const (
 	CitiesWinPoints = 13
 	// CitiesSeaPoints is what it adds to a sea map's own points (C-15).
 	CitiesSeaPoints = 2
+	// CitiesVoyagePoints is what it adds to an Explorers & Pirates scenario's
+	// (X-24).
+	CitiesVoyagePoints = 5
 
 	PiecesWalls   = 3
 	PiecesKnights = 2 // of each level
@@ -48,6 +51,8 @@ var (
 	CostKnight   = Res{ Wool: 1 , Ore: 1 }
 	CostActivate = Res{ Grain: 1 }
 	CostMedicine = Res{ Grain: 1 , Ore: 2 }
+	// CostMedicinePort is what the card asks for a harbor settlement (X-24).
+	CostMedicinePort = Res{ Grain: 1 , Ore: 1 }
 )
 
 // Track is the index of a track id, or -1.

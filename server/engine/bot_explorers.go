@@ -239,10 +239,15 @@ func ( state *State ) botFleet( p *BotProfile , seat int ) ( action Action , ok 
 			action , ok = Action{ Type: ActBoostShip , Ship: ship.ID } , true
 			return
 		}
-		reach := map[ int ]bool{}
-		for _ , one := range state.reaches( ship ) { reach[ one.Edge ] = true }
+		reach , toll := map[ int ]bool{} , map[ int ]bool{}
+		for _ , one := range state.reaches( ship ) { reach[ one.Edge ] , toll[ one.Edge ] = true , one.Tribute }
 		for at := target; at >= 0 && at != ship.Edge; at = came[ at ] {
 			if reach[ at ] {
+				// Fish pay the pirate off for every ship at once (X-25).
+				if toll[ at ] && state.fishing() && state.fishBuyable( seat , FishPass ) {
+					action , ok = Action{ Type: ActSpendFish , Fish: FishPass } , true
+					return
+				}
 				action , ok = Action{ Type: ActSail , Ship: ship.ID , Edge: at } , true
 				return
 			}

@@ -225,7 +225,10 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 	action = Action{ Type: ActPlayCard , Card: play.Card }
 	leader := func() ( rival int ) {
 		best := -1
+		rival = play.Spots[ 0 ]
 		for _ , spot := range play.Spots {
+			// A neutral color only when no rival can be hit (X-22).
+			if state.neutralSide( spot ) >= 0 { continue }
 			if value := state.threat( p , spot ) * 10 + state.Players[ spot ].Hand.Total(); value > best { best , rival = value , spot }
 		}
 		return
@@ -245,6 +248,10 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 		action.Hex , action.Hex2 , ok = state.botSwap( seat , play.Spots )
 	case Medicine:
 		scarce , have , best := state.scarcity( p ) , state.production( seat ) , -1
+		if len( play.Spots ) == 0 {
+			action.Vertex , action.Answer , ok = play.Ports[ 0 ] , AnswerPort , true
+			break
+		}
 		for _ , spot := range play.Spots {
 			if value := state.spotValue( p , seat , spot , scarce , have ); value > best { best , action.Vertex = value , spot }
 		}
@@ -273,7 +280,11 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 	case Diplomacy:
 		// A rival's road, the leader's first, and only where it cuts the longest.
 		for _ , edge := range play.Spots {
-			owner := state.Board.Edges[ edge ].Owner
+			owner , side := state.Board.Edges[ edge ].Owner , state.Board.Edges[ edge ].Side
+			if side > 0 {
+				if state.Duel.Route == side - 1 { action.Edge , ok = edge , true }
+				continue
+			}
 			if owner != seat && owner == state.LongestRoad { action.Edge , ok = edge , true }
 		}
 	case Encouragement:
@@ -289,6 +300,10 @@ func ( state *State ) botProgress( p *BotProfile , seat int , play CardPlay ) ( 
 			break
 		}
 		ok = true
+		if state.pirates() {
+			state.botExplorersChoice( p , Choice{ Kind: ChoicePirateShip , Seat: seat , Spots: play.Spots } , &action )
+			break
+		}
 		if state.unpoliced() {
 			// Where the most players pay.
 			most := 0

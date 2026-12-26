@@ -82,10 +82,11 @@ func ( state *State ) joins( seat int , edge_index int , setup_vertex int , ship
 	return
 }
 
-// citySpot is a settlement of seat's own; a ruined city comes before the rest.
+// citySpot is a settlement of seat's own, never a harbor settlement (X-24); a
+// ruined city comes before the rest.
 func ( state *State ) citySpot( seat int , vertex int ) ( result bool ) {
 	board := &state.Board
-	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City && !state.overrun( vertex )
+	result = vertex >= 0 && vertex < len( board.Vertices ) && board.Vertices[ vertex ].Owner == seat && !board.Vertices[ vertex ].City && !board.Vertices[ vertex ].Port && !state.overrun( vertex )
 	if ruin := state.ruined( seat ); result && ruin >= 0 { result = vertex == ruin }
 	return
 }

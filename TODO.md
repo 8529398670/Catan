@@ -5,12 +5,12 @@ finished ones ticked. The counts behind it are in [STATUS.md](STATUS.md).
 Out of scope: the separate games (card games, Rivals, Starfarers, dice
 games, Junior, Catan Histories and other spin-offs) and the four playmats.
 
-**69 of 407 steps done (17%).**
+**72 of 407 steps done (18%).**
 
 | Section | Done |
 |---|---|
 | Base game and the four big expansions | 20 of 20 |
-| Combinations | 24 of 28 |
+| Combinations | 27 of 28 |
 | Scenario packs already specced | 12 of 24 |
 | Rulebooks here, not specced | 13 of 52 |
 | No official English rulebook | 0 of 36 |
@@ -43,7 +43,7 @@ games, Junior, Catan Histories and other spin-offs) and the four playmats.
 19. [x] Explorers & Pirates with its 5-6 extension (spec 05), all five scenarios: write the spec
 20. [x] Explorers & Pirates with its 5-6 extension (spec 05), all five scenarios: build it, with bots
 
-## Combinations (X-23, Explorers & Pirates with Seafarers, cannot be combined and is left out): 24 of 28
+## Combinations (X-23, Explorers & Pirates with Seafarers, cannot be combined and is left out): 27 of 28
 
 21. [x] Combination sheets: get all 27 as Markdown
 22. [ ] Combination sheets: finish proofreading them against the page images
@@ -70,9 +70,9 @@ games, Junior, Catan Histories and other spin-offs) and the four playmats.
 43. [x] Build X-19: Caravans + Cities & Knights
 44. [x] Build X-20: Fishermen + Cities & Knights
 45. [x] Build X-21: Rivers + Cities & Knights
-46. [ ] Build X-22: Catan for Two + Cities & Knights
-47. [ ] Build X-24: Explorers & Pirates + Cities & Knights
-48. [ ] Build X-25: Explorers & Pirates + Traders & Barbarians
+46. [x] Build X-22: Catan for Two + Cities & Knights
+47. [x] Build X-24: Explorers & Pirates + Cities & Knights
+48. [x] Build X-25: Explorers & Pirates + Traders & Barbarians
 
 ## Scenario packs already specced: 12 of 24
 

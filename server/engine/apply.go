@@ -223,11 +223,11 @@ func ( state *State ) act( rng *rand.Rand , seat int , action Action ) ( err err
 	case ActSpendFish:
 		err = state.spendFish( rng , seat , action )
 	case ActForcedTrade:
-		err = state.forcedTrade( rng , seat )
+		err = state.forcedTrade( rng , seat , action.Take )
 	case ActSendRobber:
 		err = state.sendRobber( seat , action.Hex )
 	case ActCashKnight:
-		err = state.cashKnight( seat )
+		err = state.cashKnight( seat , action.Vertex )
 	case ActPassBoot:
 		err = state.passBoot( seat , action.Target )
 	case ActAcceptTrade:
@@ -339,7 +339,11 @@ func ( state *State ) roll( rng *rand.Rand , seat int ) ( err error ) {
 	next := state.rolledPhase( sum )
 	state.Phase = PhaseSteps
 	if state.Cities != nil {
-		state.queue( StepEvent , StepResolve , StepActions , PhaseMain )
+		// The dice an Alchemy card set are for this roll alone (X-22).
+		if state.Duel != nil { state.Cities.Alchemy = [ 2 ]int{} }
+		state.queue( next )
+		if next == PhaseMain { state.queue( StepActions ) }
+		state.queue( StepEvent , StepResolve )
 	} else if state.Events != nil {
 		state.queue( StepCard , StepResolve , next )
 	} else {
@@ -495,8 +499,10 @@ func ( state *State ) buildRoad( seat int , edge int ) ( err error ) {
 	state.log( seat , "build_road" , map[ string ]any{ "edge": edge } )
 	state.riverRoad( seat , edge )
 	setup := state.Phase == PhaseSetupRoad
+	// A road put back by a Diplomacy card is not a new one (X-22).
+	moved := state.Cities != nil && state.Cities.Rebuild != ""
 	state.piecePlaced( seat , edge )
-	if !setup { state.neutralRoad( seat ) }
+	if !setup && !moved { state.neutralRoad( seat ) }
 	return
 }
 
@@ -527,7 +533,10 @@ func ( state *State ) spendFree( seat int ) {
 // freePieces is how many roads a Road Building card is worth to seat: two, or
 // what it has left to place and to mend (T-4.3.1).
 func ( state *State ) freePieces( seat int ) ( count int ) {
-	count = min( 2 , state.Players[ seat ].Roads + state.Players[ seat ].Ships + len( state.damaged( seat ) ) )
+	count = state.Players[ seat ].Roads + len( state.damaged( seat ) )
+	// Explorers & Pirates' ships are no routes: a card lays roads only (X-24).
+	if !state.explorers() { count += state.Players[ seat ].Ships }
+	count = min( 2 , count )
 	return
 }
 

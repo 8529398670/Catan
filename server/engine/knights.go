@@ -123,10 +123,11 @@ func ( state *State ) beginActions() {
 
 // empty is a corner with nothing on it that a piece may stand on: a knight
 // passes a commodity hex's plaza but never stops there (X-17), nor on a
-// stronghold of Corsair Coast, where a settlement waits to be won back (C-15).
+// stronghold of Corsair Coast, where a settlement waits to be won back (C-15),
+// nor beside a face-down hex (X-24).
 func ( state *State ) empty( vertex int ) ( result bool ) {
 	corner := state.Board.Vertices[ vertex ]
-	result = corner.Owner < 0 && corner.Knight == nil && state.Board.plazaAt( vertex ) < 0 && !state.Board.strongholdAt( vertex )
+	result = corner.Owner < 0 && !corner.Neutral && corner.Knight == nil && state.Board.plazaAt( vertex ) < 0 && !state.Board.strongholdAt( vertex ) && !( state.explorers() && state.Board.touches( vertex , Fog ) )
 	return
 }
 
@@ -246,6 +247,7 @@ func ( state *State ) recruitKnight( seat int , spot int ) ( err error ) {
 	if err = state.pay( seat , CostKnight ); err != nil { return }
 	state.log( seat , "recruit_knight" , state.spotArgs( spot ) )
 	state.placeKnight( spot , KnightPiece{ Seat: seat , Level: 1 } )
+	state.neutralPost( seat )
 	return
 }
 
@@ -276,6 +278,7 @@ func ( state *State ) promoteKnight( seat int , spot int ) ( err error ) {
 	args := state.spotArgs( spot )
 	args[ "level" ] = piece.Level
 	state.log( seat , "promote_knight" , args )
+	state.neutralPromotion( seat )
 	return
 }
 
@@ -306,7 +309,7 @@ func ( state *State ) moveKnight( seat int , from int , to int ) ( err error ) {
 		var driven *KnightPiece
 		if foe {
 			driven = state.Board.Vertices[ to ].Knight
-			state.log( seat , "displace_knight" , map[ string ]any{ "target": driven.Seat , "from": from , "vertex": to } )
+			state.logDisplaced( seat , *driven , map[ string ]any{ "from": from , "vertex": to } )
 		} else {
 			state.log( seat , "move_knight" , map[ string ]any{ "from": from , "vertex": to } )
 		}
@@ -322,6 +325,10 @@ func ( state *State ) moveKnight( seat int , from int , to int ) ( err error ) {
 // with nowhere to go it leaves the board. In Barbarian Attack it goes to the
 // nearest free side, no further than a march (X-18).
 func ( state *State ) rehome( spot int , piece KnightPiece ) {
+	if side := state.neutralSide( piece.Seat ); side >= 0 {
+		state.rehomeNeutral( spot , side , piece )
+		return
+	}
 	var open []int
 	if state.lances() { open = state.nearestSides( spot ) } else { open , _ = state.reach( piece.Seat , spot ) }
 	switch len( open ) {

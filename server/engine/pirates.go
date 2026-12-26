@@ -220,8 +220,10 @@ func ( state *State ) setupPlace( seat int , vertex int ) ( err error ) {
 	default:
 		corner.Owner = seat
 		player := &state.Players[ seat ]
-		player.Settlements--
-		state.log( seat , "build_settlement" , map[ string ]any{ "vertex": vertex } )
+		state.startHome( seat , vertex )
+		kind := "build_settlement"
+		if corner.City { kind = "build_city" }
+		state.log( seat , kind , map[ string ]any{ "vertex": vertex } )
 		got := Res{}
 		for _ , hex := range corner.Hexes {
 			if made := got.Plus( state.hexYield( state.Board.Hexes[ hex ].Terrain , false ) ); state.Bank.Has( made ) { got = made }
@@ -229,6 +231,7 @@ func ( state *State ) setupPlace( seat int , vertex int ) ( err error ) {
 		player.Hand = player.Hand.Plus( got )
 		state.Bank = state.Bank.Minus( got )
 		if got.Total() > 0 { state.log( -1 , "produce" , map[ string ]any{ "gains": map[ string ]any{ strconv.Itoa( seat ): got } } ) }
+		state.fishStart( seat , vertex )
 	}
 	state.nextPirateSetup()
 	return
@@ -383,13 +386,7 @@ func ( state *State ) pirateRaid( seat int , not int ) {
 // placePirate puts seat's pirate ship on hex, sending any other home, and
 // robs a rival with a ship beside it (E-10.2).
 func ( state *State ) placePirate( rng *rand.Rand , seat int , hex int ) {
-	explorers := state.Explorers
-	args := map[ string ]any{ "hex": hex }
-	if explorers.Captain >= 0 && explorers.Captain != seat { args[ "home" ] = explorers.Captain }
-	explorers.Pirate , explorers.Captain = hex , seat
-	state.log( seat , "pirate_ship" , args )
-	// A fish haul on the hex goes back to the supply (E-10.2 step 4).
-	state.scareFish( hex )
+	state.sendPirate( seat , hex )
 	targets := state.pirateTargets( seat , hex )
 	switch {
 	case len( targets ) == 1:
@@ -397,6 +394,17 @@ func ( state *State ) placePirate( rng *rand.Rand , seat int , hex int ) {
 	case len( targets ) > 1:
 		state.ask( Choice{ Kind: ChoiceRob , Seat: seat , Spots: targets } )
 	}
+}
+
+// sendPirate is placePirate without the robbery.
+func ( state *State ) sendPirate( seat int , hex int ) {
+	explorers := state.Explorers
+	args := map[ string ]any{ "hex": hex }
+	if explorers.Captain >= 0 && explorers.Captain != seat { args[ "home" ] = explorers.Captain }
+	explorers.Pirate , explorers.Captain = hex , seat
+	state.log( seat , "pirate_ship" , args )
+	// A fish haul on the hex goes back to the supply (E-10.2 step 4).
+	state.scareFish( hex )
 }
 
 // pirateTargets is who seat's pirate on hex may rob: a rival with a ship on
@@ -427,9 +435,10 @@ func ( state *State ) pirateRob( rng *rand.Rand , seat int , target int ) {
 // tollHex is the hex of an opposing pirate whose sides cost ship a gold to
 // sail by, -1 when none does: its own pirate, or once paid this turn, costs
 // nothing (E-10.3).
+// Fish that paid the pirate off this turn cover every ship (X-25).
 func ( state *State ) tollHex( ship Vessel ) ( hex int ) {
 	hex = -1
-	if !state.pirates() || ship.Paid { return }
+	if !state.pirates() || ship.Paid || state.Explorers.Pass { return }
 	explorers := state.Explorers
 	if explorers.Pirate >= 0 && explorers.Captain != ship.Seat { hex = explorers.Pirate }
 	return

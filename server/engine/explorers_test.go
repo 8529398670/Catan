@@ -64,7 +64,7 @@ func explorersSound( state *State ) ( err error ) {
 				settlers += cargoCount( vertex.Cargo , CargoSettler )
 				crews += cargoCount( vertex.Cargo , CargoCrew )
 				if room( vertex.Cargo ) < 0 { return fmt.Errorf( "a harbor settlement holds %v" , vertex.Cargo ) }
-			} else {
+			} else if !vertex.City && !vertex.Ruined {
 				settlements++
 			}
 		}

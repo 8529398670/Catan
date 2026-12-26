@@ -112,7 +112,7 @@ const (
 	WinningPoints = 10
 	HandLimit     = 7
 	WinMin        = 8
-	WinMax        = 18
+	WinMax        = 22
 	HandLimitMax  = 12
 	LongestMin    = 5
 	ArmyMin       = 3

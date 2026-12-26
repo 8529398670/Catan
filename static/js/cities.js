@@ -33,8 +33,15 @@ const Cities = {
     works: { "no_robber": "" , "effect.activate": "_calm" },
     corsairs: { "no_robber": "_fleet" , "effect.activate": "_fleet" , "hint.taxation": "_fleet" , "card_help.taxation": "_fleet" , "log.pirate_arrives": "_fleet" },
   },
+  // Where an Explorers & Pirates scenario has its own: _voyage.
+  onVoyage: [ "effect.activate" , "no_robber" , "card_help.merchant" , "card_help.medicine" , "hint.medicine" , "card_help.taxation" , "hint.taxation" ],
   text( key ) {
     if ( Traders.siege() && this.onCoast.includes( key ) ) return I18n.get( "game.cities." + key + "_coast" );
+    if ( Explorers.on() && this.onVoyage.includes( key ) ) {
+      // Landfall has no pirate ships to send.
+      const plain = key.endsWith( ".taxation" ) && !Explorers.pirates();
+      return I18n.get( "game.cities." + key + ( plain ? "_fleet" : "_voyage" ) );
+    }
     let more = Table.view.map && this.atSea.includes( key ) ? "_sea" : "";
     const own = Table.view.map ? this.mapText[ Table.view.map.id ] || {} : {};
     if ( key in own ) more = own[ key ];
@@ -186,7 +193,8 @@ const Cities = {
         const card = this.card;
         if ( !card ) return null;
         const kind = card.needs === "hexes" ? "hex" : card.needs;
-        return [ { kind: kind , act: "aim_card" , spots: card.spots.filter( ( index ) => index !== this.from ) } ];
+        const spots = [ ...new Set( card.spots.concat( card.ports || [] ) ) ];
+        return [ { kind: kind , act: "aim_card" , spots: spots.filter( ( index ) => index !== this.from ) } ];
       }
       default: return null;
     }
@@ -242,6 +250,20 @@ const Cities = {
       move.hex = this.from;
       move.hex2 = index;
     } else move[ card.needs ] = index;
+    // On a voyage Medicine makes a city or a harbor settlement.
+    if ( ( card.ports || [] ).includes( index ) ) {
+      const harbor = Object.assign( { answer: "harbor" } , move );
+      if ( !card.spots.includes( index ) ) {
+        Table.move( harbor );
+        return;
+      }
+      const color = Table.mine().color;
+      this.buttonsDialog( I18n.get( "game.cards.medicine" ) , I18n.get( "game.cities.medicine_which" ) , [
+        { icon: Art.piece( "city" , color ) , text: I18n.get( "game.cities.medicine_city" ) , click: () => Table.move( move ) },
+        { icon: ArtExplorers.piece( "harbor_settlement" , color ) , text: I18n.get( "game.cities.medicine_harbor" ) , click: () => Table.move( harbor ) },
+      ] );
+      return;
+    }
     Table.move( move );
   },
 
@@ -453,6 +475,8 @@ const Cities = {
 
   seatChoice( seat , click ) {
     const player = Table.player( seat );
+    // A duel's neutral color (Treason).
+    if ( !player ) return { icon: Duel.swatch( seat - Table.view.players.length ) , text: Table.nameOf( seat ) , click: click };
     return { icon: Dom.el( "span" , { class: "seat-swatch seat-color-" + player.color , attrs: { "aria-hidden": "true" } } ) , text: Table.nameOf( seat ) , click: click ,
       more: Dom.el( "span" , { class: "small" , text: Table.fill( "game.players.points" , { n: player.points } ) + " · " + Table.fill( "game.players.cards" + ( player.cards === 1 ? "_one" : "" ) , { n: player.cards } ) } ) };
   },

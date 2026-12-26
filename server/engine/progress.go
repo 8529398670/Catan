@@ -88,7 +88,14 @@ type CardPlay struct {
 	Card  string `json:"card"`
 	Needs string `json:"needs"`
 	Spots []int  `json:"spots"`
+	// Ports is the settlements a Medicine card may make harbor settlements, in
+	// Explorers & Pirates (X-24).
+	Ports []int  `json:"ports,omitempty"`
 }
+
+// AnswerPort is the answer that has a Medicine card make a harbor settlement
+// and not a city.
+const AnswerPort = "harbor"
 
 // cardPlays is every kind of progress card seat may play right now.
 func ( state *State ) cardPlays( seat int ) ( plays []CardPlay ) {
@@ -107,7 +114,7 @@ func ( state *State ) cardPlays( seat int ) ( plays []CardPlay ) {
 // would do nothing.
 func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 	if kind == Alchemy {
-		if state.Phase == PhaseRoll && state.Cities.Alchemy[ 0 ] == 0 { play = &CardPlay{ Card: kind , Needs: NeedDice , Spots: []int{} } }
+		if state.Phase == PhaseRoll && !state.betweenRolls() && state.Cities.Alchemy[ 0 ] == 0 { play = &CardPlay{ Card: kind , Needs: NeedDice , Spots: []int{} } }
 		return
 	}
 	// Once a wagon is on its way the turn holds nothing else (T-11.6).
@@ -128,6 +135,12 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 		fine = state.harvest( seat , kind ).Total() > 0
 	case Medicine:
 		if player.Hand.Has( CostMedicine ) && state.cityPiece( seat ) { aim( NeedVertex , state.citySpots( seat ) ) }
+		if state.explorers() && player.Hand.Has( CostMedicinePort ) {
+			if ports := state.portSpots( seat ); len( ports ) > 0 {
+				play = &CardPlay{ Card: kind , Needs: NeedVertex , Spots: spots , Ports: ports }
+				return
+			}
+		}
 	case RoadBuilding:
 		fine = state.freePieceFits( seat )
 	case Smithing:
@@ -169,8 +182,14 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 			fine = true
 			break
 		}
+		// In Explorers & Pirates it puts one's own pirate ship to sea (X-24).
+		if state.pirates() {
+			aim( NeedHex , state.pirateHexes( state.Explorers.Pirate ) )
+			break
+		}
 		// With no bandit to move it draws cards round any hex: in Barbarian
-		// Attack (X-18), and on Corsair Coast once the fleet has landed (C-15).
+		// Attack (X-18), and on Corsair Coast (C-15) and in Land Ho! (X-24) once
+		// the fleet has landed.
 		if state.unpoliced() {
 			if !state.siege() && state.Cities.Attacks == 0 { break }
 			list := []int{}
@@ -183,6 +202,14 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 		if state.Cities.Attacks > 0 { aim( NeedHex , state.robberSpots() ) }
 	case Treason:
 		aim( NeedSeat , state.rivals( seat , func( rival int ) bool { return len( state.knightSpots( rival , anyKnight ) ) > 0 } ) )
+		// A neutral color's knights may desert too (X-22): its number follows
+		// the seats'.
+		if state.Duel != nil {
+			for side := range state.Duel.Neutrals {
+				if owner := state.neutralOwner( side ); len( state.knightSpots( owner , anyKnight ) ) > 0 { spots = append( spots , owner ) }
+			}
+			fine = len( spots ) > 0
+		}
 	case Wedding:
 		fine = len( state.guests( seat ) ) > 0
 	}
@@ -194,7 +221,7 @@ func ( state *State ) cardPlay( seat int , kind string ) ( play *CardPlay ) {
 // only draws cards.
 func ( state *State ) unpoliced() ( result bool ) {
 	mode := state.mode()
-	result = state.siege() || ( mode != nil && mode.no_bandit )
+	result = state.siege() || state.explorers() || ( mode != nil && mode.no_bandit )
 	return
 }
 
@@ -252,8 +279,8 @@ func ( state *State ) beside( seat int ) ( hexes []int ) {
 func ( state *State ) merchantSpots( seat int ) ( hexes []int ) {
 	hexes = []int{}
 	for _ , hex := range state.beside( seat ) {
-		// Never on gold (C-15).
-		if state.Board.Hexes[ hex ].land() && state.Board.Hexes[ hex ].Terrain != GoldField && !( state.Cities.Trader == seat && state.Cities.Merchant == hex ) { hexes = append( hexes , hex ) }
+		// Never on gold (C-15), nor on a spice farm, which makes nothing (X-24).
+		if state.Board.Hexes[ hex ].land() && state.Board.Hexes[ hex ].Terrain != GoldField && state.Board.Hexes[ hex ].Terrain != SpiceFarm && !( state.Cities.Trader == seat && state.Cities.Merchant == hex ) { hexes = append( hexes , hex ) }
 	}
 	return
 }
@@ -292,6 +319,7 @@ func ( state *State ) removable( seat int ) ( edges []int ) {
 		if mode := state.mode(); mode != nil && mode.moored != nil && state.Board.Edges[ edge ].ship() && mode.moored( state , state.Board.Edges[ edge ].Owner , edge ) { continue }
 		edges = append( edges , edge )
 	}
+	edges = append( edges , state.neutralRemovable()... )
 	return
 }
 
@@ -355,10 +383,19 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 	case Invention:
 		a , b := &state.Board.Hexes[ action.Hex ] , &state.Board.Hexes[ action.Hex2 ]
 		a.Number , b.Number = b.Number , a.Number
+		// A captured lair shows its number too (X-24).
+		for _ , hex := range []int{ action.Hex , action.Hex2 } {
+			if index := state.lairOn( hex ); index >= 0 { state.Explorers.Lairs[ index ].Number = state.Board.Hexes[ hex ].Number }
+		}
 		state.log( seat , "swap_numbers" , map[ string ]any{ "numbers": []int{ a.Number , b.Number } } )
 	case Irrigation , Mining:
 		state.gain( seat , state.harvest( seat , action.Card ) )
 	case Medicine:
+		if action.Answer == AnswerPort {
+			state.pay( seat , CostMedicinePort )
+			state.raisePort( seat , action.Vertex )
+			break
+		}
 		state.pay( seat , CostMedicine )
 		state.raiseCity( seat , action.Vertex )
 		state.buildingRaised()
@@ -396,6 +433,13 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		state.log( seat , "card_gain" , map[ string ]any{ "got": one( card , taken ) } )
 	case Diplomacy:
 		edge := &state.Board.Edges[ action.Edge ]
+		if side := edge.Side; side > 0 {
+			edge.lift()
+			state.Duel.Neutrals[ side - 1 ].Roads++
+			state.log( seat , "remove_neutral_road" , map[ string ]any{ "edge": action.Edge , "side": side - 1 } )
+			state.updateLongestRoad()
+			break
+		}
 		owner , removed := edge.Owner , RebuildRoad
 		if edge.ship() { removed = RebuildShip }
 		edge.lift()
@@ -430,7 +474,7 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			break
 		}
 		piece := state.liftKnight( action.Vertex )
-		state.log( seat , "displace_knight" , map[ string ]any{ "target": piece.Seat , "vertex": action.Vertex } )
+		state.logDisplaced( seat , piece , map[ string ]any{ "vertex": action.Vertex } )
 		state.rehome( action.Vertex , piece )
 		state.updateLongestRoad()
 	case Sabotage:
@@ -441,6 +485,12 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 			state.raidStart( seat )
 			break
 		}
+		// Everybody with a ship beside the pirate pays (X-24).
+		if state.pirates() {
+			state.sendPirate( seat , action.Hex )
+			for _ , rival := range state.pirateTargets( seat , action.Hex ) { state.pirateRob( rng , seat , rival ) }
+			break
+		}
 		if !state.unpoliced() {
 			state.Board.Robber = action.Hex
 			state.log( seat , "move_robber" , map[ string ]any{ "hex": action.Hex } )
@@ -448,7 +498,9 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 		for _ , rival := range state.victims( action.Hex ) { state.takeRandom( rng , seat , rival ) }
 	case Treason:
 		spots := state.knightSpots( action.Target , anyKnight )
-		if len( spots ) == 1 {
+		if side := state.neutralSide( action.Target ); side >= 0 {
+			state.neutralTreason( seat , side )
+		} else if len( spots ) == 1 {
 			state.desert( action.Target , seat , spots[ 0 ] )
 		} else {
 			state.ask( Choice{ Kind: ChoiceDesertion , Seat: action.Target , Count: 1 , Other: seat , Spots: spots } )
@@ -470,7 +522,9 @@ func ( state *State ) playProgress( rng *rand.Rand , seat int , action Action ) 
 func ( state *State ) aimed( play CardPlay , action Action ) ( err error ) {
 	fine := true
 	switch play.Needs {
-	case NeedVertex: fine = has( play.Spots , action.Vertex )
+	case NeedVertex:
+		fine = has( play.Spots , action.Vertex )
+		if play.Card == Medicine && action.Answer == AnswerPort { fine = has( play.Ports , action.Vertex ) }
 	case NeedEdge: fine = has( play.Spots , action.Edge )
 	case NeedHex: fine = has( play.Spots , action.Hex )
 	case NeedHexes: fine = action.Hex != action.Hex2 && has( play.Spots , action.Hex ) && has( play.Spots , action.Hex2 )
@@ -525,7 +579,12 @@ func ( state *State ) desert( seat int , by int , spot int ) {
 	gone := state.liftKnight( spot )
 	args := state.spotArgs( spot )
 	args[ "level" ] = gone.Level
-	state.log( seat , "knight_deserts" , args )
+	if side := state.neutralSide( seat ); side >= 0 {
+		args[ "side" ] = side
+		state.log( by , "neutral_deserts" , args )
+	} else {
+		state.log( seat , "knight_deserts" , args )
+	}
 	state.updateLongestRoad()
 	level := gone.Level
 	for level > 0 && state.knightsLeft( by , level ) <= 0 { level-- }

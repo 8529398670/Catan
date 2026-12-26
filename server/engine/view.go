@@ -126,6 +126,9 @@ type Legal struct {
 	// and the bridge sites fish may build on.
 	FishMarches    []LanceMove `json:"fish_marches,omitempty"`
 	FishBridges    []int    `json:"fish_bridges,omitempty"`
+	// FishSails is the ships fish can send on a second voyage, by id, in
+	// Explorers & Pirates (X-25).
+	FishSails      []int    `json:"fish_sails,omitempty"`
 	BootTo         []int    `json:"boot_to"`
 
 	// Choice is what this seat must choose next, if anything.
@@ -439,6 +442,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 			if state.fishBuyable( seat , kind ) { legal.FishBuys = append( legal.FishBuys , kind ) }
 		}
 		if contains( legal.FishBuys , FishMarch ) { legal.FishMarches = state.fishMarches( seat ) }
+		if contains( legal.FishBuys , FishSail ) { legal.FishSails = state.again( seat ) }
 		if contains( legal.FishBuys , FishBridge ) { legal.FishBridges = state.bridgeSpots( seat ) }
 		if contains( legal.FishBuys , FishCard ) { legal.FishCards = state.fishCards() }
 		legal.FishSteal = state.fishVictims( seat )

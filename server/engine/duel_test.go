@@ -100,7 +100,7 @@ func TestDuelOptions( t *testing.T ) {
 		{ 2 , Options{ Duel: true , Board: BoardHuge , Events: true , Ports: true , FriendlyRobber: true } , true },
 		{ 2 , Options{ Duel: true , Scenarios: []string{ ScenarioCommerce } } , true },
 		{ 3 , Options{ Duel: true } , false },
-		{ 2 , Options{ Duel: true , Cities: true } , false },
+		{ 2 , Options{ Duel: true , Cities: true } , true },
 		{ 2 , Options{ Duel: true , Fixed: true , Board: BoardStandard } , false },
 		{ 2 , Options{ Duel: true , Sea: "islets" } , false },
 		{ 2 , Options{ Duel: true , Scenarios: []string{ ScenarioVoyage } } , false },

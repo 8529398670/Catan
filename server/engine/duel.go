@@ -69,7 +69,20 @@ const (
 	ChoiceNeutralSettlement = "neutral_settlement" // vertex and target
 	ChoiceNeutralKnight     = "neutral_knight"     // edge: a castle side
 	ChoiceHandOver          = "hand_over"          // give: Count cards for the rival
+
+	// Cities & Knights (X-22): a neutral color's knight put up, promoted,
+	// driven off and gone over to a player.
+	ChoiceNeutralPost       = "neutral_post"       // vertex and target
+	ChoiceNeutralPromotion  = "neutral_promotion"  // vertex and target
+	ChoiceNeutralRetreat    = "neutral_retreat"    // vertex
+	ChoiceNeutralDesertion  = "neutral_desertion"  // vertex
 )
+
+// TakeAll is the take of a forced trade over the whole hand, commodities too.
+const TakeAll = "all"
+
+// NeutralKnightMax is the highest level a neutral color's knight reaches.
+const NeutralKnightMax = 2
 
 // neutralSeat is the owner of Barbarian Attack's neutral knight.
 const neutralSeat = -1
@@ -113,13 +126,17 @@ type Duel struct {
 // DuelLegal is the variant's moves open to the seat: what an action costs it
 // in tokens now, whether it may force a trade, whether it may send the bandit
 // away and to which hexes (-1 is off the island; none in the scenarios that move
-// a barbarian), and whether it may hand in a Knight card.
+// a barbarian), and whether it may hand in a Knight card. In Cities & Knights
+// CanTrade is for resources, CanTradeAll for the whole hand at twice the cost,
+// and Cash the corners of the knights it may take off the board.
 type DuelLegal struct {
 	Cost     int   `json:"cost"`
 	CanTrade bool  `json:"can_trade"`
+	CanTradeAll bool `json:"can_trade_all"`
 	CanSend  bool  `json:"can_send"`
 	SendTo   []int `json:"send_to"`
 	CanCash  bool  `json:"can_cash"`
+	Cash     []int `json:"cash,omitempty"`
 }
 
 // startDuel places the neutral settlements and hands out the tokens, or in
@@ -223,6 +240,8 @@ func ( state *State ) neutralSpots( kind string ) ( sides [][]int , any bool ) {
 		if kind == ChoiceNeutralRoad && neutral.Roads > 0 { spots = shadow.roadSpots( state.neutralOwner( side ) , -1 ) }
 		if kind == ChoiceNeutralBridge && neutral.Bridges > 0 { spots = shadow.bridgeSpots( state.neutralOwner( side ) ) }
 		if kind == ChoiceNeutralSettlement && neutral.Settlements > 0 { spots = shadow.settlementSpots( state.neutralOwner( side ) , false ) }
+		if kind == ChoiceNeutralPost && state.knightsLeft( state.neutralOwner( side ) , 1 ) > 0 { spots = shadow.recruitSpots( state.neutralOwner( side ) ) }
+		if kind == ChoiceNeutralPromotion { spots = state.neutralPromotable( side ) }
 		sides = append( sides , spots )
 		any = any || len( spots ) > 0
 	}
@@ -281,7 +300,14 @@ func ( state *State ) askNeutral( choice Choice ) {
 // placeNeutral puts up a neutral's road, bridge or settlement.
 func ( state *State ) placeNeutral( seat int , kind string , side int , spot int ) {
 	neutral := &state.Duel.Neutrals[ side ]
-	if kind == ChoiceNeutralSettlement {
+	if kind == ChoiceNeutralPost {
+		state.log( seat , kind , map[ string ]any{ "vertex": spot , "side": side } )
+		state.Board.Vertices[ spot ].Knight = &KnightPiece{ Seat: state.neutralOwner( side ) , Level: 1 }
+	} else if kind == ChoiceNeutralPromotion {
+		piece := state.Board.Vertices[ spot ].Knight
+		piece.Level++
+		state.log( seat , kind , map[ string ]any{ "vertex": spot , "side": side , "level": piece.Level } )
+	} else if kind == ChoiceNeutralSettlement {
 		corner := &state.Board.Vertices[ spot ]
 		corner.Neutral , corner.Side = true , side + 1
 		neutral.Settlements--
@@ -382,7 +408,10 @@ func ( state *State ) canSpend( seat int ) ( result bool ) {
 
 // spendTokens pays for an action and says what it was for.
 func ( state *State ) spendTokens( seat int , kind string , args map[ string ]any ) {
-	cost := state.tokenCost( seat )
+	state.spendCost( seat , state.tokenCost( seat ) , kind , args )
+}
+
+func ( state *State ) spendCost( seat int , cost int , kind string , args map[ string ]any ) {
 	state.Players[ seat ].TradeTokens -= cost
 	state.Duel.Supply += cost
 	state.Duel.Spent = true
@@ -406,18 +435,40 @@ func ( state *State ) checkSpend( seat int ) ( err error ) {
 }
 
 // forcedTrade takes two random cards from the rival, or their only one, and
-// then has seat hand two over.
-func ( state *State ) forcedTrade( rng *rand.Rand , seat int ) ( err error ) {
+// then has seat hand two over. In Cities & Knights it is over resources alone,
+// the rival's commodities set aside, or with take TakeAll over the whole hand
+// at twice the cost (X-22).
+func ( state *State ) forcedTrade( rng *rand.Rand , seat int , take string ) ( err error ) {
 	if err = state.checkSpend( seat ); err != nil { return }
-	other := state.rival( seat )
-	if state.Players[ other ].Hand.Total() == 0 {
+	other , cost := state.rival( seat ) , state.tokenCost( seat )
+	theirs := &state.Players[ other ].Hand
+	args := map[ string ]any{ "target": other }
+	plain := state.Cities != nil && take != TakeAll
+	aside := Res{}
+	switch {
+	case plain:
+		for card := NumResources; card < NumCards; card++ { aside[ card ] = theirs[ card ] }
+	case state.Cities != nil:
+		cost *= 2
+		args[ "all" ] = true
+		if state.Players[ seat ].TradeTokens < cost {
+			err = refuse( "you do not have the trade tokens for that" )
+			return
+		}
+	}
+	if theirs.Total() == aside.Total() {
 		err = refuse( "the other player has no cards" )
+		if plain { err = refuse( "the other player has no resources" ) }
 		return
 	}
 	state.Trade = nil
-	state.spendTokens( seat , "forced_trade" , map[ string ]any{ "target": other } )
-	for i := 0; i < DuelSwap && state.Players[ other ].Hand.Total() > 0; i++ { state.takeRandom( rng , seat , other ) }
-	state.ask( Choice{ Kind: ChoiceHandOver , Seat: seat , Count: min( DuelSwap , state.Players[ seat ].Hand.Total() ) , Other: other } )
+	state.spendCost( seat , cost , "forced_trade" , args )
+	*theirs = theirs.Minus( aside )
+	for i := 0; i < DuelSwap && theirs.Total() > 0; i++ { state.takeRandom( rng , seat , other ) }
+	*theirs = theirs.Plus( aside )
+	mine := state.Players[ seat ].Hand.Total()
+	if plain { mine = state.Players[ seat ].Hand.resources() }
+	state.ask( Choice{ Kind: ChoiceHandOver , Seat: seat , Count: min( DuelSwap , mine ) , Other: other , Plain: plain } )
 	return
 }
 
@@ -427,6 +478,8 @@ func ( state *State ) forcedTrade( rng *rand.Rand , seat int ) ( err error ) {
 func ( state *State ) robberHomes() ( hexes []int ) {
 	hexes = []int{}
 	if state.siege() || state.commerce() || state.fishing() { return }
+	// Until the barbarians first land the bandit is off the island (C-9.6).
+	if state.Cities != nil && state.Cities.Attacks == 0 { return }
 	if state.trains() {
 		if state.Board.Robber >= 0 { hexes = append( hexes , -1 ) }
 		return
@@ -496,8 +549,9 @@ func ( state *State ) openRaiderSpots() ( edges []int ) {
 }
 
 // cashKnight hands in one of seat's played Knight cards for tokens, once a
-// turn. It can cost the largest army.
-func ( state *State ) cashKnight( seat int ) ( err error ) {
+// turn. It can cost the largest army. In Cities & Knights it takes one of
+// seat's knights off the board, awake or not, for its level in tokens (X-22).
+func ( state *State ) cashKnight( seat int , vertex int ) ( err error ) {
 	switch {
 	case state.Duel == nil || state.fishing():
 		err = refuse( "this game has no trade tokens" )
@@ -505,11 +559,20 @@ func ( state *State ) cashKnight( seat int ) ( err error ) {
 		err = refuse( "you cannot do that now" )
 	case state.Duel.Cashed:
 		err = refuse( "you have already handed in a knight this turn" )
+	case state.Cities != nil:
+		if state.knightAt( seat , vertex ) == nil { err = refuse( "choose one of your knights to take off the board" ) }
 	case state.Players[ seat ].Knights == 0:
 		err = refuse( "you have no played knight to hand in" )
 	}
 	if err != nil { return }
 	state.Duel.Cashed = true
+	if state.Cities != nil {
+		piece := state.liftKnight( vertex )
+		got := state.gainTokens( seat , piece.Level )
+		state.log( seat , "cash_knight" , map[ string ]any{ "count": got , "vertex": vertex , "level": piece.Level } )
+		state.updateLongestRoad()
+		return
+	}
 	state.Players[ seat ].Knights--
 	got := state.gainTokens( seat , DuelKnight )
 	state.log( seat , "cash_knight" , map[ string ]any{ "count": got } )
@@ -560,6 +623,103 @@ func ( state *State ) solace( seat int ) ( args map[ string ]any ) {
 	return
 }
 
+// ---- Cities & Knights (X-22) -------------------------------------------------
+
+// A neutral color's knights stand on Vertex.Knight like a player's, with the
+// neutral's number on neutralBoard as their Seat, so they block and cut routes
+// by the usual rules. They are never awake, and no rule counts them in the
+// defense.
+
+// neutralSide is the neutral a knight's Seat stands for, -1 for a player's.
+func ( state *State ) neutralSide( seat int ) ( side int ) {
+	side = -1
+	if state.Duel != nil && seat >= len( state.Players ) { side = seat - len( state.Players ) }
+	return
+}
+
+// neutralPost has seat, who just put up a knight, put one up for a neutral, or
+// a road when neither has a knight or a place for one.
+func ( state *State ) neutralPost( seat int ) {
+	if state.Duel == nil { return }
+	sides , any := state.neutralSpots( ChoiceNeutralPost )
+	if !any {
+		state.neutralRoad( seat )
+		return
+	}
+	state.askNeutral( Choice{ Kind: ChoiceNeutralPost , Seat: seat , Count: 1 , Sides: sides } )
+}
+
+// neutralPromotable is the neutral's knights that may go up a level: never past
+// strong, and only while it has the piece.
+func ( state *State ) neutralPromotable( side int ) ( spots []int ) {
+	owner := state.neutralOwner( side )
+	spots = state.knightSpots( owner , func( piece KnightPiece ) bool { return piece.Level < NeutralKnightMax && state.knightsLeft( owner , piece.Level + 1 ) > 0 } )
+	return
+}
+
+// neutralPromotion has seat, who just promoted a knight, promote a neutral's.
+// With none that can go up nothing happens.
+func ( state *State ) neutralPromotion( seat int ) {
+	if state.Duel == nil { return }
+	sides , any := state.neutralSpots( ChoiceNeutralPromotion )
+	if any { state.askNeutral( Choice{ Kind: ChoiceNeutralPromotion , Seat: seat , Count: 1 , Sides: sides } ) }
+}
+
+// logDisplaced says that seat drove piece off its corner.
+func ( state *State ) logDisplaced( seat int , piece KnightPiece , args map[ string ]any ) {
+	if side := state.neutralSide( piece.Seat ); side >= 0 {
+		args[ "side" ] = side
+		state.log( seat , "displace_neutral" , args )
+		return
+	}
+	args[ "target" ] = piece.Seat
+	state.log( seat , "displace_knight" , args )
+}
+
+// rehomeNeutral is rehome for a neutral's knight. The player who drove it off
+// chooses its new place.
+func ( state *State ) rehomeNeutral( spot int , side int , piece KnightPiece ) {
+	open , _ := state.neutralBoard().reach( piece.Seat , spot )
+	switch len( open ) {
+	case 0:
+		state.log( -1 , "neutral_lost" , map[ string ]any{ "vertex": spot , "side": side , "level": piece.Level } )
+		state.updateLongestRoad()
+	case 1:
+		state.retreatNeutral( open[ 0 ] , piece )
+	default:
+		state.ask( Choice{ Kind: ChoiceNeutralRetreat , Seat: state.Actor , Count: 1 , Spots: open , Knight: &piece } )
+	}
+}
+
+func ( state *State ) retreatNeutral( spot int , piece KnightPiece ) {
+	state.log( -1 , "neutral_retreat" , map[ string ]any{ "vertex": spot , "side": state.neutralSide( piece.Seat ) } )
+	state.placeKnight( spot , piece )
+}
+
+// neutralTreason takes a neutral's weakest knight for seat, who chooses among
+// equals.
+func ( state *State ) neutralTreason( seat int , side int ) {
+	owner , weakest := state.neutralOwner( side ) , KnightMax
+	for _ , spot := range state.knightSpots( owner , anyKnight ) { weakest = min( weakest , state.knightOn( spot ).Level ) }
+	spots := state.knightSpots( owner , func( piece KnightPiece ) bool { return piece.Level == weakest } )
+	if len( spots ) == 1 {
+		state.desert( owner , seat , spots[ 0 ] )
+		return
+	}
+	state.ask( Choice{ Kind: ChoiceNeutralDesertion , Seat: seat , Count: 1 , Other: owner , Spots: spots } )
+}
+
+// neutralRemovable is the neutrals' open roads that no knight of theirs needs
+// to stand on, which a Diplomacy card may take up like anybody's.
+func ( state *State ) neutralRemovable() ( edges []int ) {
+	if state.Duel == nil { return }
+	shadow := state.neutralBoard()
+	for i , edge := range state.Board.Edges {
+		if edge.Side > 0 && shadow.openPiece( i ) && !shadow.strands( state.neutralOwner( edge.Side - 1 ) , i ) { edges = append( edges , i ) }
+	}
+	return
+}
+
 // ---- choices -----------------------------------------------------------------
 
 // chooseDuel answers a choice of the kinds above; handled is false for others.
@@ -567,9 +727,9 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 	seat := choice.Seat
 	handled = true
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement , ChoiceNeutralPost , ChoiceNeutralPromotion:
 		spot := action.Edge
-		if choice.Kind == ChoiceNeutralSettlement { spot = action.Vertex }
+		if choice.Kind != ChoiceNeutralRoad && choice.Kind != ChoiceNeutralBridge { spot = action.Vertex }
 		if action.Target < 0 || action.Target >= len( choice.Sides ) || !has( choice.Sides[ action.Target ] , spot ) {
 			err = refuse( "choose a neutral color and one of the places open to it" )
 			return
@@ -582,7 +742,21 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 		}
 		state.Siege.Knights = append( state.Siege.Knights , Lance{ KnightPiece: KnightPiece{ Seat: neutralSeat } , Edge: action.Edge } )
 		state.log( seat , "neutral_knight" , map[ string ]any{ "edge": action.Edge } )
+	case ChoiceNeutralRetreat , ChoiceNeutralDesertion:
+		if !has( choice.Spots , action.Vertex ) {
+			err = refuse( "choose one of the places shown" )
+			return
+		}
+		if choice.Kind == ChoiceNeutralRetreat {
+			state.retreatNeutral( action.Vertex , *choice.Knight )
+		} else {
+			state.desert( choice.Other , seat , action.Vertex )
+		}
 	case ChoiceHandOver:
+		if choice.Plain && action.Give.resources() != action.Give.Total() {
+			err = refuse( "hand over resources only, no commodities" )
+			return
+		}
 		hand := &state.Players[ seat ].Hand
 		if !action.Give.valid() || action.Give.Total() != choice.Count || !hand.Has( action.Give ) {
 			err = refuse( "hand over exactly the number of cards asked" )
@@ -603,7 +777,7 @@ func ( state *State ) chooseDuel( choice Choice , action Action ) ( handled bool
 func ( state *State ) anyDuel( choice Choice , action *Action ) ( handled bool ) {
 	handled = true
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement , ChoiceNeutralPost , ChoiceNeutralPromotion:
 		for side , spots := range choice.Sides {
 			if len( spots ) == 0 { continue }
 			action.Target , action.Edge , action.Vertex = side , spots[ 0 ] , spots[ 0 ]
@@ -611,6 +785,8 @@ func ( state *State ) anyDuel( choice Choice , action *Action ) ( handled bool )
 		}
 	case ChoiceNeutralKnight:
 		action.Edge = first( choice.Spots )
+	case ChoiceNeutralRetreat , ChoiceNeutralDesertion:
+		action.Vertex = first( choice.Spots )
 	case ChoiceHandOver:
 		left := choice.Count
 		for r , n := range state.Players[ choice.Seat ].Hand {
@@ -629,8 +805,17 @@ func ( state *State ) duelLegal( seat int ) ( legal *DuelLegal ) {
 	legal = &DuelLegal{ Cost: state.tokenCost( seat ) , SendTo: []int{} }
 	if !state.tokenTime( seat ) { return }
 	legal.CanCash = !state.Duel.Cashed && state.Players[ seat ].Knights > 0
+	if state.Cities != nil && !state.Duel.Cashed {
+		legal.Cash = state.knightSpots( seat , anyKnight )
+		legal.CanCash = len( legal.Cash ) > 0
+	}
 	if !state.canSpend( seat ) { return }
-	legal.CanTrade = state.Players[ state.rival( seat ) ].Hand.Total() > 0
+	theirs := state.Players[ state.rival( seat ) ].Hand
+	legal.CanTrade = theirs.Total() > 0
+	if state.Cities != nil {
+		legal.CanTrade = theirs.resources() > 0
+		legal.CanTradeAll = theirs.Total() > 0 && state.Players[ seat ].TradeTokens >= 2 * legal.Cost
+	}
 	legal.CanSend = state.canSend()
 	legal.SendTo = state.robberHomes()
 	return

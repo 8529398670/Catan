@@ -301,7 +301,7 @@ const Board = {
         home.classList.add( "neutral-piece" );
         layers.buildings.appendChild( mark( home , changed ) );
       }
-      if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , view.players[ vertex.knight.seat ].color ) , changed ) );
+      if ( vertex.knight ) layers.buildings.appendChild( mark( this.drawKnight( board , index , this.knightColor( view , vertex.knight.seat ) ) , changed ) );
     } );
     if ( view.commerce ) this.drawWagons( board , view , layers.buildings );
     if ( view.explorers ) {
@@ -776,6 +776,12 @@ const Board = {
     if ( port ) return this.titled( this.place( ArtExplorers.harborSettlement( color ) , x , y , { class: "building" } ) , I18n.get( "game.explorers.harbor_settlement" ) );
     const group = this.place( ( city ? Art.city( color ) : Art.settlement( color ) ) + ( wall ? ArtKnights.wall( color ) : "" ) + ( metropolis ? ArtKnights.metropolis( metropolis ) : "" ) , x , y , { class: "building" } );
     return metropolis ? this.titled( group , Table.fill( "game.cities.metropolis_of" , { track: Cities.trackName( metropolis ) } ) ) : group;
+  },
+
+  // A knight's seat past the players is a duel's neutral color.
+  knightColor( view , seat ) {
+    const player = view.players[ seat ];
+    return player ? player.color : Duel.color( view , seat - view.players.length + 1 );
   },
 
   drawKnight( board , index , color ) {

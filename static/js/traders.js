@@ -14,7 +14,7 @@
 // nothing here shows.
 const Traders = {
   // The choices this file answers; quake, bid and wagon are answered on the map.
-  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "landing" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "hand_over" ],
+  kinds: [ "quake" , "pass" , "help" , "rob" , "bounty" , "bid" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "landing" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "neutral_post" , "neutral_promotion" , "neutral_retreat" , "neutral_desertion" , "hand_over" ],
   onMap: [ "quake" , "wagon" , "capture" , "bribe_from" , "bribe_to" , "landing" , "muster" , "rider" , "raid_from" , "raid_to" , "drive" , "post" , "push" , "drive_bandit" , ...Duel.onMap ],
   // Raider Coast's own cards, each with its picture.
   siegeIcons: { capture: "capture" , muster: "knighthood" , rider: "swift_knight" , bribe: "treason_attack" },
@@ -138,6 +138,7 @@ const Traders = {
     if ( mode === "fish_ship" ) return [ { kind: "edge" , act: "fish_ship" , spots: legal.fish_ships || [] } ];
     if ( mode === "fish_bridge" ) return [ { kind: "edge" , act: "fish_bridge" , spots: legal.fish_bridges || [] } ];
     if ( mode === "fish_march" ) return this.fishMarchPicks();
+    if ( mode === "fish_sail" ) return [ { kind: "edge" , act: "fish_sail" , spots: ( legal.fish_sails || [] ).map( ( id ) => Explorers.ship( id ).edge ) } ];
     return Duel.picks( mode );
   },
 
@@ -166,6 +167,13 @@ const Traders = {
       case "fish_road": Table.setMode( "fish_road" ); Table.move( { type: "spend_fish" , fish: "road" , edge: index } ); return true;
       case "fish_ship": Table.setMode( "fish_ship" ); Table.move( { type: "spend_fish" , fish: "ship" , edge: index } ); return true;
       case "fish_bridge": Table.setMode( "fish_bridge" ); Table.move( { type: "spend_fish" , fish: "bridge" , edge: index } ); return true;
+      case "fish_sail": {
+        const ids = Table.view.legal.fish_sails;
+        const ship = Explorers.ships().find( ( one ) => one.edge === index && ids.includes( one.id ) );
+        Table.setMode( "fish_sail" );
+        Table.move( { type: "spend_fish" , fish: "sail" , ship: ship.id } );
+        return true;
+      }
       case "fish_march": {
         const from = this.marching;
         Table.setMode( "fish_march" );
@@ -178,8 +186,9 @@ const Traders = {
 
   modeHint( mode ) {
     if ( mode === "send_robber" ) return I18n.get( "game.duel.send_hint" );
+    if ( mode === "cash_knight" ) return I18n.get( "game.duel.cash_hint" );
     const fish = mode.startsWith( "fish_" ) ? this.fishPrice( mode.slice( 5 ) ) : 0;
-    return [ "repair" , "bridge" , "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: fish } ) : "";
+    return [ "repair" , "bridge" , "fish_road" , "fish_ship" , "fish_bridge" , "fish_march" , "fish_sail" ].includes( mode ) ? Table.fill( "game.traders.hint." + mode , { n: fish } ) : "";
   },
 
   // Whether the game is, or is a pair with, this scenario.
@@ -303,14 +312,14 @@ const Traders = {
   // ---- fish (T-7) ------------------------------------------------------------
 
   // What fish buy, cheapest first, and the price of each (server/engine/fishing.go).
-  fishPrices: { robber: 2 , pirate: 2 , march: 2 , boost: 2 , steal: 3 , resource: 4 , road: 5 , ship: 5 , bridge: 6 , card: 7 },
+  fishPrices: { robber: 2 , pirate: 2 , march: 2 , boost: 2 , pass: 2 , steal: 3 , resource: 4 , road: 5 , ship: 5 , bridge: 6 , card: 7 , sail: 7 },
   // Those this game has: each scenario played beside this one changes the list.
   fishKinds() {
     const prices = Table.view.legal.fish_prices || {};
     return Object.keys( this.fishPrices ).filter( ( kind ) => kind in prices );
   },
   // Those that are finished on the map, in a mode of their own.
-  fishOnMap: [ "road" , "ship" , "bridge" , "march" ],
+  fishOnMap: [ "road" , "ship" , "bridge" , "march" , "sail" ],
 
   // What a purchase costs you now: in a duel the player behind pays a fish less.
   fishPrice( kind ) {
@@ -357,6 +366,8 @@ const Traders = {
       robber: () => send( { fish: "robber" } ),
       pirate: () => send( { fish: "pirate" } ),
       boost: () => send( { fish: "boost" } ),
+      pass: () => send( { fish: "pass" } ),
+      sail: onMap( "sail" ),
       road: onMap( "road" ),
       ship: onMap( "ship" ),
       bridge: onMap( "bridge" ),
@@ -502,7 +513,8 @@ const Traders = {
     const hand = Table.mine().hand.map( ( n , i ) => ( i < 5 ? n : 0 ) );
     switch ( choice.kind ) {
       case "bounty": this.countDialog( choice , Table.view.bank.map( ( n , i ) => ( i < 5 ? Math.min( n , choice.count ) : 0 ) ) , ( counts ) => answer( { want: counts } ) ); break;
-      case "hand_over":
+      // The other half of a forced trade: resources only when it was for those.
+      case "hand_over": this.countDialog( choice , choice.plain ? hand : Table.mine().hand , ( counts ) => answer( { give: counts } ) ); break;
       case "pass": this.countDialog( choice , hand , ( counts ) => answer( { give: counts } ) ); break;
       case "help":
         Cities.buttonsDialog( I18n.get( "game.traders.choice.help_heading" ) , I18n.get( "game.traders.choice.help_to" ) ,

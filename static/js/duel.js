@@ -5,7 +5,10 @@
 // each part; without the variant view.duel is missing and nothing here shows.
 const Duel = {
   // The choices this file answers on the map, and the one in a dialog.
-  onMap: [ "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" ],
+  onMap: [ "neutral_road" , "neutral_bridge" , "neutral_settlement" , "neutral_knight" , "neutral_post" , "neutral_promotion" , "neutral_retreat" , "neutral_desertion" ],
+  // Those about a neutral knight on a corner (Knights and Guilds) that have no
+  // color to choose.
+  knights: [ "neutral_retreat" , "neutral_desertion" ],
 
   on() { return Boolean( Table.view && Table.view.duel ); },
   // The trade tokens are gone in Fishing Grounds, where fish take their place.
@@ -31,11 +34,12 @@ const Duel = {
   // ---- picking on the map ----------------------------------------------------
 
   // What a neutral's piece stands on.
-  field( choice ) { return choice.kind === "neutral_settlement" ? "vertex" : "edge"; },
+  field( choice ) { return [ "neutral_settlement" , "neutral_post" , "neutral_promotion" ].includes( choice.kind ) ? "vertex" : "edge"; },
 
   // A neutral's piece: the places only one color can take, and those both can.
   choicePicks( choice ) {
     if ( choice.kind === "neutral_knight" ) return [ { kind: "edge" , act: "choose_edge" , spots: choice.spots } ];
+    if ( this.knights.includes( choice.kind ) ) return [ { kind: "vertex" , act: "neutral_corner" , spots: choice.spots } ];
     if ( !this.onMap.includes( choice.kind ) ) return null;
     const kind = this.field( choice );
     const [ first , second ] = choice.sides;
@@ -49,7 +53,9 @@ const Duel = {
 
   picks( mode ) {
     const legal = Table.view.legal;
-    if ( mode !== "send_robber" || !legal || !legal.duel ) return null;
+    if ( !legal || !legal.duel ) return null;
+    if ( mode === "cash_knight" ) return [ { kind: "vertex" , act: "cash_knight" , spots: legal.duel.cash || [] } ];
+    if ( mode !== "send_robber" ) return null;
     return [ { kind: "hex" , act: "send_robber" , spots: legal.duel.send_to } ];
   },
 
@@ -62,6 +68,11 @@ const Duel = {
       case "neutral_both":
         Cities.buttonsDialog( I18n.get( "game.duel.whose_heading" ) , I18n.get( "game.duel.whose_hint" ) ,
           [ 0 , 1 ].map( ( side ) => ( { icon: this.swatch( side ) , text: this.name( side ) , click: () => place( side ) } ) ) );
+        return true;
+      case "neutral_corner": Table.move( { type: "choose" , choice: choice.id , vertex: index } ); return true;
+      case "cash_knight":
+        Table.setMode( "cash_knight" );
+        Table.move( { type: "cash_knight" , vertex: index } );
         return true;
       case "send_robber":
         Table.setMode( "send_robber" );
@@ -95,7 +106,7 @@ const Duel = {
     const legal = Table.view.legal.duel;
     const open = legal && ( legal.can_trade || legal.can_send || legal.can_cash );
     return Table.button( I18n.get( "game.duel.button" ) , "bi-hexagon-fill" ,
-      { disabled: !open , active: Table.mode === "send_robber" , title: this.count( Table.mine().trade_tokens || 0 ) , click: () => this.dialog() } );
+      { disabled: !open , active: [ "send_robber" , "cash_knight" ].includes( Table.mode ) , title: this.count( Table.mine().trade_tokens || 0 ) , click: () => this.dialog() } );
   },
 
   count( n ) { return Table.fill( "game.duel.tokens" + ( n === 1 ? "_one" : "" ) , { n: n } ); },
@@ -110,15 +121,23 @@ const Duel = {
     const price = ( text ) => Dom.el( "span" , { class: "badge text-bg-info" , text: text } );
     const cost = () => price( "−" + legal.cost );
     const list = [
-      { icon: cost() , text: I18n.get( "game.duel.trade" ) , disabled: !legal.can_trade , click: () => Table.move( { type: "forced_trade" } ) },
+      { icon: cost() , text: I18n.get( "game.duel.trade" + ( Cities.on() ? "_resources" : "" ) ) , disabled: !legal.can_trade , click: () => Table.move( { type: "forced_trade" } ) },
+      Cities.on() ? { icon: price( "−" + 2 * legal.cost ) , text: I18n.get( "game.duel.trade_all" ) , disabled: !legal.can_trade_all , click: () => Table.move( { type: "forced_trade" , take: "all" } ) } : null,
       { icon: cost() , text: I18n.get( "game.duel." + this.sendKey() ) , disabled: !legal.can_send , click: () => {
         if ( legal.send_to.length < 2 ) return Table.move( { type: "send_robber" } );
         if ( Table.mode !== "send_robber" ) Table.setMode( "send_robber" );
         return true;
       } },
-    ];
+    ].filter( Boolean );
+    // With Knights and Guilds one of your own knights on the map goes, for as
+    // many tokens as its level.
+    if ( Cities.on() ) {
+      list.push( { icon: price( "+1–3" ) , text: I18n.get( "game.duel.cash_level" ) , disabled: !legal.can_cash , click: () => {
+        if ( Table.mode !== "cash_knight" ) Table.setMode( "cash_knight" );
+        return true;
+      } } );
     // Raider Coast has no knight cards to hand in.
-    if ( !Traders.siege() ) list.push( { icon: price( "+2" ) , text: I18n.get( "game.duel.cash" ) , disabled: !legal.can_cash , click: () => Table.move( { type: "cash_knight" } ) } );
+    } else if ( !Traders.siege() ) list.push( { icon: price( "+2" ) , text: I18n.get( "game.duel.cash" ) , disabled: !legal.can_cash , click: () => Table.move( { type: "cash_knight" } ) } );
     const hint = [ this.count( Table.mine().trade_tokens || 0 ) + "." , Table.fill( "game.duel.hint" + ( legal.cost === 1 ? "_one" : "" ) , { n: legal.cost } ) ];
     if ( view.duel.spent ) hint.push( I18n.get( "game.duel.spent" ) );
     Cities.buttonsDialog( I18n.get( "game.duel.heading" ) , hint.join( " " ) , list );
@@ -157,8 +176,15 @@ const Duel = {
       case "neutral_settlement": return say( entry.kind , { color: this.name( args.side ) } );
       case "neutral_route": return say( "neutral_route" , { color: this.name( args.side ) , length: args.length } );
       case "neutral_knight": return say( "neutral_knight" );
+      case "neutral_post":
+      case "neutral_retreat":
+      case "displace_neutral": return say( entry.kind , { color: this.name( args.side ) } );
+      case "neutral_promotion":
+      case "neutral_lost":
+      case "neutral_deserts": return say( entry.kind , { color: this.name( args.side ) , level: I18n.get( "game.cities.knights." + args.level ) } );
+      case "remove_neutral_road": return say( entry.kind , { color: this.name( args.side ) } );
       case "neutral_prisoners": return many( "neutral_prisoners" , args.count );
-      case "forced_trade": return many( "forced_trade" , args.tokens , { target: Table.nameOf( args.target ) } );
+      case "forced_trade": return many( args.all ? "forced_trade_all" : "forced_trade" , args.tokens , { target: Table.nameOf( args.target ) } );
       case "send_robber": return many( args.hex < 0 ? "send_off" : "send_robber" , args.tokens );
       case "send_barbarian": return many( "send_raider" , args.tokens );
       case "cash_knight": return many( "cash_knight" , args.count );

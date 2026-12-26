@@ -214,12 +214,13 @@ const Explorers = {
   // Pirate Coves' setup each round says what it places.
   statusKey( key ) {
     if ( !this.on() ) return key;
-    if ( key === "roll_you" ) return "roll_you_cities";
+    // Only Knights and Guilds has a card to play before the roll.
+    if ( key === "roll_you" && !Cities.on() ) return "roll_you_cities";
     const explorers = Table.view.explorers;
     if ( explorers.round && key.startsWith( "setup" ) ) {
       const you = key.endsWith( "_you" ) ? "_you" : "";
       if ( explorers.round === 1 ) return ( explorers.for_neutral ? "setup_neutral_harbor" : "setup_harbor" ) + you;
-      if ( explorers.round === 2 ) return ( explorers.for_neutral ? "setup_neutral" : "setup_inland" ) + you;
+      if ( explorers.round === 2 ) return ( explorers.for_neutral ? "setup_neutral" : Cities.on() ? "setup_inland_city" : "setup_inland" ) + you;
       if ( explorers.launch ) return "setup_launch" + you;
     }
     // With 5-6 players the paired player builds, then moves ships, too.
@@ -287,7 +288,7 @@ const Explorers = {
     const legal = this.legal();
     if ( !legal || !legal.can_sell ) return;
     const hand = Table.player( Table.view.you ).hand || [];
-    const buttons = Table.resources().slice( 0 , 5 ).map( ( name , i ) => {
+    const buttons = Table.resources().map( ( name , i ) => {
       const button = Dom.el( "button" , { class: "btn btn-outline-primary" , attrs: { type: "button" } , children: [ Table.named( name ) ] ,
         on: { click: async () => { if ( await Table.move( { type: "sell_card" , resource: name } ) ) Table.close(); } } } );
       button.disabled = !hand[ i ];

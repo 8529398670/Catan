@@ -96,7 +96,7 @@ func ( state *State ) docks() ( corners []int ) {
 
 // shuffleIsland lays the starting island's land hexes out at random, all
 // but the pasture printed on the frame; the number discs stay where they
-// are (E-16.1).
+// are (E-16.1). A lake stays too (X-25).
 func ( state *State ) shuffleIsland( rng *rand.Rand ) {
 	board := &state.Board
 	rows := state.pirateRows()
@@ -104,7 +104,7 @@ func ( state *State ) shuffleIsland( rng *rand.Rand ) {
 	for _ , row := range rows[ :len( rows ) / 2 ] { frame += len( row ) }
 	spots , terrains := []int{} , []string{}
 	for i , hex := range board.Hexes {
-		if i == frame || !hex.land() || hex.Region != 0 { continue }
+		if i == frame || hex.Terrain == Lake || !hex.land() || hex.Region != 0 { continue }
 		spots , terrains = append( spots , i ) , append( terrains , hex.Terrain )
 	}
 	rng.Shuffle( len( terrains ) , func( i int , j int ) { terrains[ i ] , terrains[ j ] = terrains[ j ] , terrains[ i ] } )

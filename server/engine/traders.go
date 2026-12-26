@@ -172,6 +172,8 @@ func ( state *State ) drawEvent( rng *rand.Rand ) ( card EventCard ) {
 		events.Deck = eventDeck( rng )
 		state.log( -1 , "new_year" , nil )
 	}
+	// Explorers & Pirates reads the numbers alone (X-25).
+	if state.explorers() && card.Kind != EventRaid { card.Kind = EventFair }
 	events.Card = &card
 	return
 }

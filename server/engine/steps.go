@@ -60,6 +60,8 @@ type Choice struct {
 	Knight   *KnightPiece `json:"knight,omitempty"`
 	// Sides is the places open to each neutral color (duel.go).
 	Sides    [][]int      `json:"sides,omitempty"`
+	// Plain is whether the cards must be resources, no commodities (X-22).
+	Plain    bool         `json:"plain,omitempty"`
 }
 
 // queue puts steps at the front, in this order.

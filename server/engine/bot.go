@@ -464,6 +464,10 @@ func ( state *State ) botMain( p *BotProfile , seat int ) ( action Action ) {
 			action = move
 			return
 		}
+		if move , ok := state.botAgain( p , seat ); ok {
+			action = move
+			return
+		}
 		if move , ok := state.botWagon( seat ); ok {
 			action = move
 			return

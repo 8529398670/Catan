@@ -220,7 +220,9 @@ func ( state *State ) sellCard( seat int , name string ) ( err error ) {
 		return
 	}
 	resource := Resource( name )
-	if resource < 0 || resource >= NumResources {
+	// With Cities & Knights a commodity sells too (X-24).
+	if state.Cities != nil { resource = Card( name ) }
+	if resource < 0 {
 		err = refuse( "choose a resource" )
 		return
 	}

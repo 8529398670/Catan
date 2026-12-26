@@ -33,6 +33,19 @@ func ( state *State ) cornerStake( seat int , vertex int ) ( stake int ) {
 func ( state *State ) neutralWorth( p *BotProfile , seat int , kind string , side int , spot int , aim int ) ( worth int ) {
 	board := &state.Board
 	rival := state.rival( seat )
+	switch kind {
+	case ChoiceNeutralPromotion:
+		// A strong knight is harder to drive off: where the rival minds it most.
+		worth = 4 * ( state.duelReach( rival , spot ) - state.duelReach( seat , spot ) )
+		return
+	case ChoiceNeutralPost:
+		worth = 2 * state.cornerStake( seat , spot )
+		for _ , edge := range board.Vertices[ spot ].Edges {
+			if board.Edges[ edge ].Owner == rival { worth += 6 }
+			if board.Edges[ edge ].Owner == seat { worth -= 12 }
+		}
+		return
+	}
 	if kind == ChoiceNeutralSettlement {
 		worth = 2 * state.cornerStake( seat , spot )
 		for _ , edge := range board.Vertices[ spot ].Edges { worth += 2 * state.cornerStake( seat , board.Edges[ edge ].other( spot ) ) }
@@ -63,7 +76,7 @@ func ( state *State ) botDuelChoice( p *BotProfile , choice Choice , action *Act
 	seat := choice.Seat
 	found , best := false , 0
 	switch choice.Kind {
-	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement:
+	case ChoiceNeutralRoad , ChoiceNeutralBridge , ChoiceNeutralSettlement , ChoiceNeutralPost , ChoiceNeutralPromotion:
 		aim := state.botRoute( p , seat , -1 ).edge
 		for side , spots := range choice.Sides {
 			for _ , spot := range spots {
@@ -77,8 +90,22 @@ func ( state *State ) botDuelChoice( p *BotProfile , choice Choice , action *Act
 		for _ , spot := range choice.Spots {
 			if worth := state.lanceValue( seat , spot , -1 ); !found || worth > best { found , best , action.Edge = true , worth , spot }
 		}
+	case ChoiceNeutralRetreat:
+		for _ , spot := range choice.Spots {
+			if worth := state.neutralWorth( p , seat , ChoiceNeutralPost , 0 , spot , -1 ); !found || worth > best { found , best , action.Vertex = true , worth , spot }
+		}
+	case ChoiceNeutralDesertion:
+		for _ , spot := range choice.Spots {
+			if worth := -state.neutralWorth( p , seat , ChoiceNeutralPromotion , 0 , spot , -1 ); !found || worth > best { found , best , action.Vertex = true , worth , spot }
+		}
 	case ChoiceHandOver:
+		hand := &state.Players[ seat ].Hand
+		held := *hand
+		if choice.Plain {
+			for card := NumResources; card < NumCards; card++ { hand[ card ] = 0 }
+		}
 		action.Give = state.botSpare( p , seat , choice.Count )
+		*hand = held
 	}
 	return
 }
@@ -93,6 +120,7 @@ func ( state *State ) botTokens( p *BotProfile , seat int , main bool ) ( action
 			return
 		}
 		mine , theirs := state.Players[ seat ].Hand.Total() , state.Players[ state.rival( seat ) ].Hand.Total()
+		if state.Cities != nil { theirs = state.Players[ state.rival( seat ) ].Hand.resources() }
 		if main && mine >= 1 && theirs >= DuelSwap {
 			action , ok = Action{ Type: ActForcedTrade } , true
 			return

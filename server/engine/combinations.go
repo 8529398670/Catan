@@ -21,6 +21,12 @@ var CitiesScenarios = map[ string ]int{
 	ScenarioTrains:  15 ,              // X-19
 	ScenarioCommerce: 15 ,             // X-17
 	ScenarioBarbarians: 13 ,           // X-18
+	// The Explorers & Pirates scenarios, each its own points and 5 (X-24).
+	ScenarioLandHo:      LandHoWinPoints + CitiesVoyagePoints ,
+	ScenarioPirateLairs: PirateLairsWinPoints + CitiesVoyagePoints ,
+	ScenarioFish:        FishWinPoints + CitiesVoyagePoints ,
+	ScenarioSpices:      SpiceWinPoints + CitiesVoyagePoints ,
+	ScenarioVoyage:      VoyageWinPoints + CitiesVoyagePoints ,
 }
 
 // SeaScenarios is the scenarios that can be played on a sea map, and the maps
@@ -64,7 +70,8 @@ type ScenarioSet struct {
 }
 
 // ScenarioSets is the sets there are. Each pair has its island in pairPlans,
-// and the five together theirs in ultimate.go.
+// the five together theirs in ultimate.go, and fishing with an Explorers &
+// Pirates scenario that scenario's map (explorers_fishing.go).
 var ScenarioSets = []ScenarioSet{
 	{ []string{ ScenarioFishing , ScenarioRivers } , WinningPoints , ScenarioSeats , false } ,       // X-6
 	{ []string{ ScenarioFishing , ScenarioTrains } , 12 , ScenarioSeats , false } ,                  // X-5
@@ -77,6 +84,12 @@ var ScenarioSets = []ScenarioSet{
 	{ []string{ ScenarioTrains , ScenarioCommerce } , 15 , ScenarioSeats , false } ,                 // X-3
 	{ []string{ ScenarioBarbarians , ScenarioCommerce } , 14 , ScenarioSeats , false } ,             // X-1
 	{ ultimateScenarios , UltimateWinPoints , 6 , true } ,                   // X-11
+	// Fishing with an Explorers & Pirates scenario, each its own points (X-25).
+	{ []string{ ScenarioFishing , ScenarioLandHo } , LandHoWinPoints , ScenarioSeats , false } ,
+	{ []string{ ScenarioFishing , ScenarioPirateLairs } , PirateLairsWinPoints , ScenarioSeats , false } ,
+	{ []string{ ScenarioFishing , ScenarioFish } , FishWinPoints , ScenarioSeats , false } ,
+	{ []string{ ScenarioFishing , ScenarioSpices } , SpiceWinPoints , ScenarioSeats , false } ,
+	{ []string{ ScenarioFishing , ScenarioVoyage } , VoyageWinPoints , ScenarioSeats , false } ,
 }
 
 // setKey names a set of scenarios given in the order of Scenarios.
@@ -155,6 +168,9 @@ func ( options Options ) newBoard( rng *rand.Rand , seats int ) ( board Board ) 
 		board = NewFixedBoard( seats )
 	case options.ultimate():
 		board = NewUltimateBoard( rng , seats )
+	case options.voyage() != "":
+		board = scenarioBoards[ options.voyage() ]( rng , seats , options )
+		if options.Plays( ScenarioFishing ) { board.addVoyageFishing( rng ) }
 	case len( options.Scenarios ) > 1:
 		board = NewPairBoard( rng , setKey( options.Scenarios... ) )
 	case len( options.Scenarios ) == 1:
@@ -274,15 +290,17 @@ var clashes = []clash{
 	{ part: PartBuilding , others: []string{ PartScenario } , reason: "the special building phase cannot be combined with a scenario" ,
 		drop: func( options *Options ) { options.Building , options.Paired = false , true } } ,
 	{ part: PartDuel , others: []string{ PartTogether } , reason: "duel cannot be combined with scenarios together" , drop: dropDuel } ,
-	{ part: PartDuel , others: []string{ PartSea , PartCities , PartFixed , PartVoyage } , reason: duelReason , drop: dropDuel } ,
+	{ part: PartDuel , others: []string{ PartSea , PartFixed , PartVoyage } , reason: duelReason , drop: dropDuel } ,
+	{ reason: "duel with cities cannot be combined with a scenario" , drop: dropDuel ,
+		has: func( options Options , seats int ) bool { return options.Duel && options.Cities && len( options.Scenarios ) > 0 } } ,
 	{ reason: duelReason , drop: dropDuel ,
 		has: func( options Options , seats int ) bool { return options.Duel && seats != DuelSeats } } ,
-	// Explorers & Pirates has no harbors to master, no event deck and no robber.
-	{ part: PartVoyage , others: []string{ PartPorts , PartEvents , PartFriendly } ,
-		drop: func( options *Options ) { options.Ports , options.Events , options.FriendlyRobber = false , false , false } } ,
+	// Explorers & Pirates has no harbors to master and no robber (X-25).
+	{ part: PartVoyage , others: []string{ PartPorts , PartFriendly } ,
+		drop: func( options *Options ) { options.Ports , options.FriendlyRobber = false , false } } ,
 }
 
-const duelReason = "duel is for 2 players, with the base game or the fishing, rivers, trains, barbarians or commerce scenario"
+const duelReason = "duel is for 2 players, with the base game, cities, or the fishing, rivers, trains, barbarians or commerce scenario"
 
 // Clash is why this many seats cannot play these options together, "" when
 // they can. The ids in them must be known ones.

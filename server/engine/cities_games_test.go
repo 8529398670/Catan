@@ -13,7 +13,7 @@ var citiesGames = flag.Int( "cities.games" , 25 , "bot games of Cities & Knights
 // citiesSound is what must hold after any move of a Cities & Knights game.
 func citiesSound( state *State ) ( err error ) {
 	bank , commodities , tokens := 19 , 12 , 6
-	if len( state.Players ) >= 5 || ( state.mode() == nil && len( state.Board.Hexes ) > 19 ) { bank , commodities , tokens = 24 , 18 , 8 }
+	if len( state.Players ) >= 5 || ( state.mode() == nil && !state.explorers() && len( state.Board.Hexes ) > 19 ) { bank , commodities , tokens = 24 , 18 , 8 }
 	total , cards , roads , ships := state.Bank , 0 , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) )
 	settlements , cities , ruins , metros := make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , make( []int , len( state.Players ) ) , map[ string ]int{}
 	for i , edge := range state.Board.Edges {
@@ -29,7 +29,9 @@ func citiesSound( state *State ) ( err error ) {
 			metros[ vertex.Metropolis ]++
 			if !vertex.City { return fmt.Errorf( "a metropolis without a city on corner %d" , i ) }
 		}
-		if vertex.Owner < 0 { continue }
+		if vertex.Knight != nil && state.explorers() && state.Board.touches( i , Fog ) { return fmt.Errorf( "a knight beside a face-down hex on corner %d" , i ) }
+		if vertex.Port && ( vertex.City || vertex.Ruined ) { return fmt.Errorf( "a city and a harbor settlement on corner %d" , i ) }
+		if vertex.Owner < 0 || vertex.Port { continue }
 		if vertex.City { cities[ vertex.Owner ]++ } else if vertex.Ruined { ruins[ vertex.Owner ]++ } else { settlements[ vertex.Owner ]++ }
 	}
 	// On Corsair Coast one settlement waits in each stronghold still to be won.
