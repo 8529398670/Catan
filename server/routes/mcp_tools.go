@@ -44,7 +44,11 @@ func ( handlers *Handlers ) registerMCPTools( server *mcp.Server ) {
 // reached, so they work wherever the app is served.
 func ( handlers *Handlers ) mcpInstructions( c fiber.Ctx ) ( text string ) {
 	base := strings.TrimRight( c.BaseURL() , "/" )
-	text = "These tools are this app's HTTP API, one route each, run with your key's role. " +
+	text = "To play a game for somebody, use game_brief and game_move: they say the game in words and take moves in the same words. " +
+		"Start with game_brief; make moves with game_move, whose reply is the next brief; end a turn with wait_seconds 20 and call game_brief " +
+		"with wait_seconds 20 while your_move is false. Read out what matters, and offer the choices before making one the player has not asked for. " +
+		"When they want help or to learn, game_advice says what to do now and why, and game_theory has the strategy for the game. "
+	text += "These tools are this app's HTTP API, one route each, run with your key's role. " +
 		"For bulk work (many calls), large data, or a route with no tool, call mint_api_key: it returns a short-lived " +
 		"API key (one hour unless you ask for up to 24) and this server's base_url. Use it from a shell, script or VM " +
 		"with the header Authorization: Bearer <credential> against " + base + "/api/..."

@@ -104,6 +104,11 @@ var (
 	//go:embed config/mcp.md
 	embeddedMCPDoc []byte
 
+	// The strategy notes GET /api/games/{game_id}/theory reads: only the
+	// variations the game has.
+	//go:embed theory/0[1-6]*.md
+	embeddedTheory embed.FS
+
 	//go:embed config/defaults.yaml
 	embeddedDefaults []byte
 
@@ -306,6 +311,7 @@ func run() ( err error ) {
 	handlers.Metrics = recorder
 	handlers.ErrorPages = error_pages
 	handlers.OpenAPI = embeddedOpenAPI
+	if handlers.Theory , err = fs.Sub( embeddedTheory , "theory" ); err != nil { return }
 	handlers.APIDoc = embeddedAPIDoc
 	handlers.MCPManifest = embeddedMCPManifest
 	handlers.MCPDoc = embeddedMCPDoc

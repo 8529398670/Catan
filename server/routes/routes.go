@@ -9,6 +9,7 @@
 package routes
 
 import (
+	fs "io/fs"
 	json "encoding/json"
 	errors "errors"
 	log "log"
@@ -52,6 +53,8 @@ type Handlers struct {
 	Settings *config.Holder
 	Guard    *security.Guard
 	Language *language.Language
+	// Theory is the strategy notes in theory/ (theory.go), set by main.go.
+	Theory   fs.FS
 	Static   *static.Server
 	Pins     *models.AttemptGuard[ models.ScopedID ]
 	// Codes counts wrong two-factor codes per account, wherever they are

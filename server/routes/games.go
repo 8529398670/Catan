@@ -485,8 +485,8 @@ type gameActionRequest struct {
 
 // @route("POST /api/games/{game_id}/act", summary="Make a move",
 //     tag="Games", errors=(400, 404, 409),
-//     description="One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
-//     mcp="game_move",
+//     description="One move in a game you are playing, by board indexes. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+//     mcp_http="The page's own form of a move, by board indexes; game_move makes the same moves from words.",
 // )
 func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( reply *gameStateReply , err error ) {
 	at , err := handlers.tableOf( c , in.GameID )
@@ -497,7 +497,16 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 		From: in.From , Take: in.Take , Work: in.Work , Choice: in.Choice ,
 		Track: in.Track , Hex2: in.Hex2 , Dice: in.Dice , GiveGold: in.GiveGold , WantGold: in.WantGold , Fish: in.Fish , Ship: in.Ship , Cargo: in.Cargo ,
 	}
-	game , state , err := models.PlayGame( at.store , in.GameID , at.me , action )
+	game , state , err := handlers.playAt( c , at , in.GameID , action )
+	if err != nil { return }
+	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
+	return
+}
+
+// playAt makes the caller's move at a table: the pages that show it hear of
+// it, and the bots go on.
+func ( handlers *Handlers ) playAt( c fiber.Ctx , at *place , game_id string , action engine.Action ) ( game *models.Game , state *engine.State , err error ) {
+	game , state , err = models.PlayGame( at.store , game_id , at.me , action )
 	if err != nil {
 		err = gameRefusal( err )
 		return
@@ -507,7 +516,6 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 	}
 	handlers.gameChangedIn( at.scope , game.ID )
 	handlers.kickBotsIn( at.scope , game )
-	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
 	return
 }
 

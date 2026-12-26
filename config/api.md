@@ -7361,14 +7361,17 @@ Text, as `image/png`.
 | GET | [`/api/games/stream`](#get-apigamesstream) | Game changes as they happen | browser session only, anyone signed in |
 | GET | [`/api/games/{game_id}`](#get-apigamesgame_id) | Get a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/act`](#post-apigamesgame_idact) | Make a move | browser session or API key, anyone signed in |
+| GET | [`/api/games/{game_id}/advice`](#get-apigamesgame_idadvice) | Ask what to do and why | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/bots/add`](#post-apigamesgame_idbotsadd) | Add a bot | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/bots/remove`](#post-apigamesgame_idbotsremove) | Remove a bot | browser session or API key, anyone signed in |
+| GET | [`/api/games/{game_id}/brief`](#get-apigamesgame_idbrief) | Hear how a game stands | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/delete`](#post-apigamesgame_iddelete) | Delete a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/end`](#post-apigamesgame_idend) | End a game | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/history`](#get-apigamesgame_idhistory) | List a game's moves | browser session or API key, anyone signed in |
 | GET | [`/api/games/{game_id}/history/{version}`](#get-apigamesgame_idhistoryversion) | See a game as it was | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/join`](#post-apigamesgame_idjoin) | Join a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/leave`](#post-apigamesgame_idleave) | Leave a game | browser session or API key, anyone signed in |
+| POST | [`/api/games/{game_id}/moves`](#post-apigamesgame_idmoves) | Make moves by name | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/redo`](#post-apigamesgame_idredo) | Put back a move taken back | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/rename`](#post-apigamesgame_idrename) | Rename a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/restore`](#post-apigamesgame_idrestore) | Undo deleting a game | browser session or API key, anyone signed in |
@@ -7378,6 +7381,7 @@ Text, as `image/png`.
 | GET | [`/api/games/{game_id}/state`](#get-apigamesgame_idstate) | See a game being played | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/takeback/answer`](#post-apigamesgame_idtakebackanswer) | Allow or refuse a take-back | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/takebacks`](#post-apigamesgame_idtakebacks) | Choose who may take back moves | browser session or API key, anyone signed in |
+| GET | [`/api/games/{game_id}/theory`](#get-apigamesgame_idtheory) | Read strategy for a game | browser session or API key, anyone signed in |
 | POST | [`/api/games/{game_id}/undo`](#post-apigamesgame_idundo) | Take back the latest move | browser session or API key, anyone signed in |
 
 ### GET /api/games
@@ -7532,12 +7536,12 @@ One table: its seats, status and host.
 
 Make a move
 
-One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.
+One move in a game you are playing, by board indexes. A move the rules do not allow now answers 409 with the reason. Replies with your new view.
 
 |  |  |
 |---|---|
 | Who may call | browser session or API key, anyone signed in |
-| MCP tool | [`game_move`](mcp.md#game_move) |
+| MCP tool | None, HTTP only: The page's own form of a move, by board indexes; game_move makes the same moves from words. |
 | Errors | 400, 401, 403, 404, 409, 429, 503 |
 
 **Parameters**
@@ -8157,6 +8161,54 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.works[].owner` | integer | yes |  |  |
 | `view.you` | integer | yes |  |  |
 
+### GET /api/games/{game_id}/advice
+
+Ask what to do and why
+
+What a strong player would do now in the player's seat, best first, with the reasons, from only what the player can see. For when they ask for help or want to learn; game_theory has the strategy behind it.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_advice`](mcp.md#game_advice) |
+| Errors | 400, 401, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+| `limit` | query | integer | no | 1 to 5 | How many suggestions, the best first; 3 when left out. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `advice` | array of object | yes |  | The best first; none when the player has no move to make. |
+| `advice[].answer` | string | no |  | accept, decline, counter, pay or harbor. |
+| `advice[].at` | string | no |  | Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7. |
+| `advice[].card` | string | no |  | A development or progress card, by name. |
+| `advice[].cargo` | string | no |  | What is loaded or unloaded. |
+| `advice[].dice` | string | no |  | Two dice, 1 to 6, the red one first: 3 and 5. |
+| `advice[].fish` | string | no |  | What the fish buy. |
+| `advice[].from` | string | no |  | Where the piece moved stands now, named as at is. |
+| `advice[].give` | string | no |  | Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it. |
+| `advice[].goal` | string | no |  | What it works toward. |
+| `advice[].other` | string | no |  | The second place, for a card that takes two. |
+| `advice[].player` | string | no |  | The other player, by name, or a neutral color. |
+| `advice[].resource` | string | no |  | A resource or commodity, by name. |
+| `advice[].resource2` | string | no |  | The second resource, for a card that takes two. |
+| `advice[].say` | string | yes |  | What the move does. |
+| `advice[].ship` | string | no |  | Which ship, as in ship 3. |
+| `advice[].take` | string | no |  | What is taken, where the option says. |
+| `advice[].track` | string | no |  | science, trade or politics. |
+| `advice[].type` | string | no |  | The move's type, for game_move with the fields beside it. Left out when the advice is to wait or save up. |
+| `advice[].want` | string | no |  | Cards you get, as give. |
+| `advice[].why` | array of string | no |  | The reasons, to explain it by. |
+| `advice[].work` | string | no |  | A great work, by name. |
+| `say` | string | yes |  | What the game waits for. |
+| `your_move` | boolean | yes |  |  |
+
 ### POST /api/games/{game_id}/bots/add
 
 Add a bot
@@ -8217,6 +8269,31 @@ The host takes a computer player's seat away in a game that has not started.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `game` | [`Game`](#game) | yes |  |  |
+
+### GET /api/games/{game_id}/brief
+
+Hear how a game stands
+
+The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_brief`](mcp.md#game_brief) |
+| Errors | 400, 401, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+| `wait_seconds` | query | integer | no | 0 to 20 | Wait up to this many seconds for the player to have something to do, and answer as soon as they have. Call again while your_move is false. |
+| `since` | query | integer | no | at least 0 | Tell only news after this version. Left out: everything since the player's last turn. |
+| `board` | query | boolean | no |  | Also list every tile and what stands on it. |
+
+**Reply 200**: Success
+
+[`GameBrief`](#gamebrief).
 
 ### POST /api/games/{game_id}/delete
 
@@ -8972,6 +9049,54 @@ Gives up your seat in a game that has not started. The last player leaving remov
 |---|---|---|---|---|
 | `deleted` | boolean | yes |  | True when you were the last player, which removes the game. |
 | `ok` | boolean | yes |  |  |
+
+### POST /api/games/{game_id}/moves
+
+Make moves by name
+
+Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_move`](mcp.md#game_move) |
+| Errors | 400, 401, 403, 404, 409, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `moves` | array of object | yes |  | Moves to make in order. Each is a type and the fields of one of its options in the brief, as many as tell it from the others. |
+| `moves[].answer` | string | no |  | accept, decline, counter, pay or harbor. |
+| `moves[].at` | string | no |  | Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7. |
+| `moves[].card` | string | no |  | A development or progress card, by name. |
+| `moves[].cargo` | string | no |  | What is loaded or unloaded. |
+| `moves[].dice` | string | no |  | Two dice, 1 to 6, the red one first: 3 and 5. |
+| `moves[].fish` | string | no |  | What the fish buy. |
+| `moves[].from` | string | no |  | Where the piece moved stands now, named as at is. |
+| `moves[].give` | string | no |  | Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it. |
+| `moves[].other` | string | no |  | The second place, for a card that takes two. |
+| `moves[].player` | string | no |  | The other player, by name, or a neutral color. |
+| `moves[].resource` | string | no |  | A resource or commodity, by name. |
+| `moves[].resource2` | string | no |  | The second resource, for a card that takes two. |
+| `moves[].ship` | string | no |  | Which ship, as in ship 3. |
+| `moves[].take` | string | no |  | What is taken, where the option says. |
+| `moves[].track` | string | no |  | science, trade or politics. |
+| `moves[].type` | string | yes |  | The move's type, from the brief. |
+| `moves[].want` | string | no |  | Cards you get, as give. |
+| `moves[].work` | string | no |  | A great work, by name. |
+| `wait_seconds` | integer | no | 0 to 20 | After the moves, wait up to this many seconds for the player to have something to do again: with end_turn, to hear what the others did. |
+
+**Reply 200**: Success
+
+[`GameBrief`](#gamebrief).
 
 ### POST /api/games/{game_id}/redo
 
@@ -10394,6 +10519,33 @@ The host sets what players other than the host may do about take-backs. A person
 |---|---|---|---|---|
 | `game` | [`Game`](#game) | yes |  |  |
 
+### GET /api/games/{game_id}/theory
+
+Read strategy for a game
+
+The strategy notes that fit this game's map and expansions, to teach the player or to answer why: without section the list of sections, with one its text. Use it when the player asks to learn, not on every move.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`game_theory`](mcp.md#game_theory) |
+| Errors | 400, 401, 404, 429, 503 |
+
+**Parameters**
+
+| Name | In | Type | Required | Limits | Description |
+|---|---|---|---|---|---|
+| `game_id` | path | string | yes |  | The game's id, from GET /api/games. |
+| `section` | query | string | no |  | The section to read, by its name in sections. Left out, only the names come back. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `section` | string | no |  |  |
+| `sections` | array of string | yes |  | What there is to read for this game. |
+| `text` | string | no |  | The section, as Markdown. |
+
 ### POST /api/games/{game_id}/undo
 
 Take back the latest move
@@ -11098,6 +11250,55 @@ The shapes the routes above refer to by name.
 | `takeback.request.seat` | integer | yes |  | The seat that asked. |
 | `takeback.request.user_id` | integer | yes |  |  |
 | `updated_at` | string (date-time) | yes |  |  |
+
+### GameBrief
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `answers` | array of string | no |  | What each player said to it. |
+| `board` | array of string | no |  | Every tile, and the buildings at its corners. |
+| `cards` | array of string | no |  | Development or progress cards held. |
+| `game_id` | string | yes |  |  |
+| `hand` | string | no |  |  |
+| `moves` | array of object | yes |  | Every open move, for game_move. Empty when the player has none. |
+| `moves[].more` | integer | no |  | How many options were left out. |
+| `moves[].needs` | string | no |  | What to fill in yourself. |
+| `moves[].options` | array of object | no |  | Send the type with one option's fields. |
+| `moves[].options[].answer` | string | no |  | accept, decline, counter, pay or harbor. |
+| `moves[].options[].at` | string | no |  | Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7. |
+| `moves[].options[].card` | string | no |  | A development or progress card, by name. |
+| `moves[].options[].cargo` | string | no |  | What is loaded or unloaded. |
+| `moves[].options[].dice` | string | no |  | Two dice, 1 to 6, the red one first: 3 and 5. |
+| `moves[].options[].fish` | string | no |  | What the fish buy. |
+| `moves[].options[].from` | string | no |  | Where the piece moved stands now, named as at is. |
+| `moves[].options[].give` | string | no |  | Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it. |
+| `moves[].options[].note` | string | no |  | What it is worth or costs. Not sent back. |
+| `moves[].options[].other` | string | no |  | The second place, for a card that takes two. |
+| `moves[].options[].player` | string | no |  | The other player, by name, or a neutral color. |
+| `moves[].options[].resource` | string | no |  | A resource or commodity, by name. |
+| `moves[].options[].resource2` | string | no |  | The second resource, for a card that takes two. |
+| `moves[].options[].ship` | string | no |  | Which ship, as in ship 3. |
+| `moves[].options[].take` | string | no |  | What is taken, where the option says. |
+| `moves[].options[].track` | string | no |  | science, trade or politics. |
+| `moves[].options[].want` | string | no |  | Cards you get, as give. |
+| `moves[].options[].work` | string | no |  | A great work, by name. |
+| `moves[].say` | string | yes |  | What it does. |
+| `moves[].type` | string | yes |  | The type to send. |
+| `name` | string | yes |  |  |
+| `news` | array of string | yes |  | What happened, oldest first. |
+| `offer` | string | no |  | The open trade offer. |
+| `pieces` | array of string | no |  | Where the player's buildings stand. |
+| `players` | array of object | no |  |  |
+| `players[].name` | string | yes |  |  |
+| `players[].points` | integer | yes |  | Points as this player may know them. |
+| `players[].say` | string | yes |  | Their cards, knights, road and awards. |
+| `say` | string | yes |  | What the game waits for. |
+| `status` | string | yes | one of `lobby`, `playing`, `finished` |  |
+| `stopped` | string | no |  | Why the later moves sent were not made. |
+| `table` | array of string | no |  | The bandit, and what else moves on its own. |
+| `version` | integer | yes |  | Send as since to hear only what is new. |
+| `you` | string | no |  | The player's name in this game. |
+| `your_move` | boolean | yes |  | Whether the game waits on the player. |
 
 ### IPNames
 

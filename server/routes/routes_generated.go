@@ -906,10 +906,17 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.getGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/act" , apidoc.Op{
 		Summary: "Make a move",
-		Description: "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+		Description: "One move in a game you are playing, by board indexes. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
 		Tag: "Games",
+		MCPHTTP: "The page's own form of a move, by board indexes; game_move makes the same moves from words.",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.gameAction , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/advice" , apidoc.Op{
+		Summary: "Ask what to do and why",
+		Description: "What a strong player would do now in the player's seat, best first, with the reasons, from only what the player can see. For when they ask for help or want to learn; game_theory has the strategy behind it.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 , 409 },
+	} , handlers.gameAdvice , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/bots/add" , apidoc.Op{
 		Summary: "Add a bot",
 		Description: "The host seats a computer player in a game that has not started. It plays its own turns, makes and answers trade offers and discards on a 7.",
@@ -922,6 +929,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.removeBot , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/brief" , apidoc.Op{
+		Summary: "Hear how a game stands",
+		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.gameBrief , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/delete" , apidoc.Op{
 		Summary: "Delete a game",
 		Description: "The host, or an admin, removes a game and its chat for everyone, in any status. restore_game puts it back within 10 minutes.",
@@ -958,6 +971,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/games/{game_id}/moves" , apidoc.Op{
+		Summary: "Make moves by name",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
+	} , handlers.gameMoves , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/redo" , apidoc.Op{
 		Summary: "Put back a move taken back",
 		Description: "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
@@ -1012,6 +1031,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.setTakebacks , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "GET" , "/api/games/{game_id}/theory" , apidoc.Op{
+		Summary: "Read strategy for a game",
+		Description: "The strategy notes that fit this game's map and expansions, to teach the player or to answer why: without section the list of sections, with one its text. Use it when the player asks to learn, not on every move.",
+		Tag: "Games",
+		Errors: []int{ 400 , 401 , 404 },
+	} , handlers.gameTheory , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/undo" , apidoc.Op{
 		Summary: "Take back the latest move",
 		Description: "Put the game back to before its latest move, whoever made it. The host, an admin, and a person playing alone against bots may always; other players as the game's takebacks option says: free does it, request asks the host (requested is then true), off refuses. Bots wait afterwards until a person moves or POST /api/games/{game_id}/resume.",
@@ -2157,15 +2182,33 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Reserve room for a file and get where to send it. The bytes do not go through MCP: POST each piece of chunk_bytes bytes (the last may be shorter), in order from index 0, as the raw body (Content-Type: application/octet-stream) to chunk_url with {index} filled in and the same Authorization: Bearer header this MCP connection uses. curl is a shell recipe that does all of it. Then call files_finish_upload.",
 		Enabled: handlers.filesOn,
 	} , handlers.startUploadTool ) )
-	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/act" , handlers.gameAction , mcp.Tool{
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/advice" , handlers.gameAdvice , mcp.Tool{
+		Name: "game_advice",
+		Title: "Ask what to do and why",
+		Description: "What a strong player would do now in the player's seat, best first, with the reasons, from only what the player can see. For when they ask for help or want to learn; game_theory has the strategy behind it.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/brief" , handlers.gameBrief , mcp.Tool{
+		Name: "game_brief",
+		Title: "Hear how a game stands",
+		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.",
+		ReadOnly: true,
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/moves" , handlers.gameMoves , mcp.Tool{
 		Name: "game_move",
-		Title: "Make a move",
-		Description: "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+		Title: "Make moves by name",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/redo" , handlers.redoMove , mcp.Tool{
 		Name: "game_redo",
 		Title: "Put back a move taken back",
 		Description: "Make again the move the latest undo took back, exactly as it was. Who may is as for undo. Any new move in between clears what can be redone.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/theory" , handlers.gameTheory , mcp.Tool{
+		Name: "game_theory",
+		Title: "Read strategy for a game",
+		Description: "The strategy notes that fit this game's map and expansions, to teach the player or to answer why: without section the list of sections, with one its text. Use it when the player asks to learn, not on every move.",
+		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/undo" , handlers.undoMove , mcp.Tool{
 		Name: "game_undo",

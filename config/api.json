@@ -966,6 +966,238 @@
         ],
         "type": "object"
       },
+      "GameBrief": {
+        "properties": {
+          "answers": {
+            "description": "What each player said to it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "board": {
+            "description": "Every tile, and the buildings at its corners.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cards": {
+            "description": "Development or progress cards held.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "game_id": {
+            "type": "string"
+          },
+          "hand": {
+            "type": "string"
+          },
+          "moves": {
+            "description": "Every open move, for game_move. Empty when the player has none.",
+            "items": {
+              "properties": {
+                "more": {
+                  "description": "How many options were left out.",
+                  "type": "integer"
+                },
+                "needs": {
+                  "description": "What to fill in yourself.",
+                  "type": "string"
+                },
+                "options": {
+                  "description": "Send the type with one option's fields.",
+                  "items": {
+                    "properties": {
+                      "answer": {
+                        "description": "accept, decline, counter, pay or harbor.",
+                        "type": "string"
+                      },
+                      "at": {
+                        "description": "Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7.",
+                        "type": "string"
+                      },
+                      "card": {
+                        "description": "A development or progress card, by name.",
+                        "type": "string"
+                      },
+                      "cargo": {
+                        "description": "What is loaded or unloaded.",
+                        "type": "string"
+                      },
+                      "dice": {
+                        "description": "Two dice, 1 to 6, the red one first: 3 and 5.",
+                        "type": "string"
+                      },
+                      "fish": {
+                        "description": "What the fish buy.",
+                        "type": "string"
+                      },
+                      "from": {
+                        "description": "Where the piece moved stands now, named as at is.",
+                        "type": "string"
+                      },
+                      "give": {
+                        "description": "Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it.",
+                        "type": "string"
+                      },
+                      "note": {
+                        "description": "What it is worth or costs. Not sent back.",
+                        "type": "string"
+                      },
+                      "other": {
+                        "description": "The second place, for a card that takes two.",
+                        "type": "string"
+                      },
+                      "player": {
+                        "description": "The other player, by name, or a neutral color.",
+                        "type": "string"
+                      },
+                      "resource": {
+                        "description": "A resource or commodity, by name.",
+                        "type": "string"
+                      },
+                      "resource2": {
+                        "description": "The second resource, for a card that takes two.",
+                        "type": "string"
+                      },
+                      "ship": {
+                        "description": "Which ship, as in ship 3.",
+                        "type": "string"
+                      },
+                      "take": {
+                        "description": "What is taken, where the option says.",
+                        "type": "string"
+                      },
+                      "track": {
+                        "description": "science, trade or politics.",
+                        "type": "string"
+                      },
+                      "want": {
+                        "description": "Cards you get, as give.",
+                        "type": "string"
+                      },
+                      "work": {
+                        "description": "A great work, by name.",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "say": {
+                  "description": "What it does.",
+                  "type": "string"
+                },
+                "type": {
+                  "description": "The type to send.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "say",
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "news": {
+            "description": "What happened, oldest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "offer": {
+            "description": "The open trade offer.",
+            "type": "string"
+          },
+          "pieces": {
+            "description": "Where the player's buildings stand.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "points": {
+                  "description": "Points as this player may know them.",
+                  "type": "integer"
+                },
+                "say": {
+                  "description": "Their cards, knights, road and awards.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "points",
+                "say"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "say": {
+            "description": "What the game waits for.",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "lobby",
+              "playing",
+              "finished"
+            ],
+            "type": "string"
+          },
+          "stopped": {
+            "description": "Why the later moves sent were not made.",
+            "type": "string"
+          },
+          "table": {
+            "description": "The bandit, and what else moves on its own.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "Send as since to hear only what is new.",
+            "type": "integer"
+          },
+          "you": {
+            "description": "The player's name in this game.",
+            "type": "string"
+          },
+          "your_move": {
+            "description": "Whether the game waits on the player.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "game_id",
+          "moves",
+          "name",
+          "news",
+          "say",
+          "status",
+          "version",
+          "your_move"
+        ],
+        "type": "object"
+      },
       "IPNames": {
         "properties": {
           "names": {
@@ -27046,7 +27278,7 @@
     },
     "/api/games/{game_id}/act": {
       "post": {
-        "description": "One move in a game you are playing. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
+        "description": "One move in a game you are playing, by board indexes. A move the rules do not allow now answers 409 with the reason. Replies with your new view.",
         "operationId": "post_api_games_game_id_act",
         "parameters": [
           {
@@ -30578,6 +30810,189 @@
         "summary": "Make a move",
         "tags": [
           "Games"
+        ],
+        "x-mcp-http": "The page's own form of a move, by board indexes; game_move makes the same moves from words."
+      }
+    },
+    "/api/games/{game_id}/advice": {
+      "get": {
+        "description": "What a strong player would do now in the player's seat, best first, with the reasons, from only what the player can see. For when they ask for help or want to learn; game_theory has the strategy behind it.",
+        "operationId": "get_api_games_game_id_advice",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many suggestions, the best first; 3 when left out.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "advice": {
+                      "description": "The best first; none when the player has no move to make.",
+                      "items": {
+                        "properties": {
+                          "answer": {
+                            "description": "accept, decline, counter, pay or harbor.",
+                            "type": "string"
+                          },
+                          "at": {
+                            "description": "Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7.",
+                            "type": "string"
+                          },
+                          "card": {
+                            "description": "A development or progress card, by name.",
+                            "type": "string"
+                          },
+                          "cargo": {
+                            "description": "What is loaded or unloaded.",
+                            "type": "string"
+                          },
+                          "dice": {
+                            "description": "Two dice, 1 to 6, the red one first: 3 and 5.",
+                            "type": "string"
+                          },
+                          "fish": {
+                            "description": "What the fish buy.",
+                            "type": "string"
+                          },
+                          "from": {
+                            "description": "Where the piece moved stands now, named as at is.",
+                            "type": "string"
+                          },
+                          "give": {
+                            "description": "Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it.",
+                            "type": "string"
+                          },
+                          "goal": {
+                            "description": "What it works toward.",
+                            "type": "string"
+                          },
+                          "other": {
+                            "description": "The second place, for a card that takes two.",
+                            "type": "string"
+                          },
+                          "player": {
+                            "description": "The other player, by name, or a neutral color.",
+                            "type": "string"
+                          },
+                          "resource": {
+                            "description": "A resource or commodity, by name.",
+                            "type": "string"
+                          },
+                          "resource2": {
+                            "description": "The second resource, for a card that takes two.",
+                            "type": "string"
+                          },
+                          "say": {
+                            "description": "What the move does.",
+                            "type": "string"
+                          },
+                          "ship": {
+                            "description": "Which ship, as in ship 3.",
+                            "type": "string"
+                          },
+                          "take": {
+                            "description": "What is taken, where the option says.",
+                            "type": "string"
+                          },
+                          "track": {
+                            "description": "science, trade or politics.",
+                            "type": "string"
+                          },
+                          "type": {
+                            "description": "The move's type, for game_move with the fields beside it. Left out when the advice is to wait or save up.",
+                            "type": "string"
+                          },
+                          "want": {
+                            "description": "Cards you get, as give.",
+                            "type": "string"
+                          },
+                          "why": {
+                            "description": "The reasons, to explain it by.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "work": {
+                            "description": "A great work, by name.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "say"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "say": {
+                      "description": "What the game waits for.",
+                      "type": "string"
+                    },
+                    "your_move": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "advice",
+                    "say",
+                    "your_move"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Ask what to do and why",
+        "tags": [
+          "Games"
         ]
       }
     },
@@ -30758,6 +31173,89 @@
           }
         ],
         "summary": "Remove a bot",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/brief": {
+      "get": {
+        "description": "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.",
+        "operationId": "get_api_games_game_id_brief",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Wait up to this many seconds for the player to have something to do, and answer as soon as they have. Call again while your_move is false.",
+            "in": "query",
+            "name": "wait_seconds",
+            "schema": {
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tell only news after this version. Left out: everything since the player's last turn.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Also list every tile and what stands on it.",
+            "in": "query",
+            "name": "board",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameBrief"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Hear how a game stands",
         "tags": [
           "Games"
         ]
@@ -34474,6 +34972,180 @@
           }
         ],
         "summary": "Leave a game",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/moves": {
+      "post": {
+        "description": "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+        "operationId": "post_api_games_game_id_moves",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "moves": {
+                    "description": "Moves to make in order. Each is a type and the fields of one of its options in the brief, as many as tell it from the others.",
+                    "items": {
+                      "properties": {
+                        "answer": {
+                          "description": "accept, decline, counter, pay or harbor.",
+                          "type": "string"
+                        },
+                        "at": {
+                          "description": "Where, by the tiles it touches: mountains 8 + hills 5. Or as the option says it (north, toward forest 3), or a board index, as in corner 16, side 40 or hex 7.",
+                          "type": "string"
+                        },
+                        "card": {
+                          "description": "A development or progress card, by name.",
+                          "type": "string"
+                        },
+                        "cargo": {
+                          "description": "What is loaded or unloaded.",
+                          "type": "string"
+                        },
+                        "dice": {
+                          "description": "Two dice, 1 to 6, the red one first: 3 and 5.",
+                          "type": "string"
+                        },
+                        "fish": {
+                          "description": "What the fish buy.",
+                          "type": "string"
+                        },
+                        "from": {
+                          "description": "Where the piece moved stands now, named as at is.",
+                          "type": "string"
+                        },
+                        "give": {
+                          "description": "Cards you give, as in 2 brick, 1 wool. Gold counts too, in a game that has it.",
+                          "type": "string"
+                        },
+                        "other": {
+                          "description": "The second place, for a card that takes two.",
+                          "type": "string"
+                        },
+                        "player": {
+                          "description": "The other player, by name, or a neutral color.",
+                          "type": "string"
+                        },
+                        "resource": {
+                          "description": "A resource or commodity, by name.",
+                          "type": "string"
+                        },
+                        "resource2": {
+                          "description": "The second resource, for a card that takes two.",
+                          "type": "string"
+                        },
+                        "ship": {
+                          "description": "Which ship, as in ship 3.",
+                          "type": "string"
+                        },
+                        "take": {
+                          "description": "What is taken, where the option says.",
+                          "type": "string"
+                        },
+                        "track": {
+                          "description": "science, trade or politics.",
+                          "type": "string"
+                        },
+                        "type": {
+                          "description": "The move's type, from the brief.",
+                          "type": "string"
+                        },
+                        "want": {
+                          "description": "Cards you get, as give.",
+                          "type": "string"
+                        },
+                        "work": {
+                          "description": "A great work, by name.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 20,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "wait_seconds": {
+                    "description": "After the moves, wait up to this many seconds for the player to have something to do again: with end_turn, to hear what the others did.",
+                    "maximum": 20,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "moves"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameBrief"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Make moves by name",
         "tags": [
           "Games"
         ]
@@ -41626,6 +42298,89 @@
           }
         ],
         "summary": "Choose who may take back moves",
+        "tags": [
+          "Games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/theory": {
+      "get": {
+        "description": "The strategy notes that fit this game's map and expansions, to teach the player or to answer why: without section the list of sections, with one its text. Use it when the player asks to learn, not on every move.",
+        "operationId": "get_api_games_game_id_theory",
+        "parameters": [
+          {
+            "description": "The game's id, from GET /api/games.",
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The section to read, by its name in sections. Left out, only the names come back.",
+            "in": "query",
+            "name": "section",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "section": {
+                      "type": "string"
+                    },
+                    "sections": {
+                      "description": "What there is to read for this game.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "text": {
+                      "description": "The section, as Markdown.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sections"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read strategy for a game",
         "tags": [
           "Games"
         ]

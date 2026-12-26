@@ -17,6 +17,9 @@ type botPlan struct {
 	// full is everything still to pay before the plan is done: for a road
 	// toward a spot, the roads on the way and the settlement at the end.
 	full  Res
+	// way is where a road or ship leads: way.target the spot at its end, or -1
+	// for a piece toward the longest road.
+	way   route
 	worth float64
 	wait  float64
 	score float64
@@ -107,6 +110,7 @@ func ( state *State ) weighed( p *BotProfile , seat int ) ( plans []botPlan ) {
 	add := func( goal botGoal , full Res , worth float64 ) {
 		plans = append( plans , botPlan{ goal: goal , full: full , worth: worth } )
 	}
+	leads := func( way route ) { plans[ len( plans ) - 1 ].way = way }
 	if state.cityPiece( seat ) {
 		best , where := -1 , -1
 		for _ , spot := range state.citySpots( seat ) {
@@ -132,11 +136,13 @@ func ( state *State ) weighed( p *BotProfile , seat int ) ( plans []botPlan ) {
 			} else {
 				add( goal , times( goal.cost , way.length ) , pip * float64( way.value ) )
 			}
+			leads( way )
 		}
 	}
 	if way , more := state.botLongest( p , seat ); way.edge >= 0 {
 		goal := way.goal()
 		add( goal , times( goal.cost , more ) , 2 * point * float64( p.PlanRoute ) / 100 )
+		leads( way )
 	}
 	if edge := state.botBridge( seat ); edge >= 0 { add( botGoal{ kind: ActBuildBridge , cost: CostBridge , edge: edge } , CostBridge , point * 0.8 ) }
 	if goal , ok := state.botUpgradeGoal( seat ); ok { add( goal , goal.cost , point ) }
@@ -155,16 +161,27 @@ func ( state *State ) weighedCities( p *BotProfile , seat int , point float64 , 
 		worth := float64( p.PlanImprove ) * ( 0.3 + 0.7 * left )
 		if level + 1 == ImproveSkill { worth += float64( p.PlanImprove ) / 2 }
 		if holder != seat {
-			// The level that takes the metropolis, and how many away it is.
-			need := ImproveClaim
-			if holder >= 0 { need = ImproveMax }
-			if steps := need - level; steps > 0 && ( holder < 0 || state.level( holder , track ) < ImproveMax ) {
-				worth += 2 * point * float64( p.PlanMetropolis ) / 100 / float64( steps * steps )
-			}
+			if steps := state.metropolisSteps( seat , name ); steps > 0 { worth += 2 * point * float64( p.PlanMetropolis ) / 100 / float64( steps * steps ) }
 		} else if level + 1 == ImproveMax {
 			worth += point / 2
 		}
 		plans = append( plans , botPlan{ goal: botGoal{ kind: ActImprove , cost: cost , track: name } , full: cost , worth: worth } )
+	}
+	return
+}
+
+// metropolisSteps is how many improvements more would take a track's metropolis:
+// 0 when seat has it or it is out of reach.
+func ( state *State ) metropolisSteps( seat int , name string ) ( steps int ) {
+	for track , one := range TrackNames {
+		if one != name { continue }
+		holder , need := state.holder( track ) , ImproveClaim
+		if holder == seat { return }
+		if holder >= 0 {
+			if state.level( holder , track ) >= ImproveMax { return }
+			need = ImproveMax
+		}
+		steps = max( 0 , need - state.level( seat , track ) )
 	}
 	return
 }
@@ -210,10 +227,8 @@ func ( state *State ) extraPlans( p *BotProfile , seat int ) ( plans []botPlan )
 	return
 }
 
-// botPlans is the base game's goals for seat, best first, leaving out those it
-// could pay for now but should save its cards instead of building.
-func ( state *State ) botPlans( p *BotProfile , seat int ) ( goals []botGoal ) {
-	plans := state.weighed( p , seat )
+// ranked is plans with how long each takes from seat's hand, best first.
+func ( state *State ) ranked( p *BotProfile , seat int , plans []botPlan ) ( result []botPlan ) {
 	hand , income , rates := state.Players[ seat ].Hand , state.botIncome( seat ) , state.Rates( seat )
 	patience := float64( p.PlanPatience ) / 10
 	for i := range plans {
@@ -221,6 +236,16 @@ func ( state *State ) botPlans( p *BotProfile , seat int ) ( goals []botGoal ) {
 		plans[ i ].score = plans[ i ].worth / ( plans[ i ].wait + patience )
 	}
 	sort.SliceStable( plans , func( i int , j int ) bool { return plans[ i ].score > plans[ j ].score } )
+	result = plans
+	return
+}
+
+// botPlans is the base game's goals for seat, best first, leaving out those it
+// could pay for now but should save its cards instead of building.
+func ( state *State ) botPlans( p *BotProfile , seat int ) ( goals []botGoal ) {
+	plans := state.ranked( p , seat , state.weighed( p , seat ) )
+	hand , income , rates := state.Players[ seat ].Hand , state.botIncome( seat ) , state.Rates( seat )
+	patience := float64( p.PlanPatience ) / 10
 	for i , plan := range plans {
 		if i > 0 && botWait( hand , plan.goal.cost , income , rates ) == 0 {
 			// Building this one first against saving for the best: which order
@@ -243,16 +268,34 @@ func ( state *State ) botPlans( p *BotProfile , seat int ) ( goals []botGoal ) {
 // point, what the other cards do, and a step toward the largest army.
 func ( state *State ) cardWorth( p *BotProfile , seat int , point float64 ) ( worth float64 ) {
 	worth = float64( p.PlanCard ) + point / 5
-	// Barbarian Attack has no army to win (T-10). With wagons on the road the
-	// army counts, but a bot that saves up for it wins less often.
-	if state.LargestArmy == seat || state.siege() || state.commerce() { return }
+	// With wagons on the road the army counts, but a bot that saves up for it
+	// wins less often.
+	if state.commerce() { return }
+	if short := state.armyShort( seat ); short > 0 { worth += 2 * point * float64( p.PlanArmy ) / 100 / float64( short ) }
+	return
+}
+
+// armyNeed is how many knights played take the largest army: 0 when seat has it
+// or there is none to win.
+func ( state *State ) armyNeed( seat int ) ( need int ) {
+	// Barbarian Attack has none (T-10).
+	if state.LargestArmy == seat || state.siege() { return }
+	if mode := state.mode(); mode != nil && mode.knight != nil { return }
+	need = ArmyMin
+	if state.LargestArmy >= 0 { need = max( need , state.Players[ state.LargestArmy ].Knights + 1 ) }
+	return
+}
+
+// armyShort is how many knights more seat has to buy for the largest army,
+// counting the ones it holds.
+func ( state *State ) armyShort( seat int ) ( short int ) {
+	need := state.armyNeed( seat )
+	if need == 0 { return }
 	knights := state.Players[ seat ].Knights
 	for _ , card := range state.Players[ seat ].Dev {
 		if card.Kind == Knight { knights++ }
 	}
-	need := ArmyMin
-	if state.LargestArmy >= 0 { need = max( need , state.Players[ state.LargestArmy ].Knights + 1 ) }
-	if short := need - knights; short > 0 { worth += 2 * point * float64( p.PlanArmy ) / 100 / float64( short ) }
+	short = max( 0 , need - knights )
 	return
 }
 
