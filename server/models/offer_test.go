@@ -87,3 +87,18 @@ func TestTakebackRestartsTheOfferClock( t *testing.T ) {
 	if err != nil { t.Fatal( err ) }
 	if left , waiting := game.OfferLeft(); !waiting || left < OfferWait - 5 * time.Second { t.Errorf( "left %v waiting %v" , left , waiting ) }
 }
+
+func TestAskAnywayFollowsTheAccounts( t *testing.T ) {
+	store := testStore( t )
+	alice , _ := CreateUser( store , "Alice" , RoleUser )
+	game , _ := CreateGame( store , "Table" , 2 , engine.Options{} , alice.ID , "Alice" )
+	AddBot( store , game.ID , alice.ID )
+	game , _ = GetGame( store , game.ID )
+	person := func( user_id uint64 ) ( user *User ) {
+		user , _ = GetUser( store , user_id )
+		return
+	}
+	if got := AskAnyway( game , person ); len( got ) != 0 { t.Errorf( "by default %v" , got ) }
+	if err := SetAnyBotOffers( store , alice.ID , true ); err != nil { t.Fatal( err ) }
+	if got := AskAnyway( game , person ); len( got ) != 1 || got[ 0 ] != alice.ID { t.Errorf( "turned off, got %v" , got ) }
+}

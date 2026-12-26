@@ -7,8 +7,9 @@
 // map (#replay-bar) has the controls, and Table (js/table.js) draws the
 // fetched view instead of the live one. The live game keeps arriving: Table
 // keeps its newest view in Table.live, which leaving the replay draws again.
-// A log line in the panel opens the replay at its move, and an admin may make
-// the move being shown the game's current state again.
+// Only the Log panel's "View history" button starts it; from then on a log line
+// goes to its move. An admin may make the move being shown the game's current
+// state again.
 const Replay = {
   active: false,
   admin: false,
@@ -26,6 +27,7 @@ const Replay = {
   asking: null,
 
   init() {
+    Dom.get( "replay-open" ).addEventListener( "click" , ( event ) => Dom.busy( event.currentTarget , () => this.enter() ) );
     Dom.get( "replay-exit" ).addEventListener( "click" , () => this.leave() );
     Dom.get( "replay-first" ).addEventListener( "click" , () => this.step( 0 ) );
     Dom.get( "replay-prev" ).addEventListener( "click" , () => this.step( this.index - 1 ) );
@@ -35,7 +37,7 @@ const Replay = {
     Dom.get( "replay-rollback" ).addEventListener( "click" , () => this.rollbackDialog() );
     Dom.get( "replay-range" ).addEventListener( "input" , ( event ) => this.step( Number( event.currentTarget.value ) ) );
     Dom.get( "replay-bar" ).addEventListener( "keydown" , ( event ) => this.onBarKey( event ) );
-    // A log line, by mouse or by keyboard, opens the replay at its move.
+    // During a replay a log line, by mouse or by keyboard, goes to its move.
     const log = Dom.get( "play-log" );
     log.addEventListener( "click" , ( event ) => this.onLogPick( event ) );
     log.addEventListener( "keydown" , ( event ) => {
@@ -97,7 +99,7 @@ const Replay = {
 
   // ---- starting and stopping ----------------------------------------------
 
-  // Opens the replay at a version (a log line's), or at the latest step.
+  // Opens the replay at the latest step, or goes to a version (a log line's).
   async enter( version ) {
     if ( !Table.game || !Table.live ) return;
     if ( this.active ) {
@@ -300,7 +302,7 @@ const Replay = {
 
   onLogPick( event ) {
     const line = event.target.closest && event.target.closest( ".game-log-line" );
-    if ( !line || !Table.live ) return;
+    if ( !line || !this.active || !Table.live ) return;
     const version = Number( line.getAttribute( "data-v" ) );
     if ( Number.isNaN( version ) ) return;
     this.pause();

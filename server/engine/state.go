@@ -345,6 +345,9 @@ type Trade struct {
 	// offer, in Unix milliseconds, and Lapsed that it has (bot_trade.go).
 	Until     int64            `json:"until,omitempty"`
 	Lapsed    bool             `json:"lapsed,omitempty"`
+	// Passed is the people a computer player's offer does not ask, because
+	// they lack the cards (bot_trade.go). Never in a view.
+	Passed    []int            `json:"passed,omitempty"`
 }
 
 // LogEntry is one thing that happened. Args are public; Private is shown only
@@ -391,6 +394,10 @@ type State struct {
 	StealFrom   []int    `json:"steal_from"`
 	Trade       *Trade   `json:"trade"`
 	TradeSeq    int      `json:"trade_seq"`
+	// AskAnyway is the seats whose people want computer players' offers even
+	// for cards they lack. Set by whoever runs the game before each computer
+	// move, from the accounts, and never saved.
+	AskAnyway   []bool   `json:"-"`
 	LongestRoad int      `json:"longest_road"`
 	LargestArmy int      `json:"largest_army"`
 	Winner      int      `json:"winner"`

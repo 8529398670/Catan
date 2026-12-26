@@ -1738,7 +1738,9 @@ chat:
 # edit to this section and nothing else.
 # Replaying a game's moves (js/replay.js).
 replay:
+  open: "View history"
   open_hint: "Step back through the game's moves"
+  jump_hint: "Go to this move"
   label: "Game replay"
   banner: "Replay - move {n}"
   move_of: "Move {n} of {total}"
@@ -2991,6 +2993,8 @@ game:
     answers_none: "Send an offer and each player's answer shows up here."
     stays_open: "Keep the trade window open after a trade"
     stays_open_hint: "The window stays open while your offer is out, so you can change it as the answers come in. When this is off, it closes once a trade goes through."
+    possible_only: "Bots only offer me trades I can make"
+    possible_only_hint: "A bot asks you for cards only when you have them. When this is off, bots ask you either way, so you can still make a counter-offer."
     trade_button: "Trade"
     offer_title: "{name} offers"
     time_left: "Time left to answer: {n} s"

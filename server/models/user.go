@@ -136,6 +136,9 @@ type User struct {
 	// TradeStaysOpen keeps the trade window open after a trade goes
 	// through; by default it closes. See pace.go.
 	TradeStaysOpen bool `json:"trade_stays_open,omitempty"`
+	// AnyBotOffers has computer players offer this person trades for cards
+	// they lack too; by default only trades they could make. See offer.go.
+	AnyBotOffers bool `json:"any_bot_offers,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.
 	Avatar *Avatar `json:"avatar,omitempty"`

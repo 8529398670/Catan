@@ -4,6 +4,8 @@ import (
 	json "encoding/json"
 	time "time"
 
+	db "settlers/server/db"
+	encryption "settlers/server/encryption"
 	engine "settlers/server/engine"
 )
 
@@ -19,6 +21,29 @@ const OfferWait = 30 * time.Second
 func startOfferClock( state *engine.State ) {
 	if state.Trade == nil || state.Trade.Until > 0 || !engine.OfferWaits( state , state.Bots() ) { return }
 	state.Trade.Until = time.Now().Add( OfferWait ).UnixMilli()
+}
+
+// AskAnyway is the people seated at game who want computer players' offers
+// even for cards they lack. person finds an account by the id a seat has, nil
+// when there is none.
+func AskAnyway( game *Game , person func( user_id uint64 ) *User ) ( user_ids []uint64 ) {
+	for _ , seat := range game.Seats {
+		if seat.Bot { continue }
+		if user := person( seat.UserID ); user != nil && user.AnyBotOffers { user_ids = append( user_ids , seat.UserID ) }
+	}
+	return
+}
+
+// SetAnyBotOffers sets whether computer players offer user_id trades for
+// cards they lack.
+func SetAnyBotOffers( store *db.Store , user_id uint64 , on bool ) ( err error ) {
+	err = store.UpdateValue( db.BucketUsers , encryption.Uint64ToBytes( user_id ) ,
+		func() any { return &User{} } ,
+		func( item any ) ( mutate_err error ) {
+			item.( *User ).AnyBotOffers = on
+			return
+		} )
+	return
 }
 
 // lapseOffer marks an offer whose time is up.

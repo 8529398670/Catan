@@ -1602,6 +1602,10 @@
             "type": "boolean",
             "x-feature": "passwords"
           },
+          "possible_offers_only": {
+            "description": "Whether bots offer you only trades you have the cards for (POST /api/account/bot-offers). true unless you turned it off.",
+            "type": "boolean"
+          },
           "repo": {
             "description": "app.repo without a trailing / or .git: where the source lives. Empty when it is not set.",
             "type": "string"
@@ -1756,6 +1760,7 @@
           "pace_ms",
           "password_blocked",
           "passwords_enabled",
+          "possible_offers_only",
           "repo",
           "role",
           "scope",
@@ -3279,6 +3284,87 @@
           "Account"
         ],
         "x-mcp-http": "Picture bytes: MCP messages are JSON. Send the file to this address with the same key."
+      }
+    },
+    "/api/account/bot-offers": {
+      "post": {
+        "description": "By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.",
+        "operationId": "post_api_account_bot_offers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "possible_only": {
+                    "description": "true has bots offer you only trades you have the cards for (the default); false has them ask you either way.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "possible_only"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "possible_only": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "possible_only"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose which trades bots offer you",
+        "tags": [
+          "Account"
+        ]
       }
     },
     "/api/account/layout": {
@@ -8825,6 +8911,12 @@
                                 "lapsed": {
                                   "type": "boolean"
                                 },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -12131,6 +12223,12 @@
                                 "lapsed": {
                                   "type": "boolean"
                                 },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -15356,6 +15454,12 @@
                                 },
                                 "lapsed": {
                                   "type": "boolean"
+                                },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "responses": {
                                   "items": {
@@ -18594,6 +18698,12 @@
                                 },
                                 "lapsed": {
                                   "type": "boolean"
+                                },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "responses": {
                                   "items": {
@@ -29999,6 +30109,12 @@
                                 "lapsed": {
                                   "type": "boolean"
                                 },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -33683,6 +33799,12 @@
                                 },
                                 "lapsed": {
                                   "type": "boolean"
+                                },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "responses": {
                                   "items": {
@@ -37455,6 +37577,12 @@
                                 "lapsed": {
                                   "type": "boolean"
                                 },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
+                                },
                                 "responses": {
                                   "items": {
                                     "properties": {
@@ -40741,6 +40869,12 @@
                                 },
                                 "lapsed": {
                                   "type": "boolean"
+                                },
+                                "passed": {
+                                  "items": {
+                                    "type": "integer"
+                                  },
+                                  "type": "array"
                                 },
                                 "responses": {
                                   "items": {

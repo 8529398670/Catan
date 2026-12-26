@@ -5,6 +5,7 @@ import (
 	json "encoding/json"
 	errors "errors"
 	rand "math/rand/v2"
+	slices "slices"
 	sort "sort"
 	strconv "strconv"
 	strings "strings"
@@ -298,8 +299,9 @@ var errNoBotMove = errors.New( "no bot move" )
 
 // BotStep makes one move for whichever bot has one now. moved is false when
 // no bot is due (a person's turn, or the game is over). A first choice the
-// rules refuse is replaced by the bot's always-legal fallback.
-func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err error ) {
+// rules refuse is replaced by the bot's always-legal fallback. ask_anyway is
+// the people who want bots' offers even for cards they lack (AskAnyway).
+func BotStep( store *db.Store , game_id string , ask_anyway ...uint64 ) ( game *Game , moved bool , err error ) {
 	game , err = UpdateGame( store , game_id , func( found *Game ) ( step_err error ) {
 		if found.Status != GamePlaying {
 			step_err = errNoBotMove
@@ -308,6 +310,8 @@ func BotStep( store *db.Store , game_id string ) ( game *Game , moved bool , err
 		current , step_err := found.Engine()
 		if step_err != nil { return }
 		lapseOffer( current )
+		current.AskAnyway = make( []bool , len( current.Players ) )
+		for index , player := range current.Players { current.AskAnyway[ index ] = slices.Contains( ask_anyway , player.UserID ) }
 		seat , action , ok := engine.BotNext( current , current.Bots() )
 		if !ok {
 			step_err = errNoBotMove

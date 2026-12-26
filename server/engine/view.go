@@ -1,6 +1,7 @@
 package engine
 
 import (
+	slices "slices"
 	time "time"
 )
 
@@ -355,6 +356,11 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 		PortsHolder: state.PortsHolder , Events: state.eventsView() , GoldOn: state.GoldOn , GoldBought: state.GoldBought , Trains: state.trainsView() ,
 		Siege: state.siegeView() , Commerce: state.commerceView() , Duel: state.Duel , Explorers: state.explorersView() ,
 	}
+	if state.Trade != nil && len( state.Trade.Passed ) > 0 {
+		open := *state.Trade
+		open.Passed = nil
+		view.Trade = &open
+	}
 	if trade := state.Trade; trade != nil && trade.Until > 0 && !trade.Lapsed { view.TradeMs = max( 0 , trade.Until - time.Now().UnixMilli() ) }
 	if !state.Options.Ports { view.PortsHolder = -1 }
 	if mode := state.mode(); mode != nil {
@@ -421,7 +427,7 @@ func ( state *State ) legal( seat int ) ( legal *Legal ) {
 		legal.Knights = state.citiesLegal( seat )
 		for _ , play := range legal.Knights.Cards { legal.Playable = append( legal.Playable , play.Card ) }
 	}
-	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain { legal.CanRespond = true }
+	if state.Trade != nil && state.Trade.From != seat && state.Phase == PhaseMain && !slices.Contains( state.Trade.Passed , seat ) { legal.CanRespond = true }
 	legal.Siege = state.siegeLegal( seat )
 	legal.Commerce = state.commerceLegal( seat )
 	legal.Explorers = state.explorersLegal( seat )

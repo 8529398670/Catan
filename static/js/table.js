@@ -42,6 +42,7 @@ const Table = {
     } );
     Dom.get( "account-pace" ).addEventListener( "change" , ( event ) => this.setPace( Number( event.currentTarget.value ) , true ) );
     Dom.get( "account-trade-stays" ).addEventListener( "change" , ( event ) => this.setTradeStays( event.currentTarget.checked ) );
+    Dom.get( "account-possible-offers" ).addEventListener( "change" , ( event ) => this.setPossibleOffers( event.currentTarget.checked ) );
     this.renderAccountOptions();
     // Zoom, Esc and the moves have keys in js/play_keys.js.
   },
@@ -154,21 +155,25 @@ const Table = {
   // A newer view than the one showing (a slow reply never rolls it back).
   // While a replay shows, a live view is only kept, for when it ends.
   //
-  // A view several moves ahead of the one showing (bots, or autoplay, moved
-  // meanwhile) is played up to one move at a time, at this person's pace
-  // (paceMs), so each move can be seen; the one after the showing one is
-  // drawn at once, its new pieces marked.
+  // A view a few moves ahead of the one showing (bots, or autoplay, moved
+  // meanwhile) is played up to one move at a time, so each move can be seen.
+  // That never leaves the table behind: the moves share one pace (paceMs)
+  // between them, and anything further behind than maxBehind, a hidden page,
+  // or a live game waiting on this person goes straight to the live game.
   take( view ) {
     if ( this.live && view.version < this.live.version ) return;
     this.live = Cities.pad( view );
     // By this device's clock, so a wrong one does not matter.
     if ( view.trade && view.trade_ms ) view.trade.deadline = Date.now() + view.trade_ms;
-    if ( Replay.active || this.playing ) return;
+    if ( this.passedOver( view ) ) view.trade = null;
+    if ( Replay.active ) return;
     const shown = this.view ? this.view.version : null;
-    if ( shown !== null && view.version > shown + 1 && this.paceMs() > 0 ) {
-      this.playBack();
+    const catchUp = shown !== null && view.version > shown + 1 && this.paceMs() > 0 && !this.mustBeLive();
+    if ( catchUp ) {
+      if ( !this.playing ) this.playBack();
       return;
     }
+    if ( this.playing ) this.stopPlayback();
     Board.flash = shown !== null && view.version > shown;
     this.view = view;
     this.render();
@@ -188,6 +193,20 @@ const Table = {
     return this.me && this.me.pace_ms != null ? this.me.pace_ms : 800;
   },
 
+  // The most moves shown one at a time, and the longest wait for one of them.
+  maxBehind: 4,
+  maxFetchMs: 1500,
+
+  // Whether the live game has to show now, with no moves played up to it.
+  mustBeLive() {
+    const live = this.live;
+    if ( document.hidden || live.version - this.view.version > this.maxBehind ) return true;
+    const legal = live.legal;
+    if ( live.you < 0 || !legal ) return false;
+    const asked = live.trade && legal.can_respond && !live.trade.responses[ live.you ];
+    return Boolean( live.actor === live.you || legal.discard > 0 || legal.choice || asked );
+  },
+
   pacing() {
     return this.playing;
   },
@@ -201,11 +220,14 @@ const Table = {
       while ( still() && this.view.version < this.live.version ) {
         const next = this.view.version + 1;
         // Each earlier move is one request: past the budget, straight to now.
-        let view = next === this.live.version || !this.historyBudget() ? this.live : null;
+        let view = next === this.live.version || this.mustBeLive() || !this.historyBudget() ? this.live : null;
         if ( !view ) {
           try {
             // An earlier move is shown, never played: no moves on it.
-            view = Object.assign( Cities.pad( ( await Api.gameVersion( gameId , next ) ).view ) , { legal: null } );
+            const late = new Promise( ( done , fail ) => window.setTimeout( () => fail( new Error( "late" ) ) , this.maxFetchMs ) );
+            view = Cities.pad( ( await Promise.race( [ Api.gameVersion( gameId , next ) , late ] ) ).view );
+            if ( this.passedOver( view ) ) view.trade = null;
+            view.legal = null;
           } catch ( error ) {
             view = this.live;
           }
@@ -215,7 +237,8 @@ const Table = {
         this.view = view;
         this.render();
         this.caption( view );
-        if ( this.view.version < this.live.version ) await new Promise( ( done ) => window.setTimeout( done , this.paceMs() ) );
+        const behind = this.live.version - this.view.version;
+        if ( behind > 0 ) await new Promise( ( done ) => window.setTimeout( done , this.paceMs() / ( behind + 1 ) ) );
       }
     } finally {
       if ( this.playSeq === seq ) {
@@ -291,6 +314,7 @@ const Table = {
     const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
     Dom.swap( Dom.get( "account-pace" ) , ...this.paceSteps.map( ( ms ) => this.option( String( ms ) , this.paceName( ms ) , ms === account ) ) );
     Dom.get( "account-trade-stays" ).checked = Boolean( this.me.trade_stays_open );
+    Dom.get( "account-possible-offers" ).checked = this.me.possible_offers_only !== false;
   },
 
   // The Options tab's autoplay switch and this table's pace.
@@ -336,6 +360,23 @@ const Table = {
     this.renderAccountOptions();
   },
 
+  // Whether bots offer only trades this person has the cards for.
+  async setPossibleOffers( on ) {
+    try {
+      const reply = await Api.setBotOffers( on );
+      this.me.possible_offers_only = reply.possible_only;
+      Dom.toast( I18n.get( "ui.saved" ) , "ok" );
+    } catch ( error ) {
+      App.showError( error.message );
+    }
+    this.renderAccountOptions();
+  },
+
+  // A bot's offer that passes this person over is not theirs to see.
+  passedOver( view ) {
+    return Boolean( view.trade && view.phase === "main" && view.you >= 0 && view.trade.from !== view.you && view.legal && !view.legal.can_respond );
+  },
+
   // A wide screen: the trade window has two columns and stays open while an
   // offer is out, so the offer is not also shown on the board.
   wide() { return window.matchMedia( "(min-width: 992px)" ).matches; },
@@ -361,6 +402,7 @@ const Table = {
   // Replay shows an earlier version of the game, read only.
   showReplay( view ) {
     this.view = Cities.pad( view );
+    if ( this.passedOver( this.view ) ) this.view.trade = null;
     this.mode = null;
     this.render();
   },
@@ -437,6 +479,7 @@ const Table = {
     Dom.text( Dom.get( "table-lobby-hint" ) , I18n.get( host && !enough ? "game.lobby.need_more" : "game.lobby.host_starts" ) );
     Dom.text( Dom.get( "table-lobby-settings" ) , Games.summary( game ) );
     Dom.swap( Dom.get( "play-log" ) );
+    Dom.show( Dom.get( "replay-open" ) , false );
   },
 
   // An <svg> has no .hidden property, so Dom.show cannot fold it.
@@ -1116,6 +1159,7 @@ const Table = {
   renderLog() {
     const list = Dom.get( "play-log" );
     const entries = this.view.log;
+    Dom.show( Dom.get( "replay-open" ) , !Replay.active );
     if ( !entries.length ) {
       Dom.swap( list , Dom.el( "li" , { class: "text-body-secondary" , text: I18n.get( "game.log.empty" ) } ) );
       return;
@@ -1123,9 +1167,10 @@ const Table = {
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     Dom.swap( list , ...entries.map( ( entry ) => {
       const player = this.player( entry.seat );
-      // A line opens the replay at its move (js/replay.js).
-      return Dom.el( "li" , { class: "game-log-line" , attrs: { "data-key": "log-" + entry.n , "data-n": String( entry.n ) , "data-v": String( entry.v ) ,
-        role: "button" , tabindex: "0" , title: I18n.get( "replay.open_hint" ) } , children: [
+      // While a replay shows, a line goes to its move (js/replay.js). In the
+      // live game it is only text, so a stray press never leaves the game.
+      const jump = Replay.active ? { role: "button" , tabindex: "0" , title: I18n.get( "replay.jump_hint" ) } : {};
+      return Dom.el( "li" , { class: "game-log-line" , attrs: Object.assign( { "data-key": "log-" + entry.n , "data-n": String( entry.n ) , "data-v": String( entry.v ) } , jump ) , children: [
         Dom.el( "span" , { class: "seat-swatch seat-swatch-sm " + ( player ? "seat-color-" + player.color : "seat-swatch-none" ) , attrs: { "aria-hidden": "true" } } ),
         // The move number: the state version, as the replay bar counts.
         Dom.el( "span" , { class: "game-log-move" , text: String( entry.v ) , attrs: { title: this.fill( "game.log.move" , { n: entry.v } ) } } ),

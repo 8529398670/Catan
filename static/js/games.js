@@ -102,16 +102,35 @@ const Games = {
   },
 
   // One EventSource for the whole page. Event "game" carries the game's id.
+  // The browser reopens a dropped stream itself, except after an error reply
+  // (a restart behind the proxy): then it gives up, so it is opened again
+  // here. What changed while it was down was never heard, so every reopening
+  // counts as a change to any game (no id).
   listen() {
     if ( typeof EventSource === "undefined" ) return;
-    this.source = new EventSource( "/api/games/stream" );
-    this.source.addEventListener( "game" , ( event ) => {
-      if ( Nav.current() === "games" ) this.refreshSoon();
-      window.dispatchEvent( new CustomEvent( "game-changed" , { detail: { id: event.data } } ) );
-    } );
+    this.connect( false );
     // A tab in the background loads nothing; it catches up when shown.
     document.addEventListener( "visibilitychange" , () => {
       if ( !document.hidden && this.stale && Nav.current() === "games" ) this.refreshSoon();
+    } );
+  },
+
+  reconnectMs: 5000,
+  connect( again ) {
+    this.source = new EventSource( "/api/games/stream" );
+    this.source.addEventListener( "open" , () => {
+      if ( again ) {
+        if ( Nav.current() === "games" ) this.refreshSoon();
+        window.dispatchEvent( new CustomEvent( "game-changed" , { detail: { id: "" } } ) );
+      }
+      again = true;
+    } );
+    this.source.addEventListener( "error" , () => {
+      if ( this.source.readyState === EventSource.CLOSED ) window.setTimeout( () => this.connect( true ) , this.reconnectMs );
+    } );
+    this.source.addEventListener( "game" , ( event ) => {
+      if ( Nav.current() === "games" ) this.refreshSoon();
+      window.dispatchEvent( new CustomEvent( "game-changed" , { detail: { id: event.data } } ) );
     } );
   },
 

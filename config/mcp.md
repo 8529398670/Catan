@@ -115,6 +115,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`revoke_my_session_bulk`](#revoke_my_session_bulk) | [`POST /api/bulk/account/sessions/revoke`](api.md#post-apibulkaccountsessionsrevoke) | any key | Sign out one of your devices, for many at once |
 | [`send_message`](#send_message) | [`POST /api/chat/{channel}/messages`](api.md#post-apichatchannelmessages) | any key | Send a message |
 | [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
+| [`set_bot_offers`](#set_bot_offers) | [`POST /api/account/bot-offers`](api.md#post-apiaccountbot-offers) | any key | Choose which trades bots offer you |
 | [`set_game_layout`](#set_game_layout) | [`POST /api/account/layout`](api.md#post-apiaccountlayout) | any key | Save your table layout |
 | [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set how fast computer moves are shown |
 | [`set_seat_options`](#set_seat_options) | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) | any key | Your options at a table |
@@ -1983,6 +1984,22 @@ An icon (from the list the account screen offers) or an emoji, on one of 12 colo
 | `emoji` | string | no |  | For kind emoji: one emoji. |
 | `icon` | string | no |  | For kind icon: a Bootstrap icon name without bi-, from the avatar list. |
 | `kind` | string | yes | one of `icon`, `emoji` |  |
+
+## set_bot_offers
+
+By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/bot-offers`](api.md#post-apiaccountbot-offers) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `possible_only` | boolean | yes |  | true has bots offer you only trades you have the cards for (the default); false has them ask you either way. |
 
 ## set_game_layout
 

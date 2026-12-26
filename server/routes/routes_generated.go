@@ -32,6 +32,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		BodyType: "application/octet-stream",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.uploadAvatar , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/bot-offers" , apidoc.Op{
+		Summary: "Choose which trades bots offer you",
+		Description: "By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setMyBotOffers , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/layout" , apidoc.Op{
 		Summary: "Save your table layout",
 		Description: "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back.",
@@ -2322,6 +2328,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Name: "set_avatar",
 		Title: "Set your avatar",
 		Description: "An icon (from the list the account screen offers) or an emoji, on one of 12 colors. Replaces any picture.",
+	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/bot-offers" , handlers.setMyBotOffers , mcp.Tool{
+		Name: "set_bot_offers",
+		Title: "Choose which trades bots offer you",
+		Description: "By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/layout" , handlers.setMyLayout , mcp.Tool{
 		Name: "set_game_layout",

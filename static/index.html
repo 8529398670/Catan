@@ -643,6 +643,9 @@
                 <div id="play-chat"></div>
               </div>
               <div id="panel-log" class="play-panel-node">
+                <button id="replay-open" type="button" class="btn btn-sm btn-outline-secondary mb-2" data-i18n-attr="title:replay.open_hint" hidden>
+                  <i class="bi bi-clock-history" aria-hidden="true"></i> <span data-i18n="replay.open"></span>
+                </button>
                 <ol id="play-log" class="game-log list-unstyled mb-0"></ol>
               </div>
               <div id="panel-options" class="play-panel-node">
@@ -839,7 +842,7 @@
           </section>
 
           <!-- How the tables play for this account: the usual pace of computer
-               moves and the trade window (static/js/table.js). -->
+               moves, the trade window and bots' offers (static/js/table.js). -->
           <section class="card" id="play-prefs-panel" data-write>
             <div class="card-body d-flex flex-column gap-2">
               <h3 class="card-title" data-i18n="account.play_heading"></h3>
@@ -850,7 +853,12 @@
                 <input id="account-trade-stays" class="form-check-input" type="checkbox" role="switch">
                 <label class="form-check-label" for="account-trade-stays" data-i18n="game.trade.stays_open"></label>
               </div>
-              <p class="small text-body-secondary mb-0" data-i18n="game.trade.stays_open_hint"></p>
+              <p class="small text-body-secondary mb-2" data-i18n="game.trade.stays_open_hint"></p>
+              <div class="form-check form-switch mb-0">
+                <input id="account-possible-offers" class="form-check-input" type="checkbox" role="switch">
+                <label class="form-check-label" for="account-possible-offers" data-i18n="game.trade.possible_only"></label>
+              </div>
+              <p class="small text-body-secondary mb-0" data-i18n="game.trade.possible_only_hint"></p>
             </div>
           </section>
 

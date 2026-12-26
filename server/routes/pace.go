@@ -60,6 +60,28 @@ func ( handlers *Handlers ) setMyTradeWindow( c fiber.Ctx , in *setTradeWindowRe
 	return
 }
 
+type setBotOffersRequest struct {
+	PossibleOnly bool `json:"possible_only" jsonschema_description:"true has bots offer you only trades you have the cards for (the default); false has them ask you either way." error:"possible_only must be true or false"`
+}
+
+type setBotOffersReply struct {
+	Ok           bool `json:"ok"`
+	PossibleOnly bool `json:"possible_only"`
+}
+
+// @route("POST /api/account/bot-offers", summary="Choose which trades bots offer you",
+//     tag="Account", errors=(400,),
+//     description="By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. "
+//         "Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.",
+//     mcp="set_bot_offers",
+// )
+func ( handlers *Handlers ) setMyBotOffers( c fiber.Ctx , in *setBotOffersRequest ) ( reply *setBotOffersReply , err error ) {
+	user := security.UserFrom( c )
+	if err = models.SetAnyBotOffers( handlers.store( c ) , user.ID , !in.PossibleOnly ); err != nil { return }
+	reply = &setBotOffersReply{ Ok: true , PossibleOnly: in.PossibleOnly }
+	return
+}
+
 type seatOptionsRequest struct {
 	gameIDPath
 	Autoplay  *bool `json:"autoplay,omitempty" jsonschema_description:"true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played." error:"autoplay must be true or false"`

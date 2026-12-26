@@ -52,6 +52,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/avatar`](#post-apiaccountavatar) | Set your avatar | browser session or API key, anyone signed in |
 | POST | [`/api/account/avatar/clear`](#post-apiaccountavatarclear) | Remove your avatar | browser session or API key, anyone signed in |
 | POST | [`/api/account/avatar/image`](#post-apiaccountavatarimage) | Upload an avatar picture | browser session or API key, anyone signed in |
+| POST | [`/api/account/bot-offers`](#post-apiaccountbot-offers) | Choose which trades bots offer you | browser session or API key, anyone signed in |
 | POST | [`/api/account/layout`](#post-apiaccountlayout) | Save your table layout | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link`](#post-apiaccountlogin-link) | A login link for yourself | browser session or API key, anyone signed in |
 | POST | [`/api/account/login-link/cancel`](#post-apiaccountlogin-linkcancel) | Stop your own login link working | browser session or API key, anyone signed in |
@@ -162,6 +163,32 @@ Raw bytes, as `application/octet-stream`.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `person` | [`Person`](#person) | yes |  |  |
+
+### POST /api/account/bot-offers
+
+Choose which trades bots offer you
+
+By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_bot_offers`](mcp.md#set_bot_offers) |
+| Errors | 400, 401, 403, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `possible_only` | boolean | yes |  | true has bots offer you only trades you have the cards for (the default); false has them ask you either way. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `ok` | boolean | yes |  |  |
+| `possible_only` | boolean | yes |  |  |
 
 ### POST /api/account/layout
 
@@ -2816,6 +2843,7 @@ Sets a seat's hand and development cards, and the bandit's or the pirate's hex, 
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -3442,6 +3470,7 @@ For a player who has gone away: settles whatever the game is waiting for with th
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -4039,6 +4068,7 @@ Make an earlier version of a game its current state. The rewind is recorded as o
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -4637,6 +4667,7 @@ In a game being played, bot true has a bot play the seat from now on (the person
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -8048,6 +8079,7 @@ One move in a game you are playing. A move the rules do not allow now answers 40
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -8794,6 +8826,7 @@ Your view of the game at an earlier version, the same shape as GET /api/games/{g
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -9576,6 +9609,7 @@ Turn autoplay on or off for your own seat, and choose how fast computer moves ar
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -10196,6 +10230,7 @@ Your view of a started game. A spectator sees everything public; a player also s
 | `view.trade.give_gold` | integer | no |  |  |
 | `view.trade.id` | integer | yes |  |  |
 | `view.trade.lapsed` | boolean | no |  |  |
+| `view.trade.passed` | array of integer | no |  |  |
 | `view.trade.responses` | array of object | yes |  |  |
 | `view.trade.responses[].answer` | string | yes |  |  |
 | `view.trade.responses[].give` | array of integer | yes |  |  |
@@ -11164,6 +11199,7 @@ One of these:
 | `pace_ms` | integer | yes |  | How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace). |
 | `password_blocked` | boolean | yes |  |  |
 | `passwords_enabled` | boolean | yes |  |  |
+| `possible_offers_only` | boolean | yes |  | Whether bots offer you only trades you have the cards for (POST /api/account/bot-offers). true unless you turned it off. |
 | `repo` | string | yes |  | app.repo without a trailing / or .git: where the source lives. Empty when it is not set. |
 | `role` | string | yes | one of `instance_admin`, `admin`, `user`, `viewer` | The effective role: never higher than an API key's own. A viewer may read, and change nothing. |
 | `scope` | string | yes |  | c for the owner's control session, else the id of the instance this credential belongs to. |

@@ -91,11 +91,16 @@ const Play = {
       // No id: who plays with whom changed, so any table may be gone.
       if ( Nav.current() === "play" && this.game && ( event.detail.id === this.game.id || event.detail.id === "" ) ) this.loadSoon();
     } );
+    // A page coming back may have missed changes without hearing of them (a
+    // sleeping phone drops the stream), so it always asks.
     document.addEventListener( "visibilitychange" , () => {
-      if ( document.hidden || !this.stale ) return;
-      this.stale = false;
-      if ( Nav.current() === "play" && this.game ) this.loadSoon();
+      if ( !document.hidden && Nav.current() === "play" && this.game ) this.loadSoon();
     } );
+    // The same for a table that has heard nothing for a while.
+    window.setInterval( () => {
+      if ( document.hidden || Nav.current() !== "play" || !this.game || this.game.status === "finished" ) return;
+      if ( Date.now() - this.loadedAt >= this.checkGap ) this.loadSoon();
+    } , 1000 );
     // The navbar holds the table's tools and wraps to more rows when they do
     // not fit, so the board's height follows its real height.
     const navbar = document.querySelector( ".app-navbar" );
@@ -173,15 +178,15 @@ const Play = {
   // every loadGap ms, the last change always included, so a watched game
   // stays well inside the server's request limit.
   loadGap: 1500,
+  // How long a table may go without looking at its game.
+  checkGap: 5000,
   loadTimer: null,
-  stale: false,
   loadedAt: 0,
+  // Failed loads in a row: one is tried again quietly, a second is told.
+  failures: 0,
   loadSoon() {
     // A table in a background tab waits until it is shown.
-    if ( document.hidden ) {
-      this.stale = true;
-      return;
-    }
+    if ( document.hidden ) return;
     if ( this.loadTimer ) return;
     const wait = Math.max( 0 , this.loadedAt + this.loadGap - Date.now() );
     this.loadTimer = setTimeout( () => {
@@ -205,9 +210,17 @@ const Play = {
         reply = await Api.getGame( id );
       }
     } catch ( error ) {
-      App.showError( error.status === 404 ? I18n.get( "play.not_found" ) : error.message );
+      if ( this.gameId() !== id ) return;
+      const again = error.status !== 404 && this.game && this.game.id === id;
+      this.failures++;
+      if ( again ) this.loadSoon();
+      if ( !again || this.failures === 2 ) App.showError( error.status === 404 ? I18n.get( "play.not_found" ) : error.message );
       return;
     }
+    this.failures = 0;
+    // Another table was opened, or a newer reply got here first.
+    if ( Nav.current() !== "play" || this.gameId() !== id ) return;
+    if ( view && Table.live && Table.game && Table.game.id === id && view.version < Table.live.version ) return;
     this.game = reply.game;
     Dom.text( Dom.get( "play-heading" ) , this.game.name );
     const title = I18n.get( "nav.page_title" );

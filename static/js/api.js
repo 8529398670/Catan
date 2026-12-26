@@ -134,6 +134,7 @@ const Api = {
   // Where the table screen's panels sit; null puts the default back. See layout.js.
   // keepalive: sent as the page closes.
   setPace( ms )                { return this.post( "/api/account/pace" , { pace_ms: ms } ); },
+  setBotOffers( on )           { return this.post( "/api/account/bot-offers" , { possible_only: on } ); },
   setTradeWindow( on )         { return this.post( "/api/account/trade-window" , { stays_open: on } ); },
   seatOptions( id , options )  { return this.post( "/api/games/" + encodeURIComponent( id ) + "/seat" , options ); },
   setLayout( layout , keepalive ) { return this.post( "/api/account/layout" , { layout: layout } , keepalive ); },

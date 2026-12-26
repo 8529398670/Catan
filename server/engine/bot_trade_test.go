@@ -88,3 +88,42 @@ func TestBotsNeverTradeWithALeader( t *testing.T ) {
 	}
 	if _ , action , _ := BotNext( state , bots ); action.Type == ActOfferTrade { t.Errorf( "offered with only leaders to answer: %+v" , action ) }
 }
+
+// askedTable is tradeTable with the bots marked as such, and what the person
+// in seat 0 and the bot in seat 2 hold.
+func askedTable( t *testing.T , person Res , bot Res ) ( state *State , bots []bool ) {
+	t.Helper()
+	state , bots = tradeTable( t )
+	state.Players[ 1 ].Bot , state.Players[ 2 ].Bot = true , true
+	state.Players[ 0 ].Hand , state.Players[ 2 ].Hand = person , bot
+	return
+}
+
+func TestBotMakesNoOfferNobodyCanTake( t *testing.T ) {
+	state , bots := askedTable( t , Res{ 0 , 0 , 3 , 0 , 0 } , Res{ 0 , 0 , 1 , 0 , 0 } )
+	if _ , action , _ := BotNext( state , bots ); action.Type == ActOfferTrade { t.Fatalf( "offered %+v with only wool at the table" , action ) }
+	state.AskAnyway = []bool{ true , false , false }
+	if _ , action , _ := BotNext( state , bots ); action.Type != ActOfferTrade { t.Fatalf( "want an offer to someone who asked for them all, got %+v" , action ) }
+}
+
+func TestBotOfferPassesOverAPersonWithoutTheCards( t *testing.T ) {
+	for _ , ask := range []bool{ false , true } {
+		state , bots := askedTable( t , Res{ 3 , 0 , 0 , 0 , 0 } , Res{ 0 , 0 , 0 , 0 , 1 } )
+		state.AskAnyway = []bool{ ask , false , false }
+		seat , action , _ := BotNext( state , bots )
+		if action.Type != ActOfferTrade { t.Fatalf( "want an offer, got %+v" , action ) }
+		apply( t , state , newRng() , seat , action )
+		view := state.ViewFor( 0 )
+		if view.Legal.CanRespond != ask { t.Errorf( "ask %v: can respond %v" , ask , view.Legal.CanRespond ) }
+		if view.Trade == nil || view.Trade.Passed != nil { t.Errorf( "ask %v: the view's trade is %+v" , ask , view.Trade ) }
+		if OfferWaits( state , bots ) != ask { t.Errorf( "ask %v: waiting %v" , ask , !ask ) }
+	}
+}
+
+// A person's own offers still go to everyone.
+func TestAPersonsOfferAsksEveryone( t *testing.T ) {
+	state , _ := askedTable( t , Res{ 3 , 0 , 0 , 0 , 0 } , Res{ 1 , 0 , 0 , 0 , 0 } )
+	state.Turn , state.Actor = 0 , 0
+	apply( t , state , newRng() , 0 , Action{ Type: ActOfferTrade , Give: one( 0 , 1 ) , Want: one( 4 , 1 ) } )
+	if len( state.Trade.Passed ) != 0 || !state.ViewFor( 1 ).Legal.CanRespond { t.Errorf( "trade %+v" , state.Trade ) }
+}

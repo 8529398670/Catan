@@ -6,7 +6,9 @@ import (
 
 // Bots trading with the other players: answering an offer, making one, and
 // closing it. A bot judges an offer by its own needs and by what everyone can
-// see (points and hand sizes), never by what another seat holds.
+// see (points and hand sizes), never by what another seat holds. It is told one
+// thing more: whether anyone it asks could give what it wants, so that it never
+// makes an offer nobody can take (canGive).
 //
 // A bot's offer stays open until every person it waits for has answered. The
 // engine has no clock: whoever runs the game puts a time limit in
@@ -50,6 +52,28 @@ func ( state *State ) nearWin( p *BotProfile , seat int ) ( result bool ) {
 func ( state *State ) tradesWith( p *BotProfile , seat int , other int ) ( result bool ) {
 	result = other != seat && !state.nearWin( p , other ) && state.Players[ other ].Hand.Total() > 0
 	return
+}
+
+// canGive is whether seat could take an offer that wants these cards, or is a
+// person who chose to be asked either way (AskAnyway).
+func ( state *State ) canGive( seat int , want Res ) ( result bool ) {
+	player := state.Players[ seat ]
+	person := !player.Bot && !player.Auto
+	asked := person && seat < len( state.AskAnyway ) && state.AskAnyway[ seat ]
+	result = asked || player.Hand.Has( want )
+	return
+}
+
+// passOver answers no for each person a computer player's new offer should not
+// ask, as they lack the cards.
+func ( state *State ) passOver() {
+	trade , bots := state.Trade , state.Bots()
+	if !bots[ trade.From ] { return }
+	for seat := range state.Players {
+		if seat == trade.From || bots[ seat ] || state.canGive( seat , trade.Want ) { continue }
+		trade.Passed = append( trade.Passed , seat )
+		trade.Responses[ seat ] = &TradeResponse{ Answer: "decline" , Give: trade.Give , Want: trade.Want }
+	}
 }
 
 // offerWaits is whether a bot's open offer still waits for a person: one the
@@ -124,11 +148,12 @@ func ( state *State ) botOffer( p *BotProfile , seat int , goals []botGoal ) ( a
 		if past.Lapsed { return }
 	}
 	if made >= p.OffersPerTurn { return }
-	anyone := false
-	for other := range state.Players {
-		if state.tradesWith( p , seat , other ) { anyone = true }
+	possible := func( want Res ) ( result bool ) {
+		for other := range state.Players {
+			if state.tradesWith( p , seat , other ) && state.canGive( other , want ) { result = true }
+		}
+		return
 	}
-	if !anyone { return }
 	hand , rates , need := state.Players[ seat ].Hand , state.Rates( seat ) , state.botNeed( p , seat )
 	for _ , goal := range goals {
 		short := goal.cost.Minus( hand )
@@ -146,6 +171,7 @@ func ( state *State ) botOffer( p *BotProfile , seat int , goals []botGoal ) ( a
 		sort.SliceStable( spare , func( i int , j int ) bool { return need[ spare[ i ] ] < need[ spare[ j ] ] } )
 		for count := 1; count <= 2; count++ {
 			for _ , want := range wanted {
+				if !possible( one( want , 1 ) ) { continue }
 				for _ , give := range spare {
 					if -short[ give ] < count || ( count > 1 && rates[ give ] <= count ) { continue }
 					offer := Action{ Type: ActOfferTrade , Give: one( give , count ) , Want: one( want , 1 ) }

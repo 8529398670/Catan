@@ -139,7 +139,13 @@ func ( handlers *Handlers ) botStep( scope string , game_id string ) ( moved boo
 	store , give_back , err := handlers.Instances.Acquire( scope )
 	if err != nil { return }
 	defer give_back()
-	_ , moved , err = models.BotStep( store , game_id )
+	game , err := models.GetGame( store , game_id )
+	if err != nil { return }
+	ask_anyway := models.AskAnyway( game , func( user_id uint64 ) ( user *models.User ) {
+		user , _ = handlers.accountIn( scope , store , user_id )
+		return
+	} )
+	_ , moved , err = models.BotStep( store , game_id , ask_anyway... )
 	return
 }
 

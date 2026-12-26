@@ -4445,6 +4445,32 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Choose which trades bots offer you"
+      },
+      "description": "By default a bot's offer passes you over when you do not have the cards it wants: it counts as declined and you are not asked. Turn that off to be asked either way, for example to make counter-offers. Applies at every table, from the next offer on.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "possible_only": {
+            "description": "true has bots offer you only trades you have the cards for (the default); false has them ask you either way.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "possible_only"
+        ],
+        "type": "object"
+      },
+      "name": "set_bot_offers",
+      "route": "POST /api/account/bot-offers",
+      "title": "Choose which trades bots offer you"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Save your table layout"
       },
       "description": "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back. whoami shows the current layout.",
