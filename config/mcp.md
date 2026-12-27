@@ -1470,7 +1470,7 @@ What a strong player would do now in the player's seat, best first, with the rea
 
 ## game_brief
 
-The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.
+The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do; a tool call also as soon as there is news, while others play. news is what the player can see now; showing is what their screen shows in in_ms milliseconds, not to be told before then. While your_move is false, tell the news and call again.
 
 |  |  |
 |---|---|
@@ -1484,12 +1484,12 @@ The game in short, in words: what happened since the player's last turn, what wa
 |---|---|---|---|---|
 | `board` | boolean | no |  | Also list every tile and what stands on it. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
-| `since` | integer | no | at least 0 | Tell only news after this version. Left out: everything since the player's last turn. |
-| `wait_seconds` | integer | no | 0 to 20 | Wait up to this many seconds for the player to have something to do, and answer as soon as they have. When everyone at the table waits like this the bots play without their usual pauses, so 10 is enough for a round of bots; other people may take longer. Call again while your_move is false. |
+| `since` | integer | no | at least 0 | Tell only news after this version. Left out: everything since the player's last turn, or with wait_seconds what this agent has not been told. |
+| `wait_seconds` | integer | no | 0 to 20 | Wait up to this many seconds for the player to have something to do, and answer as soon as they have. When everyone at the table waits like this the bots play without their usual pauses, so 10 is enough for a round of bots. Otherwise a tool call answers as soon as there is news, told once. Call again while your_move is false. |
 
 ## game_move
 
-Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.
+Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves; news and showing are as in game_brief.
 
 |  |  |
 |---|---|
@@ -1521,7 +1521,7 @@ Make one or more moves in words: {type: build_road, at: north, toward forest 3},
 | `moves[].type` | string | yes |  | The move's type, from the brief. |
 | `moves[].want` | string | no |  | Cards you get, as give. |
 | `moves[].work` | string | no |  | A great work, by name. |
-| `wait_seconds` | integer or null | no | 0 to 20 | After the moves, wait up to this many seconds for the player to have something to do again, to hear what the others did. Left out: 10 when the last move is end_turn, else 0. The bots then play without their usual pauses. |
+| `wait_seconds` | integer or null | no | 0 to 20 | After the moves, wait up to this many seconds for the player to have something to do again, to hear what the others did. Left out: 10 when the last move is end_turn, else 0. The bots then play without their usual pauses. When they cannot, as with other people at the table, a tool call answers as soon as there is news. |
 
 ## game_redo
 

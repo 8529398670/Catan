@@ -937,7 +937,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.removeBot , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "GET" , "/api/games/{game_id}/brief" , apidoc.Op{
 		Summary: "Hear how a game stands",
-		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.",
+		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do; a tool call also as soon as there is news, while others play. news is what the player can see now; showing is what their screen shows in in_ms milliseconds, not to be told before then. While your_move is false, tell the news and call again.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 404 },
 	} , handlers.gameBrief , handlers.Guard.RequireLogin )
@@ -979,7 +979,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/moves" , apidoc.Op{
 		Summary: "Make moves by name",
-		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves; news and showing are as in game_brief.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.gameMoves , handlers.Guard.RequireLogin )
@@ -2197,13 +2197,13 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "GET /api/games/{game_id}/brief" , handlers.gameBrief , mcp.Tool{
 		Name: "game_brief",
 		Title: "Hear how a game stands",
-		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do.",
+		Description: "The game in short, in words: what happened since the player's last turn, what waits on them (their turn, an offer to answer, a choice), their hand, and every open move, ready for game_move. With wait_seconds it answers when the player has something to do; a tool call also as soon as there is news, while others play. news is what the player can see now; showing is what their screen shows in in_ms milliseconds, not to be told before then. While your_move is false, tell the news and call again.",
 		ReadOnly: true,
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/moves" , handlers.gameMoves , mcp.Tool{
 		Name: "game_move",
 		Title: "Make moves by name",
-		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves; news and showing are as in game_brief.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/redo" , handlers.redoMove , mcp.Tool{
 		Name: "game_redo",

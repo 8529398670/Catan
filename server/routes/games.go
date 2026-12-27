@@ -456,6 +456,7 @@ func ( handlers *Handlers ) gameState( c fiber.Ctx , in *gameIDPath ) ( reply *g
 	} else {
 		handlers.kickBotsIn( at.scope , game )
 	}
+	handlers.pageLoaded( c , at , game , &view , true )
 	reply = &gameStateReply{ Game: at.row( game ) , View: view }
 	return
 }
@@ -504,7 +505,9 @@ func ( handlers *Handlers ) gameAction( c fiber.Ctx , in *gameActionRequest ) ( 
 	}
 	game , state , err := handlers.playAt( c , at , in.GameID , action )
 	if err != nil { return }
-	reply = &gameStateReply{ Game: at.row( game ) , View: at.view( state ) }
+	view := at.view( state )
+	handlers.pageLoaded( c , at , game , &view , false )
+	reply = &gameStateReply{ Game: at.row( game ) , View: view }
 	return
 }
 

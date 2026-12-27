@@ -46,7 +46,9 @@ func ( handlers *Handlers ) mcpInstructions( c fiber.Ctx ) ( text string ) {
 	base := strings.TrimRight( c.BaseURL() , "/" )
 	text = "To play a game for somebody, use game_brief and game_move: they say the game in words and take moves in the same words. " +
 		"Start with game_brief; make moves with game_move, whose reply is the next brief. One that ends the turn waits by itself for the player's " +
-		"next move or an offer to answer; if your_move is still false, call game_brief with wait_seconds 10. Read out what matters, and offer the choices before making one the player has not asked for. " +
+		"next move or an offer to answer; if your_move is still false, call game_brief with wait_seconds 10. While others play at their own pace the reply comes as soon as there is news, each thing told once: tell it, then call again until your_move is true. " +
+		"Talk along with the screen: news is what the player can see now, and showing what they will see in in_ms milliseconds. Never say or hint at that before its time (a short sentence takes about 2 seconds); a little late is better than early. " +
+		"Read out what matters, and offer the choices before making one the player has not asked for. " +
 		"When they want help or to learn, game_advice says what to do now and why, and game_theory has the strategy for the game. "
 	text += "These tools are this app's HTTP API, one route each, run with your key's role. " +
 		"For bulk work (many calls), large data, or a route with no tool, call mint_api_key: it returns a short-lived " +

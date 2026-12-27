@@ -115,6 +115,8 @@ type Handlers struct {
 
 	uploads       models.UploadLocks
 	bots          botRunners
+	screens       openPages
+	heard         hearing
 	chatPosts     chatBudget
 	// linking is held while the tables are gone over after a change to who
 	// plays with whom (relink), and shared by anyone joining one.

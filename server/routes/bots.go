@@ -115,15 +115,15 @@ func ( runners *botRunners ) watch( scope string , game_id string , user_id uint
 	return
 }
 
-// hurry is whether every person seated waits in a request. Someone who chose a
-// pace for this table keeps it.
-func ( runners *botRunners ) hurry( scope string , game *models.Game ) ( result bool ) {
+// hurry is whether every person seated waits in a request, counting besides
+// as one who does. Someone who chose a pace for this table keeps it.
+func ( runners *botRunners ) hurry( scope string , game *models.Game , besides uint64 ) ( result bool ) {
 	runners.mu.Lock()
 	defer runners.mu.Unlock()
 	waiting := runners.watchers[ botRunnerKey{ scope: scope , game_id: game.ID } ]
 	for _ , seat := range game.Seats {
 		if seat.Bot { continue }
-		if waiting[ seat.UserID ] == 0 || seat.PaceMs != nil { return false }
+		if ( waiting[ seat.UserID ] == 0 && seat.UserID != besides ) || seat.PaceMs != nil { return false }
 		result = true
 	}
 	return
@@ -228,7 +228,7 @@ func ( handlers *Handlers ) botPause( scope string , game_id string ) ( pause ti
 	defer give_back()
 	game , err := models.GetGame( store , game_id )
 	if err != nil { return }
-	if hurry = handlers.bots.hurry( scope , game ); hurry {
+	if hurry = handlers.bots.hurry( scope , game , 0 ); hurry {
 		pause = hurryPause
 		return
 	}

@@ -3290,6 +3290,7 @@ talk:
   my_city: "city: {place}"
   lobby: "The game has not started: {seated} of {seats} seats are taken."
   watching: "You are only watching this game."
+  showing: "The player's screen is still showing the last moves."
   player:
     cards: "{n} cards"
     cards_one: "1 card"

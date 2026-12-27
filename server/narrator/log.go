@@ -45,8 +45,39 @@ func ( narrator *Narrator ) Since( version int , limit int ) ( lines []string ) 
 	return
 }
 
+// Line is one line of the log, and the version of the game it came with.
+type Line struct {
+	Version int
+	Text    string
+}
+
+// After is Since with the version each line came with.
+func ( narrator *Narrator ) After( version int , limit int ) ( lines []Line ) {
+	log := narrator.view.Log
+	if len( log ) > limit { log = log[ len( log ) - limit: ] }
+	for index , one := range log {
+		if one.V <= version { continue }
+		for _ , text := range narrator.lines( log[ index:index + 1 ] , 1 ) { lines = append( lines , Line{ Version: one.V , Text: text } ) }
+	}
+	return
+}
+
+// MyLastTurn is the version the log's news since the seat's last turn starts
+// after.
+func ( narrator *Narrator ) MyLastTurn() ( version int ) {
+	log := narrator.view.Log
+	if first := narrator.sinceMyTurn(); first < len( log ) { version = max( log[ first ].V - 1 , 0 ) } else { version = narrator.view.Version }
+	return
+}
+
 // SinceMyTurn is the log from the end of the seat's last turn to now.
 func ( narrator *Narrator ) SinceMyTurn( limit int ) ( lines []string ) {
+	lines = narrator.lines( narrator.view.Log[ narrator.sinceMyTurn(): ] , limit )
+	return
+}
+
+// sinceMyTurn is where in the log that starts.
+func ( narrator *Narrator ) sinceMyTurn() ( first int ) {
 	log , you := narrator.view.Log , narrator.view.You
 	turns := []int{}
 	for index , one := range log {
@@ -56,7 +87,6 @@ func ( narrator *Narrator ) SinceMyTurn( limit int ) ( lines []string ) {
 	last := len( turns ) - 1
 	for last >= 0 && log[ turns[ last ] ].Seat == you { last-- }
 	for last >= 0 && log[ turns[ last ] ].Seat != you { last-- }
-	first := 0
 	switch {
 	case last >= 0 && last + 1 < len( turns ):
 		first = turns[ last + 1 ]
@@ -68,7 +98,6 @@ func ( narrator *Narrator ) SinceMyTurn( limit int ) ( lines []string ) {
 			if one.Seat == you { first = index + 1 }
 		}
 	}
-	lines = narrator.lines( log[ first: ] , limit )
 	return
 }
 
