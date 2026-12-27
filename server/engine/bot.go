@@ -40,39 +40,52 @@ func BotNext( state *State , bots []bool ) ( seat int , action Action , ok bool 
 
 // BotNextWith is BotNext with each seat's own profile; nil is a person.
 func BotNextWith( state *State , profiles []*BotProfile ) ( seat int , action Action , ok bool ) {
+	if seat , ok = state.botSeat( profiles ); !ok { return }
+	p := profiles[ seat ]
+	switch {
+	case state.Phase == PhaseChoice:
+		action = state.botChoice( p , *state.choiceOf( seat ) )
+	case state.Phase == PhaseDiscard:
+		action = Action{ Type: ActDiscard , Give: state.botDiscard( p , seat ) }
+	case state.owesAnswer( seat ):
+		action = state.botRespond( p , seat )
+	default:
+		action = state.botAct( p , seat )
+	}
+	return
+}
+
+// BotSeat is the bot seat that has something to do now, without working out
+// what: cheap enough to ask on every look at a table.
+func BotSeat( state *State , bots []bool ) ( seat int , ok bool ) {
+	profiles := make( []*BotProfile , len( bots ) )
+	for i , bot := range bots {
+		if bot { profiles[ i ] = &DefaultBot }
+	}
+	seat , ok = state.botSeat( profiles )
+	return
+}
+
+func ( state *State ) botSeat( profiles []*BotProfile ) ( seat int , ok bool ) {
 	if state.Phase == PhaseFinished { return }
 	isBot := func( s int ) bool { return s >= 0 && s < len( profiles ) && profiles[ s ] != nil }
-	if state.Phase == PhaseChoice {
-		for s := range state.Players {
-			if !isBot( s ) { continue }
-			if choice := state.choiceOf( s ); choice != nil {
-				seat , action , ok = s , state.botChoice( profiles[ s ] , *choice ) , true
-				return
-			}
-		}
-		return
-	}
-	if state.Phase == PhaseDiscard {
-		for s , player := range state.Players {
-			if isBot( s ) && player.Discard > 0 {
-				seat , action , ok = s , Action{ Type: ActDiscard , Give: state.botDiscard( profiles[ s ] , s ) } , true
-				return
-			}
-		}
-		return
-	}
-	if trade := state.Trade; trade != nil && state.Phase == PhaseMain {
-		for s := range state.Players {
-			if !isBot( s ) || s == trade.From || trade.Responses[ s ] != nil { continue }
-			seat , action , ok = s , state.botRespond( profiles[ s ] , s ) , true
+	for s , player := range state.Players {
+		if !isBot( s ) { continue }
+		if ( state.Phase == PhaseChoice && state.choiceOf( s ) != nil ) || ( state.Phase == PhaseDiscard && player.Discard > 0 ) || state.owesAnswer( s ) {
+			seat , ok = s , true
 			return
 		}
 	}
-	if !isBot( state.Actor ) { return }
-	if state.offerWaits( profiles ) { return }
-	seat = state.Actor
-	action = state.botAct( profiles[ seat ] , seat )
-	ok = true
+	if state.Phase == PhaseChoice || state.Phase == PhaseDiscard { return }
+	if !isBot( state.Actor ) || state.offerWaits( profiles ) { return }
+	seat , ok = state.Actor , true
+	return
+}
+
+// owesAnswer is whether an open offer still waits for seat to answer.
+func ( state *State ) owesAnswer( seat int ) ( result bool ) {
+	trade := state.Trade
+	result = trade != nil && state.Phase == PhaseMain && seat != trade.From && trade.Responses[ seat ] == nil
 	return
 }
 

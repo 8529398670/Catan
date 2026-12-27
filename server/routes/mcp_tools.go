@@ -45,8 +45,8 @@ func ( handlers *Handlers ) registerMCPTools( server *mcp.Server ) {
 func ( handlers *Handlers ) mcpInstructions( c fiber.Ctx ) ( text string ) {
 	base := strings.TrimRight( c.BaseURL() , "/" )
 	text = "To play a game for somebody, use game_brief and game_move: they say the game in words and take moves in the same words. " +
-		"Start with game_brief; make moves with game_move, whose reply is the next brief; end a turn with wait_seconds 20 and call game_brief " +
-		"with wait_seconds 20 while your_move is false. Read out what matters, and offer the choices before making one the player has not asked for. " +
+		"Start with game_brief; make moves with game_move, whose reply is the next brief. One that ends the turn waits by itself for the player's " +
+		"next move or an offer to answer; if your_move is still false, call game_brief with wait_seconds 10. Read out what matters, and offer the choices before making one the player has not asked for. " +
 		"When they want help or to learn, game_advice says what to do now and why, and game_theory has the strategy for the game. "
 	text += "These tools are this app's HTTP API, one route each, run with your key's role. " +
 		"For bulk work (many calls), large data, or a route with no tool, call mint_api_key: it returns a short-lived " +

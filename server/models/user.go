@@ -139,6 +139,9 @@ type User struct {
 	// AnyBotOffers has computer players offer this person trades for cards
 	// they lack too; by default only trades they could make. See offer.go.
 	AnyBotOffers bool `json:"any_bot_offers,omitempty"`
+	// ClosedToTrades has every trade offer declined for this person, at every
+	// table; by default they are asked. See offer.go.
+	ClosedToTrades bool `json:"closed_to_trades,omitempty"`
 	// Avatar is the icon, emoji or picture shown for this person at tables
 	// and in chat; nil shows their initials. See avatar.go.
 	Avatar *Avatar `json:"avatar,omitempty"`

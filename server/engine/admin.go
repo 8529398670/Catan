@@ -262,9 +262,13 @@ func SetAuto( state *State , seat int , on bool ) ( err error ) {
 	}
 	if player.Auto == on { return }
 	player.Auto = on
-	kind := "autoplay_off"
-	if on { kind = "autoplay_on" }
-	state.log( seat , kind , nil )
+	state.log( seat , autoKind( on ) , nil )
 	state.Version++
+	return
+}
+
+func autoKind( on bool ) ( kind string ) {
+	kind = "autoplay_off"
+	if on { kind = "autoplay_on" }
 	return
 }

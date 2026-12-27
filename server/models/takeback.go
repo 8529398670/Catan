@@ -309,6 +309,6 @@ func ( game *Game ) BotWaiting() ( waiting bool ) {
 	if !game.BotsHeld() || game.Status != GamePlaying { return }
 	state , err := game.Engine()
 	if err != nil { return }
-	_ , _ , waiting = engine.BotNext( state , state.Bots() )
+	_ , waiting = engine.BotSeat( state , state.Bots() )
 	return
 }

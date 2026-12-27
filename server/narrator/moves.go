@@ -118,6 +118,7 @@ func ( narrator *Narrator ) value( kind string , move engine.Move ) ( worth int 
 func ( narrator *Narrator ) saying( kind string ) ( result string ) {
 	if kind == engine.ActChoose { result = narrator.Status(); return }
 	result = narrator.text( "talk.move." + kind )
+	if answer := narrator.MyAnswer(); kind == engine.ActRespondTrade && answer != "" { result = narrator.fill( "talk.move.change_answer" , values{ "answer": answer } ) }
 	return
 }
 

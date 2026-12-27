@@ -275,6 +275,10 @@ type Player struct {
 	// Auto is a person's seat the computer plays for them while they have
 	// autoplay on (SetAuto); the seat stays theirs.
 	Auto        bool      `json:"auto,omitempty"`
+	// Closed is a person who is not open to trades: the game declines each
+	// offer for them (SetClosed). Their account's setting, kept here for
+	// every game they play.
+	Closed      bool      `json:"closed,omitempty"`
 	// Sea maps. Settled is the regions the seat has built on, its home islands
 	// included.
 	Ships       int       `json:"ships,omitempty"`
@@ -329,6 +333,9 @@ type TradeResponse struct {
 	// Gold on each side (T-6), from the offering player's side too.
 	GiveGold int  `json:"give_gold,omitempty"`
 	WantGold int  `json:"want_gold,omitempty"`
+	// Auto is a decline the game made for a person who is not open to trades
+	// (SetClosed). They may still change it.
+	Auto     bool   `json:"auto,omitempty"`
 }
 
 // Trade is the turn player's open offer: they give Give and want Want.
@@ -680,6 +687,16 @@ func Restore( current *State , target *State , to int , by string , kind string 
 	state.Version = current.Version
 	state.LogSeq = current.LogSeq
 	state.log( -1 , kind , map[ string ]any{ "to": to , "by": by } )
+	// Who plays a seat (a person, a bot, autoplay) and whether they are open
+	// to trades are not moves: they stay as they are now. The log went back
+	// too, so it says again that autoplay was switched since.
+	for seat := range state.Players {
+		if seat >= len( current.Players ) { break }
+		player , now := &state.Players[ seat ] , current.Players[ seat ]
+		if player.Auto != now.Auto { state.log( seat , autoKind( now.Auto ) , nil ) }
+		player.UserID , player.Bot , player.Auto , player.Closed = now.UserID , now.Bot , now.Auto , now.Closed
+	}
+	state.declineClosed()
 	state.Version++
 	return
 }

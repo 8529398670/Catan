@@ -78,6 +78,7 @@ type meReply struct {
 	PaceMs             int                   `json:"pace_ms" jsonschema_description:"How long each computer move is shown at your tables, in milliseconds (POST /api/account/pace)."`
 	TradeStaysOpen     bool                  `json:"trade_stays_open" jsonschema_description:"Whether your trade window stays open after a trade goes through (POST /api/account/trade-window). false: it closes."`
 	PossibleOffersOnly bool                  `json:"possible_offers_only" jsonschema_description:"Whether bots offer you only trades you have the cards for (POST /api/account/bot-offers). true unless you turned it off."`
+	OpenToTrades       bool                  `json:"open_to_trades" jsonschema_description:"Whether you are asked about trade offers (POST /api/account/open-to-trades). false: they are declined for you."`
 	GameLayout         map[string]any        `json:"game_layout" jsonschema:"nullable" jsonschema_description:"Where you put the table screen's panels (see POST /api/account/layout). null: the default arrangement."`
 	LoginLink          *models.LoginLinkInfo `json:"login_link" jsonschema_description:"Your own live login link, or null."`
 }
@@ -169,6 +170,7 @@ func ( handlers *Handlers ) getMe( c fiber.Ctx , in *apidoc.None ) ( reply *meRe
 		PaceMs:             models.AccountPace( user ),
 		TradeStaysOpen:     user.TradeStaysOpen,
 		PossibleOffersOnly: !user.AnyBotOffers,
+		OpenToTrades:       !user.ClosedToTrades,
 		HasPIN:             user.HasPin(),
 		Username:           user.Username,
 		HasPassword:        user.HasPassword(),

@@ -7,6 +7,7 @@ import (
 
 	logs "settlers/server/logs"
 	models "settlers/server/models"
+	narrator "settlers/server/narrator"
 	security "settlers/server/security"
 )
 
@@ -82,6 +83,58 @@ func ( handlers *Handlers ) setMyBotOffers( c fiber.Ctx , in *setBotOffersReques
 	return
 }
 
+type setOpenToTradesRequest struct {
+	Open bool `json:"open" jsonschema_description:"false declines every trade offer for you, without asking; true asks you again (the default)." error:"open must be true or false"`
+}
+
+// openOffer is an offer a person may still answer, or change their answer to.
+type openOffer struct {
+	GameID     string `json:"game_id"`
+	Name       string `json:"name" jsonschema_description:"The game's name."`
+	Offer      string `json:"offer" jsonschema_description:"The offer in words."`
+	YourAnswer string `json:"your_answer,omitempty" jsonschema_description:"What you have said to it, or what was said for you."`
+}
+
+func ( openOffer ) APIName() ( name string ) { name = "OpenOffer"; return }
+
+type setOpenToTradesReply struct {
+	Ok     bool        `json:"ok"`
+	Open   bool        `json:"open"`
+	Offers []openOffer `json:"offers" jsonschema_description:"The offers open to you now, at any table: answer them with respond_trade while they last."`
+}
+
+// @route("POST /api/account/open-to-trades", summary="Choose whether you are open to trades",
+//     tag="Account", errors=(400,),
+//     description="While you are not open to trades, every offer from a person or a bot is declined for you at once: you are not asked and the game does not wait. "
+//         "You may still change that answer while the offer is open, make offers of your own and trade with the bank. The others see that you are not open to trades. "
+//         "Applies at every table at once: an offer waiting for your answer is declined, and opening up again shows you an offer that is still open.",
+//     mcp="set_open_to_trades",
+// )
+func ( handlers *Handlers ) setMyOpenToTrades( c fiber.Ctx , in *setOpenToTradesRequest ) ( reply *setOpenToTradesReply , err error ) {
+	user := security.UserFrom( c )
+	if err = models.SetClosedToTrades( handlers.store( c ) , user.ID , !in.Open ); err != nil { return }
+	reply = &setOpenToTradesReply{ Ok: true , Open: in.Open , Offers: []openOffer{} }
+	for _ , at := range handlers.everywhere( c ) {
+		games , changed , close_err := models.CloseSeats( at.store , at.me , !in.Open )
+		for _ , game := range games {
+			if changed[ game.ID ] { handlers.gameChangedIn( at.scope , game.ID ) }
+			state , state_err := game.Engine()
+			// Only a table with an offer out can go on for this.
+			if state_err != nil || state.Trade == nil { continue }
+			if changed[ game.ID ] { handlers.kickBotsIn( at.scope , game ) }
+			view := at.view( state )
+			if view.Legal == nil || !view.Legal.CanRespond { continue }
+			talk := narrator.New( &view , handlers.words )
+			reply.Offers = append( reply.Offers , openOffer{ GameID: game.ID , Name: game.Name , Offer: talk.Offer() , YourAnswer: talk.MyAnswer() } )
+		}
+		if close_err != nil {
+			err = close_err
+			return
+		}
+	}
+	return
+}
+
 type seatOptionsRequest struct {
 	gameIDPath
 	Autoplay  *bool `json:"autoplay,omitempty" jsonschema_description:"true has the strongest bot play your seat for you until you turn it off; your hand stays yours to see. Only in a game being played." error:"autoplay must be true or false"`
@@ -89,13 +142,21 @@ type seatOptionsRequest struct {
 	ClearPace bool  `json:"clear_pace,omitempty" jsonschema_description:"true goes back to your account's pace at this table."`
 }
 
+type seatOptionsReply struct {
+	Ok       bool   `json:"ok"`
+	GameID   string `json:"game_id"`
+	Version  int    `json:"version" jsonschema_description:"The game's version now."`
+	Autoplay bool   `json:"autoplay" jsonschema_description:"Whether a bot plays your seat."`
+	PaceMs   *int   `json:"pace_ms" jsonschema:"nullable" jsonschema_description:"This table's pace for you. null: your account's."`
+}
+
 // @route("POST /api/games/{game_id}/seat", summary="Your options at a table",
 //     tag="Games", errors=(400, 404, 409),
 //     description="Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. "
-//         "Autoplay is a move of its own in the log. Replies with your new view.",
+//         "Autoplay is a setting, not a move: it is in the log, and an undo leaves it as it is. Replies with your options as they are now.",
 //     mcp="set_seat_options",
 // )
-func ( handlers *Handlers ) setSeatOptions( c fiber.Ctx , in *seatOptionsRequest ) ( reply *gameStateReply , err error ) {
+func ( handlers *Handlers ) setSeatOptions( c fiber.Ctx , in *seatOptionsRequest ) ( reply *seatOptionsReply , err error ) {
 	at , err := handlers.tableOf( c , in.GameID )
 	if err != nil { return }
 	game , err := models.SeatOptions( at.store , in.GameID , at.me , in.Autoplay , in.PaceMs , in.ClearPace )
@@ -112,9 +173,8 @@ func ( handlers *Handlers ) setSeatOptions( c fiber.Ctx , in *seatOptionsRequest
 		handlers.gameChangedIn( at.scope , game.ID )
 	}
 	handlers.kickBotsIn( at.scope , game )
-	reply = &gameStateReply{ Game: at.row( game ) }
-	if state , state_err := game.Engine(); state_err == nil {
-		reply.View = at.view( state )
-	}
+	seat := game.SeatOf( at.me )
+	reply = &seatOptionsReply{ Ok: true , GameID: game.ID , PaceMs: game.Seats[ seat ].PaceMs }
+	if state , state_err := game.Engine(); state_err == nil { reply.Version , reply.Autoplay = state.Version , state.Players[ seat ].Auto }
 	return
 }

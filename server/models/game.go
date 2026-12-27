@@ -174,24 +174,30 @@ func ListGames( store *db.Store ) ( games []*Game , err error ) {
 // version in the game's history, in the same transaction.
 func UpdateGame( store *db.Store , game_id string , mutate func( game *Game ) error ) ( game *Game , err error ) {
 	err = store.Write( func( tx *db.Tx ) ( tx_err error ) {
-		found := &Game{}
-		if tx_err = tx.Get( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
-		before , had := markOf( found.State )
-		if tx_err = mutate( found ); tx_err != nil { return }
-		found.UpdatedAt = time.Now().UTC()
-		after , has := markOf( found.State )
-		changed := has && ( !had || after.Version != before.Version )
-		if changed && !found.uncounted { found.moved( after.Version ) }
-		if tx_err = tx.Put( db.BucketGames , []byte( game_id ) , found ); tx_err != nil { return }
-		if changed {
-			since := before.LogSeq
-			if !had { since = 0 }
-			if tx_err = recordHistory( tx , game_id , found.State , since ); tx_err != nil { return }
-		}
-		game = found
+		game , tx_err = updateGameIn( tx , game_id , mutate )
 		return
 	} )
 	if err != nil { game = nil }
+	return
+}
+
+// updateGameIn is UpdateGame as part of a transaction.
+func updateGameIn( tx *db.Tx , game_id string , mutate func( game *Game ) error ) ( game *Game , err error ) {
+	found := &Game{}
+	if err = tx.Get( db.BucketGames , []byte( game_id ) , found ); err != nil { return }
+	before , had := markOf( found.State )
+	if err = mutate( found ); err != nil { return }
+	found.UpdatedAt = time.Now().UTC()
+	after , has := markOf( found.State )
+	changed := has && ( !had || after.Version != before.Version )
+	if changed && !found.uncounted { found.moved( after.Version ) }
+	if err = tx.Put( db.BucketGames , []byte( game_id ) , found ); err != nil { return }
+	if changed {
+		since := before.LogSeq
+		if !had { since = 0 }
+		if err = recordHistory( tx , game_id , found.State , since ); err != nil { return }
+	}
+	game = found
 	return
 }
 
@@ -295,61 +301,6 @@ func RemoveBot( store *db.Store , game_id string , user_id uint64 , bot_id uint6
 	return
 }
 
-// errNoBotMove leaves a game unwritten when no bot has a move.
-var errNoBotMove = errors.New( "no bot move" )
-
-// BotStep makes one move for whichever bot has one now. moved is false when
-// no bot is due (a person's turn, or the game is over). A first choice the
-// rules refuse is replaced by the bot's always-legal fallback. ask_anyway is
-// the people who want bots' offers even for cards they lack (AskAnyway).
-func BotStep( store *db.Store , game_id string , ask_anyway ...uint64 ) ( game *Game , moved bool , err error ) {
-	game , err = UpdateGame( store , game_id , func( found *Game ) ( step_err error ) {
-		if found.Status != GamePlaying {
-			step_err = errNoBotMove
-			return
-		}
-		current , step_err := found.Engine()
-		if step_err != nil { return }
-		lapseOffer( current )
-		current.AskAnyway = make( []bool , len( current.Players ) )
-		for index , player := range current.Players { current.AskAnyway[ index ] = slices.Contains( ask_anyway , player.UserID ) }
-		seat , action , ok := engine.BotNext( current , current.Bots() )
-		if !ok {
-			step_err = errNoBotMove
-			return
-		}
-		if found.Undo != nil && found.Undo.Held {
-			step_err = errNoBotMove
-			return
-		}
-		rng := found.moveRNG( current )
-		if step_err = engine.Apply( current , rng , seat , action ); step_err != nil {
-			if !engine.IsRule( step_err ) { return }
-			if step_err = engine.Apply( current , rng , seat , engine.BotFallback( current , seat ) ); step_err != nil { return }
-		}
-		if current.Phase == engine.PhaseFinished { found.Status = GameFinished }
-		startOfferClock( current )
-		found.State , step_err = json.Marshal( current )
-		return
-	} )
-	if errors.Is( err , errNoBotMove ) {
-		game , err = nil , nil
-		return
-	}
-	moved = err == nil
-	return
-}
-
-// BotDue is whether a bot has a move to make in game now.
-func ( game *Game ) BotDue() ( due bool ) {
-	if game.Status != GamePlaying || game.BotsHeld() { return }
-	state , err := game.Engine()
-	if err != nil { return }
-	lapseOffer( state )
-	_ , _ , due = engine.BotNext( state , state.Bots() )
-	return
-}
-
 // gameRNG is a fresh generator for one move, seeded from the system's secure
 // source, so dice and shuffles cannot be predicted from earlier ones.
 func gameRNG() ( rng *rand.Rand ) {
@@ -402,8 +353,9 @@ func ( game *Game ) Engine() ( state *engine.State , err error ) {
 	return
 }
 
-// StartGame is the host dealing the board for the players seated now.
-func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game , err error ) {
+// StartGame is the host dealing the board for the players seated now. closed is
+// the people among them who are not open to trades (ClosedToTrades).
+func StartGame( store *db.Store , game_id string , user_id uint64 , closed ...uint64 ) ( game *Game , err error ) {
 	game , err = UpdateGame( store , game_id , func( found *Game ) ( start_err error ) {
 		switch {
 		case found.Status != GameLobby:
@@ -422,6 +374,7 @@ func StartGame( store *db.Store , game_id string , user_id uint64 ) ( game *Game
 		}
 		state := engine.New( gameRNG() , seats , found.Rules() )
 		if found.Rules().SameDice { state.Seed = encryption.GenerateRandomBytes( 32 ) }
+		for index := range state.Players { state.Players[ index ].Closed = slices.Contains( closed , state.Players[ index ].UserID ) }
 		if found.State , start_err = json.Marshal( state ); start_err != nil { return }
 		found.Status = GamePlaying
 		return

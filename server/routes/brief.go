@@ -23,6 +23,9 @@ const (
 	// maxWait is the longest a request holds on, under the server's
 	// WriteTimeout and what MCP clients wait for one call.
 	maxWait    = 20
+	// turnWait is how long a move that ends the turn holds on unless told
+	// otherwise. Some clients set a call aside after about 11 seconds.
+	turnWait   = 10
 	// answerWait is how long an offer waits for the bots to answer it.
 	answerWait = 10 * time.Second
 	// newsLines is the most log lines told at once.
@@ -32,7 +35,7 @@ const (
 
 type gameBriefRequest struct {
 	gameIDPath
-	WaitSeconds int  `json:"wait_seconds,omitempty" query:"wait_seconds" jsonschema:"minimum=0,maximum=20" jsonschema_description:"Wait up to this many seconds for the player to have something to do, and answer as soon as they have. Call again while your_move is false."`
+	WaitSeconds int  `json:"wait_seconds,omitempty" query:"wait_seconds" jsonschema:"minimum=0,maximum=20" jsonschema_description:"Wait up to this many seconds for the player to have something to do, and answer as soon as they have. When everyone at the table waits like this the bots play without their usual pauses, so 10 is enough for a round of bots; other people may take longer. Call again while your_move is false."`
 	Since       int  `json:"since,omitempty" query:"since" jsonschema:"minimum=0" jsonschema_description:"Tell only news after this version. Left out: everything since the player's last turn."`
 	Board       bool `json:"board,omitempty" query:"board" jsonschema_description:"Also list every tile and what stands on it."`
 }
@@ -49,10 +52,13 @@ type gameBrief struct {
 	Status   string           `json:"status" jsonschema:"enum=lobby,enum=playing,enum=finished"`
 	Version  int              `json:"version" jsonschema_description:"Send as since to hear only what is new."`
 	You      string           `json:"you,omitempty" jsonschema_description:"The player's name in this game."`
+	Autoplay bool             `json:"autoplay,omitempty" jsonschema_description:"A bot plays the player's seat until set_seat_options turns that off."`
+	OpenToTrades *bool        `json:"open_to_trades,omitempty" jsonschema_description:"Whether the player is asked about offers. false: they are declined for them (set_open_to_trades)."`
 	YourMove bool             `json:"your_move" jsonschema_description:"Whether the game waits on the player."`
 	Say      string           `json:"say" jsonschema_description:"What the game waits for."`
 	Offer    string           `json:"offer,omitempty" jsonschema_description:"The open trade offer."`
 	Answers  []string         `json:"answers,omitempty" jsonschema_description:"What each player said to it."`
+	YourAnswer string         `json:"your_answer,omitempty" jsonschema_description:"What the player has already said to it. respond_trade then changes that answer, while the offer is open."`
 	Stopped  string           `json:"stopped,omitempty" jsonschema_description:"Why the later moves sent were not made."`
 	News     []string         `json:"news" jsonschema_description:"What happened, oldest first."`
 	Hand     string           `json:"hand,omitempty"`
@@ -101,6 +107,7 @@ func ( handlers *Handlers ) look( c fiber.Ctx , at *place , game_id string ) ( s
 // waitFor looks at the game until done says so or the time is up.
 func ( handlers *Handlers ) waitFor( c fiber.Ctx , at *place , seen *told , limit time.Duration , done func( seen *told ) bool ) ( last *told , err error ) {
 	last = seen
+	defer handlers.bots.watch( at.scope , seen.game.ID , at.me )()
 	for until := time.Now().Add( limit ); !done( last ) && time.Now().Before( until ); {
 		time.Sleep( lookEvery )
 		if last , err = handlers.look( c , at , seen.game.ID ); err != nil { return }
@@ -139,7 +146,9 @@ func ( handlers *Handlers ) brief( seen *told , since int , board bool ) ( reply
 	view , talk := &seen.view , seen.talk
 	reply.Version , reply.YourMove , reply.Say = view.Version , view.MustAct() , talk.Status()
 	if view.You >= 0 {
-		reply.You = view.Players[ view.You ].Name
+		me := view.Players[ view.You ]
+		open := !me.Closed
+		reply.You , reply.Autoplay , reply.OpenToTrades = me.Name , me.Auto , &open
 		reply.Hand , reply.Cards = talk.Hand()
 		reply.Pieces = talk.Mine()
 	} else {
@@ -148,7 +157,7 @@ func ( handlers *Handlers ) brief( seen *told , since int , board bool ) ( reply
 	if since >= 0 { reply.News = talk.Since( since , newsLines ) } else { reply.News = talk.SinceMyTurn( newsLines ) }
 	// An offer that passes the player over is not theirs to hear.
 	if trade := view.Trade; trade != nil && ( trade.From == view.You || view.You < 0 || view.Legal != nil && view.Legal.CanRespond ) {
-		reply.Offer , reply.Answers = talk.Offer() , talk.Answers()
+		reply.Offer , reply.Answers , reply.YourAnswer = talk.Offer() , talk.Answers() , talk.MyAnswer()
 	}
 	if reply.YourMove && view.Actor != view.You && view.Phase == engine.PhaseMain { reply.Say = reply.Offer }
 	for seat , player := range view.Players { reply.Players = append( reply.Players , briefPlayer{ Name: player.Name , Points: player.Points , Say: talk.Player( seat ) } ) }
@@ -216,12 +225,12 @@ type spokenMove struct {
 type gameMovesRequest struct {
 	gameIDPath
 	Moves       []spokenMove `json:"moves" jsonschema:"minItems=1,maxItems=20" jsonschema_description:"Moves to make in order. Each is a type and the fields of one of its options in the brief, as many as tell it from the others."`
-	WaitSeconds int          `json:"wait_seconds,omitempty" jsonschema:"minimum=0,maximum=20" jsonschema_description:"After the moves, wait up to this many seconds for the player to have something to do again: with end_turn, to hear what the others did."`
+	WaitSeconds *int         `json:"wait_seconds,omitempty" jsonschema:"minimum=0,maximum=20" jsonschema_description:"After the moves, wait up to this many seconds for the player to have something to do again, to hear what the others did. Left out: 10 when the last move is end_turn, else 0. The bots then play without their usual pauses."`
 }
 
 // @route("POST /api/games/{game_id}/moves", summary="Make moves by name",
 //     tag="Games", errors=(400, 404, 409),
-//     description="Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+//     description="Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
 //     mcp="game_move",
 // )
 func ( handlers *Handlers ) gameMoves( c fiber.Ctx , in *gameMovesRequest ) ( reply *gameBrief , err error ) {
@@ -253,8 +262,14 @@ func ( handlers *Handlers ) gameMoves( c fiber.Ctx , in *gameMovesRequest ) ( re
 			if seen , err = handlers.waitFor( c , at , seen , answerWait , answered ); err != nil { return }
 		}
 	}
-	if in.WaitSeconds > 0 && stopped == "" {
-		if seen , err = handlers.waitFor( c , at , seen , time.Duration( min( in.WaitSeconds , maxWait ) ) * time.Second , due( seen.game.Status ) ); err != nil { return }
+	wait := 0
+	if in.WaitSeconds != nil {
+		wait = min( *in.WaitSeconds , maxWait )
+	} else if in.Moves[ len( in.Moves ) - 1 ].Type == engine.ActEndTurn {
+		wait = turnWait
+	}
+	if wait > 0 && stopped == "" {
+		if seen , err = handlers.waitFor( c , at , seen , time.Duration( wait ) * time.Second , due( seen.game.Status ) ); err != nil { return }
 	}
 	reply = handlers.brief( seen , since , false )
 	// Only what changed: the rest is in game_brief.

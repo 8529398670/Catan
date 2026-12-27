@@ -968,6 +968,7 @@ func ( state *State ) offerTrade( seat int , action Action ) ( err error ) {
 	state.passOver()
 	state.remember( seat , terms.Give , terms.Want )
 	state.log( seat , "offer_trade" , terms.args() )
+	state.declineClosed()
 	return
 }
 

@@ -217,3 +217,28 @@ func ( state *State ) botClose( p *BotProfile , seat int ) ( action Action ) {
 	}
 	return
 }
+
+// SetClosed sets whether seat's person is closed to trades. An offer still
+// waiting for their answer is declined then, as one more version; the setting
+// alone makes none. changed is false when it was so already.
+func SetClosed( state *State , seat int , closed bool ) ( changed bool ) {
+	if seat < 0 || seat >= len( state.Players ) || state.Players[ seat ].Closed == closed { return }
+	state.Players[ seat ].Closed = closed
+	changed = true
+	if state.declineClosed() { state.Version++ }
+	return
+}
+
+// declineClosed answers no to the open offer for each person who is not open to
+// trades and has not answered. They may change the answer like any other, for
+// as long as the offer is open: nothing waits for them to.
+func ( state *State ) declineClosed() ( declined bool ) {
+	for seat , player := range state.Players {
+		if !player.Closed || player.Bot || !state.owesAnswer( seat ) { continue }
+		trade := state.Trade
+		trade.Responses[ seat ] = &TradeResponse{ Answer: "decline" , Give: trade.Give , Want: trade.Want , GiveGold: trade.GiveGold , WantGold: trade.WantGold , Auto: true }
+		state.log( seat , "respond_trade" , map[ string ]any{ "answer": "decline" } )
+		declined = true
+	}
+	return
+}

@@ -120,6 +120,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_avatar`](#set_avatar) | [`POST /api/account/avatar`](api.md#post-apiaccountavatar) | any key | Set your avatar |
 | [`set_bot_offers`](#set_bot_offers) | [`POST /api/account/bot-offers`](api.md#post-apiaccountbot-offers) | any key | Choose which trades bots offer you |
 | [`set_game_layout`](#set_game_layout) | [`POST /api/account/layout`](api.md#post-apiaccountlayout) | any key | Save your table layout |
+| [`set_open_to_trades`](#set_open_to_trades) | [`POST /api/account/open-to-trades`](api.md#post-apiaccountopen-to-trades) | any key | Choose whether you are open to trades |
 | [`set_play_pace`](#set_play_pace) | [`POST /api/account/pace`](api.md#post-apiaccountpace) | any key | Set how fast computer moves are shown |
 | [`set_seat_options`](#set_seat_options) | [`POST /api/games/{game_id}/seat`](api.md#post-apigamesgame_idseat) | any key | Your options at a table |
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
@@ -1484,11 +1485,11 @@ The game in short, in words: what happened since the player's last turn, what wa
 | `board` | boolean | no |  | Also list every tile and what stands on it. |
 | `game_id` | string | yes |  | The game's id, from GET /api/games. |
 | `since` | integer | no | at least 0 | Tell only news after this version. Left out: everything since the player's last turn. |
-| `wait_seconds` | integer | no | 0 to 20 | Wait up to this many seconds for the player to have something to do, and answer as soon as they have. Call again while your_move is false. |
+| `wait_seconds` | integer | no | 0 to 20 | Wait up to this many seconds for the player to have something to do, and answer as soon as they have. When everyone at the table waits like this the bots play without their usual pauses, so 10 is enough for a round of bots; other people may take longer. Call again while your_move is false. |
 
 ## game_move
 
-Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.
+Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.
 
 |  |  |
 |---|---|
@@ -1520,7 +1521,7 @@ Make one or more moves in words: {type: build_road, at: north, toward forest 3},
 | `moves[].type` | string | yes |  | The move's type, from the brief. |
 | `moves[].want` | string | no |  | Cards you get, as give. |
 | `moves[].work` | string | no |  | A great work, by name. |
-| `wait_seconds` | integer | no | 0 to 20 | After the moves, wait up to this many seconds for the player to have something to do again: with end_turn, to hear what the others did. |
+| `wait_seconds` | integer or null | no | 0 to 20 | After the moves, wait up to this many seconds for the player to have something to do again, to hear what the others did. Left out: 10 when the last move is end_turn, else 0. The bots then play without their usual pauses. |
 
 ## game_redo
 
@@ -1938,7 +1939,7 @@ Puts back a game deleted in the last 10 minutes, as it was, with its history and
 
 ## resume_bots
 
-After a take-back the bots wait, so they do not make the move again at once. This lets them play.
+After a take-back the bots wait, so they do not make the move again at once. This lets them play. It also starts bots again that have stopped for any other reason.
 
 |  |  |
 |---|---|
@@ -2069,6 +2070,22 @@ Replace where your panels (players, chat, log, options) and pieces (status, dice
 |---|---|---|---|---|
 | `layout` | object or null | yes |  | Your table layout: one JSON object of at most 64 KB. The browser (static/js/layout.js) writes and cleans it: v, preset, zones (left, right, bottom, the board slots board_top_left, board_top_center, board_top_right, board_left, board_left_2, board_left_foot, board_right, board_bottom_left, board_bottom and board_bottom_right, bar_left, bar_center, bar_right, hidden, each with panels (players, chat, log and options may also float in a board slot) and, for the first three, mode tabs\|stack and a width or height), autohide, side_hidden, resizable (zone edges draggable outside customizing), and saved (named layouts, each {id, name, layout}). null puts the default arrangement back. |
 
+## set_open_to_trades
+
+While you are not open to trades, every offer from a person or a bot is declined for you at once: you are not asked and the game does not wait. You may still change that answer while the offer is open, make offers of your own and trade with the bank. The others see that you are not open to trades. Applies at every table at once: an offer waiting for your answer is declined, and opening up again shows you an offer that is still open.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/open-to-trades`](api.md#post-apiaccountopen-to-trades) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `open` | boolean | yes |  | false declines every trade offer for you, without asking; true asks you again (the default). |
+
 ## set_play_pace
 
 Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.
@@ -2087,7 +2104,7 @@ Your pace for every table: how long each move by a bot, or by a seat on autoplay
 
 ## set_seat_options
 
-Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.
+Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a setting, not a move: it is in the log, and an undo leaves it as it is. Replies with your options as they are now.
 
 |  |  |
 |---|---|

@@ -76,7 +76,7 @@ const PlayKeys = {
     const table = this.table();
     if ( !table ) return null;
     const view = table.view;
-    if ( !view.trade || view.trade.from === view.you || !view.legal || !view.legal.can_respond ) return null;
+    if ( !view.trade || view.trade.from === view.you || !view.legal || !view.legal.can_respond || table.quietOffer() ) return null;
     return table;
   },
 

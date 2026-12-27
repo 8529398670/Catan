@@ -57,7 +57,17 @@ func ( narrator *Narrator ) SinceMyTurn( limit int ) ( lines []string ) {
 	for last >= 0 && log[ turns[ last ] ].Seat == you { last-- }
 	for last >= 0 && log[ turns[ last ] ].Seat != you { last-- }
 	first := 0
-	if last >= 0 && last + 1 < len( turns ) { first = turns[ last + 1 ] }
+	switch {
+	case last >= 0 && last + 1 < len( turns ):
+		first = turns[ last + 1 ]
+	case last < 0:
+		// Their first turn, or the setup: from the last piece they placed.
+		setup := len( log )
+		if len( turns ) > 0 { setup = turns[ 0 ] }
+		for index , one := range log[ :setup ] {
+			if one.Seat == you { first = index + 1 }
+		}
+	}
 	lines = narrator.lines( log[ first: ] , limit )
 	return
 }

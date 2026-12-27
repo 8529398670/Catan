@@ -16,13 +16,19 @@ import (
 	language "settlers/server/language"
 )
 
+// words gives the fixture the app's own texts.
+func ( fixture *authFixture ) words( t *testing.T ) {
+	t.Helper()
+	raw , err := os.ReadFile( "../../config/language.yaml" )
+	if err != nil { t.Fatal( err ) }
+	if fixture.handlers.Language , err = language.Parse( raw ); err != nil { t.Fatal( err ) }
+}
+
 // spoken is a two-player table, started, with the game's own words.
 func spoken( t *testing.T ) ( fixture *authFixture , alice *browser , owner *browser , base string ) {
 	t.Helper()
 	fixture = newAuthFixture( t )
-	raw , err := os.ReadFile( "../../config/language.yaml" )
-	if err != nil { t.Fatal( err ) }
-	if fixture.handlers.Language , err = language.Parse( raw ); err != nil { t.Fatal( err ) }
+	fixture.words( t )
 	alice , owner = fixture.signIn( t , fixture.alice.ID ) , fixture.signIn( t , fixture.owner.ID )
 	status , reply := send( t , alice , "/api/games" , fiber.Map{ "name": "Voice" , "max_players": 2 } )
 	if status != 201 { t.Fatalf( "create: %d %v" , status , reply ) }

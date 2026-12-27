@@ -221,3 +221,22 @@ func TestATakebackAskedForGoesWithItsSeat( t *testing.T ) {
 	if err != nil { t.Fatal( err ) }
 	if game.Undo.Request != nil { t.Errorf( "still asked for by %+v" , game.Undo.Request ) }
 }
+
+// An undo that goes back past switching autoplay on leaves it on, and the log,
+// which goes back too, says so again. Being closed to trades stays as well.
+func TestTakebackSaysAutoplayIsStillOn( t *testing.T ) {
+	store := testStore( t )
+	game , _ := CreateGame( store , "Solo" , 2 , engine.Options{} , 1 , "Alice" )
+	AddBot( store , game.ID , 1 )
+	StartGame( store , game.ID , 1 )
+	on := true
+	SeatOptions( store , game.ID , 1 , &on , nil , false )
+	if _ , moved , err := BotStep( store , game.ID ); err != nil || !moved { t.Fatalf( "moved %v: %v" , moved , err ) }
+	if _ , _ , err := CloseSeats( store , 1 , true ); err != nil { t.Fatal( err ) }
+	game , _ , err := TakeBack( store , game.ID , 1 , "Alice" , false , TakebackUndo )
+	if err != nil { t.Fatal( err ) }
+	state , _ := game.Engine()
+	seat := state.SeatOf( 1 )
+	if !state.Players[ seat ].Auto || !state.Players[ seat ].Closed { t.Errorf( "the undo changed a setting: %+v" , state.Players[ seat ] ) }
+	if last := state.Log[ len( state.Log ) - 1 ]; last.Kind != "autoplay_on" || last.Seat != seat { t.Errorf( "the log does not say autoplay is on: %+v" , last ) }
+}

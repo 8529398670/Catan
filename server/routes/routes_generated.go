@@ -56,6 +56,12 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Tag: "Account",
 		Errors: []int{ 400 , 401 , 403 },
 	} , handlers.cancelMyLoginLink , handlers.Guard.RequireLogin )
+	apidoc.Mount( app , "POST" , "/api/account/open-to-trades" , apidoc.Op{
+		Summary: "Choose whether you are open to trades",
+		Description: "While you are not open to trades, every offer from a person or a bot is declined for you at once: you are not asked and the game does not wait. You may still change that answer while the offer is open, make offers of your own and trade with the bank. The others see that you are not open to trades. Applies at every table at once: an offer waiting for your answer is declined, and opening up again shows you an offer that is still open.",
+		Tag: "Account",
+		Errors: []int{ 400 , 401 , 403 },
+	} , handlers.setMyOpenToTrades , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/account/pace" , apidoc.Op{
 		Summary: "Set how fast computer moves are shown",
 		Description: "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
@@ -973,7 +979,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.leaveGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/moves" , apidoc.Op{
 		Summary: "Make moves by name",
-		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.gameMoves , handlers.Guard.RequireLogin )
@@ -997,13 +1003,13 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.restoreGame , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/resume" , apidoc.Op{
 		Summary: "Let the bots go on",
-		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play. It also starts bots again that have stopped for any other reason.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.resumeBots , handlers.Guard.RequireLogin )
 	apidoc.Mount( app , "POST" , "/api/games/{game_id}/seat" , apidoc.Op{
 		Summary: "Your options at a table",
-		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a setting, not a move: it is in the log, and an undo leaves it as it is. Replies with your options as they are now.",
 		Tag: "Games",
 		Errors: []int{ 400 , 401 , 403 , 404 , 409 },
 	} , handlers.setSeatOptions , handlers.Guard.RequireLogin )
@@ -2197,7 +2203,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/moves" , handlers.gameMoves , mcp.Tool{
 		Name: "game_move",
 		Title: "Make moves by name",
-		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+		Description: "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/redo" , handlers.redoMove , mcp.Tool{
 		Name: "game_redo",
@@ -2342,7 +2348,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/resume" , handlers.resumeBots , mcp.Tool{
 		Name: "resume_bots",
 		Title: "Let the bots go on",
-		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+		Description: "After a take-back the bots wait, so they do not make the move again at once. This lets them play. It also starts bots again that have stopped for any other reason.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/sessions/revoke-others" , handlers.revokeMyOtherSessions , mcp.Tool{
 		Name: "revoke_my_other_sessions",
@@ -2382,6 +2388,11 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Title: "Save your table layout",
 		Description: "Replace where your panels (players, chat, log, options) and pieces (status, dice, trade, roll, hand, ...) sit on the game screen: one JSON object of at most 64 KB. null puts the default arrangement back. whoami shows the current layout.",
 	} , nil ) )
+	server.Register( mcp.ForRoute( "POST /api/account/open-to-trades" , handlers.setMyOpenToTrades , mcp.Tool{
+		Name: "set_open_to_trades",
+		Title: "Choose whether you are open to trades",
+		Description: "While you are not open to trades, every offer from a person or a bot is declined for you at once: you are not asked and the game does not wait. You may still change that answer while the offer is open, make offers of your own and trade with the bank. The others see that you are not open to trades. Applies at every table at once: an offer waiting for your answer is declined, and opening up again shows you an offer that is still open.",
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/pace" , handlers.setMyPace , mcp.Tool{
 		Name: "set_play_pace",
 		Title: "Set how fast computer moves are shown",
@@ -2390,7 +2401,7 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 	server.Register( mcp.ForRoute( "POST /api/games/{game_id}/seat" , handlers.setSeatOptions , mcp.Tool{
 		Name: "set_seat_options",
 		Title: "Your options at a table",
-		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+		Description: "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a setting, not a move: it is in the log, and an undo leaves it as it is. Replies with your options as they are now.",
 	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/account/shortcuts" , handlers.setMyShortcuts , mcp.Tool{
 		Name: "set_shortcuts",

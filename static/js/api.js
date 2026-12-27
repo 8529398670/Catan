@@ -135,6 +135,7 @@ const Api = {
   // keepalive: sent as the page closes.
   setPace( ms )                { return this.post( "/api/account/pace" , { pace_ms: ms } ); },
   setBotOffers( on )           { return this.post( "/api/account/bot-offers" , { possible_only: on } ); },
+  setOpenToTrades( on )        { return this.post( "/api/account/open-to-trades" , { open: on } ); },
   setTradeWindow( on )         { return this.post( "/api/account/trade-window" , { stays_open: on } ); },
   seatOptions( id , options )  { return this.post( "/api/games/" + encodeURIComponent( id ) + "/seat" , options ); },
   setLayout( layout , keepalive ) { return this.post( "/api/account/layout" , { layout: layout } , keepalive ); },

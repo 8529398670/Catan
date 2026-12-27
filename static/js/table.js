@@ -36,6 +36,7 @@ const Table = {
     Dom.get( "table-zoom-out" ).addEventListener( "click" , () => Board.zoomBy( 0.8 ) );
     Dom.get( "table-zoom-fit" ).addEventListener( "click" , () => Board.fit() );
     Dom.get( "table-autoplay" ).addEventListener( "change" , () => this.toggleAutoplay() );
+    Dom.get( "table-open-to-trades" ).addEventListener( "change" , ( event ) => this.setOpenToTrades( event.currentTarget.checked ) );
     Dom.get( "table-pace" ).addEventListener( "change" , ( event ) => {
       const value = event.currentTarget.value;
       this.setPace( value === "" ? null : Number( value ) , false );
@@ -329,7 +330,7 @@ const Table = {
     Dom.get( "account-possible-offers" ).checked = this.me.possible_offers_only !== false;
   },
 
-  // The Options tab's autoplay switch and this table's pace.
+  // The Options tab's switches (autoplay, open to trades) and this table's pace.
   renderOptions() {
     const me = this.view && this.mine();
     Dom.show( Dom.get( "play-pace-options" ) , Boolean( me ) );
@@ -337,6 +338,9 @@ const Table = {
     const autoplay = Dom.get( "table-autoplay" );
     autoplay.checked = Boolean( me.auto );
     autoplay.disabled = this.view.phase === "finished" || Replay.active;
+    const open = Dom.get( "table-open-to-trades" );
+    open.checked = !me.closed_to_trades;
+    open.disabled = autoplay.disabled;
     const seat = ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
     const own = seat && seat.pace_ms != null ? String( seat.pace_ms ) : "";
     const account = this.me.pace_ms != null ? this.me.pace_ms : 800;
@@ -351,12 +355,36 @@ const Table = {
     if ( !me || !this.game ) return;
     const on = !me.auto;
     try {
-      const reply = await Api.seatOptions( this.game.id , { autoplay: on } );
-      this.game = reply.game;
-      this.take( reply.view );
+      await Api.seatOptions( this.game.id , { autoplay: on } );
       Dom.toast( I18n.get( on ? "game.autoplay.on_toast" : "game.autoplay.off_toast" ) , "ok" );
+      await this.refetch();
     } catch ( error ) {
       App.showError( error.message );
+    }
+  },
+
+  // The table shown as the server has it now, after a setting that a reply
+  // brings no view for.
+  async refetch() {
+    const id = this.game && this.game.id;
+    if ( !id ) return;
+    const reply = await Api.gameState( id );
+    if ( !this.isShown( id ) ) return;
+    this.game = reply.game;
+    this.take( reply.view );
+  },
+
+  // Whether this person is asked about trade offers, at every table. While
+  // they are not, the server declines each offer for them.
+  async setOpenToTrades( on ) {
+    try {
+      const reply = await Api.setOpenToTrades( on );
+      this.me.open_to_trades = reply.open;
+      Dom.toast( I18n.get( reply.open ? "game.trade.open_on_toast" : "game.trade.open_off_toast" ) , "ok" );
+      await this.refetch();
+    } catch ( error ) {
+      App.showError( error.message );
+      this.renderOptions();
     }
   },
 
@@ -404,7 +432,8 @@ const Table = {
         this.me.pace_ms = reply.pace_ms;
       } else if ( this.game ) {
         const reply = await Api.seatOptions( this.game.id , ms === null ? { clear_pace: true } : { pace_ms: ms } );
-        this.game = reply.game;
+        const seat = this.isShown( reply.game_id ) && ( this.game.seats || [] ).find( ( one ) => one.user_id === this.me.id );
+        if ( seat ) seat.pace_ms = reply.pace_ms;
       }
       Dom.toast( I18n.get( "ui.saved" ) , "ok" );
       this.renderOptions();
@@ -685,6 +714,20 @@ const Table = {
     } , 1000 );
   },
 
+  // An offer declined for this person because they are not open to trades. It
+  // shows as one line, until they ask to see it (shownOffer).
+  quietOffer() {
+    const view = this.view;
+    const me = this.mine();
+    const answer = view.trade && me && view.trade.responses[ view.you ];
+    return Boolean( answer && answer.auto && me.closed_to_trades && !Replay.active && this.shownOffer !== this.offerKey() );
+  },
+
+  offerKey() {
+    const trade = this.view.trade;
+    return [ this.view.turn_no , trade.from , trade.give , trade.want , trade.give_gold , trade.want_gold ].join( "|" );
+  },
+
   // The open offer, for the one who made it (answers, and who to close
   // with) and for everyone else (accept, decline, counter).
   renderTrade() {
@@ -705,6 +748,17 @@ const Table = {
       return;
     }
     this.tradeClock( holder );
+    if ( this.quietOffer() ) {
+      Dom.swap( holder , Dom.el( "div" , { class: "card-body p-2 d-flex flex-wrap align-items-center gap-2 small" , children: [
+        Dom.el( "span" , { class: "text-body-secondary me-auto" , text: this.fill( "game.trade.auto_declined" , { name: this.nameOf( trade.from ) } ) } ),
+        Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" , text: I18n.get( "game.trade.show_offer" ) , attrs: { type: "button" } ,
+          on: { click: () => {
+            this.shownOffer = this.offerKey();
+            this.renderTrade();
+          } } } ),
+      ] } ) );
+      return;
+    }
     const rows = [];
     const title = mine ? I18n.get( "game.trade.your_offer" ) : this.fill( "game.trade.offer_title" , { name: this.nameOf( trade.from ) } );
     rows.push( Dom.el( "div" , { class: "fw-semibold" , text: title } ) );
@@ -727,6 +781,8 @@ const Table = {
         ] } ),
         this.effectNode( trade.want , trade.give , this.tradeGoal ),
       ] } ) );
+      const answer = trade.responses[ view.you ];
+      if ( answer ) rows.push( Dom.el( "div" , { class: "small text-body-secondary" , text: I18n.get( "game.trade.you_" + answer.answer ) } ) );
     }
     const buttons = [];
     if ( mine ) {
@@ -1093,6 +1149,11 @@ const Table = {
       if ( seat === view.you ) head.push( Dom.badge( I18n.get( "games.you_badge" ) , "secondary" ) );
       if ( player.bot ) head.push( Dom.badge( I18n.get( "games.bot_badge" ) , "info" ) );
       if ( player.auto ) head.push( Dom.badge( I18n.get( "game.autoplay.badge" ) , "info" ) );
+      if ( player.closed_to_trades ) {
+        const closed = Dom.badge( I18n.get( "game.trade.closed_badge" ) , "secondary" );
+        closed.title = I18n.get( "game.trade.closed_title" );
+        head.push( closed );
+      }
       const stat = ( icon , text , extra ) => Dom.el( "span" , { class: "player-stat" + ( extra || "" ) , attrs: { title: text } , children: [
         typeof icon === "string" ? Dom.el( "i" , { class: "bi " + icon , attrs: { "aria-hidden": "true" } } ) : icon , Dom.el( "span" , { text: " " + text } ) ] } );
       const stats = [

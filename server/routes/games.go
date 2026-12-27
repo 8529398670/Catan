@@ -309,7 +309,12 @@ func ( handlers *Handlers ) leaveGame( c fiber.Ctx , in *gameIDPath ) ( reply *l
 func ( handlers *Handlers ) startGame( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
 	at , err := handlers.tableOf( c , in.GameID )
 	if err != nil { return }
-	game , err := models.StartGame( at.store , in.GameID , at.me )
+	lobby , err := models.GetGame( at.store , in.GameID )
+	if err != nil {
+		err = gameRefusal( err )
+		return
+	}
+	game , err := models.StartGame( at.store , in.GameID , at.me , models.ClosedToTrades( lobby , handlers.accounts( at.scope , at.store ) )... )
 	if err != nil {
 		err = gameRefusal( err )
 		return

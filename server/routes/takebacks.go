@@ -112,7 +112,7 @@ func ( handlers *Handlers ) answerTakeback( c fiber.Ctx , in *answerTakebackRequ
 
 // @route("POST /api/games/{game_id}/resume", summary="Let the bots go on",
 //     tag="Games", errors=(400, 404),
-//     description="After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+//     description="After a take-back the bots wait, so they do not make the move again at once. This lets them play. It also starts bots again that have stopped for any other reason.",
 //     mcp="resume_bots",
 // )
 func ( handlers *Handlers ) resumeBots( c fiber.Ctx , in *gameIDPath ) ( reply *gameReply , err error ) {
@@ -124,6 +124,8 @@ func ( handlers *Handlers ) resumeBots( c fiber.Ctx , in *gameIDPath ) ( reply *
 		return
 	}
 	handlers.gameChangedIn( at.scope , game.ID )
+	// Bots that stand still without being held have lost their runner.
+	handlers.bots.drop( at.scope , game.ID )
 	handlers.kickBotsIn( at.scope , game )
 	reply = &gameReply{ Game: at.row( game ) }
 	return

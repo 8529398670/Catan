@@ -3,7 +3,9 @@ package models
 import (
 	errors "errors"
 	testing "testing"
+	time "time"
 
+	db "settlers/server/db"
 	engine "settlers/server/engine"
 )
 
@@ -56,4 +58,53 @@ func TestBotStepPlaysBotSeats( t *testing.T ) {
 	state , _ = game.Engine()
 	if state.Actor != 0 || state.Phase != engine.PhaseSetupSettlement { t.Fatalf( "actor %d phase %s" , state.Actor , state.Phase ) }
 	if game.BotDue() { t.Errorf( "a bot is due on a person's turn" ) }
+}
+
+// botTurn is a person and a bot, at the start of the bot's turn, holding a
+// card from an earlier one.
+func botTurn( t *testing.T , card string ) ( store *db.Store , game *Game ) {
+	t.Helper()
+	store , game = offerGame( t )
+	editState( t , store , game.ID , func( state *engine.State ) {
+		state.Turn , state.Actor , state.Phase , state.Rolled , state.Trade , state.TurnNo = 1 , 1 , engine.PhaseRoll , false , nil , 8
+		state.Players[ 1 ].Dev = []engine.DevCard{ { Kind: card , Turn: 2 } }
+		state.DevPlayed = false
+	} )
+	return
+}
+
+// A bot whose turn starts with a development card goes on to roll, playing the
+// card first or not.
+func TestBotStartsItsTurnWithACard( t *testing.T ) {
+	for _ , card := range []string{ engine.Knight , engine.VictoryPoint , engine.Monopoly , engine.YearOfPlenty , engine.RoadBuilding } {
+		store , game := botTurn( t , card )
+		rolled := false
+		for step := 0; step < 4 && !rolled; step++ {
+			found , moved , fault , err := BotMove( store , game.ID , nil )
+			if err != nil || fault != nil || !moved { t.Fatalf( "%s: moved %v fault %v err %v" , card , moved , fault , err ) }
+			state , _ := found.Engine()
+			rolled = state.Rolled
+		}
+		if !rolled { t.Errorf( "%s: the bot never rolled" , card ) }
+	}
+}
+
+// Whatever goes wrong with a bot, it makes a simple move and says what it was.
+func TestBotFaultsDoNotStopTheGame( t *testing.T ) {
+	defer func( choose func( *engine.State , []bool ) ( int , engine.Action , bool ) , limit time.Duration ) { botChoose , botThinkLimit = choose , limit }( botChoose , botThinkLimit )
+	release := make( chan bool )
+	defer close( release )
+	for name , broken := range map[ string ]func( *engine.State , []bool ) ( int , engine.Action , bool ){
+		"panic":   func( *engine.State , []bool ) ( int , engine.Action , bool ) { panic( "broken" ) } ,
+		"slow":    func( *engine.State , []bool ) ( seat int , action engine.Action , ok bool ) { <-release; return } ,
+		"nothing": func( *engine.State , []bool ) ( seat int , action engine.Action , ok bool ) { return } ,
+		"refused": func( *engine.State , []bool ) ( int , engine.Action , bool ) { return 1 , engine.Action{ Type: engine.ActEndTurn } , true } ,
+	} {
+		store , game := botTurn( t , engine.Knight )
+		botChoose , botThinkLimit = broken , 50 * time.Millisecond
+		game , moved , fault , err := BotMove( store , game.ID , nil )
+		if err != nil || !moved || fault == nil { t.Fatalf( "%s: moved %v fault %v err %v" , name , moved , fault , err ) }
+		if state , _ := game.Engine(); !state.Rolled { t.Errorf( "%s: the bot did not roll" , name ) }
+		botChoose , botThinkLimit = engine.BotNext , BotThinkLimit
+	}
 }

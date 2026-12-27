@@ -3310,7 +3310,7 @@
             "type": "integer"
           },
           "wait_seconds": {
-            "description": "Wait up to this many seconds for the player to have something to do, and answer as soon as they have. Call again while your_move is false.",
+            "description": "Wait up to this many seconds for the player to have something to do, and answer as soon as they have. When everyone at the table waits like this the bots play without their usual pauses, so 10 is enough for a round of bots; other people may take longer. Call again while your_move is false.",
             "maximum": 20,
             "minimum": 0,
             "type": "integer"
@@ -3333,7 +3333,7 @@
         "readOnlyHint": false,
         "title": "Make moves by name"
       },
-      "description": "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer replies with the bots' answers. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
+      "description": "Make one or more moves in words: {type: build_road, at: north, toward forest 3}, {type: offer_trade, give: 1 brick, want: 1 wool}, {type: end_turn}. The open moves and their options come with every reply and with game_brief. An offer goes to all the other players at once and replies once every bot has answered (people may answer later); then accept_trade chooses who to trade with. It stops at the first move that cannot be made and says why. Replies with what changed, the hand, whose turn it is and the open moves.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3428,10 +3428,13 @@
             "type": "array"
           },
           "wait_seconds": {
-            "description": "After the moves, wait up to this many seconds for the player to have something to do again: with end_turn, to hear what the others did.",
+            "description": "After the moves, wait up to this many seconds for the player to have something to do again, to hear what the others did. Left out: 10 when the last move is end_turn, else 0. The bots then play without their usual pauses.",
             "maximum": 20,
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -4179,7 +4182,7 @@
         "readOnlyHint": false,
         "title": "Let the bots go on"
       },
-      "description": "After a take-back the bots wait, so they do not make the move again at once. This lets them play.",
+      "description": "After a take-back the bots wait, so they do not make the move again at once. This lets them play. It also starts bots again that have stopped for any other reason.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4430,6 +4433,32 @@
         "destructiveHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Choose whether you are open to trades"
+      },
+      "description": "While you are not open to trades, every offer from a person or a bot is declined for you at once: you are not asked and the game does not wait. You may still change that answer while the offer is open, make offers of your own and trade with the bank. The others see that you are not open to trades. Applies at every table at once: an offer waiting for your answer is declined, and opening up again shows you an offer that is still open.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "open": {
+            "description": "false declines every trade offer for you, without asking; true asks you again (the default).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "open"
+        ],
+        "type": "object"
+      },
+      "name": "set_open_to_trades",
+      "route": "POST /api/account/open-to-trades",
+      "title": "Choose whether you are open to trades"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Set how fast computer moves are shown"
       },
       "description": "Your pace for every table: how long each move by a bot, or by a seat on autoplay, is shown before the next. A table where you chose another pace (POST /api/games/{game_id}/seat) keeps it. The bots wait for the slowest pace among the people seated.",
@@ -4465,7 +4494,7 @@
         "readOnlyHint": false,
         "title": "Your options at a table"
       },
-      "description": "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a move of its own in the log. Replies with your new view.",
+      "description": "Turn autoplay on or off for your own seat, and choose how fast computer moves are shown at this table. Autoplay is a setting, not a move: it is in the log, and an undo leaves it as it is. Replies with your options as they are now.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

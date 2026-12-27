@@ -166,6 +166,16 @@ func ( narrator *Narrator ) Answers() ( result []string ) {
 	return
 }
 
+// MyAnswer is what the seat has said to an offer made to it, "" for nothing.
+func ( narrator *Narrator ) MyAnswer() ( result string ) {
+	trade , you := narrator.view.Trade , narrator.view.You
+	if trade == nil || you < 0 || trade.From == you || trade.Responses[ you ] == nil { return }
+	key := "talk.answered." + trade.Responses[ you ].Answer
+	if trade.Responses[ you ].Auto { key = "talk.answered.auto" }
+	result = narrator.text( key )
+	return
+}
+
 // Hand is the seat's cards in words, and its development or progress cards by
 // name.
 func ( narrator *Narrator ) Hand() ( hand string , cards []string ) {
@@ -206,6 +216,7 @@ func ( narrator *Narrator ) Player( seat int ) ( result string ) {
 	if view.LargestArmy == seat { parts = append( parts , narrator.word( "game.awards.largest_army" ) ) }
 	if view.PortsHolder == seat { parts = append( parts , narrator.word( "game.traders.award" ) ) }
 	if player.Boot { parts = append( parts , narrator.text( "talk.player.boot" ) ) }
+	if player.Closed { parts = append( parts , narrator.text( "talk.player.closed" ) ) }
 	result = strings.Join( parts , ", " )
 	return
 }

@@ -27,6 +27,8 @@ type PlayerView struct {
 	Discard     int       `json:"discard"`
 	Bot         bool      `json:"bot"`
 	Auto        bool      `json:"auto"`
+	// Closed is a person who is not open to trades: offers are declined for them.
+	Closed      bool      `json:"closed_to_trades,omitempty"`
 	// Sea maps; see Player.
 	Ships       int       `json:"ships"`
 	Finds       int       `json:"finds,omitempty"`
@@ -383,7 +385,7 @@ func ( state *State ) ViewFor( seat int ) ( view View ) {
 			Seat: i , UserID: player.UserID , Name: player.Name , Color: player.Color ,
 			Cards: player.Hand.Total() , DevCount: len( player.Dev ) , Knights: player.Knights ,
 			Roads: player.Roads , Settlements: player.Settlements , Cities: player.Cities ,
-			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot , Auto: player.Auto ,
+			RoadLength: player.RoadLength , Discard: player.Discard , Bot: player.Bot , Auto: player.Auto , Closed: player.Closed && !player.Bot ,
 			Points: state.Points( i , i == seat || finished ) ,
 			Ships: player.Ships , Finds: player.Finds , Cloth: player.Cloth , Villages: player.Villages ,
 			Work: player.Work , WorkLevel: player.WorkLevel , Warships: state.warships( i ) ,
